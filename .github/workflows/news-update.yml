@@ -48,15 +48,17 @@ jobs:
       run: |
         python ./scripts/upload_to_r2.py ./newsinfo/news.json ./newsinfo/blogs.json ./moneyflow/market_hourly_info.json ./ad/1000000000_Korea_ad.json
     - name: Commits
-      run: |        
+      run: |
+        git restore -- ./moneyflow/market_hourly_info.json
         git pull
         git config --local user.email "aptranking@gmail.com"
         git config --local user.name "APT-Rank"
         git add ./newsinfo/news.json
         git add ./newsinfo/blogs.json
-        git add ./moneyflow/market_hourly_info.json
         git add ./ad/1000000000_Korea_ad.json
-        git commit -m "News, Blog, Hourly Market Update"
+        if ! git diff --cached --quiet; then
+          git commit -m "News, Blog, Hourly Market Update"
+        fi
     - name: Push
       uses: ad-m/github-push-action@master
       with:
