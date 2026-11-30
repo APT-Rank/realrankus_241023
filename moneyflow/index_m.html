@@ -319,6 +319,7 @@
   var moneyflow_apt_updated = "";
   var chartDataLoaded = false;
   var chartDataPromise = null;
+  var initialMarketRefreshPromise = null;
 
   // 2026-10-23: [개선안 1: 차트 데이터 지연/백그라운드 로드]
   // 3.12MB 대용량 daily 데이터 + MoneyFlow/APT 데이터를 백그라운드에서 병렬 비동기 수신
@@ -349,24 +350,28 @@
 
         chartDataLoaded = true;
 
-        // 1. 만약 현재 사용자가 오늘의 지수 탭을 보고 있다면, US 지표(미국 기준금리, 미국 통화량) 갱신
-        if ($('#menu_select_list').is(':checked')) {
-          $('#hourly_area').html("");
-          show_hourly_info();
-        }
-
+        // Chart content is rendered after the initial live refresh finishes.
         // 2. 로그인 사용자(또는 로컬 테스트)라면 백그라운드에서 차트 뷰 미리 렌더링
         if (isAllowedChartView()) {
-          $('#shortcut').empty();
-          $('#graph_area').empty();
-          show_daily_info_m();
-          if ($('#menu_select_chart').is(':checked')) {
-            $('#shortcut').show();
-          if (typeof mfuChartGlobal !== 'undefined' && mfuChartGlobal) {
-            mfuChartGlobal.resize();
+          var renderCharts = function() {
+            $('#shortcut').empty();
+            $('#graph_area').empty();
+            show_daily_info_m();
+            if ($('#menu_select_chart').is(':checked')) {
+              $('#shortcut').show();
+              if (typeof mfuChartGlobal !== 'undefined' && mfuChartGlobal) {
+                mfuChartGlobal.resize();
+              }
+              $('#graph_area').show();
+            }
+          };
+
+          if (initialMarketRefreshPromise) {
+            return initialMarketRefreshPromise.then(function(isReady) {
+              if (isReady) renderCharts();
+            });
           }
-            $('#graph_area').show();
-          }
+          renderCharts();
         }
       })
       .catch(function(err) {
@@ -381,8 +386,11 @@
     monthly_url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_monthly_info.json";
     hourly_url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_hourly_info.json";
 
-    // 2026-10-23: [개선안 1: 화면 우선 렌더링]
-    // 3.1KB의 hourly와 81KB의 monthly를 병렬(Parallel)로 즉시 수신하여 첫 화면(오늘의 지수)을 0.1초 내 초고속 렌더링
+    var liveRefreshRequest = (typeof refreshLiveMarket === 'function')
+      ? refreshLiveMarket(null, false, true)
+      : Promise.resolve(null);
+
+    // Load the R2 snapshots and live refresh in parallel; render the first view after they complete.
     var fetchHourly = $.getJSON(hourly_url);
     var fetchMonthly = $.getJSON(monthly_url);
 
@@ -399,6 +407,26 @@
         shareText = shareTitle + "\n\n";
 
         monthly_updated = (monthly_market["GENERATE"] && monthly_market["GENERATE"][0]) ? (monthly_market["GENERATE"][0]).substr(0, 19) : "";
+
+        initialMarketRefreshPromise = Promise.resolve(liveRefreshRequest).then(function(json) {
+          if (json && json["GENERATE"]) {
+            hourly_market = json;
+            var genVal = json["GENERATE"]["value"];
+            if (genVal && String(genVal).length >= 19) {
+              hourly_updated = String(genVal).substr(0, 19);
+            }
+            hourly_year = hourly_updated.substr(2, 2);
+            hourly_month = Number(hourly_updated.substr(5, 2));
+            hourly_day = Number(hourly_updated.substr(8, 2));
+            shareTitle = "MoneyFlow 시장지표 (" + hourly_updated + ")";
+            shareText = shareTitle + "\n\n";
+          }
+          return true;
+        }, function() {
+          return true;
+        });
+        loadChartDataInBackground();
+        initialMarketRefreshPromise.then(function() {
 
         if(isMobile){ interaction_mode = "point" }
         else{ interaction_mode = "index" }
@@ -422,12 +450,11 @@
           $('#graph_area').html(loginHtml);
         }
 
-        // 첫 화면 노출 완료 후 3.12MB 대용량 차트 데이터 백그라운드 수신 시작
-        loadChartDataInBackground();
-
+        // Keep 60-second polling after the refreshed first view is displayed.
         if (typeof initMarketAutoRefresh === 'function') {
-          initMarketAutoRefresh();
+          initMarketAutoRefresh(true);
         }
+        });
       })
       .catch(function(err) {
         console.error("초기 시장지표 수신 실패:", err);

@@ -3761,11 +3761,11 @@ var isRefreshingMarket = false;
 var lastMarketRefreshTime = 0;
 var marketRefreshTimer = null;
 
-function refreshLiveMarket(btnEl, isSilent) {
+function refreshLiveMarket(btnEl, isSilent, deferRender) {
   var now = Date.now();
   // 3초 디바운스 (연타 방지)
   if (isRefreshingMarket || (!isSilent && (now - lastMarketRefreshTime < 3000))) {
-    return;
+    return Promise.resolve(null);
   }
   isRefreshingMarket = true;
   lastMarketRefreshTime = now;
@@ -3781,7 +3781,7 @@ function refreshLiveMarket(btnEl, isSilent) {
   
   var fetchUrl = liveApiUrl + (liveApiUrl.indexOf('?') >= 0 ? '&' : '?') + 't=' + now + (!isSilent ? '&force=true' : '');
 
-  $.getJSON(fetchUrl)
+  var request = $.getJSON(fetchUrl)
     .done(function(json) {
       if (json && json["GENERATE"]) {
         hourly_market = json;
@@ -3802,19 +3802,21 @@ function refreshLiveMarket(btnEl, isSilent) {
         shareText = shareTitle + "\n\n";
 
         // 1. 오늘의 지수 영역 갱신
-        $('#hourly_info').html("");
-        $('#hourly_area').html("");
-        show_hourly_info();
+        if (!deferRender) {
+          $('#hourly_info').html("");
+          $('#hourly_area').html("");
+          show_hourly_info();
 
         // 2. 상단 시간 표시 갱신
-        if ($('#update_time_span').length) {
-          $('#update_time_span').text(hourly_updated);
-        }
-        if ($('#hourly_update_time span').length) {
-          $('#hourly_update_time span').text(hourly_updated);
-        }
+          if ($('#update_time_span').length) {
+            $('#update_time_span').text(hourly_updated);
+          }
+          if ($('#hourly_update_time span').length) {
+            $('#hourly_update_time span').text(hourly_updated);
+          }
 
         // 3. 현재 열려있는 차트의 마지막 '현재' 포인트 값도 실시간으로 갱신
+        }
         updateActiveChartsLivePoint();
       }
     })
@@ -3839,6 +3841,7 @@ function refreshLiveMarket(btnEl, isSilent) {
         isRefreshingMarket = false;
       }, 400);
     });
+  return request;
 }
 
 function updateActiveChartsLivePoint() {
@@ -3881,10 +3884,10 @@ function updateActiveChartsLivePoint() {
   });
 }
 
-function initMarketAutoRefresh() {
+function initMarketAutoRefresh(deferFirstRefresh) {
   if (marketRefreshTimer) clearInterval(marketRefreshTimer);
-  // 2026-11-22: 머니플로우 진입 즉시 실시간 새로고침을 실행해 지표 및 갱신 시간 최신화
-  if (!document.hidden) {
+  // Pages that already fetched an hourly snapshot can defer the live request until the first poll.
+  if (!deferFirstRefresh && !document.hidden) {
     refreshLiveMarket(null, true);
   }
   // 60초마다 활성 탭일 때만 사일런트 백그라운드 갱신
