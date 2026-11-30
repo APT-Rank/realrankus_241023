@@ -330,8 +330,8 @@
     var mfAptUrl = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_moneyflow_apt.json";
 
     var pDaily = $.getJSON(daily_url);
-    var pMf = $.getJSON(mfUrl).catch(function() { return $.getJSON("./market_moneyflow.json").catch(function() { return null; }); });
-    var pMfApt = $.getJSON(mfAptUrl).catch(function() { return $.getJSON("./market_moneyflow_apt.json").catch(function() { return null; }); });
+    var pMf = $.getJSON(mfUrl).catch(function() { return null; });
+    var pMfApt = $.getJSON(mfAptUrl).catch(function() { return null; });
 
     chartDataPromise = Promise.all([pDaily, pMf, pMfApt])
       .then(function(res) {
@@ -383,12 +383,8 @@
 
     // 2026-10-23: [개선안 1: 화면 우선 렌더링]
     // 3.1KB의 hourly와 81KB의 monthly를 병렬(Parallel)로 즉시 수신하여 첫 화면(오늘의 지수)을 0.1초 내 초고속 렌더링
-    var fetchHourly = $.getJSON(hourly_url).catch(function() {
-      return $.getJSON("./market_hourly_info.json");
-    });
-    var fetchMonthly = $.getJSON(monthly_url).catch(function() {
-      return $.getJSON("./market_monthly_info.json");
-    });
+    var fetchHourly = $.getJSON(hourly_url);
+    var fetchMonthly = $.getJSON(monthly_url);
 
     Promise.all([fetchHourly, fetchMonthly])
       .then(function(results) {

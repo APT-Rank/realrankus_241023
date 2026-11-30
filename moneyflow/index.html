@@ -348,7 +348,7 @@
     }
   }
 
-  function fetchJsonWithProgress(primaryUrl, fallbackUrl, onProgress) {
+  function fetchJsonWithProgress(url, onProgress) {
     function loadUrl(url) {
       return new Promise(function(resolve, reject) {
         var xhr = new XMLHttpRequest();
@@ -380,10 +380,7 @@
         xhr.send();
       });
     }
-    return loadUrl(primaryUrl).catch(function() {
-      if (fallbackUrl) return loadUrl(fallbackUrl);
-      throw new Error("Failed to load " + primaryUrl);
-    });
+    return loadUrl(url);
   }
 
   function loadMoneyFlowAptData() {
@@ -392,8 +389,7 @@
     }
     if (moneyflowAptPromise) return moneyflowAptPromise;
     moneyflowAptPromise = fetchJsonWithProgress(
-      R2_BASE_URL + "market_moneyflow_apt.json",
-      "./market_moneyflow_apt.json"
+      R2_BASE_URL + "market_moneyflow_apt.json"
     ).then(function(json) {
       moneyflow_apt_market = json;
       moneyflow_apt_updated = (json && json["GENERATE"] && json["GENERATE"][0]) ? json["GENERATE"][0].substr(0, 19) : "";
@@ -463,8 +459,8 @@
     var canShowCharts = (typeof login_status !== "undefined" && !!login_status) || isLocalServer;
 
     // 1단계: 초경량 데이터(hourly 3KB + monthly 80KB) 병렬 비동기 로드 -> 좌측 실시간 지수 즉시 렌더링
-    var pHourly = fetchJsonWithProgress(hourly_url, "./market_hourly_info.json");
-    var pMonthly = fetchJsonWithProgress(monthly_url, "./market_monthly_info.json");
+    var pHourly = fetchJsonWithProgress(hourly_url);
+    var pMonthly = fetchJsonWithProgress(monthly_url);
 
     Promise.all([pHourly, pMonthly])
       .then(function(results) {
@@ -518,11 +514,11 @@
           renderPcLoader(pct, "시장·통화량 데이터 수신 중...");
         }
 
-        var pDaily = fetchJsonWithProgress(daily_url, "./market_daily_info.json", function(r) {
+        var pDaily = fetchJsonWithProgress(daily_url, function(r) {
           progDaily = r;
           updatePhase2Progress();
         });
-        var pMf = fetchJsonWithProgress(moneyflow_url, "./market_moneyflow.json", function(r) {
+        var pMf = fetchJsonWithProgress(moneyflow_url, function(r) {
           progMf = r;
           updatePhase2Progress();
         }).catch(function() { return null; });

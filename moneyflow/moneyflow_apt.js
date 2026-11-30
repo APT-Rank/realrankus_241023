@@ -454,19 +454,12 @@ function initMoneyFlowAptInPro() {
     return;
   }
   var r2Url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_moneyflow_apt.json";
-  var localUrl = "./market_moneyflow_apt.json";
   $.getJSON(r2Url)
     .done(function(json) {
       initMoneyFlowApt(json);
     })
     .fail(function() {
-      $.getJSON(localUrl)
-        .done(function(json) {
-          initMoneyFlowApt(json);
-        })
-        .fail(function() {
-          $("#apt_region_count").text("데이터 로드 실패 (market_moneyflow_apt.json 확인 필요)");
-        });
+      $("#apt_region_count").text("데이터 로드 실패 (market_moneyflow_apt.json 확인 필요)");
     });
 }
 
@@ -476,7 +469,6 @@ $(document).ready(function() {
     return;
   }
 
-  var localUrl = "./market_moneyflow_apt.json";
   var r2Url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_moneyflow_apt.json";
   var dailyUrl = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_daily_info.json";
   var monthlyUrl = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_monthly_info.json";
@@ -502,12 +494,6 @@ $(document).ready(function() {
       startWithAptData(json);
     })
     .fail(function() {
-      $.getJSON(localUrl)
-        .done(function(json) {
-          startWithAptData(json);
-        })
-        .fail(function() {
-          $("#apt_region_count").text("데이터 로드 실패 (market_moneyflow_apt.json 확인 필요)");
-        });
+      $("#apt_region_count").text("데이터 로드 실패 (market_moneyflow_apt.json 확인 필요)");
     });
 });

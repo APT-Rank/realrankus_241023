@@ -292,10 +292,7 @@
         moneyflow_apt_market = json;
         moneyflow_apt_updated = (moneyflow_apt_market["GENERATE"][0]).substr(0, 19)
     }).fail(function() {
-        $.getJSON("./market_moneyflow_apt.json", function(json) {
-            moneyflow_apt_market = json;
-            moneyflow_apt_updated = (moneyflow_apt_market["GENERATE"][0]).substr(0, 19)
-        })
+        console.error("Failed to load market_moneyflow_apt.json from R2");
     })    
     
     hourly_url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/moneyflow/market_hourly_info.json"

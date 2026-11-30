@@ -48,6 +48,7 @@ def main():
     print(f"=== Uploading {len(files_to_upload)} files to Cloudflare R2 ({bucket_name}) ===")
 
     success_count = 0
+    failures = []
     for local_path in files_to_upload:
         # Standardize path separators
         norm_path = os.path.normpath(local_path).replace('\\', '/')
@@ -55,7 +56,8 @@ def main():
             norm_path = norm_path[2:]
 
         if not os.path.exists(norm_path):
-            print(f"[SKIP] File not found: {norm_path}")
+            print(f"[FAIL] File not found: {norm_path}")
+            failures.append(norm_path)
             continue
 
         # Content-Type detection
@@ -82,8 +84,12 @@ def main():
             success_count += 1
         except Exception as e:
             print(f"[FAIL] Error uploading {norm_path}: {e}")
+            failures.append(norm_path)
 
     print(f"=== Completed: {success_count}/{len(files_to_upload)} files uploaded ===")
+    if failures:
+        print(f"[ERROR] Failed to upload {len(failures)} file(s): {', '.join(failures)}")
+        sys.exit(1)
 
 if __name__ == '__main__':
     main()
