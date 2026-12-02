@@ -3009,7 +3009,7 @@ function showDetail(index, forceMapCenter) {
             <div id='fly_map_overlay_box' style='position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #ffffff; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);'>
               <div style='font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px;'>
                 <i class='fa-solid fa-cube' style='color: #38bdf8;'></i>
-                <span>${tSafe('ui.report.fly_map_launch_title', '3D 단지 모형 · 실시간 일조량 보기')}</span>
+                <span>${tSafe('ui.report.fly_map_launch_title', '3D 단지 모형 / 실시간 일조량 보기')}</span>
               </div>
               <div id='fly_map_status_badge' style='font-size: 12px; font-weight: 600; color: #e2e8f0;'>${isEn ? 'Checking 3D model availability…' : '3D 데이터 확인 중입니다…'}</div>
             </div>
@@ -3018,7 +3018,7 @@ function showDetail(index, forceMapCenter) {
               <span>${isEn ? 'Open 3D Fly Map →' : '3D 리얼Fly맵 실행 →'}</span>
             </div>
           </div>
-          <div id='flyMapGuide' style='text-align:center; margin-top:5px; padding-bottom:5px; font-size:0.85em;'>${tSafe('ui.report.fly_map_click_guide', '3D 지도를 선택하면 일조량·조망·동호수를 입체로 확인할 수 있어요!')}</div>
+          <div id='flyMapGuide' style='text-align:center; margin-top:5px; padding-bottom:5px; font-size:0.85em;'>${tSafe('ui.report.fly_map_click_guide', '3D 지도를 선택하면 일조량, 조망, 동호수를 입체로 확인할 수 있어요!')}</div>
         </div></div>
       `;
   */
@@ -3378,7 +3378,7 @@ function showDetail(index, forceMapCenter) {
   detailHtml += `</div></div></div></div>`;
   avgEduScore = (Math.round((eduSum / itemNum) * 100) / 100).toFixed(2);
 
-  //실거래가 (2026-12-02: 미니멀 4열 테이블 리디자인 + 가격예측 열/로그인 게이트 추가)
+  //실거래가 (2026-12-02: 미니멀 4열 테이블 리디자인, 가격예측 로그인 게이트 추가, 가운데 점 '·' -> '/'·',' 정리)
   var rent_info_array = rent_info.split(",");
   var rent_ratio_array = rent_ratio.split(",");
 
@@ -3409,7 +3409,7 @@ function showDetail(index, forceMapCenter) {
       if (!rawMeta) return "";
       var s = rawMeta.trim().replace(/^\(/, "").replace(/\)$/, "").trim();
       if (isEn) s = s.replace(/층/g, "F");
-      s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, " · ");
+      s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, ", ");
       return s;
     };
 
@@ -3463,8 +3463,8 @@ function showDetail(index, forceMapCenter) {
     if (Number(selectedMonth) > 202207) {
       detailHtml += `
             <th scope='col' class='col-area'>${tSafe("ui.report.area_label", "평형")}</th>
-            <th scope='col' class='col-price'>${tSafe("ui.report.sales_price_label", "매매")} · ${tSafe("ui.report.rent_price_label", "전세")}</th>
-            <th scope='col' class='col-sub'>${tSafe("ui.report.price_per_py_label", "평단가")} · ${tSafe("ui.report.rent_ratio_label", "전세가율")}</th>
+            <th scope='col' class='col-price'>${tSafe("ui.report.sales_price_label", "매매")} / ${tSafe("ui.report.rent_price_label", "전세")}</th>
+            <th scope='col' class='col-sub'>${tSafe("ui.report.price_per_py_label", "평단가")} / ${tSafe("ui.report.rent_ratio_label", "전세가율")}</th>
             <th scope='col' class='col-pred'>${tPredCol}</th>
           `;
     } else {
@@ -4428,11 +4428,11 @@ function updatePriceSummaryTexts(p, priceRow, sVal, eVal) {
     } else {
       var gapLabelEn = ePrice - sPrice >= 0 ? `+${priceGapM}M` : `${priceGapM}M`;
       if (Number(priceRatio) > 0) {
-        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabelEn} · ▲${priceRatio}%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabelEn} ▲${priceRatio}%</span>`;
       } else if (Number(priceRatio) == 0) {
-        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabelEn} · 0.0%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabelEn} 0.0%</span>`;
       } else {
-        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabelEn} · ▼${Math.abs(Number(priceRatio))}%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabelEn} ▼${Math.abs(Number(priceRatio))}%</span>`;
       }
     }
   } else {
@@ -4444,11 +4444,11 @@ function updatePriceSummaryTexts(p, priceRow, sVal, eVal) {
     } else {
       var gapLabel = Number(priceGap) >= 0 ? `+${priceGap}억` : `${priceGap}억`;
       if (Number(priceRatio) > 0) {
-        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} · ▲${priceRatio}%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} ▲${priceRatio}%</span>`;
       } else if (Number(priceRatio) == 0) {
-        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} · 0.0%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} 0.0%</span>`;
       } else {
-        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} · ▼${Math.abs(Number(priceRatio))}%</span>`;
+        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} ▼${Math.abs(Number(priceRatio))}%</span>`;
       }
     }
   }
@@ -5652,7 +5652,7 @@ function updateComplex3dAvailability(code, state) {
         flyBadge.textContent = isEn ? '3D Fly Map data is not available for this complex.' : '단지의 리얼FLY맵 데이터가 없습니다.';
       } else {
         flyBadge.style.color = '#cbd5e1';
-        flyBadge.textContent = isEn ? 'Could not verify data. Check connection.' : '데이터 확인 실패 · 네트워크를 확인해 주세요.';
+        flyBadge.textContent = isEn ? 'Could not verify data. Check connection.' : '데이터 확인 실패, 네트워크를 확인해 주세요.';
       }
     }
   }

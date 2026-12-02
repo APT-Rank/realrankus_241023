@@ -2680,7 +2680,7 @@ function showDetail(index) {
 
   //실거래가
   var rent_info_array = rent_info.split(",");
-  //실거래가 (2026-12-02: 미니멀 4열 테이블 리디자인 + 가격예측 열/로그인 게이트 추가)
+  //실거래가 (2026-12-02: 미니멀 4열 테이블 리디자인, 가격예측 로그인 게이트 추가, 가운데 점 '·' -> '/'·',' 정리)
   var rent_info_array = rent_info.split(",");
   var rent_ratio_array = rent_ratio.split(",");
 
@@ -2701,7 +2701,7 @@ function showDetail(index) {
     var formatRpMeta = function (rawMeta) {
       if (!rawMeta) return "";
       var s = rawMeta.trim().replace(/^\(/, "").replace(/\)$/, "").trim();
-      s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, " · ");
+      s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, ", ");
       return s;
     };
 
@@ -2749,8 +2749,8 @@ function showDetail(index) {
     if (Number(selectedMonth) > 202207) {
       detailHtml += `
             <th scope='col' class='col-area'>평형</th>
-            <th scope='col' class='col-price'>매매 · 전세</th>
-            <th scope='col' class='col-sub'>평단가 · 전세가율</th>
+            <th scope='col' class='col-price'>매매 / 전세</th>
+            <th scope='col' class='col-sub'>평단가 / 전세가율</th>
             <th scope='col' class='col-pred'>가격예측</th>
           `;
     } else {
@@ -3566,11 +3566,11 @@ function updatePriceSummaryTexts(p, priceRow, sVal, eVal) {
   } else {
     var gapLabel = Number(priceGap) >= 0 ? `+${priceGap}억` : `${priceGap}억`;
     if (Number(priceRatio) > 0) {
-      priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} · ▲${priceRatio}%</span>`;
+      priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} ▲${priceRatio}%</span>`;
     } else if (Number(priceRatio) == 0) {
-      priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} · 0.0%</span>`;
+      priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} 0.0%</span>`;
     } else {
-      priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} · ▼${Math.abs(Number(priceRatio))}%</span>`;
+      priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} ▼${Math.abs(Number(priceRatio))}%</span>`;
     }
   }
   $("#pChange" + p).html(priceChangeText);

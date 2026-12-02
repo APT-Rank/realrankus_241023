@@ -1188,14 +1188,14 @@
       .catalog-list { max-height: 135px; }
       .type-grid { max-height: 152px; }
     }
-    /* 2026-12-02: 가격예측 모달 임베드 전용 모드 (?embed=1) — 3D 모델 + 명칭 ON/OFF 버튼만 노출 */
-    body.embed-minimal > *:not(#canvas-wrap):not(#label-layer):not(#embed-label-toggle):not(#loading-toast) {
+    /* 2026-12-02: 가격예측 모달 임베드 전용 모드 (?embed=1) — 3D 모델 + 뷰 초기화(좌하) + 명칭 ON/OFF(우하) 노출 */
+    body.embed-minimal > *:not(#canvas-wrap):not(#label-layer):not(#embed-label-toggle):not(#embed-view-reset):not(#loading-toast) {
       display: none !important;
     }
-    .embed-label-toggle {
+    .embed-label-toggle,
+    .embed-view-reset {
       display: none;
       position: fixed;
-      right: 10px;
       bottom: 10px;
       z-index: 60;
       align-items: center;
@@ -1213,7 +1213,19 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
-    body.embed-minimal .embed-label-toggle {
+    .embed-label-toggle {
+      right: 10px;
+    }
+    .embed-view-reset {
+      left: 10px;
+    }
+    .embed-view-reset:hover,
+    .embed-label-toggle:hover {
+      background: rgba(30, 41, 59, 0.94);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+    body.embed-minimal .embed-label-toggle,
+    body.embed-minimal .embed-view-reset {
       display: inline-flex;
     }
     .embed-label-toggle.is-on {
@@ -1233,6 +1245,10 @@
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <button type="button" id="embed-view-reset" class="embed-view-reset" title="3D 시점 초기화">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    <span>뷰 초기화</span>
+  </button>
   <button type="button" id="embed-label-toggle" class="embed-label-toggle" title="공간 명칭 표시 켜기/끄기"><span class="elt-dot"></span><span id="embed-label-toggle-text">명칭 OFF</span></button>
   <div id="cinema-overlay" class="cinema-overlay"></div>
   <div id="pov-loader" class="pov-loader">
@@ -5186,6 +5202,13 @@
           if (chk2) chk2.checked = labelsOn;
           embedToggleBtn.classList.toggle("is-on", labelsOn);
           if (embedToggleTxt) embedToggleTxt.textContent = labelsOn ? "명칭 ON" : "명칭 OFF";
+        };
+      }
+      // 2026-12-02: 임베드 좌하단 3D 시점 초기화 버튼 바인딩
+      const embedResetBtn = document.getElementById("embed-view-reset");
+      if (embedResetBtn) {
+        embedResetBtn.onclick = () => {
+          setCamera("iso");
         };
       }
     }

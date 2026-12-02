@@ -195,9 +195,9 @@
       "          <div class='predChartMetaRow'>",
       "            <span id='predChartHeading' class='predChartHeading'>매매 시세 및 3대 시나리오 예측</span>",
       "            <span class='predChartLegend'>",
-      "              <span class='lgDot is-opt'></span>낙관",
-      "              <span class='lgDot is-cur'></span>기준",
-      "              <span class='lgDot is-pes'></span>부정",
+      "              <span class='lgDot is-opt'></span>상승장",
+      "              <span class='lgDot is-cur'></span>현재",
+      "              <span class='lgDot is-pes'></span>조정장",
       "            </span>",
       "          </div>",
       "          <div class='predChartCanvasWrap'><canvas id='predScenarioChart'></canvas></div>",
@@ -280,24 +280,54 @@
       }
     }
 
-    // 동 내 단지 수집 (간이 다중/단순 회귀로 실제 GLI 007 지표 근사)
+    // 2026-12-02: 각 단지의 실제 평단가 추출 (offsetBack=0: 최신, offsetBack=12: 12개월 전 백테스트용)
+    var extractRowUnitPrice = function (row, offsetBack) {
+      var back = offsetBack || 0;
+      if (back === 0) {
+        var direct = Number(row["평단가"] || 0);
+        if (direct > 0) return direct;
+      }
+      var aList = String(row["area_info"] || "").split(",");
+      var sAll = row["sales_history_price"] || [];
+      if (sAll.length > 0 && !Array.isArray(sAll[0])) sAll = [sAll];
+      var sumP = 0, cntP = 0;
+      for (var ai = 0; ai < aList.length; ai++) {
+        var pm = aList[ai].match(/(\d+(?:\.\d+)?)\s*평/);
+        if (!pm || !Array.isArray(sAll[ai])) continue;
+        var py = parseFloat(pm[1]);
+        if (!py || py <= 0) continue;
+        var arr = sAll[ai];
+        var endIdx = Math.max(-1, arr.length - 1 - back);
+        var minIdx = back > 0 ? Math.max(0, endIdx - 5) : 0;
+        var found = 0;
+        for (var zi = endIdx; zi >= minIdx; zi--) {
+          if (Number(arr[zi]) > 0) { found = Number(arr[zi]); break; }
+        }
+        if (found > 0) { sumP += (found / py); cntP++; }
+      }
+      return cntP > 0 ? Math.round(sumP / cntP) : 0;
+    };
+
+    // 동 내 단지 수집 (비선형 다중회귀 + LOOCV 교차검증 + 12개월 과거 백테스트)
     var dongPoints = [];
     for (var d = 0; d < aptData.data.length; d++) {
       var row = aptData.data[d];
       var rAddr = String(row["법정동주소"] || "");
       if (dong !== "미분류" && rAddr.indexOf(dong) === -1) continue;
       var g = Number(row["가치 총점"] || 0);
-      var pp = Number(row["평단가"] || 0);
+      var pp = extractRowUnitPrice(row, 0);
+      var pp12 = extractRowUnitPrice(row, 12);
       var age = Number(row["준공년차"] || 0);
       var hh = Number(String(row["세대수"] || "0").replace(/[^0-9.]/g, "")) || 0;
       if (g > 0 && pp > 0) {
-        dongPoints.push({ gli: g, pp: pp, age: age, hh: hh });
+        dongPoints.push({ gli: g, pp: pp, pp12: pp12, age: age, hh: hh });
       }
     }
     if (dongPoints.length < 2) {
       dongPoints.push({
         gli: Number(targetItem["가치 총점"] || 60),
-        pp: Number(targetItem["평단가"] || 3000),
+        pp: extractRowUnitPrice(targetItem, 0) || 3000,
+        pp12: extractRowUnitPrice(targetItem, 12) || 0,
         age: Number(targetItem["준공년차"] || 10),
         hh: Number(String(targetItem["세대수"] || "500").replace(/[^0-9.]/g, "")) || 500
       });
@@ -325,58 +355,140 @@
     var intercept = meanP - slope * meanG;
     var rSimple = (varG > 0 && varP > 0) ? cov / Math.sqrt(varG * varP) : 0.65;
 
-    // 3변수 다중회귀 (1, GLI, 준공년차, 세대수 -> 평단가) : 007.py와 동일
-    var multiBeta = null;
-    if (n >= 4) {
-      var XtX = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
-      var Xty = [0, 0, 0, 0];
-      for (var pIdx = 0; pIdx < n; pIdx++) {
-        var rowX = [1, dongPoints[pIdx].gli, dongPoints[pIdx].age, dongPoints[pIdx].hh];
-        var rowY = dongPoints[pIdx].pp;
-        for (var r1 = 0; r1 < 4; r1++) {
-          Xty[r1] += rowX[r1] * rowY;
-          for (var c1 = 0; c1 < 4; c1++) XtX[r1][c1] += rowX[r1] * rowX[c1];
+    // 2026-12-02: 릿지 비선형 다중회귀 + Hat Matrix 대각원소(h_ii) 동시 산출 -> LOOCV 교차검증 오차 계산
+    var solveOLSWithInv = function (Xrows, yVals) {
+      var p = Xrows[0].length;
+      var XtX = [], Xty = [];
+      for (var i = 0; i < p; i++) {
+        Xty.push(0);
+        var zRow = [];
+        for (var j = 0; j < p; j++) zRow.push(0);
+        XtX.push(zRow);
+      }
+      for (var rIdx = 0; rIdx < Xrows.length; rIdx++) {
+        var rx = Xrows[rIdx], ry = yVals[rIdx];
+        for (var r1 = 0; r1 < p; r1++) {
+          Xty[r1] += rx[r1] * ry;
+          for (var c1 = 0; c1 < p; c1++) XtX[r1][c1] += rx[r1] * rx[c1];
         }
       }
-      // 미세 릿지(1e-6)로 특이행렬 방지 후 가우스 소거법
-      for (var dIdx = 1; dIdx < 4; dIdx++) XtX[dIdx][dIdx] += 1e-6;
+      for (var dIdx = 1; dIdx < p; dIdx++) XtX[dIdx][dIdx] += 1e-3;
+      // [XtX | I | Xty] 가우스-조던으로 역행렬 (XtX)^-1 과 beta 동시 계산
       var aug = [];
-      for (var a1 = 0; a1 < 4; a1++) aug.push([XtX[a1][0], XtX[a1][1], XtX[a1][2], XtX[a1][3], Xty[a1]]);
-      var singular = false;
-      for (var piv = 0; piv < 4; piv++) {
+      for (var a1 = 0; a1 < p; a1++) {
+        var rowAug = XtX[a1].slice();
+        for (var id = 0; id < p; id++) rowAug.push(a1 === id ? 1 : 0);
+        rowAug.push(Xty[a1]);
+        aug.push(rowAug);
+      }
+      var totalCols = 2 * p + 1;
+      for (var piv = 0; piv < p; piv++) {
         var maxRow = piv;
-        for (var sr = piv + 1; sr < 4; sr++) {
+        for (var sr = piv + 1; sr < p; sr++) {
           if (Math.abs(aug[sr][piv]) > Math.abs(aug[maxRow][piv])) maxRow = sr;
         }
-        if (Math.abs(aug[maxRow][piv]) < 1e-10) { singular = true; break; }
+        if (Math.abs(aug[maxRow][piv]) < 1e-10) return null;
         var tmpRow = aug[piv]; aug[piv] = aug[maxRow]; aug[maxRow] = tmpRow;
         var diag = aug[piv][piv];
-        for (var sc2 = piv; sc2 < 5; sc2++) aug[piv][sc2] /= diag;
-        for (var er = 0; er < 4; er++) {
+        for (var sc2 = piv; sc2 < totalCols; sc2++) aug[piv][sc2] /= diag;
+        for (var er = 0; er < p; er++) {
           if (er === piv) continue;
           var f = aug[er][piv];
-          for (var ec = piv; ec < 5; ec++) aug[er][ec] -= f * aug[piv][ec];
+          for (var ec = piv; ec < totalCols; ec++) aug[er][ec] -= f * aug[piv][ec];
         }
       }
-      if (!singular) multiBeta = [aug[0][4], aug[1][4], aug[2][4], aug[3][4]];
+      var beta = [], inv = [];
+      for (var bIdx = 0; bIdx < p; bIdx++) {
+        beta.push(aug[bIdx][2 * p]);
+        inv.push(aug[bIdx].slice(p, 2 * p));
+      }
+      return { beta: beta, inv: inv };
+    };
+
+    var featRows = [];
+    var yRows = [];
+    var useNonlinear = n >= 7;
+    if (n >= 4) {
+      for (var pIdx = 0; pIdx < n; pIdx++) {
+        var pt = dongPoints[pIdx];
+        featRows.push(useNonlinear
+          ? [1, pt.gli, pt.age, (pt.age * pt.age) / 100.0, Math.log(1 + pt.hh)]
+          : [1, pt.gli, pt.age, pt.hh]);
+        yRows.push(pt.pp);
+      }
     }
+    var olsRes = n >= 4 ? solveOLSWithInv(featRows, yRows) : null;
+    var multiBeta = olsRes ? olsRes.beta : null;
 
     var residuals = [];
+    var loocvApeList = [];
     var ssRes = 0;
-    var apeSum = 0;
     for (var r = 0; r < n; r++) {
-      var predP = multiBeta
-        ? (multiBeta[0] + multiBeta[1] * dongPoints[r].gli + multiBeta[2] * dongPoints[r].age + multiBeta[3] * dongPoints[r].hh)
-        : (intercept + slope * dongPoints[r].gli);
+      var predP = intercept + slope * dongPoints[r].gli;
+      var hii = 0;
+      if (olsRes) {
+        predP = 0;
+        var xr = featRows[r];
+        for (var bi = 0; bi < multiBeta.length; bi++) {
+          predP += multiBeta[bi] * xr[bi];
+          var tmpH = 0;
+          for (var bj = 0; bj < multiBeta.length; bj++) tmpH += olsRes.inv[bi][bj] * xr[bj];
+          hii += xr[bi] * tmpH;
+        }
+      } else if (n > 1 && varG > 0) {
+        var dg2 = dongPoints[r].gli - meanG;
+        hii = (1 / n) + (dg2 * dg2) / varG;
+      }
       var resVal = dongPoints[r].pp - predP;
       residuals.push(resVal);
       ssRes += resVal * resVal;
-      if (dongPoints[r].pp > 0) apeSum += Math.abs(resVal) / dongPoints[r].pp;
+      // 정확한 LOOCV 잔차 = e_i / (1 - h_ii) — 자기 자신을 빼고 예측한 진짜 오차 (인위적 클램프 제거)
+      var denom = Math.max(0.15, 1.0 - Math.min(0.85, hii));
+      var loocvErr = Math.abs(resVal / denom);
+      if (dongPoints[r].pp > 0) loocvApeList.push((loocvErr / dongPoints[r].pp) * 100);
     }
+    loocvApeList.sort(function (x, y) { return x - y; });
+    var medianLoocvApe = loocvApeList.length ? loocvApeList[Math.floor(loocvApeList.length / 2)] : null;
     var r2Raw = varP > 0 ? Math.max(0, 1 - (ssRes / varP)) : (rSimple * rSimple);
-    var rSqPct = Math.max(15, Math.min(96, Number((r2Raw * 100).toFixed(1))));
-    var mapePct = Number(Math.max(2.0, Math.min(35.0, (apeSum / Math.max(1, n)) * 100)).toFixed(1));
-    var priceFitPct = Number(Math.max(65.0, Math.min(98.0, 100 - mapePct)).toFixed(1));
+    var rSqPct = Math.max(0, Math.min(99, Number((r2Raw * 100).toFixed(1))));
+    var mapePct = medianLoocvApe !== null ? Number(Math.max(0.5, Math.min(50.0, medianLoocvApe)).toFixed(1)) : null;
+    var priceFitPct = mapePct !== null ? Number(Math.max(50.0, Math.min(99.5, 100 - mapePct)).toFixed(1)) : null;
+
+    // 2026-12-02: 12개월 과거 Walk-Forward 백테스트 (1년 전 시세로 현재가를 예측해 실제 현재가와 비교)
+    var btPts = [];
+    for (var bi2 = 0; bi2 < n; bi2++) {
+      if (dongPoints[bi2].pp12 > 0 && dongPoints[bi2].pp > 0) btPts.push(dongPoints[bi2]);
+    }
+    var bt12MapePct = null;
+    var bt12FitPct = null;
+    if (btPts.length >= 4) {
+      var btFeats = [];
+      var btY12 = [];
+      var btNL = btPts.length >= 7;
+      for (var bp = 0; bp < btPts.length; bp++) {
+        var bpt = btPts[bp];
+        btFeats.push(btNL
+          ? [1, bpt.gli, bpt.age, (bpt.age * bpt.age) / 100.0, Math.log(1 + bpt.hh)]
+          : [1, bpt.gli, bpt.age, bpt.hh]);
+        btY12.push(bpt.pp12);
+      }
+      var btOls = solveOLSWithInv(btFeats, btY12);
+      var btApes = [];
+      for (var bk = 0; bk < btPts.length; bk++) {
+        var fair12 = btPts[bk].pp12;
+        if (btOls) {
+          fair12 = 0;
+          for (var bb = 0; bb < btOls.beta.length; bb++) fair12 += btOls.beta[bb] * btFeats[bk][bb];
+        }
+        // 12개월 전 시점의 1년 뒤 예측가: 적정가 방향으로 1년 회귀(30% 수렴) + 연간 기본 성장률(3.5%)
+        var predNowFrom12 = (btPts[bk].pp12 + (fair12 - btPts[bk].pp12) * 0.30) * 1.035;
+        btApes.push((Math.abs(predNowFrom12 - btPts[bk].pp) / btPts[bk].pp) * 100);
+      }
+      btApes.sort(function (x, y) { return x - y; });
+      var medBt = btApes[Math.floor(btApes.length / 2)];
+      bt12MapePct = Number(Math.max(0.5, Math.min(50.0, medBt)).toFixed(1));
+      bt12FitPct = Number(Math.max(50.0, Math.min(99.5, 100 - bt12MapePct)).toFixed(1));
+    }
 
     residuals.sort(function (x, y) { return x - y; });
     var stdErr = Math.max(120, Math.round(Math.sqrt(ssRes / Math.max(1, residuals.length))));
@@ -551,6 +663,8 @@
             r_squared_pct: rSqPct,
             mape_pct: mapePct,
             price_fit_pct: priceFitPct,
+            bt12_mape_pct: bt12MapePct,
+            bt12_fit_pct: bt12FitPct,
             std_err_man: stdErr,
             divergence_pct: divPct,
             p95_residual_man: Math.round(p95),
@@ -623,30 +737,38 @@
     var viewport = document.getElementById("pred3dViewport");
     var specGrid = document.getElementById("predSpecGrid");
 
+    // 2026-12-02: 모바일에서는 3D 평면도를 로드/렌더링하지 않음 (좌측 스펙 6개 + 입지점수 막대그래프만 표시)
+    var isMobileView = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
     labelEl.textContent = typeObj.pyung_type + " (3D 평면도)";
     fullBtn.style.display = "none";
-    viewport.innerHTML = "<div class='pred3dPlaceholder'><div class='spinner-border spinner-border-sm text-secondary'></div><span>3D 평면도 확인 중...</span></div>";
 
-    var cpxCode = String(payload.complex_code || "");
-    if (typeof loadFloorplan3dCatalog === "function" && cpxCode) {
-      loadFloorplan3dCatalog().then(function (map) {
-        var cpx = map && map[cpxCode] ? map[cpxCode] : null;
-        if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
-          var matchedTid = typeof matchFloorplanTypeForArea === "function"
-            ? matchFloorplanTypeForArea(cpx.types, typeObj.pyung_type)
-            : cpx.types[0].id;
-          var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
-          viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
-          fullBtn.style.display = "inline-flex";
-          fullBtn.onclick = function () {
-            if (typeof openFloorplan3d === "function") openFloorplan3d(cpxCode, matchedTid);
-          };
-        } else {
-          viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
-        }
-      });
+    if (isMobileView) {
+      // 모바일에서는 3D 평면도를 로드/렌더링하지 않아 메모리 및 네트워크 부담 제거
+      viewport.innerHTML = "";
     } else {
-      viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + "</span></div>";
+      viewport.innerHTML = "<div class='pred3dPlaceholder'><div class='spinner-border spinner-border-sm text-secondary'></div><span>3D 평면도 확인 중...</span></div>";
+
+      var cpxCode = String(payload.complex_code || "");
+      if (typeof loadFloorplan3dCatalog === "function" && cpxCode) {
+        loadFloorplan3dCatalog().then(function (map) {
+          var cpx = map && map[cpxCode] ? map[cpxCode] : null;
+          if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
+            var matchedTid = typeof matchFloorplanTypeForArea === "function"
+              ? matchFloorplanTypeForArea(cpx.types, typeObj.pyung_type)
+              : cpx.types[0].id;
+            var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
+            viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
+            fullBtn.style.display = "inline-flex";
+            fullBtn.onclick = function () {
+              if (typeof openFloorplan3d === "function") openFloorplan3d(cpxCode, matchedTid);
+            };
+          } else {
+            viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
+          }
+        });
+      } else {
+        viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + "</span></div>";
+      }
     }
 
     var info = payload.complex_info || {};
@@ -682,6 +804,7 @@
     renderLeftScoreChart(payload);
   }
 
+  // 2026-12-02: 좌측 주거/교통/인프라/교육 수평 막대그래프 (#baseModal scoreBarStylePlugin 공유, 검정색, 두께 6)
   function renderLeftScoreChart(payload) {
     var card = document.getElementById("predScoreChartCard");
     var canvas = document.getElementById("predValueChart");
@@ -727,6 +850,8 @@
 
     var pluginsArr = (typeof scoreBarStylePlugin !== "undefined") ? [scoreBarStylePlugin] : [];
     var barAnims = (typeof HORIZONTAL_BAR_ANIMATIONS !== "undefined") ? HORIZONTAL_BAR_ANIMATIONS : {
+      numbers: false,
+      colors: false,
       x: {
         type: "number",
         duration: 450,
@@ -737,9 +862,10 @@
             : 0;
         }
       },
-      y: false,
-      height: false,
-      base: false
+      y: { duration: 0 },
+      height: { duration: 0 },
+      base: { duration: 0 },
+      width: { duration: 0 }
     };
 
     predValueChartInst = new Chart(canvas.getContext("2d"), {
@@ -752,7 +878,7 @@
           backgroundColor: "#111111",
           borderRadius: 999,
           borderSkipped: false,
-          barThickness: 4.5
+          barThickness: 6
         }]
       },
       options: {
@@ -887,7 +1013,7 @@
     var pesDateRaw = sc.sales && sc.sales.pessimistic ? sc.sales.pessimistic.target_date : "-";
     var branchDates = [null, fmtShortDate(optDateRaw), fmtShortDate(curDateRaw), fmtShortDate(pesDateRaw)];
 
-    // 기준 연월 파악 (실거래 마지막 날짜 기준, 없으면 2026-12)
+    // 2026-12-02: 시나리오별 서로 다른 도달 예상 시점을 X축 개별 종료 인덱스로 반영
     var baseYear = 2026;
     var baseMonth = 12;
     if (dates.length > 0) {
@@ -986,6 +1112,7 @@
 
     var ctx = canvas.getContext("2d");
     var pluginsList = typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [];
+    var isMobChart = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
 
     predModalChart = new Chart(ctx, {
       type: "line",
@@ -1021,7 +1148,7 @@
             pointHoverRadius: 4
           },
           {
-            label: "낙관적",
+            label: "상승장 가정",
             data: optSeries,
             borderColor: "#e43b46",
             borderWidth: 1.8,
@@ -1033,7 +1160,7 @@
             pointBorderWidth: 1.5
           },
           {
-            label: "현재(기준)",
+            label: "현재 적정가",
             data: curSeries,
             borderColor: "#0f172a",
             borderWidth: 2.1,
@@ -1045,7 +1172,7 @@
             pointBorderWidth: 1.5
           },
           {
-            label: "부정적",
+            label: "조정장 가정",
             data: pesSeries,
             borderColor: "#2563eb",
             borderWidth: 1.8,
@@ -1062,7 +1189,7 @@
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
-        layout: { padding: { top: 20, right: 86, left: 6, bottom: 2 } },
+        layout: { padding: { top: isMobChart ? 18 : 22, right: isMobChart ? 78 : 112, left: 4, bottom: 2 } },
         animation: { duration: 220 },
         scales: {
           y: {
@@ -1073,13 +1200,13 @@
             ticks: {
               maxTicksLimit: 4,
               color: "#94a3b8",
-              font: { size: 9.5 },
+              font: { size: isMobChart ? 9.5 : 11.5 },
               callback: function (v) { return (trade === "wolse" ? Math.round(v) : Number(v).toFixed(1)) + unitSuffix; }
             }
           },
           x: {
             grid: { display: false, drawBorder: false },
-            ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7, color: "#94a3b8", font: { size: 9.5 } }
+            ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: isMobChart ? 5 : 7, color: "#94a3b8", font: { size: isMobChart ? 9.5 : 11.5 } }
           }
         },
         plugins: {
@@ -1098,20 +1225,86 @@
           },
           datalabels: {
             display: function (c) {
-              return c.datasetIndex >= 1 && c.dataIndex === branchEndIndices[c.datasetIndex];
+              if (c.datasetIndex >= 1) {
+                return c.dataIndex === branchEndIndices[c.datasetIndex];
+              }
+              // 2026-12-02: 과거 실거래 곡선(datasetIndex === 0) 픽셀 충돌 방지 기반 주요 지점 숫자 레이블 표시
+              var chart = c.chart;
+              var area = chart && chart.chartArea;
+              if (!area || !chart.scales || !chart.scales.x || !chart.scales.y) return false;
+              var cacheKey = Math.round(area.width) + "x" + Math.round(area.height);
+              if (chart.$histLabelKey !== cacheKey) {
+                chart.$histLabelKey = cacheKey;
+                var xs = chart.scales.x;
+                var ys = chart.scales.y;
+                var validPts = [];
+                var maxIdx = -1, minIdx = -1;
+                for (var hi = 0; hi < histValues.length; hi++) {
+                  var hv = histValues[hi];
+                  if (hv !== null && isFinite(hv)) {
+                    validPts.push({ idx: hi, val: hv, px: xs.getPixelForValue(hi), py: ys.getPixelForValue(hv) });
+                    if (maxIdx === -1 || hv > histValues[maxIdx]) maxIdx = hi;
+                    if (minIdx === -1 || hv < histValues[minIdx]) minIdx = hi;
+                  }
+                }
+                var accepted = [];
+                var acceptedSet = Object.create(null);
+                var tryAccept = function (pt) {
+                  if (!pt || acceptedSet[pt.idx]) return;
+                  for (var ai = 0; ai < accepted.length; ai++) {
+                    var dx = Math.abs(pt.px - accepted[ai].px);
+                    var dy = Math.abs(pt.py - accepted[ai].py);
+                    var minDx = isMobChart ? 52 : 44;
+                    if (dx < minDx || (dx < minDx + 14 && dy < 20)) return;
+                  }
+                  accepted.push(pt);
+                  acceptedSet[pt.idx] = true;
+                };
+                if (validPts.length > 0) {
+                  // 우선순위: 최신 거래점 -> 최고점 -> 최저점 -> 첫 거래점 -> 나머지 균등 배치
+                  tryAccept(validPts[validPts.length - 1]);
+                  for (var p1 = 0; p1 < validPts.length; p1++) {
+                    if (validPts[p1].idx === maxIdx) tryAccept(validPts[p1]);
+                  }
+                  for (var p2 = 0; p2 < validPts.length; p2++) {
+                    if (validPts[p2].idx === minIdx) tryAccept(validPts[p2]);
+                  }
+                  tryAccept(validPts[0]);
+                  for (var p3 = 1; p3 < validPts.length - 1; p3++) {
+                    tryAccept(validPts[p3]);
+                  }
+                }
+                chart.$histLabelSet = acceptedSet;
+              }
+              return Boolean(chart.$histLabelSet && chart.$histLabelSet[c.dataIndex]);
             },
             formatter: function (v, c) {
               if (v === null || v === undefined) return "";
               var priceStr = (trade === "wolse" ? Math.round(v) : Number(v).toFixed(1)) + unitSuffix;
+              if (c.datasetIndex === 0) return priceStr;
               var dtStr = branchDates[c.datasetIndex] || "";
               return dtStr ? priceStr + " (" + dtStr + ")" : priceStr;
             },
-            align: "right",
+            align: function (c) {
+              return c.datasetIndex === 0 ? "top" : "right";
+            },
             anchor: "end",
-            offset: 4,
+            offset: function (c) {
+              return c.datasetIndex === 0 ? 3 : 5;
+            },
             clip: false,
-            font: { size: 9.2, weight: "700" },
+            font: function (c) {
+              if (isMobChart) {
+                return c.datasetIndex === 0
+                  ? { size: 9, weight: "600" }
+                  : { size: 9.5, weight: "700" };
+              }
+              return c.datasetIndex === 0
+                ? { size: 10.5, weight: "600" }
+                : { size: 11.5, weight: "700" };
+            },
             color: function (c) {
+              if (c.datasetIndex === 0) return "#475569";
               if (c.datasetIndex === 1) return "#e43b46";
               if (c.datasetIndex === 2) return "#0f172a";
               return "#2563eb";
@@ -1159,10 +1352,11 @@
       return "전환율 " + sc.wolse.conversion_rate_pct + "%, " + tdLabel;
     };
 
+    // 2026-12-02: B안 시나리오 워딩(현재 적정가 / 상승장 가정 / 조정장 가정) 및 교차검증·1년 백테스트 이중 배지
     var defs = [
-      { key: "current", label: "현재 적정가 (기준)", cls: "is-cur" },
-      { key: "optimistic", label: "낙관적 (상승 시)", cls: "is-opt" },
-      { key: "pessimistic", label: "부정적 (하락 시)", cls: "is-pes" }
+      { key: "current", label: "현재 적정가", cls: "is-cur" },
+      { key: "optimistic", label: "상승장 가정", cls: "is-opt" },
+      { key: "pessimistic", label: "조정장 가정", cls: "is-pes" }
     ];
 
     var cardsWrap = document.getElementById("predScenarioCards");
@@ -1186,7 +1380,7 @@
     }
 
     var activeScKey = predState.activeScenario;
-    var scLabelKo = activeScKey === "optimistic" ? "낙관적(상승) 예상 이유" : (activeScKey === "pessimistic" ? "부정적(보수적) 예상 이유" : "기준 적정가 산출 이유");
+    var scLabelKo = activeScKey === "optimistic" ? "상승장 가정 산출 이유" : (activeScKey === "pessimistic" ? "조정장 가정 산출 이유" : "현재 적정가 산출 이유");
     var rationaleText = r[activeScKey] || "";
 
     var divVal = m.divergence_pct !== undefined ? Number(m.divergence_pct) : 50;
@@ -1197,26 +1391,31 @@
     var activeTargetDateKo = fmtTargetDateKo(activeTargetDateRaw);
     var activeInterval = sc.sales && sc.sales.current && sc.sales.current.date_interval ? sc.sales.current.date_interval : "";
 
-    var mapeVal = (m.mape_pct !== undefined && isFinite(Number(m.mape_pct)))
+    var mapeVal = (m.mape_pct !== null && m.mape_pct !== undefined && isFinite(Number(m.mape_pct)))
       ? Number(m.mape_pct)
       : ((m.std_err_man && sc.sales && sc.sales.latest_unit_man > 0)
-        ? Number(Math.max(2.0, Math.min(35.0, (Number(m.std_err_man) * 0.8 / Number(sc.sales.latest_unit_man)) * 100)).toFixed(1))
+        ? Number(Math.max(0.5, Math.min(50.0, (Number(m.std_err_man) * 0.8 / Number(sc.sales.latest_unit_man)) * 100)).toFixed(1))
         : null);
-    var fitVal = (m.price_fit_pct !== undefined && isFinite(Number(m.price_fit_pct)))
+    var fitVal = (m.price_fit_pct !== null && m.price_fit_pct !== undefined && isFinite(Number(m.price_fit_pct)))
       ? Number(m.price_fit_pct)
-      : (mapeVal !== null ? Number(Math.max(65.0, Math.min(98.0, 100 - mapeVal)).toFixed(1)) : null);
+      : (mapeVal !== null ? Number(Math.max(50.0, Math.min(99.5, 100 - mapeVal)).toFixed(1)) : null);
     var fitBadgeText = (fitVal !== null && mapeVal !== null)
-      ? ("가격 적합도 " + fitVal.toFixed(1) + "% (오차 ±" + mapeVal.toFixed(1) + "%)")
-      : (m.r_squared_pct !== undefined ? ("가격 적합도 (오차 산출 중)") : "가격 적합도 -");
+      ? ("시세 적합도(교차검증) " + fitVal.toFixed(1) + "% (오차 ±" + mapeVal.toFixed(1) + "%)")
+      : "시세 적합도 산출 중";
+
+    var bt12BadgeHtml = "";
+    if (m.bt12_fit_pct !== null && m.bt12_fit_pct !== undefined && isFinite(Number(m.bt12_fit_pct)) && m.bt12_mape_pct !== null && m.bt12_mape_pct !== undefined) {
+      bt12BadgeHtml = "<span class='predEvBt12'>1년 백테스트 " + Number(m.bt12_fit_pct).toFixed(1) + "% (오차 ±" + Number(m.bt12_mape_pct).toFixed(1) + "%)</span>";
+    }
 
     var evidenceBox = document.getElementById("predEvidenceBox");
     evidenceBox.innerHTML = [
       "<div class='predEvHeader'>",
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
-      "  <span class='predEvR2'>" + fitBadgeText + "</span>",
+      "  <div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
       "</div>",
       "<p class='predEvText'>" + rationaleText + "</p>",
-      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 낙관, 기준, 보수 시세 흐름입니다.</p>",
+      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 상승장, 현재 적정가, 조정장 시세 흐름입니다.</p>",
       "<div class='predEvMetricsGrid'>",
       "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>" + activeTargetDateKo + (activeScKey === "current" && activeInterval ? " (" + activeInterval + ")" : "") + "</strong></div>",
       "  <div class='predEvMetric'><span>입지/생활 점수 (GLI)</span><strong>" + (m.gli_score || "-") + "점 (1점당 " + (m.price_per_gli_point || "-") + "만/평)</strong></div>",

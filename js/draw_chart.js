@@ -1,8 +1,10 @@
 // 2026-10-25: The promoted /op service uses navy as its chart color; other pages keep the red default.
 var SCORE_CHART_COLOR = window.location.pathname.indexOf('/op/') >= 0 ? '#293249' : '#e43b46';
 
-// 2026-12-02: Chart.js 3.9.1 수평 막대그래프가 좌상단 확대가 아닌 좌→우 증가로만 애니메이션되도록 고정
+// 2026-12-02: Chart.js 3.9.1 기본 numbers 애니메이션(x,y 동시 보간)을 차단하고 오직 좌→우(x)만 증가하도록 고정
 var HORIZONTAL_BAR_ANIMATIONS = {
+  numbers: false,
+  colors: false,
   x: {
     type: 'number',
     duration: 500,
@@ -13,9 +15,10 @@ var HORIZONTAL_BAR_ANIMATIONS = {
         : 0;
     }
   },
-  y: false,
-  height: false,
-  base: false
+  y: { duration: 0 },
+  height: { duration: 0 },
+  base: { duration: 0 },
+  width: { duration: 0 }
 };
 
 function drawRoundedScoreTrack(ctx, x, y, width, height) {
@@ -65,9 +68,22 @@ function refreshDetailChartsWhenModalShown() {
   Object.keys(chartInstances).forEach(function(instanceId) {
     var chart = chartInstances[instanceId];
     if (!chart.canvas || !baseModal.contains(chart.canvas)) return;
+    // 2026-12-02: 숨김 상태(0x0) 초기화된 수평 막대 차트만 1회 좌→우 재생하여 2회 중복 애니메이션 방지
     if (!chart.canvas.closest('.detail-chart-loading') || !$(chart.canvas).is(':visible')) return;
+    var prevWidth = chart.width || 0;
     chart.resize();
-    chart.update('none');
+    if (chart.config && chart.config.type === 'bar' && chart.options && chart.options.indexAxis === 'y') {
+      if (prevWidth < 20 && !chart.$modalAnimated) {
+        chart.$modalAnimated = true;
+        chart.reset();
+        chart.update();
+      } else {
+        chart.$modalAnimated = true;
+        chart.update('none');
+      }
+    } else {
+      chart.update('none');
+    }
   });
 
   window.requestAnimationFrame(function() {
