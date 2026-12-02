@@ -1763,6 +1763,479 @@
     border-bottom: solid 1px rgb(216, 216, 216);
   }
 
+  /* 2026-12-02: 가격예측 상세 분석 모달 (좌측 3D 평면도 · 우측 3시나리오 예측 그래프 & 수치 근거) */
+  .predModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1085;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .predModalOverlay.is-open {
+    display: flex;
+  }
+
+  .predModalDialog {
+    width: 100%;
+    max-width: 1040px;
+    max-height: 90vh;
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .predModalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #0f172a;
+    color: #ffffff;
+  }
+
+  .predModalHeaderLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .predModalBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e43b46;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .predModalTitle {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .predModalModeTag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .predModalCloseBtn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .predModalCloseBtn:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .predModalBody {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 14px;
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    background: #f8fafc;
+  }
+
+  .predModalLeft {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pred3dCard {
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .pred3dHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid #eef2f6;
+    background: #f8fafc;
+  }
+
+  .pred3dTypeLabel {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .pred3dFullBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pred3dViewport {
+    position: relative;
+    width: 100%;
+    height: 250px;
+    background: #0f172a;
+  }
+
+  .pred3dIframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+
+  .pred3dPlaceholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #94a3b8;
+    font-size: 12px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  }
+
+  .pred3dPlaceholder.is-empty i {
+    font-size: 28px;
+    color: #475569;
+  }
+
+  .pred3dPlaceholder strong {
+    color: #e2e8f0;
+    font-size: 13px;
+  }
+
+  .predSpecGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .predSpecItem {
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    padding: 6px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .predSpecItem span {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .predSpecItem strong {
+    font-size: 12px;
+    color: #0f172a;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .predSpecItem strong.is-accent {
+    color: #e43b46;
+  }
+
+  .predModalRight {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .predTradeTabRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .predTradeTabs {
+    display: inline-flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
+  }
+
+  .predTradeTab {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .predTradeTab.is-active {
+    background: #1e293b;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+  }
+
+  .predAreaSelect {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 4px 12px;
+    outline: none;
+  }
+
+  .predChartCard {
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    padding: 10px 12px 8px;
+  }
+
+  .predChartMetaRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .predChartHeading {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .predChartLegend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .lgDot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 3px;
+  }
+
+  .lgDot.is-opt { background: #e43b46; }
+  .lgDot.is-cur { background: #0f172a; }
+  .lgDot.is-pes { background: #2563eb; }
+
+  .predChartCanvasWrap {
+    position: relative;
+    height: 195px;
+    width: 100%;
+  }
+
+  .predScenarioCards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .predScenarioCard {
+    text-align: left;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 9px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  }
+
+  .predScenarioCard:hover {
+    transform: translateY(-1px);
+  }
+
+  .predScenarioCard.is-selected.is-cur {
+    border-color: #0f172a;
+    box-shadow: 0 0 0 1px #0f172a;
+    background: #f8fafc;
+  }
+
+  .predScenarioCard.is-selected.is-opt {
+    border-color: #e43b46;
+    box-shadow: 0 0 0 1px #e43b46;
+    background: #fff8f8;
+  }
+
+  .predScenarioCard.is-selected.is-pes {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 1px #2563eb;
+    background: #f5f9ff;
+  }
+
+  .predScLabel {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  .predScenarioCard.is-opt .predScLabel { color: #e43b46; }
+  .predScenarioCard.is-pes .predScLabel { color: #2563eb; }
+  .predScenarioCard.is-cur .predScLabel { color: #0f172a; }
+
+  .predScPrice {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .predScSub {
+    font-size: 10.5px;
+    color: #64748b;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .predEvidenceBox {
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+
+  .predEvHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #0f172a;
+  }
+
+  .predEvR2 {
+    font-size: 11px;
+    font-weight: 700;
+    color: #e43b46;
+    background: #fff1f2;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .predEvText {
+    margin: 0 0 6px 0;
+    font-size: 11.8px;
+    line-height: 1.55;
+    color: #1e293b;
+    word-break: keep-all;
+  }
+
+  .predEvGuide {
+    margin: 0 0 8px 0;
+    font-size: 10.8px;
+    line-height: 1.4;
+    color: #64748b;
+    word-break: keep-all;
+  }
+
+  .predEvMetricsGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .predEvMetric {
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    border-radius: 3px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .predEvMetric span {
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  .predEvMetric strong {
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 860px) {
+    .predModalOverlay {
+      padding: 8px;
+    }
+    .predModalBody {
+      grid-template-columns: 1fr;
+    }
+    .pred3dViewport {
+      height: 220px;
+    }
+    .predEvMetricsGrid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
   /* 2026-12-02: 주거 섹션 평형별 방수/욕실수·평균 관리비 테이블 (실거래가 미니멀 테이블 스킴 통일) */
   .livingSpecTableWrap {
     max-height: 220px;

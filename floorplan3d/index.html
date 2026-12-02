@@ -1188,10 +1188,52 @@
       .catalog-list { max-height: 135px; }
       .type-grid { max-height: 152px; }
     }
+    /* 2026-12-02: 가격예측 모달 임베드 전용 모드 (?embed=1) — 3D 모델 + 명칭 ON/OFF 버튼만 노출 */
+    body.embed-minimal > *:not(#canvas-wrap):not(#label-layer):not(#embed-label-toggle):not(#loading-toast) {
+      display: none !important;
+    }
+    .embed-label-toggle {
+      display: none;
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 60;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    body.embed-minimal .embed-label-toggle {
+      display: inline-flex;
+    }
+    .embed-label-toggle.is-on {
+      border-color: rgba(228, 59, 70, 0.7);
+    }
+    .embed-label-toggle .elt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .embed-label-toggle.is-on .elt-dot {
+      background: #e43b46;
+      box-shadow: 0 0 6px rgba(228, 59, 70, 0.8);
+    }
   </style>
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <button type="button" id="embed-label-toggle" class="embed-label-toggle" title="공간 명칭 표시 켜기/끄기"><span class="elt-dot"></span><span id="embed-label-toggle-text">명칭 OFF</span></button>
   <div id="cinema-overlay" class="cinema-overlay"></div>
   <div id="pov-loader" class="pov-loader">
     <div class="pov-loader-card">
@@ -5119,6 +5161,34 @@
     document.getElementById("chk-labels").onchange = (e) => {
       labelLayer.style.display = e.target.checked ? "block" : "none";
     };
+
+    // 2026-12-02: 가격예측 모달 임베드 모드 (?embed=1) — 모델 + 명칭 ON/OFF만 표시 (기본값 OFF)
+    const isEmbedMinimal = new URLSearchParams(window.location.search).get("embed") === "1";
+    if (isEmbedMinimal) {
+      document.body.classList.add("embed-minimal");
+      labelLayer.style.display = "none";
+      const initChk1 = document.getElementById("chk-labels");
+      const initChk2 = document.getElementById("mr-labels-chk");
+      if (initChk1) initChk1.checked = false;
+      if (initChk2) initChk2.checked = false;
+      const embedToggleBtn = document.getElementById("embed-label-toggle");
+      const embedToggleTxt = document.getElementById("embed-label-toggle-text");
+      if (embedToggleBtn) {
+        let labelsOn = false;
+        embedToggleBtn.classList.remove("is-on");
+        if (embedToggleTxt) embedToggleTxt.textContent = "명칭 OFF";
+        embedToggleBtn.onclick = () => {
+          labelsOn = !labelsOn;
+          labelLayer.style.display = labelsOn ? "block" : "none";
+          const chk1 = document.getElementById("chk-labels");
+          const chk2 = document.getElementById("mr-labels-chk");
+          if (chk1) chk1.checked = labelsOn;
+          if (chk2) chk2.checked = labelsOn;
+          embedToggleBtn.classList.toggle("is-on", labelsOn);
+          if (embedToggleTxt) embedToggleTxt.textContent = labelsOn ? "명칭 ON" : "명칭 OFF";
+        };
+      }
+    }
     // Desktop panel collapse + Mobile bottom sheet & quickbar bindings
     const mainPanel = document.getElementById("main-panel");
     const btnBackMain = document.getElementById("btn-back-main");
@@ -6175,7 +6245,7 @@
       }
     }
 
-    labelLayer.style.display = "block";
+    labelLayer.style.display = isEmbedMinimal ? "none" : "block";
     applyLighting("noon");
     initCatalog();
     animate();

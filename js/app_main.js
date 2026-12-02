@@ -3421,9 +3421,14 @@ function openPricePredictionModal(areaIdx, areaLabel) {
     return;
   }
 
+  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
+  if (typeof window.launchPricePredictionModal === "function") {
+    window.launchPricePredictionModal(targetCode, areaIdx, areaLabel);
+    return;
+  }
   if (typeof toastr !== "undefined") {
     var areaMsg = areaLabel ? "[" + areaLabel + "] " : "";
-    toastr.info(areaMsg + "가격예측 상세 분석(3D 평면도 · 시나리오 예측) 기능을 준비 중입니다.");
+    toastr.info(areaMsg + "가격예측 상세 분석 모듈을 불러오는 중입니다.");
   }
 }
 

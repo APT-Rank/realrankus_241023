@@ -13,11 +13,19 @@
 // [글로벌 변수 정의]
 // ==========================================
 
+/** @type {boolean} 2026-12-02: 로컬 테스트 서버(localhost / 127.0.0.1) 여부 */
+var isLocalAutoLoginHost =
+	typeof window !== "undefined" &&
+	window.location &&
+	(window.location.hostname === "localhost" ||
+		window.location.hostname === "127.0.0.1" ||
+		window.location.hostname === "[::1]");
+
 /** @type {boolean} 전체 서비스 내 로그인 상태를 가리키는 플래그 변수 */
-var login_status = false;
+var login_status = isLocalAutoLoginHost ? true : false;
 
 /** @type {string} Firebase 인증 성공 시 획득하는 실질적인 사용자 고유 ID */
-var fb_uid = "";
+var fb_uid = isLocalAutoLoginHost ? "local_dev_tester" : "";
 
 /** @type {string} 임시로 사용자 ID를 저장하는 헬퍼 변수 */
 var temp_uid = "";
@@ -529,6 +537,32 @@ function login_checker() {
 	// 로컬 세션 정보 조회
 	const NID = getItemWithExpireTime('nLOG');
 	const profile = window.localStorage.getItem("profile");
+
+	// 2026-12-02: 로컬 테스트 서버(localhost / 127.0.0.1) 접속 시 자동 로그인 (운영 도메인 영향 0%)
+	if (!NID && isLocalAutoLoginHost) {
+		login_status = true;
+		fb_uid = "local_dev_tester";
+		temp_uid = "local_dev_tester";
+		user_email = "local@realrankus.com";
+		if (typeof setOffcanvasProfile === "function") {
+			setOffcanvasProfile(
+				"local_dev_tester",
+				"로컬테스터",
+				"local@realrankus.com",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"로컬테스터",
+				"LOCAL"
+			);
+		}
+		$("#loginButton").hide();
+		$("#logoutButton").show();
+		console.info("[LocalDev] localhost 자동 로그인 활성화");
+		return;
+	}
 
 	if (NID) {
 		// 1단계: 로컬 정보에 의해 로그인인 상황으로 즉각 매핑 (체감 속도 증대)

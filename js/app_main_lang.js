@@ -4268,13 +4268,18 @@ function openPricePredictionModal(areaIdx, areaLabel) {
     return;
   }
 
-  // Phase 2(보안 API) & Phase 3(3D 평면도 + 시나리오 예측 모달) 연동 예정 진입점
+  // Phase 3 가격예측 상세 분석 모달(3D 평면도 · 3시나리오 예측 그래프 · 수치 근거) 오픈
+  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
+  if (typeof window.launchPricePredictionModal === "function") {
+    window.launchPricePredictionModal(targetCode, areaIdx, areaLabel);
+    return;
+  }
   if (typeof toastr !== "undefined") {
     var areaMsg = areaLabel ? "[" + areaLabel + "] " : "";
     toastr.info(
       isEn
         ? areaMsg + "Price forecast & 3D floorplan analysis is coming soon."
-        : areaMsg + "가격예측 상세 분석(3D 평면도 · 시나리오 예측) 기능을 준비 중입니다."
+        : areaMsg + "가격예측 상세 분석 모듈을 불러오는 중입니다."
     );
   }
 }

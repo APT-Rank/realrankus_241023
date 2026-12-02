@@ -1,0 +1,14 @@
+name = "realrankus-prediction-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "aptrank-cc61b"
+FIREBASE_DATABASE_URL = "https://aptrank-cc61b-default-rtdb.firebaseio.com"
+R2_PRED_PREFIX = "predictions"
+# 로그인 회원 전체 허용: "false" / 향후 유료 구독자 전용 전환 시: "true"
+REQUIRE_PAID_PLAN = "false"
+
+[[r2_buckets]]
+binding = "PRED_BUCKET"
+bucket_name = "realrankus-predictions-private"
