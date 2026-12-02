@@ -608,99 +608,659 @@ function drawPriceRateChart(dateArray, salesArray, rentArray){
 });
 }
 
-var chartView = []
+var chartView = [];
 
-function drawPriceChart(duration, dataset_front, dataset, dataset_end, id_name, priceMax, n){
-  var label = duration
-  var data = dataset
-  var ctx = document.getElementById(id_name).getContext('2d');  
-  chartView[n] = new Chart(ctx, {    
+// 2026-12-02: 매매가변동 차트용 포인트 컬러 기반 그라디언트 팔레트
+function getPriceChartPalette() {
+  var isNavy = SCORE_CHART_COLOR && SCORE_CHART_COLOR.toLowerCase() === '#293249';
+  if (isNavy) {
+    return {
+      lineStops: ['#64748b', '#293249', '#141b2d'],
+      fillStops: ['rgba(41, 50, 73, 0.24)', 'rgba(41, 50, 73, 0.07)', 'rgba(41, 50, 73, 0.0)'],
+      accent: '#293249',
+      accentDark: '#141b2d',
+      accentSoft: 'rgba(41, 50, 73, 0.14)',
+      low: '#2563eb',
+      crosshair: 'rgba(41, 50, 73, 0.32)'
+    };
+  }
+  return {
+    lineStops: ['#ff7a80', '#e43b46', '#c81e2b'],
+    fillStops: ['rgba(228, 59, 70, 0.24)', 'rgba(228, 59, 70, 0.07)', 'rgba(228, 59, 70, 0.0)'],
+    accent: '#e43b46',
+    accentDark: '#c81e2b',
+    accentSoft: 'rgba(228, 59, 70, 0.14)',
+    low: '#2563eb',
+    crosshair: 'rgba(228, 59, 70, 0.34)'
+  };
+}
+
+// 2026-12-02: 매매가변동 차트 라벨 텍스트 포맷 (한/영 대응)
+function formatPriceChartLabelValue(val) {
+  var num = Number(val);
+  if (!isFinite(num)) return '';
+  if (typeof isEn !== 'undefined' && isEn) {
+    return Math.round(num).toLocaleString();
+  }
+  return num.toFixed(1);
+}
+
+// 2026-12-02: 단일 데이터셋 활성 구간 내 최고/최저/최신/시작 + 변곡점·균등 분할 지점 자동 선정 (픽셀 충돌 방지)
+function computePriceChartLabelMeta(dataArr, chart, activeStart, activeEnd) {
+  var xScale = chart && chart.scales ? chart.scales.x : null;
+  var yScale = chart && chart.scales ? chart.scales.y : null;
+  var hasPixels = !!(xScale && yScale && chart.chartArea && chart.chartArea.right > chart.chartArea.left);
+  var visibleMinIdx = hasPixels && isFinite(xScale.min) ? Math.floor(xScale.min) : -Infinity;
+  var visibleMaxIdx = hasPixels && isFinite(xScale.max) ? Math.ceil(xScale.max) : Infinity;
+
+  var rangeMin = isFinite(activeStart) ? Math.max(activeStart, visibleMinIdx) : visibleMinIdx;
+  var rangeMax = isFinite(activeEnd) ? Math.min(activeEnd, visibleMaxIdx) : visibleMaxIdx;
+
+  var valid = [];
+  if (Array.isArray(dataArr)) {
+    for (var i = 0; i < dataArr.length; i++) {
+      if (i < rangeMin || i > rangeMax) continue;
+      var raw = dataArr[i];
+      if (raw === null || raw === undefined || raw === '') continue;
+      var num = Number(raw);
+      if (isFinite(num) && num > 0) {
+        var text = formatPriceChartLabelValue(num);
+        var px = hasPixels ? xScale.getPixelForValue(i) : i * 24;
+        var py = hasPixels ? yScale.getPixelForValue(num) : num;
+        var estW = Math.max(28, text.length * 6.4 + 10);
+        valid.push({ idx: i, val: num, px: px, py: py, w: estW });
+      }
+    }
+  }
+
+  var meta = {
+    visible: {},
+    roles: {},
+    maxIdx: -1,
+    minIdx: -1,
+    lastIdx: -1,
+    firstIdx: -1
+  };
+  if (valid.length === 0) return meta;
+
+  var first = valid[0];
+  var last = valid[valid.length - 1];
+  var maxPt = first;
+  var minPt = first;
+
+  for (var j = 0; j < valid.length; j++) {
+    if (valid[j].val >= maxPt.val) maxPt = valid[j];
+    if (valid[j].val <= minPt.val) minPt = valid[j];
+  }
+
+  meta.firstIdx = first.idx;
+  meta.lastIdx = last.idx;
+  meta.maxIdx = maxPt.idx;
+  meta.minIdx = minPt.idx;
+
+  var validByIdx = {};
+  for (var vi = 0; vi < valid.length; vi++) {
+    validByIdx[valid[vi].idx] = valid[vi];
+  }
+
+  var selected = [];
+  var chartWidth = hasPixels ? (chart.chartArea.right - chart.chartArea.left) : 340;
+  var maxLabelsByWidth = Math.max(4, Math.min(12, Math.floor(chartWidth / 42)));
+  var targetCount = Math.min(maxLabelsByWidth, Math.max(4, valid.length));
+  var minLabelYGap = 17;
+  var minLabelXPad = 7;
+
+  function collidesWithSelected(pt) {
+    for (var k = 0; k < selected.length; k++) {
+      var other = selected[k];
+      var minXDist = (pt.w + other.w) / 2 + minLabelXPad;
+      if (Math.abs(pt.px - other.px) < minXDist && Math.abs(pt.py - other.py) < minLabelYGap) {
+        return true;
+      }
+      if (Math.abs(pt.px - other.px) < Math.min(pt.w, other.w) * 0.58) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function addPoint(idx, role) {
+    var pt = validByIdx[idx];
+    if (!pt) return false;
+    if (meta.visible[idx]) {
+      if (!meta.roles[idx] && role) meta.roles[idx] = role;
+      return true;
+    }
+    if (collidesWithSelected(pt)) return false;
+    meta.visible[idx] = true;
+    if (role) meta.roles[idx] = role;
+    selected.push(pt);
+    return true;
+  }
+
+  // 1순위: 최신, 최고가, 최저가, 시작점
+  addPoint(last.idx, 'last');
+  addPoint(maxPt.idx, 'max');
+  addPoint(minPt.idx, 'min');
+  addPoint(first.idx, 'first');
+
+  // 2순위: 국소 변곡점(봉우리/골짜기) — 변화 폭이 큰 순서대로 우선 배치
+  var extrema = [];
+  for (var m = 1; m < valid.length - 1; m++) {
+    var prev = valid[m - 1].val;
+    var curr = valid[m].val;
+    var next = valid[m + 1].val;
+    var isPeak = curr >= prev && curr >= next && (curr > prev || curr > next);
+    var isValley = curr <= prev && curr <= next && (curr < prev || curr < next);
+    if (isPeak || isValley) {
+      var prominence = Math.abs(curr - (prev + next) / 2);
+      extrema.push({ idx: valid[m].idx, prominence: prominence });
+    }
+  }
+  extrema.sort(function(a, b) { return b.prominence - a.prominence; });
+  for (var e = 0; e < extrema.length && selected.length < targetCount; e++) {
+    addPoint(extrema[e].idx, 'mid');
+  }
+
+  // 3순위: 픽셀 기준으로 가장 넓은 빈 구간의 지점을 채워 겹침 없이 균형 있게 보강
+  while (selected.length < targetCount) {
+    var bestCandidate = -1;
+    var bestDist = -1;
+    for (var s = 0; s < valid.length; s++) {
+      var cand = valid[s];
+      if (meta.visible[cand.idx] || collidesWithSelected(cand)) continue;
+      var nearest = Infinity;
+      for (var c = 0; c < selected.length; c++) {
+        var d = Math.abs(selected[c].px - cand.px);
+        if (d < nearest) nearest = d;
+      }
+      if (nearest > bestDist) {
+        bestDist = nearest;
+        bestCandidate = cand.idx;
+      }
+    }
+    if (bestCandidate === -1) break;
+    addPoint(bestCandidate, 'mid');
+  }
+
+  return meta;
+}
+
+// 2026-12-02: 확대/축소 상태에 따라 차트 우상단 초기화 버튼 노출 제어
+function syncPriceChartZoomResetBtn(chart) {
+  if (!chart || !chart.canvas) return;
+  var wrapper = chart.canvas.closest('.priceGraph');
+  if (!wrapper) return;
+  var btn = wrapper.querySelector('.priceZoomResetBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'priceZoomResetBtn';
+    btn.title = '확대 초기화';
+    btn.innerHTML = "<i class='fa-solid fa-rotate-left'></i>";
+    btn.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      if (typeof chart.resetZoom === 'function') {
+        chart.resetZoom();
+      }
+      btn.classList.remove('is-visible');
+    });
+    wrapper.appendChild(btn);
+  }
+  var zoomed = typeof chart.isZoomedOrPanned === 'function' ? chart.isZoomedOrPanned() : false;
+  btn.classList.toggle('is-visible', !!zoomed);
+}
+
+// 2026-12-02: 매매가변동 차트 Y축 동적 범위 계산 (0원 제외, 상단 라벨 여백 확보)
+function computePriceChartYBounds(dataArr, fallbackMax) {
+  var minVal = Infinity;
+  var maxVal = -Infinity;
+  if (Array.isArray(dataArr)) {
+    for (var i = 0; i < dataArr.length; i++) {
+      var v = dataArr[i];
+      if (v === null || v === undefined || v === '') continue;
+      var num = Number(v);
+      if (isFinite(num) && num > 0) {
+        if (num < minVal) minVal = num;
+        if (num > maxVal) maxVal = num;
+      }
+    }
+  }
+
+  if (!isFinite(minVal) || !isFinite(maxVal)) {
+    return { min: 0, max: fallbackMax > 0 ? fallbackMax : 10 };
+  }
+  if (maxVal === minVal) {
+    return {
+      min: Math.max(0, Number((minVal * 0.85).toFixed(2))),
+      max: Number((maxVal * 1.22).toFixed(2))
+    };
+  }
+  var range = maxVal - minVal;
+  return {
+    min: Math.max(0, Number((minVal - range * 0.22).toFixed(2))),
+    max: Number((maxVal + range * 0.36).toFixed(2))
+  };
+}
+
+// 2026-12-02: 단일 데이터셋 전용 경량 플러그인 (선택 구간 클립 그라디언트 채우기 + 크로스헤어 + 픽셀 라벨)
+var priceChartEnhancerPlugin = {
+  id: 'priceChartEnhancer',
+  beforeUpdate: function(chart) {
+    var ds = chart.data && chart.data.datasets ? chart.data.datasets[0] : null;
+    if (!ds) return;
+    var bounds = computePriceChartYBounds(ds.data, chart.$fallbackMax || 10);
+    if (chart.options && chart.options.scales && chart.options.scales.y) {
+      chart.options.scales.y.min = bounds.min;
+      chart.options.scales.y.max = bounds.max;
+    }
+  },
+  afterLayout: function(chart) {
+    var ds = chart.data && chart.data.datasets ? chart.data.datasets[0] : null;
+    if (!ds) return;
+    var range = chart.$activeRange || { start: 0, end: ds.data.length - 1 };
+    chart.$priceLabelMeta = computePriceChartLabelMeta(ds.data, chart, range.start, range.end);
+  },
+  beforeDatasetsDraw: function(chart) {
+    var ds = chart.data && chart.data.datasets ? chart.data.datasets[0] : null;
+    if (!ds) return;
+    var range = chart.$activeRange || { start: 0, end: ds.data.length - 1 };
+    chart.$priceLabelMeta = computePriceChartLabelMeta(ds.data, chart, range.start, range.end);
+
+    // 선택 구간(activeRange)에만 세로 페이드 에어리어 그라디언트를 1회 클립 드로잉
+    var chartArea = chart.chartArea;
+    var xScale = chart.scales && chart.scales.x;
+    var meta = chart.getDatasetMeta(0);
+    if (!chartArea || !xScale || !meta || !meta.data || meta.data.length === 0) return;
+
+    var xStart = xScale.getPixelForValue(range.start);
+    var xEnd = xScale.getPixelForValue(range.end);
+    var clipLeft = Math.max(chartArea.left, Math.min(xStart, xEnd));
+    var clipRight = Math.min(chartArea.right, Math.max(xStart, xEnd));
+    if (clipRight <= clipLeft) return;
+
+    var pts = meta.data;
+    var validPts = [];
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      if (!p || p.skip || !isFinite(p.x) || !isFinite(p.y)) continue;
+      validPts.push(p);
+    }
+    if (validPts.length < 2) return;
+
+    var ctx = chart.ctx;
+    var palette = getPriceChartPalette();
+    var fillGrad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    fillGrad.addColorStop(0, palette.fillStops[0]);
+    fillGrad.addColorStop(0.62, palette.fillStops[1]);
+    fillGrad.addColorStop(1, palette.fillStops[2]);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(clipLeft, chartArea.top, clipRight - clipLeft, chartArea.bottom - chartArea.top);
+    ctx.clip();
+
+    ctx.beginPath();
+    ctx.moveTo(validPts[0].x, chartArea.bottom);
+    ctx.lineTo(validPts[0].x, validPts[0].y);
+    for (var k = 1; k < validPts.length; k++) {
+      var prev = validPts[k - 1];
+      var curr = validPts[k];
+      if (isFinite(prev.cp2x) && isFinite(prev.cp2y) && isFinite(curr.cp1x) && isFinite(curr.cp1y)) {
+        ctx.bezierCurveTo(prev.cp2x, prev.cp2y, curr.cp1x, curr.cp1y, curr.x, curr.y);
+      } else {
+        ctx.lineTo(curr.x, curr.y);
+      }
+    }
+    ctx.lineTo(validPts[validPts.length - 1].x, chartArea.bottom);
+    ctx.closePath();
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+    ctx.restore();
+  },
+  afterDatasetsDraw: function(chart) {
+    var tooltip = chart.tooltip;
+    if (!tooltip || !tooltip._active || tooltip._active.length === 0) return;
+    var activePoint = tooltip._active[0];
+    if (!activePoint || !activePoint.element) return;
+
+    var ctx = chart.ctx;
+    var chartArea = chart.chartArea;
+    if (!chartArea) return;
+    var palette = getPriceChartPalette();
+    var x = activePoint.element.x;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = palette.crosshair;
+    ctx.moveTo(x, chartArea.top);
+    ctx.lineTo(x, chartArea.bottom);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+// 2026-12-02: 단일 데이터셋 초경량 매매가변동 차트 생성 (1회 드로잉)
+function drawPriceChartSingle(duration, fullSeries, sIdx, eIdx, id_name, priceMax, n) {
+  var canvas = document.getElementById(id_name);
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+
+  if (typeof Chart.getChart === 'function') {
+    var existing = Chart.getChart(canvas);
+    if (existing) existing.destroy();
+  } else if (chartView[n] && typeof chartView[n].destroy === 'function') {
+    chartView[n].destroy();
+  }
+
+  var palette = getPriceChartPalette();
+  var inactiveLineColor = 'rgba(148, 163, 184, 0.55)';
+  var initBounds = computePriceChartYBounds(fullSeries, priceMax);
+
+  var pluginsList = [ChartDataLabels, priceChartEnhancerPlugin];
+  if (typeof ChartZoom !== 'undefined') {
+    pluginsList.push(ChartZoom);
+  }
+  if (typeof detailChartLoadingPlugin !== 'undefined') {
+    pluginsList.push(detailChartLoadingPlugin);
+  }
+
+  chartView[n] = new Chart(ctx, {
     type: 'line',
-    plugins:[ChartDataLabels],    
-    data:{
-      labels: label,
-      datasets:[
+    plugins: pluginsList,
+    data: {
+      labels: duration,
+      datasets: [
         {
-          data: dataset_front,        
-          borderColor: "#ddd",
-          borderWidth: 1,
-          backgroundColor: "#ddd",
-          pointRadius: 1,
-          pointStyle: 'rect',
-          hitRadius: 10
-          //stepped: true,
-        },
-        {
-          data: dataset,        
-          borderColor: "#ff3d38",
-          borderWidth: 1,
-          backgroundColor: "#ff3d38",
-          pointRadius: 1,
-          pointStyle: 'rect',
-          hitRadius: 10
-          //stepped: true,
-        },
-        {
-          data: dataset_end,        
-          borderColor: "#ddd",
-          borderWidth: 1,
-          backgroundColor: "#ddd",
-          pointRadius: 1,
-          pointStyle: 'rect',
-          hitRadius: 10
-          //stepped: true,
+          data: fullSeries,
+          borderColor: function(context) {
+            var chart = context.chart;
+            var area = chart.chartArea;
+            var xScale = chart.scales && chart.scales.x;
+            if (!area || !xScale || area.right <= area.left) return palette.accent;
+
+            var range = chart.$activeRange || { start: 0, end: fullSeries.length - 1 };
+            var width = area.right - area.left;
+            var xStart = xScale.getPixelForValue(range.start);
+            var xEnd = xScale.getPixelForValue(range.end);
+            var rStart = Math.max(0, Math.min(1, (xStart - area.left) / width));
+            var rEnd = Math.max(rStart, Math.min(1, (xEnd - area.left) / width));
+
+            var grad = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+            if (rStart > 0.001) {
+              grad.addColorStop(0, inactiveLineColor);
+              grad.addColorStop(Math.max(0, rStart - 0.0005), inactiveLineColor);
+            }
+            if (rEnd > rStart + 0.0005) {
+              grad.addColorStop(rStart, palette.lineStops[0]);
+              grad.addColorStop(rStart + (rEnd - rStart) * 0.55, palette.lineStops[1]);
+              grad.addColorStop(rEnd, palette.lineStops[2]);
+            } else {
+              grad.addColorStop(rStart, palette.accent);
+            }
+            if (rEnd < 0.999) {
+              grad.addColorStop(Math.min(1, rEnd + 0.0005), inactiveLineColor);
+              grad.addColorStop(1, inactiveLineColor);
+            }
+            return grad;
+          },
+          backgroundColor: 'transparent',
+          borderWidth: 2.1,
+          fill: false,
+          tension: 0.35,
+          cubicInterpolationMode: 'monotone',
+          spanGaps: true,
+          pointRadius: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            if (!meta) return 0;
+            var role = meta.roles[context.dataIndex];
+            if (role === 'last') return 3.6;
+            if (role === 'max' || role === 'min') return 3.0;
+            return meta.visible[context.dataIndex] ? 2.0 : 0;
+          },
+          pointBackgroundColor: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            if (role === 'last') return palette.accent;
+            return '#ffffff';
+          },
+          pointBorderColor: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            if (role === 'last') return '#ffffff';
+            if (role === 'min') return palette.low;
+            return palette.accent;
+          },
+          pointBorderWidth: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            if (role === 'last' || role === 'max' || role === 'min') return 1.8;
+            return 1.3;
+          },
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#ffffff',
+          pointHoverBorderColor: palette.accent,
+          pointHoverBorderWidth: 2.4,
+          hitRadius: 12
         }
-      ],
+      ]
     },
     options: {
       interaction: {
         mode: 'index',
-        intersect: false,
-      },     
-      responsive: true,      
+        intersect: false
+      },
+      responsive: true,
       maintainAspectRatio: false,
-      scales:{
-        y:{
+      layout: {
+        padding: {
+          top: 22,
+          right: 14,
+          left: 10,
+          bottom: 2
+        }
+      },
+      scales: {
+        y: {
           display: false,
-          beginAtZero:true,
-          suggestedMax: priceMax,
-          suggestedMin: 0,
-        },        
+          beginAtZero: false,
+          min: initBounds.min,
+          max: initBounds.max
+        },
         x: {
-            ticks: {                
-                maxRotation: 0,
-                font: {
-                  size: 10
-                }
+          grid: {
+            display: false,
+            drawBorder: false
+          },
+          ticks: {
+            maxRotation: 0,
+            autoSkip: true,
+            maxTicksLimit: 6,
+            color: '#94a3b8',
+            padding: 4,
+            font: {
+              size: 9.5,
+              weight: '500'
             }
-        }     
+          }
+        }
       },
       animation: {
-        y:{          
-          from: priceMax
-        }
+        duration: 180,
+        easing: 'easeOutQuart'
       },
       plugins: {
         legend: {
-          display: false,
+          display: false
         },
         title: {
-          display: false,          
+          display: false
+        },
+        zoom: {
+          pan: {
+            enabled: true,
+            mode: 'x',
+            onPanComplete: function(ctxObj) {
+              if (ctxObj && ctxObj.chart) {
+                syncPriceChartZoomResetBtn(ctxObj.chart);
+                ctxObj.chart.update('none');
+              }
+            }
+          },
+          zoom: {
+            wheel: {
+              enabled: true
+            },
+            pinch: {
+              enabled: true
+            },
+            mode: 'x',
+            onZoomComplete: function(ctxObj) {
+              if (ctxObj && ctxObj.chart) {
+                syncPriceChartZoomResetBtn(ctxObj.chart);
+                ctxObj.chart.update('none');
+              }
+            }
+          },
+          limits: {
+            x: {
+              min: 'original',
+              max: 'original',
+              minRange: 4
+            }
+          }
+        },
+        tooltip: {
+          enabled: true,
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          titleColor: '#cbd5e1',
+          bodyColor: '#ffffff',
+          titleFont: { size: 10, weight: '500' },
+          bodyFont: { size: 11.5, weight: '700' },
+          padding: { top: 6, bottom: 6, left: 9, right: 9 },
+          cornerRadius: 8,
+          displayColors: false,
+          callbacks: {
+            title: function(items) {
+              return items && items[0] && items[0].label ? items[0].label : '';
+            },
+            label: function(context) {
+              var val = context.parsed && context.parsed.y;
+              if (val === null || val === undefined || !isFinite(val)) return '';
+              if (typeof isEn !== 'undefined' && isEn) {
+                return Math.round(Number(val)).toLocaleString() + 'M';
+              }
+              return Number(val).toFixed(1) + '억';
+            }
+          }
         },
         datalabels: {
-          display: 'auto',
-          color: 'black',
+          display: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            if (!meta || !meta.visible[context.dataIndex]) return false;
+            var v = context.dataset.data[context.dataIndex];
+            return v !== null && v !== undefined && Number(v) > 0;
+          },
+          formatter: function(value) {
+            return formatPriceChartLabelValue(value);
+          },
+          color: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            if (role === 'last' || role === 'max') return palette.accentDark;
+            if (role === 'min') return palette.low;
+            return '#475569';
+          },
+          backgroundColor: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            if (role === 'last') return 'rgba(255, 241, 242, 0.92)';
+            return 'rgba(255, 255, 255, 0.84)';
+          },
+          borderRadius: 4,
+          padding: { top: 1, bottom: 1, left: 3, right: 3 },
           align: 'top',
-          anchor: 'center',
-          padding: 3,
-          textAlign: 'center',          
-          font: {
-            size: 9
-          },              
-        }        
+          anchor: 'end',
+          offset: 3,
+          clamp: true,
+          clip: true,
+          textAlign: 'center',
+          font: function(context) {
+            var meta = context.chart.$priceLabelMeta;
+            var role = meta && meta.roles[context.dataIndex];
+            var isKey = role === 'last' || role === 'max' || role === 'min';
+            return {
+              size: isKey ? 9.5 : 8.8,
+              weight: isKey ? '700' : '600'
+            };
+          }
+        }
       }
-    },    
-});
+    }
+  });
+
+  chartView[n].$fallbackMax = priceMax;
+  chartView[n].$activeRange = {
+    start: Math.max(0, Number(sIdx)),
+    end: Math.min(fullSeries.length - 1, Number(eIdx))
+  };
+  chartView[n].update('none');
+
+  // 더블클릭 시 확대/축소 초기화
+  canvas.ondblclick = function() {
+    if (chartView[n] && typeof chartView[n].resetZoom === 'function') {
+      chartView[n].resetZoom();
+      syncPriceChartZoomResetBtn(chartView[n]);
+    }
+  };
+}
+
+// 2026-12-02: 기간 변경 시 배열 재생성 없이 선택 범위만 O(1) 갱신
+function updatePriceChartRange(n, sIdx, eIdx) {
+  var chart = chartView[n];
+  if (!chart || !chart.data || !chart.data.datasets || !chart.data.datasets[0]) return;
+  var maxLen = chart.data.datasets[0].data.length - 1;
+  chart.$activeRange = {
+    start: Math.max(0, Number(sIdx)),
+    end: Math.min(maxLen, Number(eIdx))
+  };
+  if (typeof chart.resetZoom === 'function') {
+    chart.resetZoom('none');
+    syncPriceChartZoomResetBtn(chart);
+  }
+  chart.update('none');
+}
+
+// 레거시 3-데이터셋 호출부(radarMap.js 등) 100% 하위 호환 래퍼 — 내부적으로 단일 데이터셋으로 병합해 1회 드로잉
+function drawPriceChart(duration, dataset_front, dataset, dataset_end, id_name, priceMax, n) {
+  var len = duration ? duration.length : 0;
+  var merged = [];
+  var sIdx = -1;
+  var eIdx = -1;
+
+  for (var i = 0; i < len; i++) {
+    var a = dataset && dataset[i] !== null && dataset[i] !== undefined && Number(dataset[i]) > 0 ? Number(dataset[i]) : null;
+    var f = dataset_front && dataset_front[i] !== null && dataset_front[i] !== undefined && Number(dataset_front[i]) > 0 ? Number(dataset_front[i]) : null;
+    var e = dataset_end && dataset_end[i] !== null && dataset_end[i] !== undefined && Number(dataset_end[i]) > 0 ? Number(dataset_end[i]) : null;
+    if (a !== null) {
+      if (sIdx === -1) sIdx = i;
+      eIdx = i;
+      merged.push(a);
+    } else if (f !== null) {
+      merged.push(f);
+    } else if (e !== null) {
+      merged.push(e);
+    } else {
+      merged.push(null);
+    }
+  }
+  if (sIdx === -1) {
+    sIdx = 0;
+    eIdx = Math.max(0, len - 1);
+  }
+  drawPriceChartSingle(duration, merged, sIdx, eIdx, id_name, priceMax, n);
 }
 
 // 2026-11-06: 레이더 맵 단일 바 그래프용 리얼랭커스 메인 서비스 스타일 플러그인 (트랙 배경 + 20/40/60/80 눈금선 + 타이틀/점수)

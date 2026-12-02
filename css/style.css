@@ -1763,18 +1763,222 @@
     border-bottom: solid 1px rgb(216, 216, 216);
   }
 
+  /* 2026-12-02: 매매가변동 섹션 경량 카드 & 그라디언트 차트 스타일 */
+  .priceHistoryItem {
+    margin-bottom: 6px;
+    border: 1px solid #eef2f6;
+    border-radius: 3px;
+    background: #ffffff;
+    overflow: hidden;
+    transition: margin-bottom 0.26s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+  }
+
+  .priceHistoryItem.is-expanded {
+    margin-bottom: 10px;
+    border-color: #e6ebf2;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
   .popSubPriceTable {
     display: grid;
-    grid-template-columns: 90px 1fr;
-    margin-top: 10px;
-    margin-bottom: 10px;
-    border-bottom: solid 1px rgb(216, 216, 216);
-    border-top: solid 1px rgb(216, 216, 216);
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    margin: 0;
+    background: #f8fafc;
+    border: none;
+  }
+
+  .priceHistoryItem.is-expanded .popSubPriceTable {
+    border-bottom: 1px solid #eef2f6;
   }
 
   .popSubPriceTableDetail {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .priceShowAllWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding-left: 8px;
+    text-align: left;
+  }
+
+  .priceShowAllWrap input[type='checkbox'],
+  #showGraph {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #e43b46;
+    cursor: pointer;
+  }
+
+  .priceShowAllWrap label {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #334155;
+    margin: 0;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .priceAreaToggleBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 4px 2px 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+  }
+
+  .priceAreaToggleBtn:hover .priceAreaTag,
+  .priceHistoryItem.is-expanded .priceAreaToggleBtn .priceAreaTag {
+    color: #0f172a;
+  }
+
+  .priceAreaTag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    color: #1e293b;
+    font-size: 0.78em;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .priceToggleCaret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    font-size: 0.82em;
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+
+  .priceAreaToggleBtn:hover .priceToggleCaret {
+    color: #e43b46;
+  }
+
+  .priceHistoryItem.is-expanded .priceToggleCaret {
+    transform: rotate(180deg);
+    color: #e43b46;
+  }
+
+  .priceChangeText {
+    color: #334155;
+    font-size: 0.76em;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .priceChangeText.is-empty,
+  .priceRatioWrap.is-empty {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+
+  .priceRatioWrap {
+    line-height: 1.4;
+    text-align: right;
+  }
+
+  .priceRatioBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.94em;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .priceRatioBadge.is-up {
+    background: #fff1f2;
+    color: #e43b46;
+  }
+
+  .priceRatioBadge.is-down {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+
+  .priceRatioBadge.is-flat {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .priceGraphCollapse {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+
+  .priceHistoryItem.is-expanded .priceGraphCollapse {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .priceGraphCollapseInner {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .priceGraph {
+    position: relative;
+    height: 128px;
+    padding: 4px 6px 2px;
+    background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
+    touch-action: pan-y;
+  }
+
+  .priceZoomResetBtn {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    z-index: 4;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: #64748b;
+    font-size: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .priceZoomResetBtn.is-visible {
+    display: inline-flex;
+  }
+
+  .priceZoomResetBtn:hover {
+    color: #e43b46;
+    border-color: #fecdd3;
   }
 
   /* 2026-11-07: 레이더 맵 모달 실거래가 변동 기간 선택 select 스타일 복구 (#radar_pStart, #radar_pEnd 추가) */
@@ -1783,16 +1987,16 @@
   #radar_pStart,
   #radar_pEnd {
     width: 90px;
-    font-size: 0.85em;
-    height: 2em;
-    line-height: 0.85em;
+    font-size: 0.82em;
+    height: 2.1em;
+    line-height: 1em;
     text-align: center;
     text-align-last: center;
     font-weight: 600;
-    border-radius: 20px;
-    background: #eee;
-    border: 1px solid #ccc;
-    color: black;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #dce3ec;
+    color: #1e293b;
   }
 
   /* 2026-11-07: 모바일 레이더 맵 모달 드래그 시 깜빡임(Flickering) 방지 및 GPU 하드웨어 가속 */

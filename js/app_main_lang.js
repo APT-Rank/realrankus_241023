@@ -196,6 +196,10 @@ var sales_history_price = [];
 var sales_history_date = [];
 /** @type {Array} 생성된 실거래가 ChartJS 인스턴스 참조 보관용 배열 */
 var priceCharts = [];
+/** @type {Object.<number, boolean>} 2026-12-02: 평형별 매매가변동 차트 개별 지연 렌더링 완료 맵 */
+var priceChartsRenderedMap = {};
+/** @type {{sVal: number, eVal: number}} 2026-12-02: 현재 선택된 매매가변동 차트 기간 인덱스 */
+var priceChartsRange = { sVal: 0, eVal: 0 };
 /** @type {Array} 현재 구역 내의 모든 고유 법정동 목록 및 인덱스 매핑 정보 */
 var dongDB = [];
 /** @type {string} 현재 선택된 모바일 또는 오프캔버스 메뉴 식별자 */
@@ -3552,15 +3556,15 @@ function showDetail(index, forceMapCenter) {
     detailHtml += `
           <div class='card'>
           <div class='card-header'>
-          <div class='popPriceTitle'><i class='fa-solid fa-chart-line'></i>&nbsp&nbsp${tSafe("ui.report.price_change_label", "매매가변동")}<span id='themeLogo'>BETA</span></div>
+          <div class='popPriceTitle'><i class='fa-solid fa-chart-line'></i>&nbsp&nbsp${tSafe("ui.report.price_change_label", "매매가변동")}</div>
           </div>
         `;
 
     detailHtml += `
           <div class='card-body' style='padding-top: 5px; padding-left: 5px; padding-right: 5px;'>
           <div class='priceHistoryOption'>
-          <div style='text-align:left; padding-left:10px'><input type='checkbox' id='showGraph' onChange='graphShowHide(this)' style='width: 0.8em; height: 0.8em'>
-          <label for='showGraph' style='font-size: 0.85em; padding-left: 3px'>${tSafe("ui.report.show_graph_label", "그래프보기")}</label></input></div>
+          <div class='priceShowAllWrap'><input type='checkbox' id='showGraph' onChange='graphShowHide(this)'>
+          <label for='showGraph'>${tSafe("ui.report.show_graph_label", "그래프보기")}</label></div>
           <div style='text-align: right'><select id='pStart' onChange='price_sDateChange(this.value)'></select> - <select id='pEnd' onChange='price_eDateChange(this.value)'></select></div>
           </div>
           <div id='popEducation'>
@@ -3574,6 +3578,7 @@ function showDetail(index, forceMapCenter) {
     sales_history_date = aptData.data[index]["매매실거래날짜목록"];
 
     priceCharts = [];
+    priceChartsRenderedMap = {};
     for (var p = 0; p < area_array.length; p++) {
       if (sales_history_price[p] == undefined) {
         break;
@@ -3595,19 +3600,23 @@ function showDetail(index, forceMapCenter) {
       }
 
       detailHtml += `
-            <div class='popSubPriceTable' style='background: #eee'>
-            <div class='priceResult' style='padding-left: 5px'>${pArea}</div>
+            <div class='priceHistoryItem' data-price-idx='${p}'>
+            <div class='popSubPriceTable'>
+            <button type='button' class='priceAreaToggleBtn' onClick='toggleSinglePriceGraph(${p})' aria-expanded='false' title='개별 그래프 열기/닫기'>
+              <span class='priceResult priceAreaTag'>${pArea}</span>
+              <span class='priceToggleCaret' aria-hidden='true'><i class='fa-solid fa-caret-down'></i></span>
+            </button>
             <div class='popSubPriceTableDetail'>
           `;
       if (showGraph) {
         detailHtml += `
-              <div class='priceResult' style='text-align: right; padding-right: 4px'><span id=${generated_priceID}></span></div>
-              <div class='priceResult' style='text-align: right; padding-right: 8px'><span id=${generated_ratioID}></span></div>
+              <div class='priceResult priceChangeText'><span id=${generated_priceID}></span></div>
+              <div class='priceResult priceRatioWrap'><span id=${generated_ratioID}></span></div>
             `;
       } else {
         detailHtml += `
-              <div class='priceResult' style='text-align: right; padding-right: 4px'>${tNoSalesInfo}</div>
-              <div class='priceResult' style='text-align: right; padding-right: 8px'>( --- , --- )</div>
+              <div class='priceResult priceChangeText is-empty'>${tNoSalesInfo}</div>
+              <div class='priceResult priceRatioWrap is-empty'>( --- , --- )</div>
             `;
       }
       detailHtml += `
@@ -3615,7 +3624,8 @@ function showDetail(index, forceMapCenter) {
             </div>
           `;
 
-      detailHtml += `<div class='priceGraph detail-chart-loading is-chart-loading' style='height: 100px; border-bottom: 1px solid #ddd'> <canvas id=${generatedID}></canvas></div>`;
+      detailHtml += `<div class='priceGraphCollapse'><div class='priceGraphCollapseInner'><div class='priceGraph detail-chart-loading is-chart-loading'> <canvas id=${generatedID}></canvas></div></div></div>`;
+      detailHtml += `</div>`;
       priceCharts.push(generatedID);
     }
     detailHtml += `</div></div></div></div>`;
@@ -4074,16 +4084,15 @@ function showDetail(index, forceMapCenter) {
       .prop("selected", true);
 
     if (apt_type != "분양(예정)") {
-      priceChartDraw(priceCharts, sales_history_price, sales_history_date, 0, sales_history_date.length);
+      // 2026-12-02: 모달 오픈 시 차트는 지연 렌더링('그래프보기' 또는 개별 토글 시 생성)하여 경량화
+      priceChartsRenderedMap = {};
+      chartView = [];
     }
   }
 
-  //초기 그래프 표시 안 함
-  $(".priceGraph").hide();
-  $(".popSubPriceTable").css({
-    "margin-top": "3px",
-    "margin-bottom": "0px",
-  });
+  //초기 그래프 표시 안 함 (CSS 아코디언 접힘 상태 유지)
+  $(".priceHistoryItem").removeClass("is-expanded");
+  $(".priceAreaToggleBtn").attr("aria-expanded", "false");
   price_sDateChange($("#pStart").val());
   setComplexLike(searchCode.toString(), aptName);
 
@@ -4209,21 +4218,62 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
+// 2026-12-02: 개별 평형 차트 단건 지연 렌더링 헬퍼 (단일 데이터셋 1회 드로잉)
+function ensureSinglePriceChartRendered(p) {
+  if (priceChartsRenderedMap[p]) return;
+  if (!priceCharts[p] || !sales_history_price[p]) return;
+  var series = buildSinglePriceSeries(sales_history_price[p], sales_history_date);
+  var numericVals = series.values.filter(function (v) {
+    return v !== null && isFinite(v);
+  });
+  var maxVal = numericVals.length > 0 ? Math.max.apply(null, numericVals) * 1.3 : 10;
+  drawPriceChartSingle(
+    series.labels,
+    series.values,
+    priceChartsRange.sVal + 1,
+    priceChartsRange.eVal + 1,
+    priceCharts[p],
+    maxVal,
+    p
+  );
+  priceChartsRenderedMap[p] = true;
+}
+
+// 2026-12-02: 개별 평형 그래프 부드러운 확장/축소 토글 및 전체 체크박스 동기화
+function toggleSinglePriceGraph(p) {
+  var $item = $(".priceHistoryItem[data-price-idx='" + p + "']");
+  if (!$item.length) return;
+  var $btn = $item.find(".priceAreaToggleBtn");
+  var willOpen = !$item.hasClass("is-expanded");
+
+  if (willOpen) {
+    $item.addClass("is-expanded");
+    $btn.attr("aria-expanded", "true");
+    ensureSinglePriceChartRendered(p);
+    window.requestAnimationFrame(refreshDetailChartsWhenModalShown);
+  } else {
+    $item.removeClass("is-expanded");
+    $btn.attr("aria-expanded", "false");
+  }
+
+  var totalItems = $(".priceHistoryItem").length;
+  var openItems = $(".priceHistoryItem.is-expanded").length;
+  $("#showGraph").prop("checked", totalItems > 0 && openItems === totalItems);
+}
+
 function graphShowHide(obj) {
   if (obj.checked) {
+    $(".priceHistoryItem").addClass("is-expanded");
+    $(".priceAreaToggleBtn").attr("aria-expanded", "true");
+    // 2026-12-02: 아직 생성되지 않은 차트만 지연 렌더링
+    for (var p = 0; p < priceCharts.length; p++) {
+      ensureSinglePriceChartRendered(p);
+    }
     // 수정일: 2026-10-05 — 실거래가 그래프 표시 후 차트 크기를 다시 계산합니다.
     window.requestAnimationFrame(refreshDetailChartsWhenModalShown);
-    $(".priceGraph").show();
-    $(".popSubPriceTable").css({
-      "margin-top": "10px",
-      "margin-bottom": "10px",
-    });
   } else {
-    $(".priceGraph").hide();
-    $(".popSubPriceTable").css({
-      "margin-top": "3px",
-      "margin-bottom": "0px",
-    });
+    $(".priceHistoryItem").removeClass("is-expanded");
+    $(".priceAreaToggleBtn").attr("aria-expanded", "false");
   }
 }
 
@@ -4235,7 +4285,7 @@ function graphShowHide(obj) {
  */
 function price_sDateChange(val) {
   startVal = Number(val) + 1;
-  endVal = $("#pEnd").val();
+  endVal = Number($("#pEnd").val());
 
   eDateOption = "";
   for (var w = startVal; w < sales_history_date.length; w++) {
@@ -4247,7 +4297,7 @@ function price_sDateChange(val) {
   if (endVal > startVal) {
     $("#pEnd").val(endVal).prop("selected", true);
   } else {
-    endVal = $("#pEnd").val();
+    endVal = Number($("#pEnd").val());
   }
 
   priceChartUpdate(priceCharts, sales_history_price, sales_history_date, startVal, endVal);
@@ -4260,10 +4310,82 @@ function price_sDateChange(val) {
  * @param {string} val - 선택된 종료 날짜 인덱스
  */
 function price_eDateChange(val) {
-  startVal = $("#pStart").val();
+  startVal = Number($("#pStart").val());
   endVal = Number(val) - 1;
 
   priceChartUpdate(priceCharts, sales_history_price, sales_history_date, startVal, endVal);
+}
+
+// 2026-12-02: 매매가변동 단일 연속 시리즈 데이터 생성 (3회 분리 제거 -> 1회 드로잉)
+function buildSinglePriceSeries(priceRow, sales_history_date) {
+  var values = [null];
+  var labels = [""];
+
+  for (var y = 0; y < sales_history_date.length; y++) {
+    var rawVal = priceRow && priceRow[y] ? Number(priceRow[y]) : 0;
+    var chartVal = null;
+    if (rawVal > 0) {
+      chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
+    }
+    values.push(chartVal);
+    labels.push(formatOptionDate(sales_history_date[y]));
+  }
+
+  values.push(null);
+  labels.push("");
+
+  return {
+    labels: labels,
+    values: values,
+  };
+}
+
+// 2026-12-02: 평형별 매매가 변동 요약 텍스트 및 소프트 뱃지 갱신 (한/영 지원)
+function updatePriceSummaryTexts(p, priceRow, sVal, eVal) {
+  var sIdx = Number(sVal);
+  var eIdx = Number(eVal);
+  var sPrice = priceRow && priceRow[sIdx] ? priceRow[sIdx] : 0;
+  var ePrice = priceRow && priceRow[eIdx - 1] ? priceRow[eIdx - 1] : 0;
+  var priceRatio = sPrice > 0 ? ((ePrice / sPrice - 1) * 100).toFixed(1) : "0.0";
+
+  var priceChangeText, priceRatioText;
+  if (isEn) {
+    var sPriceM = Math.round(sPrice / 100).toLocaleString();
+    var ePriceM = Math.round(ePrice / 100).toLocaleString();
+    var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
+    priceChangeText = `${sPriceM}M → ${ePriceM}M`;
+
+    if (sPrice == 0) {
+      priceRatioText = `<span class='priceRatioBadge is-flat'>---</span>`;
+    } else {
+      var gapLabelEn = ePrice - sPrice >= 0 ? `+${priceGapM}M` : `${priceGapM}M`;
+      if (Number(priceRatio) > 0) {
+        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabelEn} · ▲${priceRatio}%</span>`;
+      } else if (Number(priceRatio) == 0) {
+        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabelEn} · 0.0%</span>`;
+      } else {
+        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabelEn} · ▼${Math.abs(Number(priceRatio))}%</span>`;
+      }
+    }
+  } else {
+    var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
+    priceChangeText = `${(sPrice / 10000).toFixed(2)} → ${(ePrice / 10000).toFixed(2)}억`;
+
+    if (sPrice == 0) {
+      priceRatioText = `<span class='priceRatioBadge is-flat'>---</span>`;
+    } else {
+      var gapLabel = Number(priceGap) >= 0 ? `+${priceGap}억` : `${priceGap}억`;
+      if (Number(priceRatio) > 0) {
+        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} · ▲${priceRatio}%</span>`;
+      } else if (Number(priceRatio) == 0) {
+        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} · 0.0%</span>`;
+      } else {
+        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} · ▼${Math.abs(Number(priceRatio))}%</span>`;
+      }
+    }
+  }
+  $("#pChange" + p).html(priceChangeText);
+  $("#pRatio" + p).html(priceRatioText);
 }
 
 /**
@@ -4276,110 +4398,20 @@ function price_eDateChange(val) {
  * @param {number} eVal - 선택한 종료 날짜의 인덱스
  */
 function priceChartUpdate(priceChart, sales_history_price, sales_history_date, sVal, eVal) {
+  priceChartsRange = { sVal: Number(sVal), eVal: Number(eVal) };
+
   for (var p = 0; p < priceChart.length; p++) {
-    sales_grayHistory1 = [];
-    sales_pHistory = [];
-    sales_grayHistory2 = [];
+    updatePriceSummaryTexts(p, sales_history_price[p], sVal, eVal);
 
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-
-    sales_dHistory = [];
-    sales_dHistory.push("");
-
-    for (var y = 0; y < sales_history_date.length; y++) {
-      var rawVal = sales_history_price[p][y];
-      var chartVal = 0;
-      if (rawVal != 0) {
-        chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
-      }
-
-      if (y < sVal) {
-        sales_grayHistory1.push(chartVal);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(null);
-      }
-      if (y >= sVal && y <= eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(chartVal);
-        sales_grayHistory2.push(null);
-      }
-      if (y > eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(chartVal);
-      }
-      var dateLabel = formatOptionDate(sales_history_date[y]);
-      sales_dHistory.push(dateLabel);
+    if (priceChartsRenderedMap[p] && chartView[p]) {
+      updatePriceChartRange(p, priceChartsRange.sVal + 1, priceChartsRange.eVal + 1);
     }
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-    sales_dHistory.push("");
-
-    chartView[p].data.datasets[0].data = sales_grayHistory1;
-    chartView[p].data.datasets[1].data = sales_pHistory;
-    chartView[p].data.datasets[2].data = sales_grayHistory2;
-    chartView[p].update();
-
-    sPrice = sales_history_price[p][sVal];
-    ePrice = sales_history_price[p][eVal - 1];
-    priceRatio = ((ePrice / sPrice - 1) * 100).toFixed(1);
-
-    var priceChangeText, priceRatioText;
-    if (isEn) {
-      var sPriceM = Math.round(sPrice / 100).toLocaleString();
-      var ePriceM = Math.round(ePrice / 100).toLocaleString();
-      var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
-
-      priceChangeText = `${sPriceM}M → ${ePriceM}M`;
-      priceRatioText = "";
-      if (sPrice == 0) {
-        priceRatioText += ` ( --- , --- )`;
-      } else {
-        if (ePrice - sPrice >= 0) {
-          priceRatioText += ` (+${priceGapM}M, `;
-        } else {
-          priceRatioText += ` (${priceGapM}M, `;
-        }
-        if (priceRatio > 0) {
-          priceRatioText += `<span style='color:#fe4040'>▲${priceRatio}%</span>)`;
-        } else if (priceRatio == 0) {
-          priceRatioText += `<span style='color:#000'>${priceRatio}%</span>)`;
-        } else {
-          priceRatioText += `<span style='color:blue'>▼${priceRatio * -1}%</span>)`;
-        }
-      }
-    } else {
-      var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
-      priceChangeText = `${(sPrice / 10000).toFixed(2)} → ${(ePrice / 10000).toFixed(2)}억`;
-      priceRatioText = "";
-      if (sPrice == 0) {
-        priceRatioText += ` ( --- , --- )`;
-      } else {
-        if (priceGap >= 0) {
-          priceRatioText += ` (+${priceGap}억, `;
-        } else {
-          priceRatioText += ` (${priceGap}억, `;
-        }
-        if (priceRatio > 0) {
-          priceRatioText += `<span style='color:#fe4040'>▲${priceRatio}%</span>)`;
-        } else if (priceRatio == 0) {
-          priceRatioText += `<span style='color:#000'>${priceRatio}%</span>)`;
-        } else {
-          priceRatioText += `<span style='color:blue'>▼${priceRatio * -1}%</span>)`;
-        }
-      }
-    }
-    $("#pChange" + p).html(priceChangeText);
-    $("#pRatio" + p).html(priceRatioText);
   }
 }
 
 /**
  * @function priceChartDraw
- * @description 상세 정보 내 개별 평형별 매매 실거래가 추이를 그리기 위해 데이터를 전처리하여 최종 차트 드로잉 함수(`drawPriceChart`)를 호출합니다.
+ * @description 상세 정보 내 개별 평형별 매매 실거래가 추이를 그리기 위해 단일 연속 데이터셋으로 최종 차트 드로잉 함수(`drawPriceChartSingle`)를 호출합니다.
  * @param {string[]} priceChart - 차트 캔버스 ID 목록 배열
  * @param {number[][]} sales_history_price - 평형별 실거래가 역사 배열
  * @param {string[]} sales_history_date - 실거래가 날짜 목록 배열
@@ -4387,102 +4419,25 @@ function priceChartUpdate(priceChart, sales_history_price, sales_history_date, s
  * @param {number} eVal - 종료 인덱스
  */
 function priceChartDraw(priceChart, sales_history_price, sales_history_date, sVal, eVal) {
+  priceChartsRange = { sVal: Number(sVal), eVal: Number(eVal) };
+
   for (var p = 0; p < priceChart.length; p++) {
-    sales_grayHistory1 = [];
-    sales_pHistory = [];
-    sales_grayHistory2 = [];
-
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-
-    sales_dHistory = [];
-    sales_dHistory.push("");
-
-    for (var y = 0; y < sales_history_date.length; y++) {
-      var rawVal = sales_history_price[p][y];
-      var chartVal = 0;
-      if (rawVal != 0) {
-        chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
-      }
-
-      if (y < sVal) {
-        sales_grayHistory1.push(chartVal);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(null);
-      }
-      if (y >= sVal && y <= eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(chartVal);
-        sales_grayHistory2.push(null);
-      }
-      if (y > eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(chartVal);
-      }
-      var dateLabel = formatOptionDate(sales_history_date[y]);
-      sales_dHistory.push(dateLabel);
-    }
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-    sales_dHistory.push("");
-
-    priceMax = Math.max(...sales_pHistory) * 1.3;
-    drawPriceChart(sales_dHistory, sales_grayHistory1, sales_pHistory, sales_grayHistory2, priceChart[p], priceMax, p);
-
-    sPrice = sales_history_price[p][sVal];
-    ePrice = sales_history_price[p][eVal - 1];
-    priceRatio = ((ePrice / sPrice - 1) * 100).toFixed(1);
-
-    var priceChangeText, priceRatioText;
-    if (isEn) {
-      var sPriceM = Math.round(sPrice / 100).toLocaleString();
-      var ePriceM = Math.round(ePrice / 100).toLocaleString();
-      var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
-
-      priceChangeText = `${sPriceM}M → ${ePriceM}M`;
-      priceRatioText = "";
-      if (sPrice == 0) {
-        priceRatioText += ` ( --- , --- )`;
-      } else {
-        if (ePrice - sPrice >= 0) {
-          priceRatioText += ` (+${priceGapM}M, `;
-        } else {
-          priceRatioText += ` (${priceGapM}M, `;
-        }
-        if (priceRatio > 0) {
-          priceRatioText += `<span style='color:#fe4040'>▲${priceRatio}%</span>)`;
-        } else if (priceRatio == 0) {
-          priceRatioText += `<span style='color:#000'>${priceRatio}%</span>)`;
-        } else {
-          priceRatioText += `<span style='color:blue'>▼${priceRatio * -1}%</span>)`;
-        }
-      }
-    } else {
-      var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
-      priceChangeText = `${(sPrice / 10000).toFixed(2)} → ${(ePrice / 10000).toFixed(2)}억`;
-      priceRatioText = "";
-      if (sPrice == 0) {
-        priceRatioText += ` ( --- , --- )`;
-      } else {
-        if (priceGap >= 0) {
-          priceRatioText += ` (+${priceGap}억, `;
-        } else {
-          priceRatioText += ` (${priceGap}억, `;
-        }
-        if (priceRatio > 0) {
-          priceRatioText += `<span style='color:#fe4040'>▲${priceRatio}%</span>)`;
-        } else if (priceRatio == 0) {
-          priceRatioText += `<span style='color:#000'>${priceRatio}%</span>)`;
-        } else {
-          priceRatioText += `<span style='color:blue'>▼${priceRatio * -1}%</span>)`;
-        }
-      }
-    }
-    $("#pChange" + p).html(priceChangeText);
-    $("#pRatio" + p).html(priceRatioText);
+    var series = buildSinglePriceSeries(sales_history_price[p], sales_history_date);
+    var numericVals = series.values.filter(function (v) {
+      return v !== null && isFinite(v);
+    });
+    priceMax = numericVals.length > 0 ? Math.max.apply(null, numericVals) * 1.3 : 10;
+    drawPriceChartSingle(
+      series.labels,
+      series.values,
+      priceChartsRange.sVal + 1,
+      priceChartsRange.eVal + 1,
+      priceChart[p],
+      priceMax,
+      p
+    );
+    priceChartsRenderedMap[p] = true;
+    updatePriceSummaryTexts(p, sales_history_price[p], sVal, eVal);
   }
 }
 
