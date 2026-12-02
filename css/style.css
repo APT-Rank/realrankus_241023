@@ -2306,7 +2306,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 2026-12-02: 모바일(860px 이하) 전용 가격예측 바텀시트 UI (3D 평면도 숨김, 시세/시나리오 최상단 배치) */
+  /* 2026-12-02: 모바일(860px 이하) 전용 가격예측 바텀시트 UI (3D 평면도 원복, 줄바꿈 잘림 방지 재구성, 우측 하단 안전영역 플로팅 카메라) */
   @media (max-width: 860px) {
     .predModalOverlay {
       padding: 0;
@@ -2322,13 +2322,24 @@
     }
     .predModalHeader {
       padding: 11px 14px;
+      align-items: flex-start;
+    }
+    .predModalHeaderLeft {
+      flex: 1;
+      min-width: 0;
+      gap: 6px;
     }
     .predModalBadge {
       font-size: 11px;
       padding: 2px 8px;
     }
     .predModalTitle {
-      font-size: 15.5px;
+      font-size: 14.5px;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      word-break: keep-all;
+      line-height: 1.3;
     }
     .predModalModeTag {
       font-size: 10.5px;
@@ -2337,11 +2348,11 @@
     .predModalBody {
       display: flex;
       flex-direction: column;
-      padding: 12px 12px 24px;
+      padding: 12px 12px calc(70px + env(safe-area-inset-bottom, 0px));
       gap: 12px;
       -webkit-overflow-scrolling: touch;
     }
-    /* 모바일에서는 시세 예측·시나리오를 최상단에 배치하고, 3D 평면도는 숨김 */
+    /* 모바일에서는 시세 예측·시나리오를 최상단에 배치하고, 하단에 3D 평면도·스펙·점수 순으로 배치 */
     .predModalRight {
       order: 1;
       gap: 10px;
@@ -2352,26 +2363,54 @@
       gap: 10px;
     }
     .pred3dCard {
-      display: none !important;
+      display: block;
+    }
+    .pred3dHeader {
+      padding: 8px 10px;
+      gap: 8px;
+    }
+    .pred3dTypeLabel {
+      font-size: 13px;
+      word-break: keep-all;
+      line-height: 1.3;
+    }
+    .pred3dFullBtn {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      flex-shrink: 0;
+    }
+    .pred3dViewport {
+      height: 230px;
     }
     .predTradeTabRow {
-      gap: 6px;
+      gap: 8px;
     }
     .predTradeTab {
       font-size: 12.5px;
       padding: 5px 13px;
     }
+    .predAreaSelectorWrap {
+      flex: 1;
+      min-width: 125px;
+      display: flex;
+      justify-content: flex-end;
+    }
     .predAreaSelect {
       font-size: 12.5px;
       padding: 5px 30px 5px 11px;
       background-position: right 10px center;
-      max-width: 175px;
+      max-width: 100%;
     }
     .predChartCard {
       padding: 10px 10px 8px;
     }
+    .predChartMetaRow {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
     .predChartHeading {
       font-size: 13px;
+      word-break: keep-all;
     }
     .predChartLegend {
       font-size: 11px;
@@ -2380,54 +2419,85 @@
     .predChartCanvasWrap {
       height: 225px;
     }
+    /* 모바일 시나리오 카드: 1열 가로형 배치로 가격·도달시점 중간 줄바꿈 완전 방지 */
     .predScenarioCards {
-      gap: 6px;
+      grid-template-columns: 1fr;
+      gap: 7px;
     }
     .predScenarioCard {
-      padding: 8px 7px;
-      gap: 2px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "label price"
+        "sub price";
+      align-items: center;
+      padding: 10px 12px;
+      gap: 2px 12px;
     }
     .predScLabel {
-      font-size: 11px;
+      grid-area: label;
+      font-size: 12px;
+      word-break: keep-all;
     }
     .predScPrice {
-      font-size: 14.5px;
+      grid-area: price;
+      font-size: 16px;
+      text-align: right;
+      white-space: nowrap;
     }
     .predScSub {
-      font-size: 10px;
-      line-height: 1.3;
+      grid-area: sub;
+      font-size: 11.5px;
+      line-height: 1.35;
+      word-break: keep-all;
     }
     .predEvidenceBox {
-      padding: 10px 11px;
+      padding: 11px 12px;
     }
     .predEvHeader {
+      flex-direction: column;
+      align-items: flex-start;
       font-size: 13px;
       gap: 6px;
+    }
+    .predEvBadges {
+      width: 100%;
+      gap: 5px;
     }
     .predEvR2,
     .predEvBt12 {
       font-size: 11px;
-      padding: 2px 8px;
+      padding: 3px 9px;
+      white-space: normal;
+      word-break: keep-all;
+      line-height: 1.35;
     }
     .predEvText {
       font-size: 12.5px;
       line-height: 1.55;
+      word-break: keep-all;
     }
     .predEvGuide {
       font-size: 11px;
+      word-break: keep-all;
     }
     .predEvMetricsGrid {
       grid-template-columns: repeat(2, 1fr);
       gap: 6px;
     }
     .predEvMetric {
-      padding: 7px 8px;
+      padding: 8px 9px;
     }
     .predEvMetric span {
       font-size: 10.5px;
+      word-break: keep-all;
     }
     .predEvMetric strong {
       font-size: 12.5px;
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      line-height: 1.35;
     }
     .predSpecGrid {
       flex: none;
@@ -2435,16 +2505,30 @@
       gap: 6px;
     }
     .predSpecItem {
-      padding: 8px 10px;
+      padding: 9px 10px;
     }
     .predSpecItem span {
       font-size: 11px;
+      word-break: keep-all;
     }
     .predSpecItem strong {
       font-size: 13px;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      line-height: 1.35;
     }
     .predScoreChartWrap {
       height: 175px;
+    }
+    .predCaptureFab {
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      width: 42px;
+      height: 42px;
+      font-size: 16px;
     }
   }
 
