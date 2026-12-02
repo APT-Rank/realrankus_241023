@@ -1763,6 +1763,446 @@
     border-bottom: solid 1px rgb(216, 216, 216);
   }
 
+  /* 2026-12-02: 주거 섹션 평형별 방수/욕실수·평균 관리비 테이블 (실거래가 미니멀 테이블 스킴 통일) */
+  .livingSpecTableWrap {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #eef2f6;
+    border-radius: 3px;
+    background: #ffffff;
+    margin: 6px 0;
+  }
+
+  .livingSpecTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .livingSpecTable thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .livingSpecTable thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.88em;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-bottom: 1px solid #e6ebf2;
+    white-space: nowrap;
+  }
+
+  .livingSpecTable tbody td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    color: #1e293b;
+  }
+
+  .livingSpecTable tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .livingSpecTable tbody tr:hover td {
+    background: #fafcff;
+  }
+
+  .livingSpecTable .col-ls-area {
+    text-align: left;
+  }
+
+  .livingSpecTable .col-ls-room {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .livingSpecTable .col-ls-maint {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .livingSpecTable .col-ls-plan {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .lsNum {
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .lsSlash {
+    margin: 0 4px;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  .lsMaintVal {
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .lsEmpty {
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  .livingSpecTable .btn-fp-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 0.9em;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+
+  .livingSpecTable .btn-fp-row:hover {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.32);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 480px) {
+    .livingSpecTable {
+      font-size: 0.72em;
+    }
+    .livingSpecTable thead th,
+    .livingSpecTable tbody td {
+      padding: 6px 6px;
+    }
+  }
+
+  /* 2026-12-02: 실거래가 미니멀 4열 테이블 & 가격예측 열(로그인 게이트) 스타일 */
+  .realPriceHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .realPriceLegend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72em;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .realPriceDot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e43b46;
+    vertical-align: middle;
+    margin-right: 2px;
+  }
+
+  .realPriceSummaryBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    border-radius: 3px;
+  }
+
+  .realPriceSummaryLabel {
+    font-size: 0.78em;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  .realPriceSummaryVal {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .realPriceSummaryVal.is-empty {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+
+  .realPriceSummaryArea {
+    color: #334155;
+    font-weight: 600;
+  }
+
+  .realPriceSummaryPrice {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #0f172a;
+    font-weight: 700;
+  }
+
+  .realPriceSummaryPrice.is-recent {
+    color: #e43b46;
+  }
+
+  .realPriceSummaryDate {
+    color: #64748b;
+    font-size: 0.9em;
+  }
+
+  .realPriceTableWrap {
+    width: 100%;
+    border: 1px solid #eef2f6;
+    border-radius: 3px;
+    overflow: hidden;
+    background: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .realPriceTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .realPriceTable thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.88em;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-bottom: 1px solid #e6ebf2;
+    white-space: nowrap;
+  }
+
+  .realPriceTable th.col-area,
+  .realPriceTable td.col-area {
+    text-align: left;
+    padding-left: 8px;
+    width: 17%;
+  }
+
+  .realPriceTable th.col-price,
+  .realPriceTable td.col-price {
+    text-align: left;
+    width: 43%;
+  }
+
+  .realPriceTable th.col-sub,
+  .realPriceTable td.col-sub {
+    text-align: right;
+    width: 22%;
+  }
+
+  .realPriceTable th.col-pred,
+  .realPriceTable td.col-pred {
+    text-align: center;
+    padding-right: 6px;
+    width: 18%;
+  }
+
+  .realPriceTable tbody td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    color: #1e293b;
+  }
+
+  .realPriceTable tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .realPriceTable tbody tr:hover td {
+    background: #fafcff;
+  }
+
+  .rpAreaMain {
+    display: block;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .rpAreaSub {
+    display: block;
+    font-size: 0.86em;
+    font-weight: 500;
+    color: #94a3b8;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .rpLine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.45;
+    flex-wrap: wrap;
+  }
+
+  .rpLine + .rpLine {
+    margin-top: 2px;
+  }
+
+  .rpTag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 0.82em;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .rpTag.is-sale {
+    background: #fff1f2;
+    color: #e43b46;
+  }
+
+  .rpTag.is-rent {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+
+  .rpVal {
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+
+  .rpVal.is-rent-val {
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .rpVal.is-recent {
+    color: #e43b46;
+  }
+
+  .rpMeta {
+    font-size: 0.84em;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  .rpEmpty {
+    font-size: 0.9em;
+    color: #94a3b8;
+  }
+
+  .rpSubLine {
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .rpSubLine.is-recent {
+    color: #e43b46;
+  }
+
+  .rpRatioLine {
+    font-size: 0.92em;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.45;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .rpRatioLine.is-recent {
+    color: #e43b46;
+    font-weight: 600;
+  }
+
+  .rpSubLine.is-empty,
+  .rpRatioLine.is-empty {
+    color: #cbd5e1;
+  }
+
+  .rpPredBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 0.9em;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+
+  .rpPredBtn:hover,
+  .rpPredBtn.is-unlocked:hover,
+  .rpPredBtn.is-locked:hover {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.32);
+    transform: translateY(-1px);
+  }
+
+  .rpPredBtn .fa-lock,
+  .rpPredBtn .fa-angle-right {
+    font-size: 0.85em;
+    color: #e2e8f0;
+  }
+
+  .rpPredDisabled {
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  @media (max-width: 480px) {
+    .realPriceTable {
+      font-size: 0.72em;
+    }
+    .realPriceTable thead th,
+    .realPriceTable tbody td {
+      padding: 6px 4px;
+    }
+    .realPriceTable th.col-area,
+    .realPriceTable td.col-area {
+      padding-left: 6px;
+    }
+    .rpPredBtn {
+      padding: 4px 6px;
+    }
+  }
+
   /* 2026-12-02: 매매가변동 섹션 경량 카드 & 그라디언트 차트 스타일 */
   .priceHistoryItem {
     margin-bottom: 6px;

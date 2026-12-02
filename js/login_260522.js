@@ -426,7 +426,8 @@ function allAgree() {
  */
 function showLogin() {
 	$(".modal-backdrop").css({ "width": "100%" });
-	$("#baseModal").css({ "width": "100%" });
+	// 2026-12-02: 데스크톱에서 좌측 도킹된 #baseModal이 가운데로 이동하지 않도록 #baseModal 폭 변경 제거
+	$("#loginModal").css({ "width": "100%" });
 
 	var titleHtml = "<div class='popupTitle'>" + tSafe('ui.login_button', '리얼랭커스 로그인') + "</div>";
 	var detailHtml = `
