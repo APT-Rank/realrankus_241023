@@ -1724,8 +1724,9 @@
           var cctx = cCanvas.getContext("2d");
           cctx.drawImage(liveInst.canvas, 0, 0);
         } else if (typeof Chart !== "undefined" && liveInst.config) {
-          cCanvas.width = targetW * 2;
-          cCanvas.height = targetH * 2;
+          // 2026-12-02: responsive:false에서는 canvas width/height가 CSS 레이아웃 크기로 쓰이므로 *2 하지 않고 devicePixelRatio:2에만 위임 + 데스크톱 폰트 크기 명시 복원
+          cCanvas.width = targetW;
+          cCanvas.height = targetH;
           cCanvas.style.width = targetW + "px";
           cCanvas.style.height = targetH + "px";
           var origCfg = liveInst.config;
@@ -1745,6 +1746,28 @@
           });
           if (cloneCanvasId === "predScenarioChart") {
             clonedOpts.layout = { padding: { top: 22, right: 112, left: 6, bottom: 2 } };
+            clonedOpts.scales = {
+              y: Object.assign({}, origOpts.scales && origOpts.scales.y, {
+                ticks: Object.assign({}, origOpts.scales && origOpts.scales.y && origOpts.scales.y.ticks, {
+                  font: { size: 11.5 }
+                })
+              }),
+              x: Object.assign({}, origOpts.scales && origOpts.scales.x, {
+                ticks: Object.assign({}, origOpts.scales && origOpts.scales.x && origOpts.scales.x.ticks, {
+                  maxTicksLimit: 7,
+                  font: { size: 11.5 }
+                })
+              })
+            };
+            clonedOpts.plugins = Object.assign({}, origOpts.plugins, {
+              datalabels: Object.assign({}, origOpts.plugins && origOpts.plugins.datalabels, {
+                font: function (c) {
+                  return c.datasetIndex === 0
+                    ? { size: 10.5, weight: "600" }
+                    : { size: 11.5, weight: "700" };
+                }
+              })
+            });
           }
           var pluginsArr = cloneCanvasId === "predScenarioChart"
             ? (typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [])
@@ -1775,13 +1798,16 @@
         height: cloneDialog.offsetHeight
       });
 
-      // 5) A4 가로 규격(1754x1240, 297:210) 캔버스에 비율 왜곡 없이 배치 + 상/하단 표준 워터마크
-      var W = 1754;
-      var H = 1240;
+      // 5) A4 가로 규격 1.5배 고해상도(2631x1860, 297:210) 캔버스에 비율 왜곡 없이 배치 + 상/하단 표준 워터마크
+      var QUALITY_SCALE = 1.5;
+      var W = Math.round(1754 * QUALITY_SCALE); // 2631px
+      var H = Math.round(1240 * QUALITY_SCALE); // 1860px
       var finalCanvas = document.createElement("canvas");
       finalCanvas.width = W;
       finalCanvas.height = H;
       var ctx = finalCanvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, H);
@@ -1796,9 +1822,9 @@
       var ss = pad2(now.getSeconds());
       var captureDateTimeStr = yyyy + ". " + mm + ". " + dd + ". " + hh + ":" + mi + ":" + ss;
 
-      var realScale = 1.65;
-      var headerHeight = Math.round(32 * realScale); // 53px
-      var footerHeight = Math.round(36 * realScale); // 59px
+      var realScale = 1.65 * QUALITY_SCALE;
+      var headerHeight = Math.round(32 * realScale);
+      var footerHeight = Math.round(36 * realScale);
       var padX = Math.round(16 * realScale);
 
       // 상단 좌측 워터마크 ("리얼랭커스 가격 예측 분석")
@@ -1811,7 +1837,7 @@
 
       ctx.beginPath();
       ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = Math.round(1.5 * QUALITY_SCALE);
       ctx.moveTo(0, headerHeight - 1);
       ctx.lineTo(W, headerHeight - 1);
       ctx.stroke();
@@ -1822,8 +1848,8 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, bodyTop, W, bodyH);
 
-      var innerPadX = 24;
-      var innerPadY = 18;
+      var innerPadX = Math.round(24 * QUALITY_SCALE);
+      var innerPadY = Math.round(18 * QUALITY_SCALE);
       var availW = W - innerPadX * 2;
       var availH = bodyH - innerPadY * 2;
       var fitScale = Math.min(availW / capturedModal.width, availH / capturedModal.height);
@@ -1884,20 +1910,120 @@
       ctx.fillStyle = "#64748b";
       ctx.fillText("realrankus.com", rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
 
-      // 6) 파일 저장 (표준 파일명 규격 + Android WebView 대응)
+      // 6) 파일 저장 (Android WebApp + iOS WebApp/Safari + 데스크톱 브라우저 전 환경 대응)
       var safeAptName = String(payload.complex_name || "단지").trim().replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
       var filename = "리얼랭커스_" + safeAptName + "_가격예측_" + yyyy + mm + dd + "_" + hh + mi + ss + ".png";
       var base64Data = finalCanvas.toDataURL("image/png");
+      if (!base64Data || base64Data.length < 200 || base64Data === "data:,") {
+        throw new Error("빈 이미지 데이터 생성");
+      }
 
-      if (window.Android && typeof window.Android.downloadImage === "function") {
-        window.Android.downloadImage(base64Data, filename);
-      } else {
-        var link = document.createElement("a");
-        link.download = filename;
-        link.href = base64Data;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+      var handledNative = false;
+      try {
+        // 6-1) Android WebApp 브리지
+        if (window.Android && typeof window.Android.downloadImage === "function") {
+          window.Android.downloadImage(base64Data, filename);
+          handledNative = true;
+        } else if (window.parent && window.parent !== window && window.parent.Android && typeof window.parent.Android.downloadImage === "function") {
+          window.parent.Android.downloadImage(base64Data, filename);
+          handledNative = true;
+        } else if (window.webkit && window.webkit.messageHandlers) {
+          // 6-2) iOS WKWebView 네이티브 브리지 (등록되어 있는 경우 우선 호출)
+          var iosHandler = window.webkit.messageHandlers.downloadImage || window.webkit.messageHandlers.saveImage;
+          if (iosHandler && typeof iosHandler.postMessage === "function") {
+            iosHandler.postMessage({ base64Data: base64Data, dataUrl: base64Data, fileName: filename, filename: filename });
+            handledNative = true;
+          }
+        }
+      } catch (_) {}
+
+      if (!handledNative) {
+        var blob = await new Promise(function (resolve) {
+          if (typeof finalCanvas.toBlob === "function") {
+            finalCanvas.toBlob(function (b) { resolve(b); }, "image/png");
+          } else {
+            resolve(null);
+          }
+        });
+        var downloadUrl = blob ? URL.createObjectURL(blob) : base64Data;
+        var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+        if (isIOS) {
+          // 6-3) iOS 웹앱 / 사파리: 네이티브 공유 시트(사진 저장) + 길게 눌러 저장 프리뷰 모달
+          var oldIosModal = document.getElementById("ios-capture-save-modal");
+          if (oldIosModal && oldIosModal.parentNode) oldIosModal.parentNode.removeChild(oldIosModal);
+
+          var iosModal = document.createElement("div");
+          iosModal.id = "ios-capture-save-modal";
+          iosModal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+
+          var iosCard = document.createElement("div");
+          iosCard.style.cssText = "width:100%;max-width:440px;background:#ffffff;border-radius:14px;padding:14px;box-shadow:0 20px 40px rgba(0,0,0,0.4);display:flex;flex-direction:column;gap:10px;";
+
+          var iosTip = document.createElement("div");
+          iosTip.textContent = "이미지를 길게 눌러 사진에 저장하거나 아래 '저장 / 공유' 버튼을 누르세요.";
+          iosTip.style.cssText = "font-size:12.5px;font-weight:700;color:#1e293b;text-align:center;line-height:1.4;word-break:keep-all;";
+
+          var iosImg = document.createElement("img");
+          iosImg.src = downloadUrl;
+          iosImg.alt = filename;
+          iosImg.style.cssText = "width:100%;max-height:60vh;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;";
+
+          var iosBtnRow = document.createElement("div");
+          iosBtnRow.style.cssText = "display:flex;gap:8px;";
+
+          var iosShareBtn = document.createElement("button");
+          iosShareBtn.type = "button";
+          iosShareBtn.textContent = "저장 / 공유";
+          iosShareBtn.style.cssText = "flex:1;height:40px;border:none;border-radius:8px;background:#E43B46;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;";
+          iosShareBtn.onclick = async function () {
+            try {
+              if (blob && navigator.share) {
+                var shareFile = new File([blob], filename, { type: "image/png" });
+                if (!navigator.canShare || navigator.canShare({ files: [shareFile] })) {
+                  await navigator.share({ files: [shareFile], title: filename });
+                  return;
+                }
+              }
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") return;
+            }
+            var a = document.createElement("a");
+            a.href = downloadUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          };
+
+          var iosCloseBtn = document.createElement("button");
+          iosCloseBtn.type = "button";
+          iosCloseBtn.textContent = "닫기";
+          iosCloseBtn.style.cssText = "width:84px;height:40px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-size:13px;font-weight:700;cursor:pointer;";
+          iosCloseBtn.onclick = function () {
+            if (blob && downloadUrl) URL.revokeObjectURL(downloadUrl);
+            if (iosModal.parentNode) iosModal.parentNode.removeChild(iosModal);
+          };
+
+          iosBtnRow.appendChild(iosShareBtn);
+          iosBtnRow.appendChild(iosCloseBtn);
+          iosCard.appendChild(iosTip);
+          iosCard.appendChild(iosImg);
+          iosCard.appendChild(iosBtnRow);
+          iosModal.appendChild(iosCard);
+          document.body.appendChild(iosModal);
+        } else {
+          // 6-4) PC / 일반 안드로이드 브라우저: Blob URL 다운로드
+          var link = document.createElement("a");
+          link.download = filename;
+          link.href = downloadUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          if (blob && downloadUrl) {
+            setTimeout(function () { URL.revokeObjectURL(downloadUrl); }, 4000);
+          }
+        }
       }
     } catch (err) {
       console.error("가격예측 A4 캡처 실패:", err);
