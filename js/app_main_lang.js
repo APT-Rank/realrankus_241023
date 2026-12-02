@@ -4247,12 +4247,12 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
-// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 anitooni82@naver.com 로그인 시에만 '예측' 활성화, 그 외 '준비중')
+// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 허용된 관리자 이메일 로그인 시에만 '예측' 활성화, 그 외 '준비중')
 function canUsePricePredictionFeature() {
   var h = (window.location && window.location.hostname) ? window.location.hostname : "";
   if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
   if (typeof login_status === "undefined" || !login_status) return false;
-  var allowEmail = "anitooni82@naver.com";
+  var allowEmails = ["anitooni82@naver.com", "anitooni@gmail.com"];
   var candidates = [];
   try {
     if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
@@ -4269,7 +4269,7 @@ function canUsePricePredictionFeature() {
     }
   } catch (e) {}
   for (var i = 0; i < candidates.length; i++) {
-    if (String(candidates[i] || "").trim().toLowerCase() === allowEmail) return true;
+    if (allowEmails.indexOf(String(candidates[i] || "").trim().toLowerCase()) !== -1) return true;
   }
   return false;
 }
