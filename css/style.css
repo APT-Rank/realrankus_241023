@@ -1782,9 +1782,10 @@
   }
 
   .predModalDialog {
-    width: 100%;
-    max-width: 1040px;
-    max-height: 90vh;
+    width: min(1560px, 96vw);
+    max-width: 1560px;
+    height: min(94vh, 960px);
+    max-height: 94vh;
     background: #ffffff;
     border-radius: 6px;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
@@ -1863,10 +1864,12 @@
   }
 
   .predModalBody {
+    flex: 1;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 380px 1fr;
-    gap: 14px;
-    padding: 14px 16px 16px;
+    grid-template-columns: 520px 1fr;
+    gap: 18px;
+    padding: 16px 20px 18px;
     overflow-y: auto;
     background: #f8fafc;
   }
@@ -1875,9 +1878,11 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-height: 100%;
   }
 
   .pred3dCard {
+    flex-shrink: 0;
     background: #ffffff;
     border: 1px solid #e6ebf2;
     border-radius: 4px;
@@ -1916,7 +1921,7 @@
   .pred3dViewport {
     position: relative;
     width: 100%;
-    height: 250px;
+    height: 340px;
     background: #0f172a;
   }
 
@@ -1951,19 +1956,22 @@
   }
 
   .predSpecGrid {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px;
   }
 
   .predSpecItem {
     background: #ffffff;
     border: 1px solid #e6ebf2;
     border-radius: 4px;
-    padding: 6px 9px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    justify-content: center;
+    gap: 3px;
   }
 
   .predSpecItem span {
@@ -1984,6 +1992,20 @@
 
   .predSpecItem strong.is-accent {
     color: #e43b46;
+  }
+
+  .predScoreChartCard {
+    flex-shrink: 0;
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    padding: 8px 12px 6px;
+  }
+
+  .predScoreChartWrap {
+    position: relative;
+    width: 100%;
+    height: 185px;
   }
 
   .predModalRight {
@@ -2082,7 +2104,7 @@
 
   .predChartCanvasWrap {
     position: relative;
-    height: 195px;
+    height: 300px;
     width: 100%;
   }
 
@@ -2225,11 +2247,21 @@
     .predModalOverlay {
       padding: 8px;
     }
+    .predModalDialog {
+      width: 100%;
+      height: auto;
+      max-height: 92vh;
+    }
     .predModalBody {
       grid-template-columns: 1fr;
+      padding: 12px;
+      gap: 12px;
     }
     .pred3dViewport {
       height: 220px;
+    }
+    .predChartCanvasWrap {
+      height: 210px;
     }
     .predEvMetricsGrid {
       grid-template-columns: repeat(2, 1fr);

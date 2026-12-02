@@ -11,6 +11,7 @@
   window.PREDICTION_API_BASE = window.PREDICTION_API_BASE || "";
 
   var predModalChart = null;
+  var predValueChartInst = null;
   var predState = {
     payload: null,
     selectedAreaIdx: 0,
@@ -177,6 +178,9 @@
       "          <div id='pred3dViewport' class='pred3dViewport'></div>",
       "        </div>",
       "        <div id='predSpecGrid' class='predSpecGrid'></div>",
+      "        <div id='predScoreChartCard' class='predScoreChartCard'>",
+      "          <div class='predScoreChartWrap'><canvas id='predValueChart'></canvas></div>",
+      "        </div>",
       "      </div>",
       "      <div class='predModalRight'>",
       "        <div class='predTradeTabRow'>",
@@ -244,6 +248,10 @@
     if (predModalChart && typeof predModalChart.destroy === "function") {
       predModalChart.destroy();
       predModalChart = null;
+    }
+    if (predValueChartInst && typeof predValueChartInst.destroy === "function") {
+      predValueChartInst.destroy();
+      predValueChartInst = null;
     }
   }
 
@@ -316,17 +324,62 @@
     var slope = varG > 0 ? cov / varG : 25;
     var intercept = meanP - slope * meanG;
     var rSimple = (varG > 0 && varP > 0) ? cov / Math.sqrt(varG * varP) : 0.65;
-    var rSqPct = Math.max(15, Math.min(92, Number((rSimple * rSimple * 100).toFixed(1))));
+
+    // 3변수 다중회귀 (1, GLI, 준공년차, 세대수 -> 평단가) : 007.py와 동일
+    var multiBeta = null;
+    if (n >= 4) {
+      var XtX = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      var Xty = [0, 0, 0, 0];
+      for (var pIdx = 0; pIdx < n; pIdx++) {
+        var rowX = [1, dongPoints[pIdx].gli, dongPoints[pIdx].age, dongPoints[pIdx].hh];
+        var rowY = dongPoints[pIdx].pp;
+        for (var r1 = 0; r1 < 4; r1++) {
+          Xty[r1] += rowX[r1] * rowY;
+          for (var c1 = 0; c1 < 4; c1++) XtX[r1][c1] += rowX[r1] * rowX[c1];
+        }
+      }
+      // 미세 릿지(1e-6)로 특이행렬 방지 후 가우스 소거법
+      for (var dIdx = 1; dIdx < 4; dIdx++) XtX[dIdx][dIdx] += 1e-6;
+      var aug = [];
+      for (var a1 = 0; a1 < 4; a1++) aug.push([XtX[a1][0], XtX[a1][1], XtX[a1][2], XtX[a1][3], Xty[a1]]);
+      var singular = false;
+      for (var piv = 0; piv < 4; piv++) {
+        var maxRow = piv;
+        for (var sr = piv + 1; sr < 4; sr++) {
+          if (Math.abs(aug[sr][piv]) > Math.abs(aug[maxRow][piv])) maxRow = sr;
+        }
+        if (Math.abs(aug[maxRow][piv]) < 1e-10) { singular = true; break; }
+        var tmpRow = aug[piv]; aug[piv] = aug[maxRow]; aug[maxRow] = tmpRow;
+        var diag = aug[piv][piv];
+        for (var sc2 = piv; sc2 < 5; sc2++) aug[piv][sc2] /= diag;
+        for (var er = 0; er < 4; er++) {
+          if (er === piv) continue;
+          var f = aug[er][piv];
+          for (var ec = piv; ec < 5; ec++) aug[er][ec] -= f * aug[piv][ec];
+        }
+      }
+      if (!singular) multiBeta = [aug[0][4], aug[1][4], aug[2][4], aug[3][4]];
+    }
 
     var residuals = [];
+    var ssRes = 0;
+    var apeSum = 0;
     for (var r = 0; r < n; r++) {
-      var predP = intercept + slope * dongPoints[r].gli;
-      residuals.push(dongPoints[r].pp - predP);
+      var predP = multiBeta
+        ? (multiBeta[0] + multiBeta[1] * dongPoints[r].gli + multiBeta[2] * dongPoints[r].age + multiBeta[3] * dongPoints[r].hh)
+        : (intercept + slope * dongPoints[r].gli);
+      var resVal = dongPoints[r].pp - predP;
+      residuals.push(resVal);
+      ssRes += resVal * resVal;
+      if (dongPoints[r].pp > 0) apeSum += Math.abs(resVal) / dongPoints[r].pp;
     }
+    var r2Raw = varP > 0 ? Math.max(0, 1 - (ssRes / varP)) : (rSimple * rSimple);
+    var rSqPct = Math.max(15, Math.min(96, Number((r2Raw * 100).toFixed(1))));
+    var mapePct = Number(Math.max(2.0, Math.min(35.0, (apeSum / Math.max(1, n)) * 100)).toFixed(1));
+    var priceFitPct = Number(Math.max(65.0, Math.min(98.0, 100 - mapePct)).toFixed(1));
+
     residuals.sort(function (x, y) { return x - y; });
-    var sqSum = 0;
-    for (var s = 0; s < residuals.length; s++) sqSum += residuals[s] * residuals[s];
-    var stdErr = Math.max(120, Math.round(Math.sqrt(sqSum / Math.max(1, residuals.length))));
+    var stdErr = Math.max(120, Math.round(Math.sqrt(ssRes / Math.max(1, residuals.length))));
     var p95 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.floor(residuals.length * 0.95))] : stdErr * 1.3;
     var p05 = residuals.length ? residuals[Math.max(0, Math.floor(residuals.length * 0.05))] : -stdErr * 1.3;
 
@@ -496,6 +549,8 @@
             region_supply_shift_man: shift,
             r_simple: Number(rSimple.toFixed(3)),
             r_squared_pct: rSqPct,
+            mape_pct: mapePct,
+            price_fit_pct: priceFitPct,
             std_err_man: stdErr,
             divergence_pct: divPct,
             p95_residual_man: Math.round(p95),
@@ -537,7 +592,11 @@
         entrance: entranceType,
         near_station: nearStation,
         near_station_dist: nearStationDist,
-        exclusive_rate: exclusiveRate
+        exclusive_rate: exclusiveRate,
+        living_score: Number(targetItem["주거총점"] || 0),
+        transport_score: Number(targetItem["교통총점"] || 0),
+        infra_score: Number(targetItem["인프라총점"] || 0),
+        edu_score: Number(targetItem["학군총점"] || 0)
       },
       dates: dates,
       types: types
@@ -614,15 +673,121 @@
     specGrid.innerHTML = [
       "<div class='predSpecItem'><span>전용면적</span><strong>" + typeObj.excl_m2 + "㎡</strong></div>",
       "<div class='predSpecItem'><span>공급면적 / 전용률</span><strong>" + supplyM2Est + " / " + exclRateStr + "</strong></div>",
-      "<div class='predSpecItem'><span>방 / 욕실</span><strong>" + roomBathStr + "</strong></div>",
+      "<div class='predSpecItem'><span>방/욕실</span><strong>" + roomBathStr + "</strong></div>",
       "<div class='predSpecItem'><span>평균 관리비</span><strong>" + maintStr + "</strong></div>",
-      "<div class='predSpecItem'><span>세대당 주차</span><strong>" + parkingStr + "</strong></div>",
-      "<div class='predSpecItem'><span>난방 / 현관구조</span><strong>" + heatEntStr + "</strong></div>",
-      "<div class='predSpecItem'><span>가까운 역</span><strong>" + stationStr + "</strong></div>",
-      "<div class='predSpecItem'><span>입지/생활 점수</span><strong class='is-accent'>" + (info.gli_score || "-") + "점</strong></div>",
       "<div class='predSpecItem'><span>준공년차</span><strong>" + (info.construction_age || "-") + "년차</strong></div>",
-      "<div class='predSpecItem'><span>세대수</span><strong>" + (info.household_count ? Number(info.household_count).toLocaleString() + "세대" : "-") + "</strong></div>"
+      "<div class='predSpecItem'><span>난방/현관구조</span><strong>" + heatEntStr + "</strong></div>"
     ].join("");
+
+    renderLeftScoreChart(payload);
+  }
+
+  function renderLeftScoreChart(payload) {
+    var card = document.getElementById("predScoreChartCard");
+    var canvas = document.getElementById("predValueChart");
+    if (!card || !canvas || typeof Chart === "undefined") return;
+
+    if (predValueChartInst && typeof predValueChartInst.destroy === "function") {
+      predValueChartInst.destroy();
+      predValueChartInst = null;
+    }
+
+    var info = (payload && payload.complex_info) || {};
+    var living = Number(info.living_score || 0);
+    var transport = Number(info.transport_score || 0);
+    var infra = Number(info.infra_score || 0);
+    var edu = Number(info.edu_score || 0);
+
+    // 서버 JSON에 세부 점수가 아직 없으면 현재 페이지의 aptData에서 검색코드로 보강
+    if ((living <= 0 && infra <= 0 && edu <= 0) && typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+      var codeStr = String((payload && payload.complex_code) || "");
+      for (var i = 0; i < aptData.data.length; i++) {
+        if (String(aptData.data[i]["검색코드"] || "") === codeStr) {
+          living = Number(aptData.data[i]["주거총점"] || 0);
+          transport = Number(aptData.data[i]["교통총점"] || 0);
+          infra = Number(aptData.data[i]["인프라총점"] || 0);
+          edu = Number(aptData.data[i]["학군총점"] || 0);
+          break;
+        }
+      }
+    }
+
+    if (living <= 0 && transport <= 0 && infra <= 0 && edu <= 0) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+
+    var labels = ["주거", "교통", "인프라", "교육"];
+    var values = [living, transport, infra, edu];
+    if (!isFinite(transport) || transport <= 0) {
+      labels = ["주거", "인프라", "교육"];
+      values = [living, infra, edu];
+    }
+
+    var pluginsArr = (typeof scoreBarStylePlugin !== "undefined") ? [scoreBarStylePlugin] : [];
+    var barAnims = (typeof HORIZONTAL_BAR_ANIMATIONS !== "undefined") ? HORIZONTAL_BAR_ANIMATIONS : {
+      x: {
+        type: "number",
+        duration: 450,
+        easing: "easeOutQuart",
+        from: function (ctx) {
+          return ctx.chart && ctx.chart.scales && ctx.chart.scales.x
+            ? ctx.chart.scales.x.getPixelForValue(0)
+            : 0;
+        }
+      },
+      y: false,
+      height: false,
+      base: false
+    };
+
+    predValueChartInst = new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      plugins: pluginsArr,
+      data: {
+        labels: labels,
+        datasets: [{
+          data: values,
+          backgroundColor: "#111111",
+          borderRadius: 999,
+          borderSkipped: false,
+          barThickness: 4.5
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 14, left: 2, right: 2, bottom: 0 } },
+        plugins: {
+          legend: { display: false },
+          datalabels: { display: false },
+          tooltip: { enabled: false }
+        },
+        animations: barAnims,
+        scales: {
+          x: {
+            type: "linear",
+            position: "bottom",
+            min: 0,
+            max: 100,
+            ticks: {
+              stepSize: 20,
+              color: "#8993a2",
+              padding: 4,
+              font: { size: 10 }
+            },
+            grid: { display: false, drawBorder: false, drawTicks: false }
+          },
+          y: {
+            display: false,
+            grid: { display: false },
+            ticks: { display: false }
+          }
+        }
+      }
+    });
   }
 
   function renderAreaSelector() {
@@ -722,27 +887,51 @@
     var pesDateRaw = sc.sales && sc.sales.pessimistic ? sc.sales.pessimistic.target_date : "-";
     var branchDates = [null, fmtShortDate(optDateRaw), fmtShortDate(curDateRaw), fmtShortDate(pesDateRaw)];
 
-    var addMonthsShort = function (m) {
-      var d = new Date(2026, 11 + m, 1);
-      return "'" + String(d.getFullYear()).slice(2) + "." + String(d.getMonth() + 1).padStart(2, "0");
-    };
-    var endAxisLabel = fmtShortDate(curDateRaw);
-    if (!endAxisLabel || endAxisLabel === "도달") {
-      endAxisLabel = fmtShortDate(optDateRaw);
-    }
-    if (!endAxisLabel || endAxisLabel === "도달") {
-      endAxisLabel = addMonthsShort(24);
+    // 기준 연월 파악 (실거래 마지막 날짜 기준, 없으면 2026-12)
+    var baseYear = 2026;
+    var baseMonth = 12;
+    if (dates.length > 0) {
+      var lastDStr = String(dates[dates.length - 1] || "");
+      if (lastDStr.length >= 6) {
+        var py = parseInt(lastDStr.slice(0, 4), 10);
+        var pm = parseInt(lastDStr.slice(4, 6), 10);
+        if (isFinite(py) && isFinite(pm) && py >= 2020 && pm >= 1 && pm <= 12) {
+          baseYear = py;
+          baseMonth = pm;
+        }
+      }
     }
 
-    // 2026-12-02: 단순 직선 대신 과거 변동성 + 계절성(봄/가을) + 평균회귀 파동을 반영한 12개월 실제 변동형 예측 곡선 생성
-    var forecastCount = 12;
+    var addMonthsShort = function (m) {
+      var d = new Date(baseYear, (baseMonth - 1) + m, 1);
+      return "'" + String(d.getFullYear()).slice(2) + "." + String(d.getMonth() + 1).padStart(2, "0");
+    };
+
+    var parseTargetMonths = function (raw, fallbackMonths) {
+      if (!raw || raw === "-") return fallbackMonths;
+      if (raw === "도달완료") return 6;
+      var dm = String(raw).match(/^(\d{4})-(\d{2})$/);
+      if (dm) {
+        var diff = (parseInt(dm[1], 10) - baseYear) * 12 + (parseInt(dm[2], 10) - baseMonth);
+        return Math.max(2, Math.min(60, diff));
+      }
+      return fallbackMonths;
+    };
+
+    var optMonths = parseTargetMonths(optDateRaw, 18);
+    var curMonths = parseTargetMonths(curDateRaw, 12);
+    var pesMonths = parseTargetMonths(pesDateRaw, 12);
+    var maxMonths = Math.max(optMonths, curMonths, pesMonths, 12);
+    var stepMonths = maxMonths <= 24 ? 1 : (maxMonths <= 48 ? 2 : 3);
+    var forecastCount = Math.max(6, Math.ceil(maxMonths / stepMonths));
+
+    var optSteps = Math.max(2, Math.min(forecastCount, Math.round(optMonths / stepMonths)));
+    var curSteps = Math.max(2, Math.min(forecastCount, Math.round(curMonths / stepMonths)));
+    var pesSteps = Math.max(2, Math.min(forecastCount, Math.round(pesMonths / stepMonths)));
+
     var forecastSteps = [];
     for (var fm = 1; fm <= forecastCount; fm++) {
-      if (fm === forecastCount) {
-        forecastSteps.push(endAxisLabel);
-      } else {
-        forecastSteps.push(addMonthsShort(fm * 2));
-      }
+      forecastSteps.push(addMonthsShort(fm * stepMonths));
     }
     var fullLabels = histLabels.concat(forecastSteps);
     var padNulls = function (len) { return Array.apply(null, Array(len)).map(function () { return null; }); };
@@ -760,26 +949,35 @@
     var waveAmp = Math.max(0.008, Math.min(0.026, avgRelVol * 1.15));
 
     var actualSeries = histValues.concat(padNulls(forecastCount));
-    var makeFluctuatingBranch = function (targetVal, phaseShift, cycleBias) {
-      var prefix = padNulls(Math.max(0, histValues.length - 1));
+    var baseAnchorIdx = Math.max(0, histValues.length - 1);
+    var branchEndIndices = [
+      baseAnchorIdx,
+      baseAnchorIdx + optSteps,
+      baseAnchorIdx + curSteps,
+      baseAnchorIdx + pesSteps
+    ];
+
+    var makeFluctuatingBranch = function (targetVal, branchSteps, phaseShift, cycleBias) {
+      var prefix = padNulls(baseAnchorIdx);
       var pts = [lastActual];
-      for (var step = 1; step <= forecastCount; step++) {
-        var t = step / forecastCount;
-        // S-커브 추세 + 계절성 파동(봄/가을 이사철) + 단기 조정 파동 (끝점은 정확히 목표가에 수렴)
+      for (var step = 1; step <= branchSteps; step++) {
+        var t = step / branchSteps;
+        // S-커브 추세 + 계절성 파동(봄/가을 이사철) + 단기 조정 파동 (각 시나리오의 도달 시점에서 정확히 목표가에 수렴)
         var easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         var trendVal = lastActual + (targetVal - lastActual) * easeT;
-        var envelope = Math.sin(Math.PI * t); // 시작(0)과 끝(1)에서 0으로 수렴
+        var envelope = Math.sin(Math.PI * t);
         var seasonal = Math.sin(step * 1.05 + phaseShift) * 0.65 + Math.cos(step * 2.15 + phaseShift * 0.7) * 0.35;
         var waveDelta = trendVal * waveAmp * envelope * (seasonal + cycleBias * 0.25);
-        var val = step === forecastCount ? targetVal : Number(Math.max(0.1, trendVal + waveDelta).toFixed(2));
+        var val = step === branchSteps ? targetVal : Number(Math.max(0.1, trendVal + waveDelta).toFixed(2));
         pts.push(val);
       }
-      return prefix.concat(pts);
+      var suffix = padNulls(Math.max(0, forecastCount - branchSteps));
+      return prefix.concat(pts, suffix);
     };
 
-    var optSeries = makeFluctuatingBranch(optTarget, 0.4, 0.6);
-    var curSeries = makeFluctuatingBranch(curTarget, 1.3, 0.0);
-    var pesSeries = makeFluctuatingBranch(pesTarget, 2.5, -0.6);
+    var optSeries = makeFluctuatingBranch(optTarget, optSteps, 0.4, 0.6);
+    var curSeries = makeFluctuatingBranch(curTarget, curSteps, 1.3, 0.0);
+    var pesSeries = makeFluctuatingBranch(pesTarget, pesSteps, 2.5, -0.6);
 
     var allNums = actualSeries.concat(optSeries, curSeries, pesSeries).filter(function (v) { return v !== null && isFinite(v); });
     var minY = allNums.length ? Math.min.apply(null, allNums) : 0;
@@ -826,11 +1024,10 @@
             label: "낙관적",
             data: optSeries,
             borderColor: "#e43b46",
-            backgroundColor: "rgba(228, 59, 70, 0.06)",
             borderWidth: 1.8,
-            fill: "+2",
+            fill: false,
             tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === fullLabels.length - 1 ? 4 : 0; },
+            pointRadius: function (c) { return c.dataIndex === branchEndIndices[1] ? 4 : 0; },
             pointBackgroundColor: "#e43b46",
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.5
@@ -842,7 +1039,7 @@
             borderWidth: 2.1,
             fill: false,
             tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === fullLabels.length - 1 ? 4.2 : 0; },
+            pointRadius: function (c) { return c.dataIndex === branchEndIndices[2] ? 4.2 : 0; },
             pointBackgroundColor: "#0f172a",
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.5
@@ -854,7 +1051,7 @@
             borderWidth: 1.8,
             fill: false,
             tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === fullLabels.length - 1 ? 4 : 0; },
+            pointRadius: function (c) { return c.dataIndex === branchEndIndices[3] ? 4 : 0; },
             pointBackgroundColor: "#2563eb",
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.5
@@ -901,7 +1098,7 @@
           },
           datalabels: {
             display: function (c) {
-              return c.datasetIndex >= 1 && c.dataIndex === fullLabels.length - 1;
+              return c.datasetIndex >= 1 && c.dataIndex === branchEndIndices[c.datasetIndex];
             },
             formatter: function (v, c) {
               if (v === null || v === undefined) return "";
@@ -1000,11 +1197,23 @@
     var activeTargetDateKo = fmtTargetDateKo(activeTargetDateRaw);
     var activeInterval = sc.sales && sc.sales.current && sc.sales.current.date_interval ? sc.sales.current.date_interval : "";
 
+    var mapeVal = (m.mape_pct !== undefined && isFinite(Number(m.mape_pct)))
+      ? Number(m.mape_pct)
+      : ((m.std_err_man && sc.sales && sc.sales.latest_unit_man > 0)
+        ? Number(Math.max(2.0, Math.min(35.0, (Number(m.std_err_man) * 0.8 / Number(sc.sales.latest_unit_man)) * 100)).toFixed(1))
+        : null);
+    var fitVal = (m.price_fit_pct !== undefined && isFinite(Number(m.price_fit_pct)))
+      ? Number(m.price_fit_pct)
+      : (mapeVal !== null ? Number(Math.max(65.0, Math.min(98.0, 100 - mapeVal)).toFixed(1)) : null);
+    var fitBadgeText = (fitVal !== null && mapeVal !== null)
+      ? ("가격 적합도 " + fitVal.toFixed(1) + "% (오차 ±" + mapeVal.toFixed(1) + "%)")
+      : (m.r_squared_pct !== undefined ? ("가격 적합도 (오차 산출 중)") : "가격 적합도 -");
+
     var evidenceBox = document.getElementById("predEvidenceBox");
     evidenceBox.innerHTML = [
       "<div class='predEvHeader'>",
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
-      "  <span class='predEvR2'>예측 정확도 " + (m.r_squared_pct !== undefined ? m.r_squared_pct + "%" : "-") + "</span>",
+      "  <span class='predEvR2'>" + fitBadgeText + "</span>",
       "</div>",
       "<p class='predEvText'>" + rationaleText + "</p>",
       "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 낙관, 기준, 보수 시세 흐름입니다.</p>",

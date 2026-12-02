@@ -1,6 +1,23 @@
 // 2026-10-25: The promoted /op service uses navy as its chart color; other pages keep the red default.
 var SCORE_CHART_COLOR = window.location.pathname.indexOf('/op/') >= 0 ? '#293249' : '#e43b46';
 
+// 2026-12-02: Chart.js 3.9.1 수평 막대그래프가 좌상단 확대가 아닌 좌→우 증가로만 애니메이션되도록 고정
+var HORIZONTAL_BAR_ANIMATIONS = {
+  x: {
+    type: 'number',
+    duration: 500,
+    easing: 'easeOutQuart',
+    from: function(ctx) {
+      return ctx.chart && ctx.chart.scales && ctx.chart.scales.x
+        ? ctx.chart.scales.x.getPixelForValue(0)
+        : 0;
+    }
+  },
+  y: false,
+  height: false,
+  base: false
+};
+
 function drawRoundedScoreTrack(ctx, x, y, width, height) {
   var radius = Math.min(height / 2, 5);
   ctx.beginPath();
@@ -208,9 +225,7 @@ function drawChart(aptValue, livingScore, transportScore, infraScore, eduScore, 
           legend: { display: false },
           datalabels: { display: false }
         },
-        animation: {
-          x: { from: 100 }
-        },
+        animations: HORIZONTAL_BAR_ANIMATIONS,
         scales: {
           x: {
             type: 'linear',
@@ -264,9 +279,7 @@ function drawSubChart(score, avgScore, label1, label2, color1, color2, className
         legend: { display: false },
         datalabels: { display: false }
       },
-      animation: {
-        x: { from: 100 }
-      },
+      animations: HORIZONTAL_BAR_ANIMATIONS,
       scales: {
         x: {
           type: 'linear',
@@ -353,11 +366,7 @@ function drawSimulSubChart(score, avgScore, label1, label2, color1, color2, clas
           },              
         },                      
       },
-      animation: {            
-        x:{
-          from: 100
-        }
-      },
+      animations: HORIZONTAL_BAR_ANIMATIONS,
       scales: {
         x:{
           type: 'linear',
@@ -1361,11 +1370,7 @@ function drawRadarChart(score, label1, color1, className){
           },
           radarHeader: true
         },
-        animation: {            
-          x: {
-            from: 100
-          }
-        },
+        animations: HORIZONTAL_BAR_ANIMATIONS,
         scales: {
           x: {
             type: 'linear',
@@ -1438,11 +1443,7 @@ function drawRadarChart_mobile(score, label1, color1, className){
           },
           radarHeader: false
         },
-        animation: {            
-          x: {
-            from: 100
-          }
-        },
+        animations: HORIZONTAL_BAR_ANIMATIONS,
         scales: {
           x: {
             display: true,

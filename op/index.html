@@ -123,7 +123,8 @@
         <div id="month_selection">
           <select id="month" onChange="updateMonth()">
             <!-- 2026-10-25: Keep only the active 2026-10 dataset selectable; retain older months in comments for later release. -->
-            <option value="202611" selected>2026년 11월</option>
+            <option value="202612" selected>2026년 12월</option>
+            <option value="202611">2026년 11월</option>
             <option value="202610">2026년 10월</option>
             <!--
             <option value="202608">2026년 08월</option>
@@ -337,7 +338,7 @@
 </body>
 
 <script>
-  var selectedMonth = "202611" //수정
+  var selectedMonth = "202612" //수정
   var selectedRegion = "Seoul"
   var selectedSubRegion = "1168000000_Seoul_Gangnam"
   var update_ver = "?v=1.0"
@@ -2111,13 +2112,13 @@
       if($(this).is(':checked')){
         //console.log("CHECKED!!")
         // 수정일: 2026-10-26 — OP 공지 확인 상태를 전용 쿠키에 45일간 저장합니다.
-        $.cookie('popCookie_op', '202611', { expires: 45, path: '/' });
+        $.cookie('popCookie_op', '202612', { expires: 45, path: '/' });
         //console.log($.cookie('popCookie'))
       }
       else{
         //console.log("UN-CHECKED!!")
         $.removeCookie('popCookie_op', null, { path: '/' });
-        if($.cookie('popCookie') == '202611') $.removeCookie('popCookie', null, { path: '/' });
+        if($.cookie('popCookie') == '202612') $.removeCookie('popCookie', null, { path: '/' });
       }
     })
 

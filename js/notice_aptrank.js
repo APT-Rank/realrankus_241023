@@ -1,3 +1,16 @@
+var notice_202612 = 
+"<div class='popupTitle' style='text-align: center; padding-bottom: 1em'> 2026년 12월 업데이트 안내 (2026-12-02)</div>"
++"<ul>"
++"<li><div class='notice'>단지 세대별 평면도 제공했습니다.</div></li>"
++"<li><div class='notice'>현장답사(임장) 코스 만들기 기능 추가했습니다.</div></li>"
++"<li><div class='notice'>학원가/상권을 구분하는 클러스터링 방식 수정하여 구분이 명확해졌습니다.</div></li>"
++"<li><div class='notice'>단지 일조 및 전망을 볼 수 있는 리얼Fly뷰 추가했습니다.</div></li>"
++"<li><div class='notice'>전국 공원 정보 업데이트 했습니다. (공공데이터 제공)</div></li>"
++"<li><div class='notice'>2026년 11월 인구 변동 정보 업데이트 했습니다.</div></li>"
++"</ul>"
++"<hr>"
+
+
 var notice_202611 = 
 "<div class='popupTitle' style='text-align: center; padding-bottom: 1em'> 2026년 11월 업데이트 안내 (2026-11-03)</div>"
 +"<ul>"
