@@ -1782,6 +1782,7 @@
   }
 
   .predModalDialog {
+    position: relative;
     width: min(1560px, 96vw);
     max-width: 1560px;
     height: min(94vh, 960px);
@@ -1792,6 +1793,43 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  /* 2026-12-02: 가격예측 모달 우측 하단 A4 가로 리포트 캡처 플로팅 카메라 버튼 */
+  .predCaptureFab {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 25;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background-color: #E43B46;
+    color: #ffffff;
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(228, 59, 70, 0.42);
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .predCaptureFab:hover {
+    background-color: #d32f3a;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(228, 59, 70, 0.5);
+  }
+
+  .predCaptureFab:active {
+    background-color: #b91c1c;
+    transform: scale(0.94);
+  }
+
+  .predCaptureFab.is-capturing {
+    pointer-events: none;
+    opacity: 0.85;
   }
 
   .predModalHeader {
@@ -2409,6 +2447,123 @@
       height: 175px;
     }
   }
+
+  /* 2026-12-02: A4 가로 캡처 전용 오프스크린 데스크톱 규격 강제 (모바일에서도 웹과 100% 동일한 오브젝트 사이즈·배치 유지) */
+  .predCaptureStage .predModalDialog.is-capture-clone {
+    width: 1460px !important;
+    max-width: 1460px !important;
+    height: auto !important;
+    min-height: 920px !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .predCaptureStage .predModalHeader { padding: 12px 16px !important; }
+  .predCaptureStage .predModalBadge { font-size: 13px !important; padding: 3px 10px !important; }
+  .predCaptureStage .predModalTitle { font-size: 19px !important; }
+  .predCaptureStage .predModalBody {
+    display: grid !important;
+    grid-template-columns: 520px 1fr !important;
+    gap: 18px !important;
+    padding: 16px 20px 18px !important;
+    overflow: visible !important;
+  }
+  .predCaptureStage .predModalLeft { order: 0 !important; min-height: 100% !important; gap: 10px !important; }
+  .predCaptureStage .predModalRight { order: 0 !important; gap: 10px !important; }
+  .predCaptureStage .pred3dCard { display: block !important; }
+  .predCaptureStage .pred3dViewport { height: 340px !important; }
+  .predCaptureStage .predSpecGrid { flex: 1 !important; grid-template-rows: repeat(3, 1fr) !important; gap: 8px !important; }
+  .predCaptureStage .predSpecItem { padding: 10px 12px !important; }
+  .predCaptureStage .predSpecItem span { font-size: 12px !important; }
+  .predCaptureStage .predSpecItem strong { font-size: 15px !important; }
+  .predCaptureStage .predScoreChartWrap { height: 185px !important; }
+  .predCaptureStage .predTradeTab { font-size: 14px !important; padding: 6px 18px !important; }
+  .predCaptureStage .predAreaSelect.is-capture-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 14px !important;
+    padding: 5px 14px !important;
+    background-image: none !important;
+    max-width: none !important;
+  }
+  .predCaptureStage .predChartCard { padding: 12px 14px 10px !important; }
+  .predCaptureStage .predChartHeading { font-size: 15px !important; }
+  .predCaptureStage .predChartLegend { font-size: 13px !important; gap: 10px !important; }
+  .predCaptureStage .predChartCanvasWrap { height: 300px !important; }
+  .predCaptureStage .predScenarioCards { gap: 8px !important; }
+  .predCaptureStage .predScenarioCard { padding: 9px 10px !important; gap: 3px !important; }
+  .predCaptureStage .predScLabel { font-size: 13px !important; }
+  .predCaptureStage .predScPrice { font-size: 19px !important; }
+  .predCaptureStage .predScSub { font-size: 12.5px !important; }
+  .predCaptureStage .predEvidenceBox { padding: 12px 14px !important; }
+  .predCaptureStage .predEvHeader { font-size: 14.5px !important; }
+  .predCaptureStage .predEvR2,
+  .predCaptureStage .predEvBt12 { font-size: 12.5px !important; padding: 3px 10px !important; }
+  .predCaptureStage .predEvText { font-size: 14px !important; line-height: 1.6 !important; }
+  .predCaptureStage .predEvGuide { font-size: 12.5px !important; }
+  .predCaptureStage .predEvMetricsGrid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+  .predCaptureStage .predEvMetric { padding: 8px 10px !important; }
+  .predCaptureStage .predEvMetric span { font-size: 12px !important; }
+  .predCaptureStage .predEvMetric strong { font-size: 14px !important; }
+
+  /* 2026-12-02: 가격예측 A4 캡처 전용 데스크톱 규격 고정 스테이지 (모바일에서도 웹과 100% 동일한 오브젝트 크기·레이아웃 유지) */
+  .predCaptureStage .predModalDialog.is-capture-clone {
+    width: 1460px !important;
+    max-width: 1460px !important;
+    height: auto !important;
+    min-height: 900px !important;
+    max-height: none !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+  .predCaptureStage .predModalHeader { padding: 12px 16px !important; }
+  .predCaptureStage .predModalBadge { font-size: 13px !important; padding: 3px 10px !important; }
+  .predCaptureStage .predModalTitle { font-size: 19px !important; }
+  .predCaptureStage .predModalBody {
+    display: grid !important;
+    grid-template-columns: 520px 1fr !important;
+    gap: 18px !important;
+    padding: 16px 20px 18px !important;
+    overflow: visible !important;
+  }
+  .predCaptureStage .predModalLeft { order: 0 !important; min-height: 100% !important; gap: 10px !important; }
+  .predCaptureStage .predModalRight { order: 0 !important; gap: 10px !important; }
+  .predCaptureStage .pred3dCard { display: block !important; }
+  .predCaptureStage .pred3dViewport { height: 340px !important; }
+  .predCaptureStage .predSpecGrid { flex: 1 !important; grid-template-rows: repeat(3, 1fr) !important; gap: 8px !important; }
+  .predCaptureStage .predSpecItem { padding: 10px 12px !important; }
+  .predCaptureStage .predSpecItem span { font-size: 12px !important; }
+  .predCaptureStage .predSpecItem strong { font-size: 15px !important; }
+  .predCaptureStage .predScoreChartWrap { height: 185px !important; }
+  .predCaptureStage .predTradeTab { font-size: 14px !important; padding: 6px 18px !important; }
+  .predCaptureStage .predAreaSelect.is-capture-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 14px !important;
+    padding: 5px 16px !important;
+    background-image: none !important;
+    max-width: none !important;
+  }
+  .predCaptureStage .predChartCard { padding: 12px 14px 10px !important; }
+  .predCaptureStage .predChartHeading { font-size: 15px !important; }
+  .predCaptureStage .predChartLegend { font-size: 13px !important; gap: 10px !important; }
+  .predCaptureStage .predChartCanvasWrap { height: 300px !important; }
+  .predCaptureStage .predScenarioCards { gap: 8px !important; }
+  .predCaptureStage .predScenarioCard { padding: 9px 10px !important; gap: 3px !important; }
+  .predCaptureStage .predScLabel { font-size: 13px !important; }
+  .predCaptureStage .predScPrice { font-size: 19px !important; }
+  .predCaptureStage .predScSub { font-size: 12.5px !important; }
+  .predCaptureStage .predEvidenceBox { padding: 12px 14px !important; }
+  .predCaptureStage .predEvHeader { font-size: 14.5px !important; }
+  .predCaptureStage .predEvR2,
+  .predCaptureStage .predEvBt12 { font-size: 12.5px !important; padding: 3px 10px !important; }
+  .predCaptureStage .predEvText { font-size: 14px !important; line-height: 1.6 !important; }
+  .predCaptureStage .predEvGuide { font-size: 12.5px !important; }
+  .predCaptureStage .predEvMetricsGrid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+  .predCaptureStage .predEvMetric { padding: 8px 10px !important; }
+  .predCaptureStage .predEvMetric span { font-size: 12px !important; }
+  .predCaptureStage .predEvMetric strong { font-size: 14px !important; }
 
   /* 2026-12-02: 주거 섹션 평형별 방수/욕실수·평균 관리비 테이블 (#baseModal 기본 톤앤매너·폰트 크기 통일) */
   .livingSpecTableWrap {

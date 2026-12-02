@@ -5014,6 +5014,15 @@
         if (!preserveCamera) {
           setCamera(currentCamMode === "pov" ? "pov" : "iso");
         }
+        // 2026-12-02: 가격예측 A4 캡처(모바일 숨김 iframe 포함)용 3D 모델 렌더 완료 신호
+        if (window.parent && window.parent !== window) {
+          requestAnimationFrame(() => {
+            try {
+              renderer.render(scene, camera);
+              window.parent.postMessage({ type: "FLOORPLAN3D_READY" }, "*");
+            } catch (e) {}
+          });
+        }
       } catch (err) {
         console.error("Load failed:", err);
       } finally {
@@ -5214,6 +5223,21 @@
         };
       }
     }
+    // 2026-12-02: 가격예측 A4 리포트 캡처용 3D 평면도 WebGL 스냅샷 응답 리스너
+    window.addEventListener("message", (ev) => {
+      if (!ev.data || ev.data.type !== "REQUEST_3D_SNAPSHOT") return;
+      try {
+        if (currentData) renderer.render(scene, camera);
+        const dataUrl = renderer.domElement.toDataURL("image/png");
+        if (ev.source && typeof ev.source.postMessage === "function") {
+          ev.source.postMessage({ type: "RESPONSE_3D_SNAPSHOT", reqId: ev.data.reqId, dataUrl }, "*");
+        }
+      } catch (err) {
+        if (ev.source && typeof ev.source.postMessage === "function") {
+          ev.source.postMessage({ type: "RESPONSE_3D_SNAPSHOT", reqId: ev.data.reqId, dataUrl: "" }, "*");
+        }
+      }
+    });
     // Desktop panel collapse + Mobile bottom sheet & quickbar bindings
     const mainPanel = document.getElementById("main-panel");
     const btnBackMain = document.getElementById("btn-back-main");

@@ -206,6 +206,9 @@
       "        <div id='predEvidenceBox' class='predEvidenceBox'></div>",
       "      </div>",
       "    </div>",
+      "    <button type='button' id='predCaptureFab' class='predCaptureFab' title='A4 가로 리포트 이미지 저장' aria-label='가격예측 리포트 캡처'>",
+      "      <i class='fa-solid fa-camera'></i>",
+      "    </button>",
       "  </div>",
       "</div>"
     ].join("\n");
@@ -215,6 +218,12 @@
     var overlay = document.getElementById("pricePredictionModal");
     var closeBtn = document.getElementById("predModalCloseBtn");
     closeBtn.addEventListener("click", closePricePredictionModal);
+    var captureBtn = document.getElementById("predCaptureFab");
+    if (captureBtn) {
+      captureBtn.addEventListener("click", function () {
+        capturePricePredictionA4(captureBtn);
+      });
+    }
     overlay.addEventListener("click", function (ev) {
       if (ev.target === overlay) closePricePredictionModal();
     });
@@ -1514,5 +1523,377 @@
     renderRightPanel();
   };
 
+  // 2026-12-02: 3D 평면도 iframe에서 WebGL 스냅샷 이미지 획득 (웹: 라이브 iframe 즉시 캡처 / 모바일: 숨김 iframe 임시 렌더 후 제거)
+  function capture3dFloorplanSnapshot(cpxCode, pyungType) {
+    return new Promise(function (resolve) {
+      var requestFromIframe = function (iframeEl, onDone) {
+        if (!iframeEl || !iframeEl.contentWindow) { onDone(null); return; }
+        var reqId = "snap_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener("message", onMsg);
+          onDone(null);
+        }, 2500);
+        var onMsg = function (ev) {
+          if (!ev.data || ev.data.type !== "RESPONSE_3D_SNAPSHOT" || ev.data.reqId !== reqId) return;
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          window.removeEventListener("message", onMsg);
+          var url = ev.data.dataUrl || "";
+          if (!url || url.length < 100) { onDone(null); return; }
+          var img = new Image();
+          img.onload = function () { onDone(img); };
+          img.onerror = function () { onDone(null); };
+          img.src = url;
+        };
+        window.addEventListener("message", onMsg);
+        try {
+          iframeEl.contentWindow.postMessage({ type: "REQUEST_3D_SNAPSHOT", reqId: reqId }, "*");
+        } catch (e) {
+          clearTimeout(timer);
+          window.removeEventListener("message", onMsg);
+          onDone(null);
+        }
+      };
+
+      // 1) 웹에서 이미 로드된 3D 평면도 iframe이 있으면 즉시 스냅샷 요청
+      var liveIframe = document.querySelector("#pred3dViewport iframe.pred3dIframe");
+      if (liveIframe && liveIframe.contentWindow) {
+        requestFromIframe(liveIframe, resolve);
+        return;
+      }
+
+      // 2) 모바일 등 3D iframe이 없는 경우: 카탈로그 확인 후 임시 숨김 iframe으로 3D 모델 렌더 후 스냅샷
+      if (typeof loadFloorplan3dCatalog !== "function" || !cpxCode) {
+        resolve(null);
+        return;
+      }
+      loadFloorplan3dCatalog().then(function (map) {
+        var cpx = map && map[cpxCode] ? map[cpxCode] : null;
+        if (!cpx || !Array.isArray(cpx.types) || cpx.types.length === 0) {
+          resolve(null);
+          return;
+        }
+        var matchedTid = typeof matchFloorplanTypeForArea === "function"
+          ? matchFloorplanTypeForArea(cpx.types, pyungType)
+          : cpx.types[0].id;
+        var tmpIframe = document.createElement("iframe");
+        tmpIframe.style.cssText = "position:fixed; left:-9999px; top:0; width:550px; height:360px; border:none; opacity:0; pointer-events:none;";
+        tmpIframe.src = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
+
+        var cleanup = function (img) {
+          window.removeEventListener("message", onReady);
+          clearTimeout(readyTimer);
+          if (tmpIframe.parentNode) tmpIframe.parentNode.removeChild(tmpIframe);
+          resolve(img);
+        };
+        var fired = false;
+        var triggerSnap = function () {
+          if (fired) return;
+          fired = true;
+          requestFromIframe(tmpIframe, cleanup);
+        };
+        var onReady = function (ev) {
+          if (ev.source === tmpIframe.contentWindow && ev.data && ev.data.type === "FLOORPLAN3D_READY") {
+            setTimeout(triggerSnap, 120);
+          }
+        };
+        var readyTimer = setTimeout(triggerSnap, 4200);
+        window.addEventListener("message", onReady);
+        document.body.appendChild(tmpIframe);
+      }).catch(function () {
+        resolve(null);
+      });
+    });
+  }
+
+  // 2026-12-02: 웹 모달 DOM 그대로 오프스크린 데스크톱 복제(html2canvas) -> A4 가로(1754x1240) + 3D 평면도 + 표준 워터마크
+  // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
+  // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
+  // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
+  // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
+  async function capturePricePredictionA4(btnEl) {
+    if (!predState.payload) return;
+    var typeObj = getActiveTypeObj();
+    if (!typeObj) return;
+    if (btnEl && btnEl.getAttribute("data-capturing") === "true") return;
+    if (typeof html2canvas !== "function") {
+      if (typeof toastr !== "undefined") toastr.error("캡처 라이브러리가 로드되지 않았습니다.");
+      return;
+    }
+
+    var origHtml = btnEl ? btnEl.innerHTML : "";
+    if (btnEl) {
+      btnEl.setAttribute("data-capturing", "true");
+      btnEl.classList.add("is-capturing");
+      btnEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>";
+    }
+
+    var stageWrap = null;
+    var tempCharts = [];
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      var payload = predState.payload;
+      var isEnPage = (typeof currentLang !== "undefined" && currentLang === "en") ||
+                     window.location.pathname.indexOf("/en/") !== -1;
+      var FONT_STACK = '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+      // 1) 3D 평면도 WebGL 스냅샷 확보 (웹: 라이브 iframe 즉시 / 모바일: 숨김 iframe 임시 렌더)
+      var fp3dImg = await capture3dFloorplanSnapshot(String(payload.complex_code || ""), typeObj.pyung_type);
+
+      // 2) 라이브 웹 모달을 고정 데스크톱 규격(1460px) 오프스크린 스테이지로 복제 (웹/모바일 100% 동일 비율·사이즈 유지)
+      var liveDialog = document.querySelector("#pricePredictionModal .predModalDialog");
+      if (!liveDialog) throw new Error("예측 모달 DOM을 찾을 수 없습니다.");
+
+      stageWrap = document.createElement("div");
+      stageWrap.className = "predCaptureStage";
+      stageWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:1460px;background:#f8fafc;z-index:-1;pointer-events:none;";
+
+      var cloneDialog = liveDialog.cloneNode(true);
+      cloneDialog.classList.add("is-capture-clone");
+
+      // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라 플로팅 버튼, 미리보기 태그)
+      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predModalModeTag"].forEach(function (sel) {
+        var el = cloneDialog.querySelector(sel);
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+
+      // 네이티브 <select>를 깔끔한 텍스트 필로 치환 (html2canvas 잘림 방지)
+      var cloneSelect = cloneDialog.querySelector("#predAreaSelect");
+      if (cloneSelect && cloneSelect.parentNode) {
+        var pill = document.createElement("span");
+        pill.className = "predAreaSelect is-capture-pill";
+        pill.textContent = typeObj.pyung_type || "";
+        cloneSelect.parentNode.replaceChild(pill, cloneSelect);
+      }
+
+      // 3D 평면도 영역을 실제 3D 스냅샷 <img>로 교체
+      var cloneVp = cloneDialog.querySelector("#pred3dViewport");
+      if (cloneVp) {
+        if (fp3dImg && fp3dImg.src) {
+          cloneVp.innerHTML = "<img src='" + fp3dImg.src + "' style='width:100%;height:100%;object-fit:cover;display:block;' alt='3D 평면도' />";
+        } else {
+          cloneVp.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + (typeObj.pyung_type || "") + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
+        }
+      }
+
+      stageWrap.appendChild(cloneDialog);
+      document.body.appendChild(stageWrap);
+
+      // 3) 두 차트 캔버스(#predScenarioChart, #predValueChart)를 데스크톱 해상도로 선명하게 복제
+      var isMobileNow = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
+      var syncChartCanvas = function (liveInst, cloneCanvasId, targetW, targetH) {
+        var cCanvas = cloneDialog.querySelector("#" + cloneCanvasId);
+        if (!cCanvas || !liveInst) return;
+        if (!isMobileNow && liveInst.canvas && liveInst.canvas.width > 0) {
+          cCanvas.width = liveInst.canvas.width;
+          cCanvas.height = liveInst.canvas.height;
+          cCanvas.style.width = "100%";
+          cCanvas.style.height = "100%";
+          var cctx = cCanvas.getContext("2d");
+          cctx.drawImage(liveInst.canvas, 0, 0);
+        } else if (typeof Chart !== "undefined" && liveInst.config) {
+          cCanvas.width = targetW * 2;
+          cCanvas.height = targetH * 2;
+          cCanvas.style.width = targetW + "px";
+          cCanvas.style.height = targetH + "px";
+          var origCfg = liveInst.config;
+          var clonedData = {
+            labels: (origCfg.data.labels || []).slice(),
+            datasets: (origCfg.data.datasets || []).map(function (ds) {
+              return Object.assign({}, ds, { data: (ds.data || []).slice() });
+            })
+          };
+          var origOpts = origCfg.options || {};
+          var clonedOpts = Object.assign({}, origOpts, {
+            responsive: false,
+            maintainAspectRatio: false,
+            animation: false,
+            animations: false,
+            devicePixelRatio: 2
+          });
+          if (cloneCanvasId === "predScenarioChart") {
+            clonedOpts.layout = { padding: { top: 22, right: 112, left: 6, bottom: 2 } };
+          }
+          var pluginsArr = cloneCanvasId === "predScenarioChart"
+            ? (typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [])
+            : (typeof scoreBarStylePlugin !== "undefined" ? [scoreBarStylePlugin] : []);
+          var tmpCh = new Chart(cCanvas.getContext("2d"), {
+            type: origCfg.type,
+            plugins: pluginsArr,
+            data: clonedData,
+            options: clonedOpts
+          });
+          tempCharts.push(tmpCh);
+        }
+      };
+
+      syncChartCanvas(predModalChart, "predScenarioChart", 860, 300);
+      syncChartCanvas(predValueChartInst, "predValueChart", 496, 185);
+
+      await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });
+
+      // 4) 오프스크린 데스크톱 모달 전체를 오브젝트 원형 그대로 캡처
+      var capturedModal = await html2canvas(cloneDialog, {
+        scale: 2,
+        backgroundColor: "#f8fafc",
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        width: cloneDialog.offsetWidth,
+        height: cloneDialog.offsetHeight
+      });
+
+      // 5) A4 가로 규격(1754x1240, 297:210) 캔버스에 비율 왜곡 없이 배치 + 상/하단 표준 워터마크
+      var W = 1754;
+      var H = 1240;
+      var finalCanvas = document.createElement("canvas");
+      finalCanvas.width = W;
+      finalCanvas.height = H;
+      var ctx = finalCanvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      var now = new Date();
+      var pad2 = function (n) { return String(n).padStart(2, "0"); };
+      var yyyy = String(now.getFullYear());
+      var mm = pad2(now.getMonth() + 1);
+      var dd = pad2(now.getDate());
+      var hh = pad2(now.getHours());
+      var mi = pad2(now.getMinutes());
+      var ss = pad2(now.getSeconds());
+      var captureDateTimeStr = yyyy + ". " + mm + ". " + dd + ". " + hh + ":" + mi + ":" + ss;
+
+      var realScale = 1.65;
+      var headerHeight = Math.round(32 * realScale); // 53px
+      var footerHeight = Math.round(36 * realScale); // 59px
+      var padX = Math.round(16 * realScale);
+
+      // 상단 좌측 워터마크 ("리얼랭커스 가격 예측 분석")
+      var headerTitle = isEnPage ? "RealRankus Price Forecast Analysis" : "리얼랭커스 가격 예측 분석";
+      ctx.font = "600 " + (11.5 * realScale) + "px " + FONT_STACK;
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(headerTitle, padX, Math.round(10 * realScale));
+
+      ctx.beginPath();
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(0, headerHeight - 1);
+      ctx.lineTo(W, headerHeight - 1);
+      ctx.stroke();
+
+      // 본문 영역 배경 + 캡처된 웹 모달을 원본 비율 그대로(contain) 중앙 배치
+      var bodyTop = headerHeight;
+      var bodyH = H - headerHeight - footerHeight;
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, bodyTop, W, bodyH);
+
+      var innerPadX = 24;
+      var innerPadY = 18;
+      var availW = W - innerPadX * 2;
+      var availH = bodyH - innerPadY * 2;
+      var fitScale = Math.min(availW / capturedModal.width, availH / capturedModal.height);
+      var drawW = Math.round(capturedModal.width * fitScale);
+      var drawH = Math.round(capturedModal.height * fitScale);
+      var drawX = Math.round((W - drawW) / 2);
+      var drawY = Math.round(bodyTop + (bodyH - drawH) / 2);
+
+      // 미세 외곽 테두리 + 본문 드로잉
+      ctx.drawImage(capturedModal, drawX, drawY, drawW, drawH);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(drawX, drawY, drawW, drawH);
+
+      // 하단 표준 워터마크 바 (price/index.html, radarMap.html, #baseModal 동일 규격)
+      var lineY = H - footerHeight + Math.round(2 * realScale);
+      ctx.beginPath();
+      ctx.setLineDash([4 * realScale, 3 * realScale]);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(padX, lineY);
+      ctx.lineTo(W - padX, lineY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = (8 * realScale) + "px " + FONT_STACK;
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("Captured at", padX, lineY + 7 * realScale);
+      ctx.fillText(captureDateTimeStr, padX, lineY + 17 * realScale);
+
+      var brandLabel = isEnPage ? "RealRankus" : "리얼랭커스";
+      var fontBrand = "bold " + (11 * realScale) + "px " + FONT_STACK;
+      var fontSep = (10 * realScale) + "px " + FONT_STACK;
+      var fontDomain = (11 * realScale) + "px " + FONT_STACK;
+
+      ctx.font = fontDomain;
+      var domainWidth = ctx.measureText("realrankus.com").width;
+      ctx.font = fontSep;
+      var sepWidth = ctx.measureText("|").width;
+      ctx.font = fontBrand;
+      var brandWidth = ctx.measureText(brandLabel).width;
+
+      var totalRightWidth = brandWidth + (4 * realScale) + sepWidth + (4 * realScale) + domainWidth;
+      var rightStartX = W - padX - totalRightWidth;
+      var textY = lineY + 11 * realScale;
+
+      ctx.font = fontBrand;
+      ctx.fillStyle = "#E43B46";
+      ctx.fillText(brandLabel, rightStartX, textY);
+
+      ctx.font = fontSep;
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("|", rightStartX + brandWidth + 4 * realScale, textY);
+
+      ctx.font = fontDomain;
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("realrankus.com", rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
+
+      // 6) 파일 저장 (표준 파일명 규격 + Android WebView 대응)
+      var safeAptName = String(payload.complex_name || "단지").trim().replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
+      var filename = "리얼랭커스_" + safeAptName + "_가격예측_" + yyyy + mm + dd + "_" + hh + mi + ss + ".png";
+      var base64Data = finalCanvas.toDataURL("image/png");
+
+      if (window.Android && typeof window.Android.downloadImage === "function") {
+        window.Android.downloadImage(base64Data, filename);
+      } else {
+        var link = document.createElement("a");
+        link.download = filename;
+        link.href = base64Data;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (err) {
+      console.error("가격예측 A4 캡처 실패:", err);
+      if (typeof toastr !== "undefined") {
+        toastr.error("이미지 저장 중 오류가 발생했습니다.");
+      }
+    } finally {
+      for (var tc = 0; tc < tempCharts.length; tc++) {
+        if (tempCharts[tc] && typeof tempCharts[tc].destroy === "function") tempCharts[tc].destroy();
+      }
+      if (stageWrap && stageWrap.parentNode) {
+        stageWrap.parentNode.removeChild(stageWrap);
+      }
+      if (btnEl) {
+        btnEl.innerHTML = origHtml;
+        btnEl.classList.remove("is-capturing");
+        btnEl.removeAttribute("data-capturing");
+      }
+    }
+  }
+
+  window.capturePricePredictionA4 = capturePricePredictionA4;
   window.closePricePredictionModal = closePricePredictionModal;
 })();
