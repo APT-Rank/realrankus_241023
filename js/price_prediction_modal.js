@@ -634,16 +634,24 @@
       var pct = function (t, b) { return b > 0 ? Number((((t / b) - 1) * 100).toFixed(1)) : 0; };
       var divPct = Math.max(5, Math.min(95, Number((50 + ((estUnit - curUnit) / Math.max(1, stdErr)) * 28).toFixed(1))));
       var dynGrowthOpt = 0.035 + (upsideIndex / 100) * 0.055;
-      var targetDateStr = function (targetU, gRate) {
-        if (targetU <= curUnit) return "도달완료";
-        var yrs = Math.log(targetU / curUnit) / Math.log(1 + (gRate || 0.05));
-        var mos = Math.max(1, Math.min(60, Math.round(yrs * 12)));
+      var dynDecayPes = 0.04 + (downsideIndex / 100) * 0.05;
+      var targetDateStr = function (targetU, gRate, fallbackMos) {
+        var mos = fallbackMos || 6;
+        if (curUnit > 0 && targetU > 0) {
+          var ratio = targetU >= curUnit ? (targetU / curUnit) : (curUnit / targetU);
+          if (ratio <= 1.005) {
+            mos = fallbackMos || 3;
+          } else {
+            var yrs = Math.log(ratio) / Math.log(1 + (gRate || 0.05));
+            mos = Math.max(3, Math.min(60, Math.round(yrs * 12)));
+          }
+        }
         var dt = new Date(2026, 11 + mos, 1);
         return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
       };
-      var estDate = targetDateStr(estUnit, 0.05);
-      var optDate = targetDateStr(optUnit, dynGrowthOpt);
-      var pesDate = targetDateStr(pesUnit, 0.05);
+      var estDate = targetDateStr(estUnit, 0.05, 3);
+      var optDate = targetDateStr(optUnit, dynGrowthOpt, 12);
+      var pesDate = targetDateStr(pesUnit, dynDecayPes, 6);
 
       types.push({
         area_idx: idx,
@@ -714,9 +722,21 @@
             defense_pct: defensePct
           },
           rationale: {
-            current: "현재 기준금리(" + bokRate + "%)와 시중 통화량(M2 전년비 " + (m2Yoy >= 0 ? "+" : "") + m2Yoy + "%) 흐름이 유지된다고 볼 때, 이 단지의 입지/생활 점수(" + gliVal.toFixed(1) + "점), 연식과 규모 보정(" + (ageSizeCorr >= 0 ? "+" : "") + ageSizeCorr.toLocaleString() + "만원/평), 지역 BIZ 공급(" + biz.supply_score + "점)과 전세 수요(" + biz.jeonse_score + "점)를 종합한 적정 가격입니다.",
-            optimistic: "기준금리가 지금보다 0.5%p 낮아지고 시중 자금(M2)이 늘어나는 국면에서, 지역 공급 희소성(공급점수 " + biz.supply_score + "점), 전세 밀어올림(전세점수 " + biz.jeonse_score + "점), 단지 입지 탄력성이 맞물린 상승 시나리오입니다 (상승 동력 " + upsideIndex + "점, 예상 도달 " + optDate + ").",
-            pessimistic: "금리가 0.5%p 더 오르거나 자금이 줄어들어 소득 대비 집값 부담(PIR " + biz.pir + "배)과 거래 위축이 겹칠 때를 대비한 보수적 가격입니다. 다만 이 단지의 입지 점수와 전세 수요가 하락 폭의 약 " + defensePct + "%를 방어하는 것으로 계산되었습니다."
+            current: [
+              "거시 환경: 기준금리 " + bokRate + "%, 통화량(M2) 전년비 " + (m2Yoy >= 0 ? "+" : "") + m2Yoy + "% 유지 가정",
+              "단지 가치: 입지/생활 점수(GLI) " + gliVal.toFixed(1) + "점, 연식·규모 보정 " + (ageSizeCorr >= 0 ? "+" : "") + ageSizeCorr.toLocaleString() + "만원/평 반영",
+              "지역 수급: 공급 " + biz.supply_score + "점 · 전세 수요 " + biz.jeonse_score + "점 종합 산출"
+            ].join("\n"),
+            optimistic: [
+              "거시 완화: 기준금리 -0.5%p 인하 및 시중 자금(M2) 확대 국면 가정",
+              "수급 탄력: 지역 공급 희소성(" + biz.supply_score + "점) · 전세 밀어올림(" + biz.jeonse_score + "점) 반영",
+              "상승 여력: 상승 동력 " + upsideIndex + "점 기준 예상 도달 시점 " + optDate
+            ].join("\n"),
+            pessimistic: [
+              "거시 긴축: 기준금리 +0.5%p 인상 및 시중 유동성 축소·거래 위축 가정",
+              "하방 압력: 소득 대비 집값 부담(PIR " + biz.pir + "배) 반영 보수적 추정",
+              "하방 방어: 단지 입지·전세 수요로 예상 하락 폭의 약 " + defensePct + "% 방어"
+            ].join("\n")
           }
         }
       });
@@ -747,6 +767,54 @@
       dates: dates,
       types: types
     };
+  }
+
+  function resolveScenarioTargetDate(payload, typeObj, scKey) {
+    var sc = (typeObj && typeObj.scenarios && typeObj.scenarios.sales) || {};
+    var item = sc[scKey] || {};
+    var raw = item.target_date;
+    if (raw && /^\d{4}-\d{2}$/.test(String(raw))) {
+      return String(raw);
+    }
+    // API 등에서 "도달완료" 또는 미기재로 내려온 경우에도 현재가 대비 괴리율 기반으로 달성/수렴 예측 시점(YYYY-MM) 산출
+    var baseYear = 2026;
+    var baseMonth = 12;
+    var dates = (payload && Array.isArray(payload.dates)) ? payload.dates : [];
+    if (dates.length > 0) {
+      var lastDStr = String(dates[dates.length - 1] || "");
+      if (lastDStr.length >= 6) {
+        var py = parseInt(lastDStr.slice(0, 4), 10);
+        var pm = parseInt(lastDStr.slice(4, 6), 10);
+        if (isFinite(py) && isFinite(pm) && py >= 2020 && pm >= 1 && pm <= 12) {
+          baseYear = py;
+          baseMonth = pm;
+        }
+      }
+    }
+    var curVal = Number(sc.latest_eok || sc.latest_unit_man || 0);
+    var tgtVal = Number(item.total_eok || item.unit_man || 0);
+    var mos = scKey === "optimistic" ? 12 : (scKey === "pessimistic" ? 6 : 3);
+    if (curVal > 0 && tgtVal > 0) {
+      var ratio = tgtVal >= curVal ? (tgtVal / curVal) : (curVal / tgtVal);
+      if (ratio > 1.005) {
+        var gRate = scKey === "optimistic" ? 0.065 : (scKey === "pessimistic" ? 0.055 : 0.05);
+        var yrs = Math.log(ratio) / Math.log(1 + gRate);
+        mos = Math.max(3, Math.min(48, Math.round(yrs * 12)));
+      }
+    }
+    var dt = new Date(baseYear, (baseMonth - 1) + mos, 1);
+    return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
+  }
+
+  function resetPredModalScroll() {
+    var overlay = document.getElementById("pricePredictionModal");
+    if (!overlay) return;
+    overlay.scrollTop = 0;
+    var sels = [".predModalDialog", "#predModalBody", ".predModalLeft", ".predModalRight"];
+    for (var i = 0; i < sels.length; i++) {
+      var el = overlay.querySelector(sels[i]);
+      if (el) el.scrollTop = 0;
+    }
   }
 
   function getActiveTypeObj() {
@@ -1027,15 +1095,14 @@
 
     var fmtShortDate = function (raw) {
       if (!raw || raw === "-") return "";
-      if (raw === "도달완료") return "도달";
       var dm = String(raw).match(/^(\d{4})-(\d{2})$/);
       if (dm) return "'" + dm[1].slice(2) + "." + dm[2];
       return String(raw);
     };
 
-    var curDateRaw = sc.sales && sc.sales.current ? sc.sales.current.target_date : "-";
-    var optDateRaw = sc.sales && sc.sales.optimistic ? sc.sales.optimistic.target_date : "-";
-    var pesDateRaw = sc.sales && sc.sales.pessimistic ? sc.sales.pessimistic.target_date : "-";
+    var curDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "current");
+    var optDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "optimistic");
+    var pesDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "pessimistic");
     var branchDates = [null, fmtShortDate(optDateRaw), fmtShortDate(curDateRaw), fmtShortDate(pesDateRaw)];
 
     // 2026-12-02: 시나리오별 서로 다른 도달 예상 시점을 X축 개별 종료 인덱스로 반영
@@ -1359,14 +1426,13 @@
 
     var fmtTargetDateKo = function (raw) {
       if (!raw || raw === "-") return "산정 불가";
-      if (raw === "도달완료") return "이미 도달";
       var dm = String(raw).match(/^(\d{4})-(\d{2})$/);
       if (dm) return dm[1] + "년 " + Number(dm[2]) + "월";
       return String(raw);
     };
 
     var fmtSub = function (key) {
-      var tdRaw = sc.sales && sc.sales[key] ? sc.sales[key].target_date : "-";
+      var tdRaw = resolveScenarioTargetDate(predState.payload, typeObj, key);
       var tdLabel = fmtTargetDateKo(tdRaw);
       if (trade === "sales") {
         var item = sc.sales[key];
@@ -1385,13 +1451,18 @@
     ];
 
     var cardsWrap = document.getElementById("predScenarioCards");
+    cardsWrap.setAttribute("role", "radiogroup");
     cardsWrap.innerHTML = defs.map(function (d) {
-      var activeCls = predState.activeScenario === d.key ? " is-selected" : "";
+      var isSel = predState.activeScenario === d.key;
+      var activeCls = isSel ? " is-selected" : "";
       return [
-        "<button type='button' class='predScenarioCard " + d.cls + activeCls + "' data-sc='" + d.key + "'>",
-        "  <span class='predScLabel'>" + d.label + "</span>",
-        "  <strong class='predScPrice'>" + fmtCardPrice(d.key) + "</strong>",
-        "  <span class='predScSub'>" + fmtSub(d.key) + "</span>",
+        "<button type='button' role='radio' aria-checked='" + (isSel ? "true" : "false") + "' class='predScenarioCard " + d.cls + activeCls + "' data-sc='" + d.key + "'>",
+        "  <span class='predScRadio' aria-hidden='true'></span>",
+        "  <span class='predScContent'>",
+        "    <span class='predScLabel'>" + d.label + "</span>",
+        "    <strong class='predScPrice'>" + fmtCardPrice(d.key) + "</strong>",
+        "    <span class='predScSub'>" + fmtSub(d.key) + "</span>",
+        "  </span>",
         "</button>"
       ].join("");
     }).join("");
@@ -1406,14 +1477,46 @@
 
     var activeScKey = predState.activeScenario;
     var scLabelKo = activeScKey === "optimistic" ? "상승장 가정 산출 이유" : (activeScKey === "pessimistic" ? "조정장 가정 산출 이유" : "현재 적정가 산출 이유");
-    var rationaleText = r[activeScKey] || "";
+    var rationaleRaw = r[activeScKey] || "";
+    var formatRationaleBulletsHtml = function (rawText) {
+      var items = [];
+      if (Array.isArray(rawText)) {
+        items = rawText;
+      } else {
+        var str = String(rawText || "").trim();
+        if (str.indexOf("\n") >= 0) {
+          items = str.split(/\r?\n/);
+        } else if (str) {
+          // 구버전 단락형 문자열도 자연스럽게 개조식 불릿으로 분리
+          items = str.split(/(?<=\.)\s+/).filter(Boolean);
+        }
+      }
+      var clean = items
+        .map(function (s) { return String(s || "").replace(/^[\s•·\-*]+/, "").trim(); })
+        .filter(Boolean);
+      if (!clean.length) return "";
+      return "<ul class='predEvList'>" + clean.map(function (line) {
+        var ci = line.indexOf(":");
+        if (ci > 0 && ci <= 14) {
+          return "<li><strong>" + line.slice(0, ci) + "</strong>: " + line.slice(ci + 1).trim() + "</li>";
+        }
+        return "<li>" + line + "</li>";
+      }).join("") + "</ul>";
+    };
+    var rationaleHtml = formatRationaleBulletsHtml(rationaleRaw);
 
     var divVal = m.divergence_pct !== undefined ? Number(m.divergence_pct) : 50;
     var divHint = divVal >= 55 ? "저평가 쪽" : (divVal <= 45 ? "다소 높은 편" : "적정 수준");
     var ageVal = Number(m.age_size_correction_man || 0);
     var shiftVal = Number(m.region_supply_shift_man || 0);
-    var activeTargetDateRaw = sc.sales && sc.sales[activeScKey] ? sc.sales[activeScKey].target_date : "-";
+    var activeTargetDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, activeScKey);
     var activeTargetDateKo = fmtTargetDateKo(activeTargetDateRaw);
+    var activeAlreadyReached = Boolean(
+      sc.sales && sc.sales[activeScKey] && (
+        sc.sales[activeScKey].target_date === "도달완료" ||
+        (Number(sc.sales.latest_eok || 0) > 0 && Number(sc.sales[activeScKey].total_eok || 0) <= Number(sc.sales.latest_eok || 0))
+      )
+    );
     var activeInterval = sc.sales && sc.sales.current && sc.sales.current.date_interval ? sc.sales.current.date_interval : "";
 
     var mapeVal = (m.mape_pct !== null && m.mape_pct !== undefined && isFinite(Number(m.mape_pct)))
@@ -1439,16 +1542,17 @@
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
       "  <div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
       "</div>",
-      "<p class='predEvText'>" + rationaleText + "</p>",
+      rationaleHtml,
       "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 상승장, 현재 적정가, 조정장 시세 흐름입니다.</p>",
       "<div class='predEvMetricsGrid'>",
-      "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>" + activeTargetDateKo + (activeScKey === "current" && activeInterval ? " (" + activeInterval + ")" : "") + "</strong></div>",
+      "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>" + activeTargetDateKo + (activeAlreadyReached ? " (기 도달)" : (activeScKey === "current" && activeInterval ? " (" + activeInterval + ")" : "")) + "</strong></div>",
       "  <div class='predEvMetric'><span>입지/생활 점수 (GLI)</span><strong>" + (m.gli_score || "-") + "점 (1점당 " + (m.price_per_gli_point || "-") + "만/평)</strong></div>",
       "  <div class='predEvMetric'><span>지역 수급/전세 (BIZ)</span><strong>공급 " + (m.biz_supply_score !== undefined ? m.biz_supply_score : "-") + "점, 전세 " + (m.biz_jeonse_score !== undefined ? m.biz_jeonse_score : "-") + "점</strong></div>",
       "  <div class='predEvMetric'><span>거시 금리 / 통화량</span><strong>금리 " + (m.bok_interest_pct !== undefined ? m.bok_interest_pct + "%" : "-") + ", M2 " + (m.bok_m2_yoy_pct !== undefined ? (m.bok_m2_yoy_pct >= 0 ? "+" : "") + m.bok_m2_yoy_pct + "%" : "-") + "</strong></div>",
       "  <div class='predEvMetric'><span>상승 동력 / 하방 방어</span><strong>상승 " + (m.upside_index !== undefined ? m.upside_index + "점" : "-") + " / 방어 " + (m.defense_pct !== undefined ? m.defense_pct + "%" : "-") + "</strong></div>",
       "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>PIR " + (m.biz_pir !== undefined ? m.biz_pir + "배" : "-") + ", " + divHint + "(" + divVal + "%)</strong></div>",
-      "</div>"
+      "</div>",
+      "<p class='predEvDisclaimer' style='margin:10px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 면책 고지(Disclaimer): 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가·입지·거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수·매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
     ].join("");
   }
 
@@ -1526,14 +1630,13 @@
 
     predState.payload = payload;
     titleEl.textContent = (payload.complex_name || "") + " 가격예측 분석";
-    if (predState.isPreviewMode) {
-      modeTag.textContent = isLocalHostEnv() ? "로컬 테스트 미리보기" : "실시간 GLI 미리보기";
-      modeTag.style.display = "inline-flex";
-    } else {
+    if (modeTag) {
+      modeTag.textContent = "";
       modeTag.style.display = "none";
     }
 
     overlay.classList.add("is-open");
+    resetPredModalScroll();
     // 2026-12-02: Back 버튼으로 예측 모달만 닫을 수 있도록 히스토리 상태 푸시
     try {
       predModalHistoryToken = "pred_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1546,6 +1649,12 @@
     renderAreaSelector();
     renderLeftPanel();
     renderRightPanel();
+    resetPredModalScroll();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () {
+        resetPredModalScroll();
+      });
+    }
   };
 
   // 2026-12-02: 3D 평면도 iframe에서 WebGL 스냅샷 이미지 획득 (웹: 라이브 iframe 즉시 캡처 / 모바일: 숨김 iframe 임시 렌더 후 제거)
