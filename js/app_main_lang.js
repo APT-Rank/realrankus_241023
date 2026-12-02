@@ -3551,13 +3551,15 @@ function showDetail(index, forceMapCenter) {
       }
 
       var safeAreaArg = (rowArea || "").replace(/'/g, "\\'");
+      var canUsePred = canUsePricePredictionFeature();
+      var tPredSoon = isEn ? "Soon" : "준비중";
       var predCellHtml = "";
       if (!hasSaleData) {
         predCellHtml = `<span class='rpPredDisabled'>—</span>`;
-      } else if (isLoggedInForPred) {
+      } else if (canUsePred) {
         predCellHtml = `<button type='button' class='rpPredBtn is-unlocked' onClick="openPricePredictionModal(${k}, '${safeAreaArg}')"><span>${tPredBtn}</span><i class='fa-solid fa-angle-right'></i></button>`;
       } else {
-        predCellHtml = `<button type='button' class='rpPredBtn is-locked' onClick="openPricePredictionModal(${k}, '${safeAreaArg}')" title='${tPredLockTitle}'><i class='fa-solid fa-lock'></i><span>${tPredBtn}</span></button>`;
+        predCellHtml = `<button type='button' class='rpPredBtn is-soon' disabled title='${isEn ? "Price forecast coming soon" : "가격예측 기능 준비중"}'><span>${tPredSoon}</span></button>`;
       }
 
       detailHtml += `
@@ -4245,8 +4247,41 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
-// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로그인 게이트 + Phase 2/3 예측 모달 연동 진입점)
+// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 anitooni82@naver.com 로그인 시에만 '예측' 활성화, 그 외 '준비중')
+function canUsePricePredictionFeature() {
+  var h = (window.location && window.location.hostname) ? window.location.hostname : "";
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+  if (typeof login_status === "undefined" || !login_status) return false;
+  var allowEmail = "anitooni82@naver.com";
+  var candidates = [];
+  try {
+    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
+      candidates.push(firebase.auth().currentUser.email);
+    }
+  } catch (e) {}
+  if (typeof user_email !== "undefined" && user_email) candidates.push(user_email);
+  if (typeof shown_email !== "undefined" && shown_email) candidates.push(shown_email);
+  try {
+    var profRaw = localStorage.getItem("profile");
+    if (profRaw) {
+      var prof = JSON.parse(profRaw);
+      if (prof && prof.email) candidates.push(prof.email);
+    }
+  } catch (e) {}
+  for (var i = 0; i < candidates.length; i++) {
+    if (String(candidates[i] || "").trim().toLowerCase() === allowEmail) return true;
+  }
+  return false;
+}
+
+// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로컬/관리자 전용 게이트 + Phase 3 예측 모달 연동)
 function openPricePredictionModal(areaIdx, areaLabel) {
+  if (!canUsePricePredictionFeature()) {
+    if (typeof toastr !== "undefined") {
+      toastr.info(isEn ? "Price forecast analysis is coming soon." : "가격예측 기능은 현재 준비중입니다.");
+    }
+    return;
+  }
   if (typeof login_status === "undefined" || !login_status) {
     if (typeof toastr !== "undefined") {
       toastr.info(
@@ -7395,7 +7430,7 @@ async function captureBaseModalDetail(btnEl, event) {
     var headerTitle = isEnPage
       ? (yyyy + "-" + mm + "-" + dd + " Complex Location Analysis | RealRankus")
       : (yyyy + "년 " + mm + "월 " + dd + "일 단지 입지 분석 | 리얼랭커스");
-    ctx.font = "600 " + (11.5 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = "600 " + (11.5 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.fillStyle = "#64748b";
     ctx.textBaseline = "top";
     ctx.fillText(headerTitle, padX, 10 * realScale);
@@ -7422,7 +7457,7 @@ async function captureBaseModalDetail(btnEl, event) {
     ctx.setLineDash([]);
 
     // 하단 좌측 캡처 시각
-    ctx.font = (8 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = (8 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.fillStyle = "#94a3b8";
     ctx.textBaseline = "top";
     ctx.fillText("Captured at", padX, lineY + 7 * realScale);
@@ -7430,9 +7465,9 @@ async function captureBaseModalDetail(btnEl, event) {
 
     // 하단 우측 브랜드 워터마크
     var brandLabel = isEnPage ? "RealRankus" : "리얼랭커스";
-    var fontBrand = "bold " + (11 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    var fontSep = (10 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    var fontDomain = (11 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    var fontBrand = "bold " + (11 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    var fontSep = (10 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    var fontDomain = (11 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
     ctx.font = fontDomain;
     var domainWidth = ctx.measureText("realrankus.com").width;

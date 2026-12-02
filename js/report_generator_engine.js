@@ -1787,7 +1787,7 @@
             margin: 0;
             padding: 0;
             background: #fff;
-            font-family: 'Noto Sans KR', sans-serif;
+            font-family: 'Spoqa Han Sans Neo', sans-serif;
             color: #111;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;

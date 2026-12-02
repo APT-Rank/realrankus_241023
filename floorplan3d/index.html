@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/spoqa-han-sans/3.2.1/css/SpoqaHanSansNeo.min.css" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <title>리얼랭커스 평면도</title>
   <script type="importmap">
     {
@@ -16,7 +18,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", sans-serif;
       background: #10141c;
       color: #f8fafc;
       overflow: hidden;
@@ -559,7 +561,7 @@
     }
 
     body, button, input, select {
-      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      font-family: "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     }
     /* Desktop Panel Collapse Toggle */
     .panel {
@@ -4703,7 +4705,7 @@
           ctx.stroke();
 
           ctx.fillStyle = "#f8fafc";
-          ctx.font = "800 52px 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.font = "800 52px 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("S", 256, 202);
@@ -5395,10 +5397,10 @@
       try {
         if (document.fonts && document.fonts.load) {
           await Promise.allSettled([
-            document.fonts.load("500 14px Pretendard"),
-            document.fonts.load("600 14px Pretendard"),
-            document.fonts.load("700 14px Pretendard"),
-            document.fonts.load("800 22px Pretendard")
+            document.fonts.load("500 14px 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo'"),
+            document.fonts.load("600 14px 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo'"),
+            document.fonts.load("700 14px 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo'"),
+            document.fonts.load("800 22px 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo'")
           ]);
           await document.fonts.ready;
         }
@@ -5411,7 +5413,7 @@
         out.width = W;
         out.height = H;
         const ctx = out.getContext("2d");
-        const FONT = "'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        const FONT = "'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
         // Save live camera & renderer state
         const prevSize = new THREE.Vector2();
         renderer.getSize(prevSize);

@@ -106,7 +106,7 @@ html, body { background: #f4f6f9; color: var(--v2-ink); }
 #rearrangeCard, #rearrangeRegionCard { z-index:1050; }
 body:has(#rearrangeNew:checked) #dataList .aptYear,
 body:has(#rearrangeNew:checked) #dataList .apt_year { color:#0047ab !important; font-weight:600 !important; }
-#title { font-family: 'Noto Sans KR', sans-serif; letter-spacing: -.035em; }
+#title { font-family: 'Spoqa Han Sans Neo', sans-serif; letter-spacing: -.035em; }
 #selections { z-index: 1030; top: 51px; display:grid; grid-template-columns:.8fr 1.5fr 1fr; align-content:center; justify-content:center; padding:10px 0; background:var(--v2-accent); box-shadow:rgba(50,50,93,.25) 0 5px 5px -1px,rgba(0,0,0,.3) 0 1px 3px -1px; }
 #weight { z-index: 1020; top: 97px; min-height: 17px; padding: 2px 8px; background: var(--v2-accent); }
 #sido, #gungu, #month { width:95%; height:2em; margin-right:2px; padding:0; border:0; border-radius:0; background:#fff; color:#000; font-size:.8em; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }

@@ -2828,13 +2828,14 @@ function showDetail(index) {
       }
 
       var safeAreaArg = (area_array[k] || "").replace(/'/g, "\\'");
+      var canUsePred = canUsePricePredictionFeature();
       var predCellHtml = "";
       if (!hasSaleData) {
         predCellHtml = `<span class='rpPredDisabled'>—</span>`;
-      } else if (isLoggedInForPred) {
+      } else if (canUsePred) {
         predCellHtml = `<button type='button' class='rpPredBtn is-unlocked' onClick="openPricePredictionModal(${k}, '${safeAreaArg}')"><span>예측</span><i class='fa-solid fa-angle-right'></i></button>`;
       } else {
-        predCellHtml = `<button type='button' class='rpPredBtn is-locked' onClick="openPricePredictionModal(${k}, '${safeAreaArg}')" title='로그인 후 가격예측 분석 이용 가능'><i class='fa-solid fa-lock'></i><span>예측</span></button>`;
+        predCellHtml = `<button type='button' class='rpPredBtn is-soon' disabled title='가격예측 기능 준비중'><span>준비중</span></button>`;
       }
 
       detailHtml += `
@@ -3400,8 +3401,41 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
-// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로그인 게이트 + Phase 2/3 예측 모달 연동 진입점)
+// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 anitooni82@naver.com 로그인 시에만 '예측' 활성화, 그 외 '준비중')
+function canUsePricePredictionFeature() {
+  var h = (window.location && window.location.hostname) ? window.location.hostname : "";
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+  if (typeof login_status === "undefined" || !login_status) return false;
+  var allowEmail = "anitooni82@naver.com";
+  var candidates = [];
+  try {
+    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
+      candidates.push(firebase.auth().currentUser.email);
+    }
+  } catch (e) {}
+  if (typeof user_email !== "undefined" && user_email) candidates.push(user_email);
+  if (typeof shown_email !== "undefined" && shown_email) candidates.push(shown_email);
+  try {
+    var profRaw = localStorage.getItem("profile");
+    if (profRaw) {
+      var prof = JSON.parse(profRaw);
+      if (prof && prof.email) candidates.push(prof.email);
+    }
+  } catch (e) {}
+  for (var i = 0; i < candidates.length; i++) {
+    if (String(candidates[i] || "").trim().toLowerCase() === allowEmail) return true;
+  }
+  return false;
+}
+
+// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로컬/관리자 전용 게이트 + Phase 3 예측 모달 연동)
 function openPricePredictionModal(areaIdx, areaLabel) {
+  if (!canUsePricePredictionFeature()) {
+    if (typeof toastr !== "undefined") {
+      toastr.info("가격예측 기능은 현재 준비중입니다.");
+    }
+    return;
+  }
   if (typeof login_status === "undefined" || !login_status) {
     if (typeof toastr !== "undefined") {
       toastr.info("가격예측 분석은 로그인 후 이용하실 수 있습니다.");

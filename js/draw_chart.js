@@ -99,8 +99,14 @@ function refreshDetailChartsWhenModalShown() {
 }
 
 $(function() {
-  if (typeof Chart !== 'undefined' && typeof Chart.register === 'function') {
-    Chart.register(detailChartLoadingPlugin);
+  if (typeof Chart !== 'undefined') {
+    // 2026-12-02: 모든 Chart.js 차트 기본 폰트를 Noto Sans KR로 통일
+    if (Chart.defaults && Chart.defaults.font) {
+      Chart.defaults.font.family = "'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', -apple-system, BlinkMacSystemFont, sans-serif";
+    }
+    if (typeof Chart.register === 'function') {
+      Chart.register(detailChartLoadingPlugin);
+    }
   }
   $('#baseModal').on('shown.bs.modal shown.bs.collapse shown.bs.tab', refreshDetailChartsWhenModalShown);
 });
@@ -153,14 +159,14 @@ var scoreBarStylePlugin = {
         var labelY = props.y - height / 2 - 5;
         var value = Number(dataset.data[index]);
 
-        ctx.font = '600 12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.font = '600 12px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#354052';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
         ctx.fillText(normalizeScoreLabel(chart.data.labels[index]), chartArea.left, labelY);
 
         if (!isFinite(value)) return;
-        ctx.font = '700 12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.font = '700 12px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#273247';
         ctx.textAlign = 'right';
         ctx.fillText(value.toFixed(2), chartArea.right, labelY);
@@ -1081,9 +1087,9 @@ function drawPriceChartSingle(duration, fullSeries, sIdx, eIdx, id_name, priceMa
       maintainAspectRatio: false,
       layout: {
         padding: {
-          top: 22,
-          right: 14,
-          left: 10,
+          top: 24,
+          right: 26,
+          left: 12,
           bottom: 2
         }
       },
@@ -1198,19 +1204,15 @@ function drawPriceChartSingle(duration, fullSeries, sIdx, eIdx, id_name, priceMa
             if (role === 'min') return palette.low;
             return '#475569';
           },
-          backgroundColor: function(context) {
-            var meta = context.chart.$priceLabelMeta;
-            var role = meta && meta.roles[context.dataIndex];
-            if (role === 'last') return 'rgba(255, 241, 242, 0.92)';
-            return 'rgba(255, 255, 255, 0.84)';
-          },
-          borderRadius: 4,
-          padding: { top: 1, bottom: 1, left: 3, right: 3 },
+          // 2026-12-02: 라벨 배경 박스 제거(투명)로 급등 구간 그래프 선 가림 현상 해소 + clip:false로 우측 끝 라벨 잘림 방지
+          backgroundColor: null,
+          borderRadius: 0,
+          padding: { top: 0, bottom: 0, left: 0, right: 0 },
           align: 'top',
           anchor: 'end',
-          offset: 3,
+          offset: 4,
           clamp: true,
-          clip: true,
+          clip: false,
           textAlign: 'center',
           font: function(context) {
             var meta = context.chart.$priceLabelMeta;
@@ -1334,14 +1336,14 @@ var radarScoreBarStylePlugin = {
       var value = Number(chart.data.datasets[0].data[0]);
       var labelText = chart.data.labels && chart.data.labels[0] ? normalizeScoreLabel(chart.data.labels[0]) : '';
 
-      ctx.font = '600 12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.font = '600 12px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       ctx.fillStyle = '#354052';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
       ctx.fillText(labelText, chartArea.left, labelY);
 
       if (isFinite(value)) {
-        ctx.font = '700 12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.font = '700 12px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#273247';
         ctx.textAlign = 'right';
         ctx.fillText(value.toFixed(2), chartArea.right, labelY);
@@ -1452,7 +1454,7 @@ function drawRadarChart_mobile(score, label1, color1, className){
               return Number(val).toFixed(2);
             },
             font: {
-              family: 'Pretendard, "Spoqa Han Sans Neo", "Noto Sans KR", sans-serif',
+              family: '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", sans-serif',
               weight: '700',
               size: 11
             },              

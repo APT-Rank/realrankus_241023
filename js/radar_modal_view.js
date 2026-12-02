@@ -2063,9 +2063,9 @@ function initRadarModalMap(aptData) {
     .${grade}{fill:${svg_color}}
     .large_marker_${grade} {stroke:${svg_color}; stroke-width:0.5;}
     .cls-2{fill:#fff;}
-    .cls-3_text{fill:#fff; font-size:78px; font-weight:700; font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
-    .cls-4_text{fill:#000; font-size:${priceFontPx}px; font-weight:700; font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
-    .cls-5_text{fill:#000; font-size:${areaFontPx}px; font-weight:600; font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
+    .cls-3_text{fill:#fff; font-size:78px; font-weight:700; font-family:"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
+    .cls-4_text{fill:#000; font-size:${priceFontPx}px; font-weight:700; font-family:"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
+    .cls-5_text{fill:#000; font-size:${areaFontPx}px; font-weight:600; font-family:"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:none; text-size-adjust:none;}
     </style>
     <filter id="shadow" x="0%" y="0%" width="200%" height="200%">
       <feDropShadow dx="4" dy="8" stdDeviation="2" flood-color="rgba(0,0,0,0.4)" />
@@ -2817,7 +2817,7 @@ function buildRadarDesktopSummaryDom(aptData, panelWidth, extraBottomCardHtml) {
     'position:fixed;left:-10000px;top:0px;right:auto;width:' + panelWidth + 'px;min-width:' + panelWidth + 'px;max-width:' + panelWidth + 'px;box-sizing:border-box;' +
     'background-color:#f8fafc;padding:12px 14px;display:flex;flex-direction:column;gap:8px;' +
     '-webkit-text-size-adjust:100%;text-size-adjust:100%;' +
-    'font-family:"Spoqa Han Sans Neo","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+    'font-family:"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
     'z-index:-1;pointer-events:none;';
 
   // 순서: 상단 단지정보 → 주거 → 교육 → 교통(있을 때만) → 인프라 → (선택) 추가 하단 카드
@@ -3634,7 +3634,7 @@ function captureRadarMapView(event, captureOptions) {
             // 3) 텍스트 자동 폭 맞춤 렌더링 (마커 박스 내부 폭 30.2 유닛 이내 보장)
             var centerX = 16.8 * uScale;
             var maxTextW = 30.2 * uScale;
-            var fontStack = '"Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+            var fontStack = '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
             var drawFittedMarkerText = function (txt, yUnits, baseUnits, color, weight) {
               if (!txt) return;
               var px = baseUnits * uScale;
@@ -3975,7 +3975,7 @@ function captureRadarMapView(event, captureOptions) {
             // 2026-11-22: PDF 개별 단지 페이지용 상단 좌/우 커스텀 헤더(안내 표시 교체 및 날짜 제거) 지원
             var customHeaderLeft = (captureOptions && typeof captureOptions.headerLeftText === 'string') ? captureOptions.headerLeftText : null;
             var customHeaderRight = (captureOptions && typeof captureOptions.headerRightText === 'string') ? captureOptions.headerRightText : null;
-            ctx.font = '600 ' + (11.5 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.font = '600 ' + (11.5 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillStyle = '#64748b';
             ctx.textBaseline = 'top';
             if (customHeaderLeft !== null || customHeaderRight !== null) {
@@ -4031,16 +4031,16 @@ function captureRadarMapView(event, captureOptions) {
             ctx.setLineDash([]);
 
             // 하단 좌측 캡처 일시 워터마크
-            ctx.font = (8 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.font = (8 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.fillStyle = '#94a3b8';
             ctx.textBaseline = 'top';
             ctx.fillText('Captured at', padX, lineY + 7 * realScale);
             ctx.fillText(captureDateTimeStr, padX, lineY + 17 * realScale);
 
             // 하단 우측 리얼랭커스 브랜드 워터마크
-            var fontBrand = 'bold ' + (11 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            var fontSep = (10 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            var fontDomain = (11 * realScale) + 'px "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            var fontBrand = 'bold ' + (11 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            var fontSep = (10 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            var fontDomain = (11 * realScale) + 'px "Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
             ctx.font = fontDomain;
             var domainWidth = ctx.measureText('realrankus.com').width;
