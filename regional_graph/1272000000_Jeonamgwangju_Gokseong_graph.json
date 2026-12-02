@@ -2,73 +2,74 @@
     "region_code": "1272000000",
     "region_name": "Jeonamgwangju_Gokseong",
     "region_key": "1272000000_Jeonamgwangju_Gokseong",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "곡성읍": {
             "summary_metrics": {
-                "r_simple": 0.9678608515364068,
+                "r_simple": 0.9653229178110541,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 7.21048750622088,
-                "std_error": 19.86082535227248,
+                "price_per_gli_point": 6.050268629090493,
+                "std_error": 16.60106143643612,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 21.38819,
-                "max_gli": 26.7180665281,
+                "min_gli": 21.24479,
+                "max_gli": 26.5746665281,
                 "simple_trendline": [
                     {
-                        "gli": 21.38819,
-                        "price": 390.9576640390702
+                        "gli": 21.24479,
+                        "price": 391.4798035132572
                     },
                     {
-                        "gli": 26.7180665281,
-                        "price": 621.4540775053392
+                        "gli": 26.5746665281,
+                        "price": 617.6701422951699
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 21.38819,
-                        "price": 473.71798823602137
+                        "gli": 21.24479,
+                        "price": 475.0492431723544
                     },
                     {
-                        "gli": 26.7180665281,
-                        "price": 512.1489963515863
+                        "gli": 26.5746665281,
+                        "price": 507.2964279272436
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 21.38819,
-                        "price": 483.6484009121576
+                        "gli": 21.24479,
+                        "price": 483.34977389057246
                     },
                     {
-                        "gli": 26.7180665281,
-                        "price": 522.0794090277226
+                        "gli": 26.5746665281,
+                        "price": 515.5969586454617
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 21.38819,
-                        "price": 463.7875755598851
+                        "gli": 21.24479,
+                        "price": 466.74871245413635
                     },
                     {
-                        "gli": 26.7180665281,
-                        "price": 502.2185836754501
+                        "gli": 26.5746665281,
+                        "price": 498.99589720902554
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "곡성기차이에스아뜨리움",
-                    "gli_score": 26.7180665281,
-                    "price_per_pyung": 611.3333333333334,
+                    "gli_score": 26.5746665281,
+                    "price_per_pyung": 607.3333333333334,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 17,
                     "household_count": 86
                 },
                 {
                     "complex_name": "곡성한양파크빌",
-                    "gli_score": 22.94819,
+                    "gli_score": 22.80479,
                     "price_per_pyung": 493.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 23,
@@ -76,10 +77,10 @@
                 },
                 {
                     "complex_name": "도림",
-                    "gli_score": 21.38819,
+                    "gli_score": 21.24479,
                     "price_per_pyung": 366.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 29,
+                    "construction_age": 30,
                     "household_count": 100
                 }
             ]

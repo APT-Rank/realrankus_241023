@@ -2,65 +2,66 @@
     "region_code": "1285000000",
     "region_name": "Jeonamgwangju_Wando",
     "region_key": "1285000000_Jeonamgwangju_Wando",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "완도읍": {
             "summary_metrics": {
-                "r_simple": 0.8937170104662747,
-                "r_multi": 0.9817641489160197,
-                "r_squared": "96.4%",
-                "price_per_gli_point": 8.410618882225192,
-                "std_error": 68.87468804481017,
+                "r_simple": 0.8994181139293742,
+                "r_multi": 0.9716900858030497,
+                "r_squared": "94.4%",
+                "price_per_gli_point": 9.462901811083128,
+                "std_error": 70.48263267246998,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 13.09253875,
-                "max_gli": 41.7138579167,
+                "min_gli": 12.6593720833,
+                "max_gli": 40.78669125,
                 "simple_trendline": [
                     {
-                        "gli": 13.09253875,
-                        "price": 560.299645796586
+                        "gli": 12.6593720833,
+                        "price": 563.3326402576117
                     },
                     {
-                        "gli": 41.7138579167,
-                        "price": 1293.5838609839316
+                        "gli": 40.78669125,
+                        "price": 1303.3673877016731
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 13.09253875,
-                        "price": 725.8666123750546
+                        "gli": 12.6593720833,
+                        "price": 721.6759111745794
                     },
                     {
-                        "gli": 41.7138579167,
-                        "price": 966.5896197926954
+                        "gli": 40.78669125,
+                        "price": 987.8419706580579
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 13.09253875,
-                        "price": 760.3039563974597
+                        "gli": 12.6593720833,
+                        "price": 756.9172275108143
                     },
                     {
-                        "gli": 41.7138579167,
-                        "price": 1001.0269638151005
+                        "gli": 40.78669125,
+                        "price": 1023.0832869942928
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 13.09253875,
-                        "price": 691.4292683526495
+                        "gli": 12.6593720833,
+                        "price": 686.4345948383444
                     },
                     {
-                        "gli": 41.7138579167,
-                        "price": 932.1522757702903
+                        "gli": 40.78669125,
+                        "price": 952.600654321823
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "동아하이빌",
-                    "gli_score": 14.76028875,
+                    "gli_score": 14.3271220833,
                     "price_per_pyung": 665.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 24,
@@ -68,15 +69,15 @@
                 },
                 {
                     "complex_name": "무등파크맨션",
-                    "gli_score": 21.38094125,
-                    "price_per_pyung": 677.5,
+                    "gli_score": 19.3922745833,
+                    "price_per_pyung": 714.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
                     "household_count": 240
                 },
                 {
                     "complex_name": "삼호그린빌(주상복합)",
-                    "gli_score": 24.5940812861,
+                    "gli_score": 24.4354146194,
                     "price_per_pyung": 682.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 24,
@@ -84,15 +85,15 @@
                 },
                 {
                     "complex_name": "쌍용더플래티넘완도(주상복합)",
-                    "gli_score": 41.7138579167,
+                    "gli_score": 40.78669125,
                     "price_per_pyung": 1253.7142857142858,
                     "age_category": "신축 (5년미만)",
-                    "construction_age": 3,
+                    "construction_age": 4,
                     "household_count": 192
                 },
                 {
                     "complex_name": "완도진아리채",
-                    "gli_score": 25.7656220833,
+                    "gli_score": 25.3324554167,
                     "price_per_pyung": 1058.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 11,
@@ -100,15 +101,15 @@
                 },
                 {
                     "complex_name": "우성팰리스힐",
-                    "gli_score": 25.6446356944,
-                    "price_per_pyung": 1021.375,
+                    "gli_score": 25.2114690278,
+                    "price_per_pyung": 1038.375,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 11,
                     "household_count": 159
                 },
                 {
                     "complex_name": "학림2차",
-                    "gli_score": 14.7533170551,
+                    "gli_score": 14.3201503885,
                     "price_per_pyung": 526.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 34,
@@ -116,10 +117,10 @@
                 },
                 {
                     "complex_name": "현대",
-                    "gli_score": 13.09253875,
-                    "price_per_pyung": 570.6666666666666,
+                    "gli_score": 12.6593720833,
+                    "price_per_pyung": 547.3333333333334,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 30,
+                    "construction_age": 31,
                     "household_count": 450
                 }
             ]

@@ -2,65 +2,66 @@
     "region_code": "4372000000",
     "region_name": "Chungcheongbukdo_Boeun",
     "region_key": "4372000000_Chungcheongbukdo_Boeun",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "보은읍": {
             "summary_metrics": {
-                "r_simple": 0.7574681730744925,
-                "r_multi": 0.86941393910881,
-                "r_squared": "75.6%",
-                "price_per_gli_point": 1.5999131005253233,
-                "std_error": 79.68829891511282,
+                "r_simple": 0.7609340317331734,
+                "r_multi": 0.8778199778819834,
+                "r_squared": "77.1%",
+                "price_per_gli_point": 1.9558045223013287,
+                "std_error": 80.838321491013,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 20.0770972822,
-                "max_gli": 54.8625302267,
+                "min_gli": 20.0507972822,
+                "max_gli": 54.8362302267,
                 "simple_trendline": [
                     {
-                        "gli": 20.0770972822,
-                        "price": 400.073440809829
+                        "gli": 20.0507972822,
+                        "price": 395.83747774631365
                     },
                     {
-                        "gli": 54.8625302267,
-                        "price": 733.0930548927274
+                        "gli": 54.8362302267,
+                        "price": 738.941294135742
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 20.0770972822,
-                        "price": 507.2891721667204
+                        "gli": 20.0507972822,
+                        "price": 502.28642340253685
                     },
                     {
-                        "gli": 54.8625302267,
-                        "price": 562.9428420420711
+                        "gli": 54.8362302267,
+                        "price": 570.3199304655996
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 20.0770972822,
-                        "price": 547.1333216242768
+                        "gli": 20.0507972822,
+                        "price": 542.7055841480434
                     },
                     {
-                        "gli": 54.8625302267,
-                        "price": 602.7869914996276
+                        "gli": 54.8362302267,
+                        "price": 610.739091211106
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 20.0770972822,
-                        "price": 467.445022709164
+                        "gli": 20.0507972822,
+                        "price": 461.8672626570303
                     },
                     {
-                        "gli": 54.8625302267,
-                        "price": 523.0986925845147
+                        "gli": 54.8362302267,
+                        "price": 529.9007697200931
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "강변리츠빌",
-                    "gli_score": 30.9831935386,
+                    "gli_score": 30.9568935386,
                     "price_per_pyung": 726.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 21,
@@ -68,7 +69,7 @@
                 },
                 {
                     "complex_name": "거성(주상복합)",
-                    "gli_score": 31.8856218859,
+                    "gli_score": 31.9813218859,
                     "price_per_pyung": 380.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
@@ -76,15 +77,15 @@
                 },
                 {
                     "complex_name": "극동",
-                    "gli_score": 20.0770972822,
-                    "price_per_pyung": 344.0,
+                    "gli_score": 20.0507972822,
+                    "price_per_pyung": 327.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
                     "household_count": 220
                 },
                 {
                     "complex_name": "남양리츠빌",
-                    "gli_score": 22.3541653438,
+                    "gli_score": 22.3278653438,
                     "price_per_pyung": 408.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
@@ -92,7 +93,7 @@
                 },
                 {
                     "complex_name": "대동",
-                    "gli_score": 20.9535635421,
+                    "gli_score": 20.9272635421,
                     "price_per_pyung": 394.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
@@ -100,7 +101,7 @@
                 },
                 {
                     "complex_name": "두진하트리움",
-                    "gli_score": 45.4388256846,
+                    "gli_score": 45.4125256846,
                     "price_per_pyung": 692.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 10,
@@ -108,7 +109,7 @@
                 },
                 {
                     "complex_name": "보은신한헤센",
-                    "gli_score": 54.8625302267,
+                    "gli_score": 54.8362302267,
                     "price_per_pyung": 665.5,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 9,
@@ -116,8 +117,8 @@
                 },
                 {
                     "complex_name": "프리미엄뷰",
-                    "gli_score": 41.6321789687,
-                    "price_per_pyung": 620.25,
+                    "gli_score": 41.6058789687,
+                    "price_per_pyung": 635.25,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 11,
                     "household_count": 123

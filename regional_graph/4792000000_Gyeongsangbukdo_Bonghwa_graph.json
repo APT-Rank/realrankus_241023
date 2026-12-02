@@ -2,15 +2,16 @@
     "region_code": "4792000000",
     "region_name": "Gyeongsangbukdo_Bonghwa",
     "region_key": "4792000000_Gyeongsangbukdo_Bonghwa",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "봉화읍": {
             "summary_metrics": {
-                "r_simple": 0.17713943729174855,
-                "r_multi": 0.8903595354292551,
-                "r_squared": "79.3%",
-                "price_per_gli_point": 4.339402332247589,
-                "std_error": 112.60080886579549,
+                "r_simple": 0.07395319274015062,
+                "r_multi": 0.8611157639293677,
+                "r_squared": "74.2%",
+                "price_per_gli_point": 1.8339241313844177,
+                "std_error": 119.43502670631777,
                 "remarks": "통계 유의성 부족"
             },
             "chart_boundaries": {
@@ -19,41 +20,41 @@
                 "simple_trendline": [
                     {
                         "gli": 23.0181182555,
-                        "price": 454.4428031087318
+                        "price": 491.47023117201525
                     },
                     {
                         "gli": 31.4888379881,
-                        "price": 540.7194116339269
+                        "price": 527.1558578962242
                     }
                 ],
                 "corrected_trendline": [
                     {
                         "gli": 23.0181182555,
-                        "price": 480.1017784264695
+                        "price": 501.678664370913
                     },
                     {
                         "gli": 31.4888379881,
-                        "price": 516.8596393899295
+                        "price": 517.2133216987223
                     }
                 ],
                 "stable_zone_upper": [
                     {
                         "gli": 23.0181182555,
-                        "price": 536.4021828593673
+                        "price": 561.3961777240719
                     },
                     {
                         "gli": 31.4888379881,
-                        "price": 573.1600438228272
+                        "price": 576.9308350518812
                     }
                 ],
                 "stable_zone_lower": [
                     {
                         "gli": 23.0181182555,
-                        "price": 423.80137399357176
+                        "price": 441.9611510177541
                     },
                     {
                         "gli": 31.4888379881,
-                        "price": 460.5592349570318
+                        "price": 457.49580834556343
                     }
                 ]
             },
@@ -61,30 +62,30 @@
                 {
                     "complex_name": "가든목화",
                     "gli_score": 23.0181182555,
-                    "price_per_pyung": 249.5,
+                    "price_per_pyung": 258.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 31,
                     "household_count": 84
                 },
                 {
                     "complex_name": "명성센시빌2차",
-                    "gli_score": 27.1344135629,
+                    "gli_score": 26.5244135629,
                     "price_per_pyung": 794.6666666666666,
                     "age_category": "구축 (10~25년)",
-                    "construction_age": 13,
+                    "construction_age": 14,
                     "household_count": 80
                 },
                 {
                     "complex_name": "명성장원",
                     "gli_score": 24.6704638824,
-                    "price_per_pyung": 556.6666666666666,
+                    "price_per_pyung": 595.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
                     "household_count": 90
                 },
                 {
                     "complex_name": "삼영주택",
-                    "gli_score": 30.72499,
+                    "gli_score": 30.84499,
                     "price_per_pyung": 342.90909090909093,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 38,
@@ -93,7 +94,7 @@
                 {
                     "complex_name": "톱텍시티파크",
                     "gli_score": 31.4888379881,
-                    "price_per_pyung": 552.0,
+                    "price_per_pyung": 556.6666666666666,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 24,
                     "household_count": 87

@@ -2,81 +2,82 @@
     "region_code": "2871000000",
     "region_name": "Incheon_Ganghwa",
     "region_key": "2871000000_Incheon_Ganghwa",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "선원면": {
             "summary_metrics": {
-                "r_simple": 0.9469291188484013,
+                "r_simple": 0.9769232466089159,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 61.8570550521198,
-                "std_error": 49.8042417872213,
+                "price_per_gli_point": 56.240433019500344,
+                "std_error": 57.887786564467405,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 20.734948925,
-                "max_gli": 41.7523428139,
+                "min_gli": 20.867244125,
+                "max_gli": 41.8846380139,
                 "simple_trendline": [
                     {
-                        "gli": 20.734948925,
-                        "price": 550.930158042104
+                        "gli": 20.867244125,
+                        "price": 553.9683490653575
                     },
                     {
-                        "gli": 41.7523428139,
-                        "price": 1048.0052089107467
+                        "gli": 41.8846380139,
+                        "price": 1020.2931888867524
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 20.734948925,
-                        "price": 1333.0685534284205
+                        "gli": 20.867244125,
+                        "price": 1266.9112669611222
                     },
                     {
-                        "gli": 41.7523428139,
-                        "price": 32.994462590646435
+                        "gli": 41.8846380139,
+                        "price": 84.88393370798576
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 20.734948925,
-                        "price": 1357.970674322031
+                        "gli": 20.867244125,
+                        "price": 1295.8551602433558
                     },
                     {
-                        "gli": 41.7523428139,
-                        "price": 57.896583484257086
+                        "gli": 41.8846380139,
+                        "price": 113.82782699021946
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 20.734948925,
-                        "price": 1308.16643253481
+                        "gli": 20.867244125,
+                        "price": 1237.9673736788886
                     },
                     {
-                        "gli": 41.7523428139,
-                        "price": 8.092341697035785
+                        "gli": 41.8846380139,
+                        "price": 55.94004042575206
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "강화서희스타힐스1단지",
-                    "gli_score": 41.7523428139,
-                    "price_per_pyung": 979.8,
+                    "gli_score": 41.8846380139,
+                    "price_per_pyung": 994.4,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 3,
                     "household_count": 1040
                 },
                 {
                     "complex_name": "강화서희스타힐스2단지",
-                    "gli_score": 35.7652772583,
-                    "price_per_pyung": 1000.0,
+                    "gli_score": 35.7844124583,
+                    "price_per_pyung": 920.0,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 3,
                     "household_count": 284
                 },
                 {
                     "complex_name": "강화세광엔리치빌2차",
-                    "gli_score": 21.2751989528,
+                    "gli_score": 21.2943341528,
                     "price_per_pyung": 613.25,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 23,
@@ -84,8 +85,8 @@
                 },
                 {
                     "complex_name": "세광엔리치빌1차",
-                    "gli_score": 20.734948925,
-                    "price_per_pyung": 476.0,
+                    "gli_score": 20.867244125,
+                    "price_per_pyung": 495.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
                     "household_count": 576
@@ -94,93 +95,93 @@
         },
         "강화읍": {
             "summary_metrics": {
-                "r_simple": 0.5036266216607397,
-                "r_multi": 0.995304827791781,
-                "r_squared": "99.1%",
-                "price_per_gli_point": 3.8782710270326795,
-                "std_error": 75.86934895070658,
-                "remarks": ""
+                "r_simple": 0.38847041401822535,
+                "r_multi": 0.9971895888899327,
+                "r_squared": "99.4%",
+                "price_per_gli_point": 6.345822651628854,
+                "std_error": 58.67423965500508,
+                "remarks": "통계 유의성 부족"
             },
             "chart_boundaries": {
-                "min_gli": 14.4646946323,
-                "max_gli": 34.4094434825,
+                "min_gli": 14.6904578323,
+                "max_gli": 34.3690226825,
                 "simple_trendline": [
                     {
-                        "gli": 14.4646946323,
-                        "price": 456.82201690991553
+                        "gli": 14.6904578323,
+                        "price": 477.6479914597004
                     },
                     {
-                        "gli": 34.4094434825,
-                        "price": 775.3711186424116
+                        "gli": 34.3690226825,
+                        "price": 738.536572419617
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 14.4646946323,
-                        "price": 534.1278109662768
+                        "gli": 14.6904578323,
+                        "price": 526.3524196999277
                     },
                     {
-                        "gli": 34.4094434825,
-                        "price": 611.4789525734508
+                        "gli": 34.3690226825,
+                        "price": 651.2291022778743
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 14.4646946323,
-                        "price": 572.0624854416301
+                        "gli": 14.6904578323,
+                        "price": 555.6895395274303
                     },
                     {
-                        "gli": 34.4094434825,
-                        "price": 649.4136270488041
+                        "gli": 34.3690226825,
+                        "price": 680.5662221053768
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 14.4646946323,
-                        "price": 496.1931364909235
+                        "gli": 14.6904578323,
+                        "price": 497.0152998724252
                     },
                     {
-                        "gli": 34.4094434825,
-                        "price": 573.5442780980975
+                        "gli": 34.3690226825,
+                        "price": 621.8919824503718
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "강화베이힐",
-                    "gli_score": 20.3557373007,
-                    "price_per_pyung": 812.6,
+                    "gli_score": 21.9787125007,
+                    "price_per_pyung": 804.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 20,
                     "household_count": 179
                 },
                 {
                     "complex_name": "강화현대",
-                    "gli_score": 14.4646946323,
-                    "price_per_pyung": 635.0,
+                    "gli_score": 14.6904578323,
+                    "price_per_pyung": 716.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
                     "household_count": 219
                 },
                 {
                     "complex_name": "그랑드빌",
-                    "gli_score": 20.0322194162,
+                    "gli_score": 20.3711426162,
                     "price_per_pyung": 499.6666666666667,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 25,
+                    "construction_age": 26,
                     "household_count": 98
                 },
                 {
                     "complex_name": "남산이지미래지향",
-                    "gli_score": 34.4094434825,
+                    "gli_score": 34.3690226825,
                     "price_per_pyung": 779.0,
                     "age_category": "구축 (10~25년)",
-                    "construction_age": 15,
+                    "construction_age": 16,
                     "household_count": 120
                 },
                 {
                     "complex_name": "설호",
-                    "gli_score": 17.4255879642,
+                    "gli_score": 18.9354031642,
                     "price_per_pyung": 282.25,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 36,
@@ -188,7 +189,7 @@
                 },
                 {
                     "complex_name": "유성",
-                    "gli_score": 18.4551538264,
+                    "gli_score": 20.0781290264,
                     "price_per_pyung": 345.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 37,

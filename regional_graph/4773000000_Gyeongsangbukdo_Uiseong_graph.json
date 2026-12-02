@@ -2,65 +2,66 @@
     "region_code": "4773000000",
     "region_name": "Gyeongsangbukdo_Uiseong",
     "region_key": "4773000000_Gyeongsangbukdo_Uiseong",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "의성읍": {
             "summary_metrics": {
-                "r_simple": 0.2002952096821311,
-                "r_multi": 0.991503377843496,
-                "r_squared": "98.3%",
-                "price_per_gli_point": 2.5985932406744214,
-                "std_error": 62.19613498955452,
+                "r_simple": 0.1997991885906132,
+                "r_multi": 0.9935689752631138,
+                "r_squared": "98.7%",
+                "price_per_gli_point": 2.0146533475224824,
+                "std_error": 60.537645450303614,
                 "remarks": "통계 유의성 부족"
             },
             "chart_boundaries": {
-                "min_gli": 20.0102889583,
-                "max_gli": 45.8675210739,
+                "min_gli": 19.736705625,
+                "max_gli": 45.6539377406,
                 "simple_trendline": [
                     {
-                        "gli": 20.0102889583,
-                        "price": 522.1640790642532
+                        "gli": 19.736705625,
+                        "price": 518.8604057953062
                     },
                     {
-                        "gli": 45.8675210739,
-                        "price": 683.1340845167899
+                        "gli": 45.6539377406,
+                        "price": 681.0512463936216
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 20.0102889583,
-                        "price": 586.9970874978361
+                        "gli": 19.736705625,
+                        "price": 580.6359021410482
                     },
                     {
-                        "gli": 45.8675210739,
-                        "price": 519.8046588996883
+                        "gli": 45.6539377406,
+                        "price": 528.4216637008375
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 20.0102889583,
-                        "price": 618.0951549926134
+                        "gli": 19.736705625,
+                        "price": 610.9047248662
                     },
                     {
-                        "gli": 45.8675210739,
-                        "price": 550.9027263944656
+                        "gli": 45.6539377406,
+                        "price": 558.6904864259893
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 20.0102889583,
-                        "price": 555.8990200030588
+                        "gli": 19.736705625,
+                        "price": 550.3670794158963
                     },
                     {
-                        "gli": 45.8675210739,
-                        "price": 488.7065914049111
+                        "gli": 45.6539377406,
+                        "price": 498.15284097568565
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "경신",
-                    "gli_score": 20.4106128163,
+                    "gli_score": 20.1370294829,
                     "price_per_pyung": 362.8,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
@@ -68,7 +69,7 @@
                 },
                 {
                     "complex_name": "골든렉시움",
-                    "gli_score": 34.2988445139,
+                    "gli_score": 34.0252611806,
                     "price_per_pyung": 1106.0,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 2,
@@ -76,7 +77,7 @@
                 },
                 {
                     "complex_name": "대동맨션2차",
-                    "gli_score": 24.644426707,
+                    "gli_score": 24.6708433736,
                     "price_per_pyung": 389.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
@@ -84,31 +85,31 @@
                 },
                 {
                     "complex_name": "용마",
-                    "gli_score": 45.8675210739,
+                    "gli_score": 45.6539377406,
                     "price_per_pyung": 334.6666666666667,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 34,
+                    "construction_age": 35,
                     "household_count": 83
                 },
                 {
                     "complex_name": "우성",
-                    "gli_score": 20.0102889583,
+                    "gli_score": 19.736705625,
                     "price_per_pyung": 482.0,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 30,
+                    "construction_age": 31,
                     "household_count": 104
                 },
                 {
                     "complex_name": "의성미진이지비아",
-                    "gli_score": 29.2342186252,
-                    "price_per_pyung": 873.6,
+                    "gli_score": 28.9606352918,
+                    "price_per_pyung": 870.6,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 12,
                     "household_count": 201
                 },
                 {
                     "complex_name": "의성청구제네스1단지",
-                    "gli_score": 23.6329746171,
+                    "gli_score": 23.6593912838,
                     "price_per_pyung": 579.6666666666666,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 23,
@@ -116,8 +117,8 @@
                 },
                 {
                     "complex_name": "태평스카이맨션",
-                    "gli_score": 20.7626762432,
-                    "price_per_pyung": 415.5,
+                    "gli_score": 20.7890929099,
+                    "price_per_pyung": 400.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 36,
                     "household_count": 155

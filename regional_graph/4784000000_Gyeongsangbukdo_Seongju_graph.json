@@ -2,65 +2,66 @@
     "region_code": "4784000000",
     "region_name": "Gyeongsangbukdo_Seongju",
     "region_key": "4784000000_Gyeongsangbukdo_Seongju",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "성주읍": {
             "summary_metrics": {
-                "r_simple": 0.9374889063368262,
-                "r_multi": 0.957626139773675,
-                "r_squared": "91.7%",
-                "price_per_gli_point": 3.840562098807022,
-                "std_error": 76.9387590749942,
+                "r_simple": 0.9468390489540772,
+                "r_multi": 0.9518544651903073,
+                "r_squared": "90.6%",
+                "price_per_gli_point": 13.035684655008495,
+                "std_error": 77.40428965270591,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 13.0566271261,
-                "max_gli": 36.3128692396,
+                "min_gli": 12.9688941261,
+                "max_gli": 36.2251362396,
                 "simple_trendline": [
                     {
-                        "gli": 13.0566271261,
-                        "price": 432.33043219823446
+                        "gli": 12.9688941261,
+                        "price": 454.6414353868528
                     },
                     {
-                        "gli": 36.3128692396,
-                        "price": 955.9150837386663
+                        "gli": 36.2251362396,
+                        "price": 946.8542124881403
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 13.0566271261,
-                        "price": 643.1955850852171
+                        "gli": 12.9688941261,
+                        "price": 545.6615831077321
                     },
                     {
-                        "gli": 36.3128692396,
-                        "price": 732.512627107005
+                        "gli": 36.2251362396,
+                        "price": 848.8226215598463
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 13.0566271261,
-                        "price": 681.6649646227141
+                        "gli": 12.9688941261,
+                        "price": 584.3637279340851
                     },
                     {
-                        "gli": 36.3128692396,
-                        "price": 770.982006644502
+                        "gli": 36.2251362396,
+                        "price": 887.5247663861993
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 13.0566271261,
-                        "price": 604.72620554772
+                        "gli": 12.9688941261,
+                        "price": 506.95943828137916
                     },
                     {
-                        "gli": 36.3128692396,
-                        "price": 694.0432475695079
+                        "gli": 36.2251362396,
+                        "price": 810.1204767334933
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "성주성밖숲리엘",
-                    "gli_score": 36.3128692396,
+                    "gli_score": 36.2251362396,
                     "price_per_pyung": 1028.0,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 3,
@@ -68,15 +69,15 @@
                 },
                 {
                     "complex_name": "성주스위트엠",
-                    "gli_score": 36.2392009414,
-                    "price_per_pyung": 1032.0,
+                    "gli_score": 36.0926159414,
+                    "price_per_pyung": 1002.5,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 4,
                     "household_count": 286
                 },
                 {
                     "complex_name": "성주우방타운",
-                    "gli_score": 13.0566271261,
+                    "gli_score": 12.9688941261,
                     "price_per_pyung": 548.3333333333334,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 28,
@@ -84,23 +85,23 @@
                 },
                 {
                     "complex_name": "성주하나로",
-                    "gli_score": 30.1166916422,
-                    "price_per_pyung": 739.75,
+                    "gli_score": 29.9701066422,
+                    "price_per_pyung": 725.25,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 12,
                     "household_count": 95
                 },
                 {
                     "complex_name": "성주하나로2차",
-                    "gli_score": 31.7055713484,
+                    "gli_score": 31.0035303484,
                     "price_per_pyung": 825.0,
-                    "age_category": "준신축 (5~10년)",
-                    "construction_age": 9,
+                    "age_category": "구축 (10~25년)",
+                    "construction_age": 10,
                     "household_count": 159
                 },
                 {
                     "complex_name": "신성강변타운",
-                    "gli_score": 13.6310950328,
+                    "gli_score": 13.6993900328,
                     "price_per_pyung": 424.25,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
@@ -108,7 +109,7 @@
                 },
                 {
                     "complex_name": "실리안",
-                    "gli_score": 28.2153578362,
+                    "gli_score": 28.0687728362,
                     "price_per_pyung": 679.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 14,
@@ -116,7 +117,7 @@
                 },
                 {
                     "complex_name": "청구신호",
-                    "gli_score": 14.1687650011,
+                    "gli_score": 13.9684600011,
                     "price_per_pyung": 519.75,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
@@ -124,10 +125,10 @@
                 },
                 {
                     "complex_name": "청일가야",
-                    "gli_score": 15.6952212999,
-                    "price_per_pyung": 383.0,
+                    "gli_score": 15.4949162999,
+                    "price_per_pyung": 472.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 34,
+                    "construction_age": 35,
                     "household_count": 127
                 }
             ]

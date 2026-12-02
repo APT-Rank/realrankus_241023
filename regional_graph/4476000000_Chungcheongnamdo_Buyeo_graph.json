@@ -2,65 +2,66 @@
     "region_code": "4476000000",
     "region_name": "Chungcheongnamdo_Buyeo",
     "region_key": "4476000000_Chungcheongnamdo_Buyeo",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "규암면": {
             "summary_metrics": {
-                "r_simple": 0.9098137658906409,
-                "r_multi": 0.9976328607466026,
-                "r_squared": "99.5%",
-                "price_per_gli_point": 0.7030168133514808,
-                "std_error": 76.91670503863254,
+                "r_simple": 0.9002731571009291,
+                "r_multi": 0.9940170234593532,
+                "r_squared": "98.8%",
+                "price_per_gli_point": 1.3817680448830991,
+                "std_error": 77.83952664938296,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 2.2957931025,
-                "max_gli": 41.5086916054,
+                "min_gli": 2.5338935025,
+                "max_gli": 41.7467920054,
                 "simple_trendline": [
                     {
-                        "gli": 2.2957931025,
-                        "price": 402.9144720794029
+                        "gli": 2.5338935025,
+                        "price": 412.79543711603344
                     },
                     {
-                        "gli": 41.5086916054,
-                        "price": 1025.447030857532
+                        "gli": 41.7467920054,
+                        "price": 1018.0428091350473
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 2.2957931025,
-                        "price": 611.0771404103837
+                        "gli": 2.5338935025,
+                        "price": 605.5983050534699
                     },
                     {
-                        "gli": 41.5086916054,
-                        "price": 638.6444673581675
+                        "gli": 41.7467920054,
+                        "price": 659.7814351520215
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 2.2957931025,
-                        "price": 649.5354929296999
+                        "gli": 2.5338935025,
+                        "price": 644.5180683781614
                     },
                     {
-                        "gli": 41.5086916054,
-                        "price": 677.1028198774837
+                        "gli": 41.7467920054,
+                        "price": 698.701198476713
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 2.2957931025,
-                        "price": 572.6187878910674
+                        "gli": 2.5338935025,
+                        "price": 566.6785417287783
                     },
                     {
-                        "gli": 41.5086916054,
-                        "price": 600.1861148388513
+                        "gli": 41.7467920054,
+                        "price": 620.8616718273299
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "강산",
-                    "gli_score": 2.2957931025,
+                    "gli_score": 2.5338935025,
                     "price_per_pyung": 475.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
@@ -68,39 +69,39 @@
                 },
                 {
                     "complex_name": "대동황토방",
-                    "gli_score": 3.3288157244,
-                    "price_per_pyung": 456.3333333333333,
+                    "gli_score": 3.5669161244,
+                    "price_per_pyung": 488.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
                     "household_count": 420
                 },
                 {
                     "complex_name": "무지개",
-                    "gli_score": 4.2997335022,
-                    "price_per_pyung": 466.0,
+                    "gli_score": 4.5378339022,
+                    "price_per_pyung": 466.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
                     "household_count": 300
                 },
                 {
                     "complex_name": "부여백자",
-                    "gli_score": 9.8686753269,
+                    "gli_score": 10.1067757269,
                     "price_per_pyung": 319.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 33,
+                    "construction_age": 34,
                     "household_count": 99
                 },
                 {
                     "complex_name": "부여센트럴휴엔하임",
-                    "gli_score": 41.5086916054,
-                    "price_per_pyung": 936.4,
+                    "gli_score": 41.7467920054,
+                    "price_per_pyung": 926.4,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 9,
                     "household_count": 611
                 },
                 {
                     "complex_name": "부여코아루더퍼스트",
-                    "gli_score": 34.79041328,
+                    "gli_score": 35.02851368,
                     "price_per_pyung": 1070.6,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 9,
@@ -110,69 +111,69 @@
         },
         "부여읍": {
             "summary_metrics": {
-                "r_simple": -0.3987537444819727,
+                "r_simple": -0.22908887230751526,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 10.203197599222712,
-                "std_error": 81.44164325454146,
+                "price_per_gli_point": 7.801091345867726,
+                "std_error": 74.18603867810978,
                 "remarks": "통계 유의성 부족"
             },
             "chart_boundaries": {
-                "min_gli": 15.2725603148,
-                "max_gli": 23.3788410651,
+                "min_gli": 15.1876135148,
+                "max_gli": 23.7171942651,
                 "simple_trendline": [
                     {
-                        "gli": 15.2725603148,
-                        "price": 609.8745554568836
+                        "gli": 15.1876135148,
+                        "price": 599.1772434874586
                     },
                     {
-                        "gli": 23.3788410651,
-                        "price": 528.93807847866
+                        "gli": 23.7171942651,
+                        "price": 545.1599154467024
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 15.2725603148,
-                        "price": 610.4372819054854
+                        "gli": 15.1876135148,
+                        "price": 603.6626627817849
                     },
                     {
-                        "gli": 23.3788410651,
-                        "price": 527.7272976153992
+                        "gli": 23.7171942651,
+                        "price": 537.1226242067396
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 15.2725603148,
-                        "price": 651.1581035327562
+                        "gli": 15.1876135148,
+                        "price": 640.7556821208398
                     },
                     {
-                        "gli": 23.3788410651,
-                        "price": 568.4481192426699
+                        "gli": 23.7171942651,
+                        "price": 574.2156435457945
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 15.2725603148,
-                        "price": 569.7164602782146
+                        "gli": 15.1876135148,
+                        "price": 566.56964344273
                     },
                     {
-                        "gli": 23.3788410651,
-                        "price": 487.00647598812844
+                        "gli": 23.7171942651,
+                        "price": 500.0296048676847
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "쌍북주공",
-                    "gli_score": 15.2725603148,
-                    "price_per_pyung": 498.25,
+                    "gli_score": 15.1876135148,
+                    "price_per_pyung": 479.0,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 35,
+                    "construction_age": 36,
                     "household_count": 390
                 },
                 {
                     "complex_name": "왕궁",
-                    "gli_score": 15.5084892858,
+                    "gli_score": 16.9324824858,
                     "price_per_pyung": 706.4,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 27,
@@ -180,18 +181,18 @@
                 },
                 {
                     "complex_name": "주공",
-                    "gli_score": 23.3788410651,
-                    "price_per_pyung": 521.125,
+                    "gli_score": 23.7171942651,
+                    "price_per_pyung": 513.25,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 41,
                     "household_count": 480
                 },
                 {
                     "complex_name": "홍선",
-                    "gli_score": 17.218706435,
-                    "price_per_pyung": 611.0,
+                    "gli_score": 17.133759635,
+                    "price_per_pyung": 620.6666666666666,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 25,
+                    "construction_age": 26,
                     "household_count": 406
                 }
             ]

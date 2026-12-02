@@ -2,65 +2,66 @@
     "region_code": "4777000000",
     "region_name": "Gyeongsangbukdo_Yeongdeok",
     "region_key": "4777000000_Gyeongsangbukdo_Yeongdeok",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "영덕읍": {
             "summary_metrics": {
-                "r_simple": 0.7906678097537301,
+                "r_simple": 0.7870878775261472,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 2.7017772253726764,
-                "std_error": 66.8067090336055,
+                "price_per_gli_point": 3.1838005428004315,
+                "std_error": 54.214361306768396,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 25.6409396769,
-                "max_gli": 48.1490242607,
+                "min_gli": 25.5746896769,
+                "max_gli": 48.0827742607,
                 "simple_trendline": [
                     {
-                        "gli": 25.6409396769,
-                        "price": 387.34777003525414
+                        "gli": 25.5746896769,
+                        "price": 382.5431782469743
                     },
                     {
-                        "gli": 48.1490242607,
-                        "price": 748.8641715465691
+                        "gli": 48.0827742607,
+                        "price": 773.8860933293146
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 25.6409396769,
-                        "price": 634.7974008343795
+                        "gli": 25.5746896769,
+                        "price": 652.8998879938442
                     },
                     {
-                        "gli": 48.1490242607,
-                        "price": 573.9855705191068
+                        "gli": 48.0827742607,
+                        "price": 581.2386360785438
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 25.6409396769,
-                        "price": 668.2007553511822
+                        "gli": 25.5746896769,
+                        "price": 680.0070686472284
                     },
                     {
-                        "gli": 48.1490242607,
-                        "price": 607.3889250359096
+                        "gli": 48.0827742607,
+                        "price": 608.3458167319279
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 25.6409396769,
-                        "price": 601.3940463175767
+                        "gli": 25.5746896769,
+                        "price": 625.7927073404601
                     },
                     {
-                        "gli": 48.1490242607,
-                        "price": 540.582216002304
+                        "gli": 48.0827742607,
+                        "price": 554.1314554251596
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "마이다스빌",
-                    "gli_score": 25.6409396769,
+                    "gli_score": 25.5746896769,
                     "price_per_pyung": 426.5,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 23,
@@ -68,15 +69,15 @@
                 },
                 {
                     "complex_name": "영덕우진센트럴하임",
-                    "gli_score": 48.1490242607,
-                    "price_per_pyung": 871.3333333333334,
+                    "gli_score": 48.0827742607,
+                    "price_per_pyung": 907.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 11,
                     "household_count": 250
                 },
                 {
                     "complex_name": "혜광신세계타운",
-                    "gli_score": 42.6965176702,
+                    "gli_score": 42.4952676702,
                     "price_per_pyung": 499.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,

@@ -2,65 +2,66 @@
     "region_code": "1273000000",
     "region_name": "Jeonamgwangju_Gurye",
     "region_key": "1273000000_Jeonamgwangju_Gurye",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "구례읍": {
             "summary_metrics": {
-                "r_simple": 0.8100007555464406,
-                "r_multi": 0.9991373184967853,
-                "r_squared": "99.8%",
-                "price_per_gli_point": 5.20127745044962,
-                "std_error": 155.50532814880222,
+                "r_simple": 0.8389668975796809,
+                "r_multi": 0.9893374284582295,
+                "r_squared": "97.9%",
+                "price_per_gli_point": 2.7481896885601915,
+                "std_error": 154.36204324754047,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 13.1858064661,
-                "max_gli": 31.2173163194,
+                "min_gli": 13.1460564661,
+                "max_gli": 30.5375663194,
                 "simple_trendline": [
                     {
-                        "gli": 13.1858064661,
-                        "price": 450.30969619456187
+                        "gli": 13.1460564661,
+                        "price": 415.0881751638163
                     },
                     {
-                        "gli": 31.2173163194,
-                        "price": 854.6965479341129
+                        "gli": 30.5375663194,
+                        "price": 842.7457920229876
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 13.1858064661,
-                        "price": 632.8697236566716
+                        "gli": 13.1460564661,
+                        "price": 644.2447676189544
                     },
                     {
-                        "gli": 31.2173163194,
-                        "price": 726.6566092542009
+                        "gli": 30.5375663194,
+                        "price": 692.0399356662864
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 13.1858064661,
-                        "price": 710.6223877310726
+                        "gli": 13.1460564661,
+                        "price": 721.4257892427246
                     },
                     {
-                        "gli": 31.2173163194,
-                        "price": 804.409273328602
+                        "gli": 30.5375663194,
+                        "price": 769.2209572900566
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 13.1858064661,
-                        "price": 555.1170595822705
+                        "gli": 13.1460564661,
+                        "price": 567.0637459951841
                     },
                     {
-                        "gli": 31.2173163194,
-                        "price": 648.9039451797998
+                        "gli": 30.5375663194,
+                        "price": 614.8589140425162
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "구례산이고운",
-                    "gli_score": 29.9993826178,
+                    "gli_score": 29.9596326178,
                     "price_per_pyung": 699.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 13,
@@ -68,23 +69,23 @@
                 },
                 {
                     "complex_name": "구례트루엘센텀포레",
-                    "gli_score": 30.4143434478,
-                    "price_per_pyung": 925.5,
+                    "gli_score": 30.3745934478,
+                    "price_per_pyung": 895.5,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 3,
                     "household_count": 247
                 },
                 {
                     "complex_name": "명지",
-                    "gli_score": 14.0381146639,
-                    "price_per_pyung": 571.0,
+                    "gli_score": 13.9983646639,
+                    "price_per_pyung": 490.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 29,
+                    "construction_age": 30,
                     "household_count": 296
                 },
                 {
                     "complex_name": "섬지뜰",
-                    "gli_score": 23.8497006423,
+                    "gli_score": 23.8099506423,
                     "price_per_pyung": 500.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 16,
@@ -92,15 +93,15 @@
                 },
                 {
                     "complex_name": "월드메르디앙(주상복합)",
-                    "gli_score": 31.2173163194,
-                    "price_per_pyung": 996.8,
+                    "gli_score": 30.5375663194,
+                    "price_per_pyung": 1017.8,
                     "age_category": "신축 (5년미만)",
-                    "construction_age": 2,
+                    "construction_age": 3,
                     "household_count": 264
                 },
                 {
                     "complex_name": "지리산파크맨션",
-                    "gli_score": 13.1858064661,
+                    "gli_score": 13.1460564661,
                     "price_per_pyung": 435.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 27,

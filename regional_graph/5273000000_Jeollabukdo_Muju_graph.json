@@ -2,81 +2,82 @@
     "region_code": "5273000000",
     "region_name": "Jeollabukdo_Muju",
     "region_key": "5273000000_Jeollabukdo_Muju",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "무주읍": {
             "summary_metrics": {
-                "r_simple": 0.9928737844396083,
+                "r_simple": 0.9815685224230127,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 10.425706641010171,
-                "std_error": 83.77322623966488,
+                "price_per_gli_point": 10.503853048564752,
+                "std_error": 85.1379503570732,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 16.714665625,
-                "max_gli": 47.6452535111,
+                "min_gli": 16.7913322917,
+                "max_gli": 47.7219201778,
                 "simple_trendline": [
                     {
-                        "gli": 16.714665625,
-                        "price": 294.5228421981016
+                        "gli": 16.7913322917,
+                        "price": 306.7390045729077
                     },
                     {
-                        "gli": 47.6452535111,
-                        "price": 868.2783871769751
+                        "gli": 47.7219201778,
+                        "price": 878.1609726753912
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 16.714665625,
-                        "price": 413.27923075489684
+                        "gli": 16.7913322917,
+                        "price": 422.81183311337554
                     },
                     {
-                        "gli": 47.6452535111,
-                        "price": 735.7524662893584
+                        "gli": 47.7219201778,
+                        "price": 747.702182974687
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 16.714665625,
-                        "price": 455.16584387472926
+                        "gli": 16.7913322917,
+                        "price": 465.38080829191216
                     },
                     {
-                        "gli": 47.6452535111,
-                        "price": 777.6390794091908
+                        "gli": 47.7219201778,
+                        "price": 790.2711581532236
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 16.714665625,
-                        "price": 371.3926176350644
+                        "gli": 16.7913322917,
+                        "price": 380.2428579348389
                     },
                     {
-                        "gli": 47.6452535111,
-                        "price": 693.865853169526
+                        "gli": 47.7219201778,
+                        "price": 705.1332077961505
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "무주반딧불",
-                    "gli_score": 29.6376015474,
-                    "price_per_pyung": 574.0,
+                    "gli_score": 29.5492682141,
+                    "price_per_pyung": 606.6666666666666,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
                     "household_count": 300
                 },
                 {
                     "complex_name": "상록",
-                    "gli_score": 16.714665625,
-                    "price_per_pyung": 271.375,
+                    "gli_score": 16.7913322917,
+                    "price_per_pyung": 269.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 35,
                     "household_count": 110
                 },
                 {
                     "complex_name": "센트럴노블리안(주상복합)",
-                    "gli_score": 47.6452535111,
+                    "gli_score": 47.7219201778,
                     "price_per_pyung": 851.6666666666666,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 7,

@@ -2,73 +2,74 @@
     "region_code": "4479000000",
     "region_name": "Chungcheongnamdo_Cheongyang",
     "region_key": "4479000000_Chungcheongnamdo_Cheongyang",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "청양읍": {
             "summary_metrics": {
-                "r_simple": 0.9716572739380683,
+                "r_simple": 0.9268134026402892,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 132.64138379779817,
-                "std_error": 63.60662729907659,
+                "price_per_gli_point": 101.54306275430199,
+                "std_error": 69.72054609014073,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 24.5059539583,
-                "max_gli": 25.8799539583,
+                "min_gli": 24.7007539583,
+                "max_gli": 26.0747539583,
                 "simple_trendline": [
                     {
-                        "gli": 24.5059539583,
-                        "price": 347.5403787703299
+                        "gli": 24.7007539583,
+                        "price": 328.8488153369508
                     },
                     {
-                        "gli": 25.8799539583,
-                        "price": 638.9569632671946
+                        "gli": 26.0747539583,
+                        "price": 630.7856423047724
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 24.5059539583,
-                        "price": 409.1952861729087
+                        "gli": 24.7007539583,
+                        "price": 420.5775833026619
                     },
                     {
-                        "gli": 25.8799539583,
-                        "price": 591.4445475110833
+                        "gli": 26.0747539583,
+                        "price": 560.0977515270724
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 24.5059539583,
-                        "price": 440.998599822447
+                        "gli": 24.7007539583,
+                        "price": 455.43785634773224
                     },
                     {
-                        "gli": 25.8799539583,
-                        "price": 623.2478611606216
+                        "gli": 26.0747539583,
+                        "price": 594.9580245721428
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 24.5059539583,
-                        "price": 377.39197252337044
+                        "gli": 24.7007539583,
+                        "price": 385.7173102575915
                     },
                     {
-                        "gli": 25.8799539583,
-                        "price": 559.6412338615451
+                        "gli": 26.0747539583,
+                        "price": 525.2374784820021
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "세아",
-                    "gli_score": 24.5059539583,
-                    "price_per_pyung": 356.0,
+                    "gli_score": 24.7007539583,
+                    "price_per_pyung": 344.6666666666667,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
                     "household_count": 108
                 },
                 {
                     "complex_name": "장안",
-                    "gli_score": 25.3709539583,
+                    "gli_score": 25.5657539583,
                     "price_per_pyung": 551.6666666666666,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 27,
@@ -76,18 +77,18 @@
                 },
                 {
                     "complex_name": "주공",
-                    "gli_score": 25.8799539583,
-                    "price_per_pyung": 653.3333333333334,
+                    "gli_score": 26.0747539583,
+                    "price_per_pyung": 657.6666666666666,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
                     "household_count": 372
                 },
                 {
                     "complex_name": "천강",
-                    "gli_score": 25.3709539583,
-                    "price_per_pyung": 487.5,
+                    "gli_score": 25.5657539583,
+                    "price_per_pyung": 443.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 30,
+                    "construction_age": 31,
                     "household_count": 154
                 }
             ]

@@ -2,169 +2,74 @@
     "region_code": "5181000000",
     "region_name": "Gangwondo_Inje",
     "region_key": "5181000000_Gangwondo_Inje",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
-        "인제읍": {
-            "summary_metrics": {
-                "r_simple": 0.974094444988755,
-                "r_multi": 0.9961235321613516,
-                "r_squared": "99.2%",
-                "price_per_gli_point": 6.127853876770631,
-                "std_error": 39.43551912933313,
-                "remarks": ""
-            },
-            "chart_boundaries": {
-                "min_gli": 10.0779958,
-                "max_gli": 42.7214511901,
-                "simple_trendline": [
-                    {
-                        "gli": 10.0779958,
-                        "price": 414.1009636791627
-                    },
-                    {
-                        "gli": 42.7214511901,
-                        "price": 1052.4988714131832
-                    }
-                ],
-                "corrected_trendline": [
-                    {
-                        "gli": 10.0779958,
-                        "price": 616.4824816059449
-                    },
-                    {
-                        "gli": 42.7214511901,
-                        "price": 816.5168062693584
-                    }
-                ],
-                "stable_zone_upper": [
-                    {
-                        "gli": 10.0779958,
-                        "price": 636.2002411706115
-                    },
-                    {
-                        "gli": 42.7214511901,
-                        "price": 836.234565834025
-                    }
-                ],
-                "stable_zone_lower": [
-                    {
-                        "gli": 10.0779958,
-                        "price": 596.7647220412783
-                    },
-                    {
-                        "gli": 42.7214511901,
-                        "price": 796.7990467046918
-                    }
-                ]
-            },
-            "scatter_points": [
-                {
-                    "complex_name": "내설악",
-                    "gli_score": 14.3576536668,
-                    "price_per_pyung": 535.5,
-                    "age_category": "구축 (10~25년)",
-                    "construction_age": 24,
-                    "household_count": 162
-                },
-                {
-                    "complex_name": "신아(리버빌)",
-                    "gli_score": 18.7206394,
-                    "price_per_pyung": 465.6666666666667,
-                    "age_category": "노후 (25년이상)",
-                    "construction_age": 25,
-                    "household_count": 100
-                },
-                {
-                    "complex_name": "인제라온프라이빗",
-                    "gli_score": 42.7214511901,
-                    "price_per_pyung": 1050.5,
-                    "age_category": "준신축 (5~10년)",
-                    "construction_age": 7,
-                    "household_count": 329
-                },
-                {
-                    "complex_name": "인제양우내안애",
-                    "gli_score": 39.8655792679,
-                    "price_per_pyung": 1027.5,
-                    "age_category": "준신축 (5~10년)",
-                    "construction_age": 7,
-                    "household_count": 216
-                },
-                {
-                    "complex_name": "한양쉐르빌",
-                    "gli_score": 10.0779958,
-                    "price_per_pyung": 465.0,
-                    "age_category": "구축 (10~25년)",
-                    "construction_age": 22,
-                    "household_count": 100
-                }
-            ]
-        },
         "북면": {
             "summary_metrics": {
-                "r_simple": 0.9411973767930346,
+                "r_simple": 0.9332725487104256,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 3.8548252812437167,
-                "std_error": 44.001377420213025,
+                "price_per_gli_point": 1.3073809923564172,
+                "std_error": 47.00515770891179,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 5.9394638,
-                "max_gli": 42.1939198,
+                "min_gli": 5.5192091333,
+                "max_gli": 42.5384851333,
                 "simple_trendline": [
                     {
-                        "gli": 5.9394638,
-                        "price": 364.4296873968922
+                        "gli": 5.5192091333,
+                        "price": 366.490668014519
                     },
                     {
-                        "gli": 42.1939198,
-                        "price": 872.3334232262213
+                        "gli": 42.5384851333,
+                        "price": 823.6519045381435
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 5.9394638,
-                        "price": 491.8109480995629
+                        "gli": 5.5192091333,
+                        "price": 545.1445894800947
                     },
                     {
-                        "gli": 42.1939198,
-                        "price": 631.5655416461009
+                        "gli": 42.5384851333,
+                        "price": 496.74629168689853
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 5.9394638,
-                        "price": 513.8116368096694
+                        "gli": 5.5192091333,
+                        "price": 568.6471683345507
                     },
                     {
-                        "gli": 42.1939198,
-                        "price": 653.5662303562074
+                        "gli": 42.5384851333,
+                        "price": 520.2488705413544
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 5.9394638,
-                        "price": 469.8102593894564
+                        "gli": 5.5192091333,
+                        "price": 521.6420106256388
                     },
                     {
-                        "gli": 42.1939198,
-                        "price": 609.5648529359944
+                        "gli": 42.5384851333,
+                        "price": 473.2437128324426
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "꿈의궁전",
-                    "gli_score": 5.9394638,
+                    "gli_score": 5.5192091333,
                     "price_per_pyung": 440.0,
-                    "age_category": "구축 (10~25년)",
-                    "construction_age": 24,
+                    "age_category": "노후 (25년이상)",
+                    "construction_age": 25,
                     "household_count": 118
                 },
                 {
                     "complex_name": "미진원통",
-                    "gli_score": 15.8582318,
+                    "gli_score": 16.1307971333,
                     "price_per_pyung": 387.3333333333333,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 36,
@@ -172,7 +77,7 @@
                 },
                 {
                     "complex_name": "신아",
-                    "gli_score": 9.9430598,
+                    "gli_score": 10.2156251333,
                     "price_per_pyung": 430.3333333333333,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
@@ -180,11 +85,107 @@
                 },
                 {
                     "complex_name": "인제라포레",
-                    "gli_score": 42.1939198,
-                    "price_per_pyung": 903.0,
+                    "gli_score": 42.5384851333,
+                    "price_per_pyung": 854.5,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 3,
                     "household_count": 129
+                }
+            ]
+        },
+        "인제읍": {
+            "summary_metrics": {
+                "r_simple": 0.9880058223748395,
+                "r_multi": 0.9995208456262281,
+                "r_squared": "99.9%",
+                "price_per_gli_point": 11.15138881712479,
+                "std_error": 30.373199847892216,
+                "remarks": ""
+            },
+            "chart_boundaries": {
+                "min_gli": 9.6319798,
+                "max_gli": 42.2754351901,
+                "simple_trendline": [
+                    {
+                        "gli": 9.6319798,
+                        "price": 415.6855350115418
+                    },
+                    {
+                        "gli": 42.2754351901,
+                        "price": 1044.2613587558237
+                    }
+                ],
+                "corrected_trendline": [
+                    {
+                        "gli": 9.6319798,
+                        "price": 538.2523273442612
+                    },
+                    {
+                        "gli": 42.2754351901,
+                        "price": 902.2721907337342
+                    }
+                ],
+                "stable_zone_upper": [
+                    {
+                        "gli": 9.6319798,
+                        "price": 553.4389272682073
+                    },
+                    {
+                        "gli": 42.2754351901,
+                        "price": 917.4587906576803
+                    }
+                ],
+                "stable_zone_lower": [
+                    {
+                        "gli": 9.6319798,
+                        "price": 523.065727420315
+                    },
+                    {
+                        "gli": 42.2754351901,
+                        "price": 887.0855908097881
+                    }
+                ]
+            },
+            "scatter_points": [
+                {
+                    "complex_name": "내설악",
+                    "gli_score": 13.9836376668,
+                    "price_per_pyung": 494.5,
+                    "age_category": "구축 (10~25년)",
+                    "construction_age": 24,
+                    "household_count": 162
+                },
+                {
+                    "complex_name": "신아(리버빌)",
+                    "gli_score": 18.3466234,
+                    "price_per_pyung": 518.0,
+                    "age_category": "노후 (25년이상)",
+                    "construction_age": 25,
+                    "household_count": 100
+                },
+                {
+                    "complex_name": "인제라온프라이빗",
+                    "gli_score": 42.2754351901,
+                    "price_per_pyung": 1029.5,
+                    "age_category": "준신축 (5~10년)",
+                    "construction_age": 7,
+                    "household_count": 329
+                },
+                {
+                    "complex_name": "인제양우내안애",
+                    "gli_score": 39.5395632679,
+                    "price_per_pyung": 1027.5,
+                    "age_category": "준신축 (5~10년)",
+                    "construction_age": 7,
+                    "household_count": 216
+                },
+                {
+                    "complex_name": "한양쉐르빌",
+                    "gli_score": 9.6319798,
+                    "price_per_pyung": 465.0,
+                    "age_category": "구축 (10~25년)",
+                    "construction_age": 22,
+                    "household_count": 100
                 }
             ]
         }

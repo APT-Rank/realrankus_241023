@@ -2,65 +2,66 @@
     "region_code": "4885000000",
     "region_name": "Gyeongsangnamdo_Hadong",
     "region_key": "4885000000_Gyeongsangnamdo_Hadong",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "하동읍": {
             "summary_metrics": {
-                "r_simple": 0.5540932472874829,
-                "r_multi": 0.9997055852303526,
-                "r_squared": "99.9%",
-                "price_per_gli_point": 2.311056710216417,
-                "std_error": 56.108550494378726,
+                "r_simple": 0.44055595850723667,
+                "r_multi": 0.9998602146721959,
+                "r_squared": "100.0%",
+                "price_per_gli_point": 3.620077956929327,
+                "std_error": 57.11270478798431,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 7.194380625,
-                "max_gli": 30.14555016,
+                "min_gli": 7.0586472917,
+                "max_gli": 34.4348168266,
                 "simple_trendline": [
                     {
-                        "gli": 7.194380625,
-                        "price": 272.9304923005792
+                        "gli": 7.0586472917,
+                        "price": 290.0783509207429
                     },
                     {
-                        "gli": 30.14555016,
-                        "price": 487.83744459045573
+                        "gli": 34.4348168266,
+                        "price": 460.23054280312533
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 7.194380625,
-                        "price": 350.78724219223693
+                        "gli": 7.0586472917,
+                        "price": 323.32218400593194
                     },
                     {
-                        "gli": 30.14555016,
-                        "price": 403.8286965534133
+                        "gli": 34.4348168266,
+                        "price": 422.42605188438364
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 7.194380625,
-                        "price": 378.8415174394263
+                        "gli": 7.0586472917,
+                        "price": 351.8785363999241
                     },
                     {
-                        "gli": 30.14555016,
-                        "price": 431.88297180060266
+                        "gli": 34.4348168266,
+                        "price": 450.9824042783758
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 7.194380625,
-                        "price": 322.73296694504756
+                        "gli": 7.0586472917,
+                        "price": 294.7658316119398
                     },
                     {
-                        "gli": 30.14555016,
-                        "price": 375.7744213062239
+                        "gli": 34.4348168266,
+                        "price": 393.8696994903915
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "녹차마을",
-                    "gli_score": 23.469380625,
+                    "gli_score": 23.3336472917,
                     "price_per_pyung": 551.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 18,
@@ -68,7 +69,7 @@
                 },
                 {
                     "complex_name": "대경송림타운",
-                    "gli_score": 30.14555016,
+                    "gli_score": 34.4348168266,
                     "price_per_pyung": 374.3333333333333,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 34,
@@ -76,23 +77,23 @@
                 },
                 {
                     "complex_name": "대망파크맨션",
-                    "gli_score": 7.194380625,
-                    "price_per_pyung": 198.5,
+                    "gli_score": 7.0586472917,
+                    "price_per_pyung": 198.8,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 35,
                     "household_count": 80
                 },
                 {
                     "complex_name": "송보파인빌",
-                    "gli_score": 15.458380625,
-                    "price_per_pyung": 493.6666666666667,
+                    "gli_score": 15.3226472917,
+                    "price_per_pyung": 460.3333333333333,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 24,
                     "household_count": 173
                 },
                 {
                     "complex_name": "흥한로얄맨션",
-                    "gli_score": 14.901380625,
+                    "gli_score": 19.1906472917,
                     "price_per_pyung": 264.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 36,

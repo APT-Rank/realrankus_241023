@@ -2,73 +2,74 @@
     "region_code": "4884000000",
     "region_name": "Gyeongsangnamdo_Namhae",
     "region_key": "4884000000_Gyeongsangnamdo_Namhae",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "남해읍": {
             "summary_metrics": {
-                "r_simple": 0.9495783260536923,
-                "r_multi": 0.9894247910575964,
-                "r_squared": "97.9%",
-                "price_per_gli_point": 4.1398084224513845,
-                "std_error": 49.33662293086365,
+                "r_simple": 0.9495874102662957,
+                "r_multi": 0.9922071363969739,
+                "r_squared": "98.4%",
+                "price_per_gli_point": 3.927050281189053,
+                "std_error": 46.818801077487386,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 13.8086465395,
-                "max_gli": 52.0826765274,
+                "min_gli": 13.8197965395,
+                "max_gli": 52.0938265274,
                 "simple_trendline": [
                     {
-                        "gli": 13.8086465395,
-                        "price": 422.48421631447115
+                        "gli": 13.8197965395,
+                        "price": 412.33215163708616
                     },
                     {
-                        "gli": 52.0826765274,
-                        "price": 964.9540177885099
+                        "gli": 52.0938265274,
+                        "price": 969.0003226000881
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 13.8086465395,
-                        "price": 578.7362202520106
+                        "gli": 13.8197965395,
+                        "price": 577.6745078604932
                     },
                     {
-                        "gli": 52.0826765274,
-                        "price": 737.1833719570759
+                        "gli": 52.0938265274,
+                        "price": 727.9785480867141
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 13.8086465395,
-                        "price": 603.4045317174424
+                        "gli": 13.8197965395,
+                        "price": 601.083908399237
                     },
                     {
-                        "gli": 52.0826765274,
-                        "price": 761.8516834225077
+                        "gli": 52.0938265274,
+                        "price": 751.3879486254579
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 13.8086465395,
-                        "price": 554.0679087865789
+                        "gli": 13.8197965395,
+                        "price": 554.2651073217495
                     },
                     {
-                        "gli": 52.0826765274,
-                        "price": 712.5150604916441
+                        "gli": 52.0938265274,
+                        "price": 704.5691475479704
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "남양",
-                    "gli_score": 13.8086465395,
-                    "price_per_pyung": 406.25,
+                    "gli_score": 13.8197965395,
+                    "price_per_pyung": 380.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 34,
                     "household_count": 126
                 },
                 {
                     "complex_name": "남해스타펠레스(주상복합)",
-                    "gli_score": 52.0826765274,
+                    "gli_score": 52.0938265274,
                     "price_per_pyung": 910.8,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 7,
@@ -76,7 +77,7 @@
                 },
                 {
                     "complex_name": "남해신우보람",
-                    "gli_score": 20.0592320481,
+                    "gli_score": 20.0703820481,
                     "price_per_pyung": 470.6,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
@@ -84,7 +85,7 @@
                 },
                 {
                     "complex_name": "남해파크에비뉴",
-                    "gli_score": 40.4529844013,
+                    "gli_score": 40.4641344013,
                     "price_per_pyung": 798.75,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 13,
@@ -92,7 +93,7 @@
                 },
                 {
                     "complex_name": "파크에비뉴2차",
-                    "gli_score": 31.8435869664,
+                    "gli_score": 31.8547369664,
                     "price_per_pyung": 814.8333333333334,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 10,
@@ -100,7 +101,7 @@
                 },
                 {
                     "complex_name": "현대",
-                    "gli_score": 18.0428958634,
+                    "gli_score": 18.0540458634,
                     "price_per_pyung": 458.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,

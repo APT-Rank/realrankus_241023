@@ -2,74 +2,75 @@
     "region_code": "5274000000",
     "region_name": "Jeollabukdo_Jangsu",
     "region_key": "5274000000_Jeollabukdo_Jangsu",
+    "total_score": 50.0,
     "supply_score": 50.0,
     "dongs": {
         "장수읍": {
             "summary_metrics": {
-                "r_simple": -1.0,
+                "r_simple": 1.0,
                 "r_multi": 1.0,
                 "r_squared": "100.0%",
-                "price_per_gli_point": 5.183105857645319,
-                "std_error": 53.00628893505625,
+                "price_per_gli_point": 0.11646871231821265,
+                "std_error": 49.33220719435394,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 19.2688750898,
-                "max_gli": 26.0066396525,
+                "min_gli": 32.7971396525,
+                "max_gli": 36.0593750898,
                 "simple_trendline": [
                     {
-                        "gli": 19.2688750898,
-                        "price": 860.0
+                        "gli": 32.7971396525,
+                        "price": 798.0000000000001
                     },
                     {
-                        "gli": 26.0066396525,
-                        "price": 812.0
+                        "gli": 36.0593750898,
+                        "price": 898.0000000000002
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 19.2688750898,
-                        "price": 853.4612734861827
+                        "gli": 32.7971396525,
+                        "price": 848.1899741803306
                     },
                     {
-                        "gli": 26.0066396525,
-                        "price": 818.5387265138172
+                        "gli": 36.0593750898,
+                        "price": 847.8100258196695
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 19.2688750898,
-                        "price": 879.9644179537108
+                        "gli": 32.7971396525,
+                        "price": 872.8560777775076
                     },
                     {
-                        "gli": 26.0066396525,
-                        "price": 845.0418709813454
+                        "gli": 36.0593750898,
+                        "price": 872.4761294168464
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 19.2688750898,
-                        "price": 826.9581290186545
+                        "gli": 32.7971396525,
+                        "price": 823.5238705831537
                     },
                     {
-                        "gli": 26.0066396525,
-                        "price": 792.035582046289
+                        "gli": 36.0593750898,
+                        "price": 823.1439222224925
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "장수부경스카이",
-                    "gli_score": 19.2688750898,
-                    "price_per_pyung": 860.0,
+                    "gli_score": 36.0593750898,
+                    "price_per_pyung": 898.0,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 9,
                     "household_count": 90
                 },
                 {
                     "complex_name": "장수타워팰리스",
-                    "gli_score": 26.0066396525,
-                    "price_per_pyung": 812.0,
+                    "gli_score": 32.7971396525,
+                    "price_per_pyung": 798.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 13,
                     "household_count": 89

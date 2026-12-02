@@ -2,81 +2,82 @@
     "region_code": "4425000000",
     "region_name": "Chungcheongnamdo_Gyeryong",
     "region_key": "4425000000_Chungcheongnamdo_Gyeryong",
-    "supply_score": 71.4410480349345,
+    "total_score": 52.063737563892154,
+    "supply_score": 52.063737563892154,
     "dongs": {
         "엄사면": {
             "summary_metrics": {
-                "r_simple": 0.967731629892397,
-                "r_multi": 0.9743213620141946,
-                "r_squared": "94.9%",
-                "price_per_gli_point": 15.750981190561188,
-                "std_error": 77.14871237220784,
+                "r_simple": 0.9705022884851889,
+                "r_multi": 0.983355869841988,
+                "r_squared": "96.7%",
+                "price_per_gli_point": 17.00769506438155,
+                "std_error": 58.4431117869239,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 26.540131915,
-                "max_gli": 79.1681067486,
+                "min_gli": 25.435821115,
+                "max_gli": 79.0746759486,
                 "simple_trendline": [
                     {
-                        "gli": 26.540131915,
-                        "price": 491.1055764664891
+                        "gli": 25.435821115,
+                        "price": 427.4612944457284
                     },
                     {
-                        "gli": 79.1681067486,
-                        "price": 1103.211853502833
+                        "gli": 79.0746759486,
+                        "price": 1045.985813552905
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 26.540131915,
-                        "price": 439.52518046742165
+                        "gli": 25.435821115,
+                        "price": 355.4952540508906
                     },
                     {
-                        "gli": 79.1681067486,
-                        "price": 1268.4674221687828
+                        "gli": 79.0746759486,
+                        "price": 1267.768540663388
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 26.540131915,
-                        "price": 478.09953665352555
+                        "gli": 25.435821115,
+                        "price": 384.7168099443525
                     },
                     {
-                        "gli": 79.1681067486,
-                        "price": 1307.0417783548867
+                        "gli": 79.0746759486,
+                        "price": 1296.99009655685
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 26.540131915,
-                        "price": 400.95082428131775
+                        "gli": 25.435821115,
+                        "price": 326.27369815742867
                     },
                     {
-                        "gli": 79.1681067486,
-                        "price": 1229.893065982679
+                        "gli": 79.0746759486,
+                        "price": 1238.546984769926
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "경남무궁화",
-                    "gli_score": 28.9780892065,
-                    "price_per_pyung": 419.5,
+                    "gli_score": 28.8846584065,
+                    "price_per_pyung": 467.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 31,
                     "household_count": 272
                 },
                 {
                     "complex_name": "계룡엄사성원",
-                    "gli_score": 27.0054616577,
-                    "price_per_pyung": 471.0,
+                    "gli_score": 27.0740308577,
+                    "price_per_pyung": 513.0,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 29,
+                    "construction_age": 30,
                     "household_count": 1850
                 },
                 {
                     "complex_name": "계룡파라디아",
-                    "gli_score": 59.2698716062,
+                    "gli_score": 58.1491508062,
                     "price_per_pyung": 760.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 10,
@@ -84,39 +85,39 @@
                 },
                 {
                     "complex_name": "계룡펠리피아",
-                    "gli_score": 79.1681067486,
-                    "price_per_pyung": 1093.5,
+                    "gli_score": 79.0746759486,
+                    "price_per_pyung": 1101.25,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 0,
                     "household_count": 823
                 },
                 {
                     "complex_name": "대동황토방",
-                    "gli_score": 29.4139083419,
-                    "price_per_pyung": 512.1666666666666,
+                    "gli_score": 28.2771975419,
+                    "price_per_pyung": 481.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 26,
                     "household_count": 632
                 },
                 {
                     "complex_name": "동아",
-                    "gli_score": 29.3746652475,
-                    "price_per_pyung": 476.0,
+                    "gli_score": 29.3718444475,
+                    "price_per_pyung": 460.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
                     "household_count": 394
                 },
                 {
                     "complex_name": "두산신성",
-                    "gli_score": 29.2361869681,
-                    "price_per_pyung": 487.0,
+                    "gli_score": 29.1427561681,
+                    "price_per_pyung": 472.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 33,
                     "household_count": 532
                 },
                 {
                     "complex_name": "블루힐스",
-                    "gli_score": 49.4970738508,
+                    "gli_score": 48.3443730508,
                     "price_per_pyung": 589.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 15,
@@ -124,16 +125,16 @@
                 },
                 {
                     "complex_name": "비사벌",
-                    "gli_score": 32.1079315651,
-                    "price_per_pyung": 448.5,
+                    "gli_score": 32.0145007651,
+                    "price_per_pyung": 522.5,
                     "age_category": "노후 (25년이상)",
-                    "construction_age": 31,
+                    "construction_age": 32,
                     "household_count": 510
                 },
                 {
                     "complex_name": "삼진",
-                    "gli_score": 26.540131915,
-                    "price_per_pyung": 377.75,
+                    "gli_score": 25.435821115,
+                    "price_per_pyung": 377.5,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 30,
                     "household_count": 994
@@ -142,102 +143,102 @@
         },
         "두마면": {
             "summary_metrics": {
-                "r_simple": 0.7884561958012928,
-                "r_multi": 0.8751050917152611,
-                "r_squared": "76.6%",
-                "price_per_gli_point": 2.1343519377827738,
-                "std_error": 148.30684138122524,
+                "r_simple": 0.7879122131650664,
+                "r_multi": 0.8696775155122618,
+                "r_squared": "75.6%",
+                "price_per_gli_point": 3.0748494629498286,
+                "std_error": 150.0794143560148,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 28.2675675802,
-                "max_gli": 57.13323942,
+                "min_gli": 27.0783931802,
+                "max_gli": 57.20054502,
                 "simple_trendline": [
                     {
-                        "gli": 28.2675675802,
-                        "price": 816.1290305382965
+                        "gli": 27.0783931802,
+                        "price": 707.6223994546476
                     },
                     {
-                        "gli": 57.13323942,
-                        "price": 1327.1387491887367
+                        "gli": 57.20054502,
+                        "price": 1228.9522833314884
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 28.2675675802,
-                        "price": 1141.0836797574477
+                        "gli": 27.0783931802,
+                        "price": 1014.6087993975652
                     },
                     {
-                        "gli": 57.13323942,
-                        "price": 1202.6931823841264
+                        "gli": 57.20054502,
+                        "price": 1107.2298818050676
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 28.2675675802,
-                        "price": 1215.2371004480603
+                        "gli": 27.0783931802,
+                        "price": 1089.6485065755726
                     },
                     {
-                        "gli": 57.13323942,
-                        "price": 1276.846603074739
+                        "gli": 57.20054502,
+                        "price": 1182.269588983075
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 28.2675675802,
-                        "price": 1066.930259066835
+                        "gli": 27.0783931802,
+                        "price": 939.5690922195579
                     },
                     {
-                        "gli": 57.13323942,
-                        "price": 1128.5397616935138
+                        "gli": 57.20054502,
+                        "price": 1032.1901746270603
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "계룡대림e편한세상",
-                    "gli_score": 43.1867548484,
-                    "price_per_pyung": 784.25,
+                    "gli_score": 43.0728404484,
+                    "price_per_pyung": 796.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 19,
                     "household_count": 918
                 },
                 {
                     "complex_name": "계룡대실리슈빌",
-                    "gli_score": 54.66518742,
-                    "price_per_pyung": 956.3636363636364,
+                    "gli_score": 52.81506102,
+                    "price_per_pyung": 925.8181818181819,
                     "age_category": "준신축 (5~10년)",
-                    "construction_age": 5,
+                    "construction_age": 6,
                     "household_count": 600
                 },
                 {
                     "complex_name": "계룡더샵",
-                    "gli_score": 28.2675675802,
-                    "price_per_pyung": 800.0,
+                    "gli_score": 27.0783931802,
+                    "price_per_pyung": 803.4444444444445,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 19,
                     "household_count": 987
                 },
                 {
                     "complex_name": "계룡자이",
-                    "gli_score": 57.13323942,
-                    "price_per_pyung": 1383.0,
+                    "gli_score": 57.20054502,
+                    "price_per_pyung": 1397.1666666666667,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 4,
                     "household_count": 600
                 },
                 {
                     "complex_name": "계룡푸르지오더퍼스트",
-                    "gli_score": 54.647716461,
-                    "price_per_pyung": 1249.25,
+                    "gli_score": 54.715022061,
+                    "price_per_pyung": 1236.0,
                     "age_category": "준신축 (5~10년)",
                     "construction_age": 5,
                     "household_count": 883
                 },
                 {
                     "complex_name": "계룡한라비발디더센트럴",
-                    "gli_score": 56.9389819179,
-                    "price_per_pyung": 1253.0,
+                    "gli_score": 57.0062875179,
+                    "price_per_pyung": 1252.0,
                     "age_category": "신축 (5년미만)",
                     "construction_age": 4,
                     "household_count": 905
@@ -246,94 +247,94 @@
         },
         "금암동": {
             "summary_metrics": {
-                "r_simple": 0.8941567294586326,
-                "r_multi": 0.953246536717814,
-                "r_squared": "90.9%",
-                "price_per_gli_point": 106.55349551097511,
-                "std_error": 61.529300604580975,
+                "r_simple": 0.878366540065602,
+                "r_multi": 0.9851045914909898,
+                "r_squared": "97.0%",
+                "price_per_gli_point": 71.27640562571382,
+                "std_error": 63.10806408763376,
                 "remarks": ""
             },
             "chart_boundaries": {
-                "min_gli": 30.430464435,
-                "max_gli": 39.324198435,
+                "min_gli": 29.289260035,
+                "max_gli": 37.3302667024,
                 "simple_trendline": [
                     {
-                        "gli": 30.430464435,
-                        "price": 647.6804786531391
+                        "gli": 29.289260035,
+                        "price": 576.4403477143617
                     },
                     {
-                        "gli": 39.324198435,
-                        "price": 706.8062625661038
+                        "gli": 37.3302667024,
+                        "price": 640.1277947993999
                     }
                 ],
                 "corrected_trendline": [
                     {
-                        "gli": 30.430464435,
-                        "price": 1213.0444425454702
+                        "gli": 29.289260035,
+                        "price": 271.33459760989615
                     },
                     {
-                        "gli": 39.324198435,
-                        "price": 265.3859967006651
+                        "gli": 37.3302667024,
+                        "price": 844.4686504745677
                     }
                 ],
                 "stable_zone_upper": [
                     {
-                        "gli": 30.430464435,
-                        "price": 1243.8090928477607
+                        "gli": 29.289260035,
+                        "price": 302.88862965371305
                     },
                     {
-                        "gli": 39.324198435,
-                        "price": 296.15064700295557
+                        "gli": 37.3302667024,
+                        "price": 876.0226825183845
                     }
                 ],
                 "stable_zone_lower": [
                     {
-                        "gli": 30.430464435,
-                        "price": 1182.2797922431798
+                        "gli": 29.289260035,
+                        "price": 239.78056556607928
                     },
                     {
-                        "gli": 39.324198435,
-                        "price": 234.6213463983746
+                        "gli": 37.3302667024,
+                        "price": 812.9146184307508
                     }
                 ]
             },
             "scatter_points": [
                 {
                     "complex_name": "신성미소지움1차",
-                    "gli_score": 38.175064435,
-                    "price_per_pyung": 653.3333333333334,
+                    "gli_score": 36.985890035,
+                    "price_per_pyung": 603.0,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 22,
                     "household_count": 832
                 },
                 {
                     "complex_name": "신성미소지움2차",
-                    "gli_score": 39.324198435,
-                    "price_per_pyung": 650.0,
+                    "gli_score": 37.308842035,
+                    "price_per_pyung": 657.0,
                     "age_category": "구축 (10~25년)",
-                    "construction_age": 21,
+                    "construction_age": 22,
                     "household_count": 608
                 },
                 {
                     "complex_name": "우림루미아트",
-                    "gli_score": 38.4874611024,
-                    "price_per_pyung": 615.0,
+                    "gli_score": 37.3302667024,
+                    "price_per_pyung": 636.3333333333334,
                     "age_category": "구축 (10~25년)",
                     "construction_age": 22,
                     "household_count": 868
                 },
                 {
                     "complex_name": "주공(141)",
-                    "gli_score": 30.706704435,
-                    "price_per_pyung": 588.3333333333334,
+                    "gli_score": 29.610692035,
+                    "price_per_pyung": 574.3333333333334,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
                     "household_count": 155
                 },
                 {
                     "complex_name": "주공(69-1)",
-                    "gli_score": 30.430464435,
-                    "price_per_pyung": 583.0,
+                    "gli_score": 29.289260035,
+                    "price_per_pyung": 569.0,
                     "age_category": "노후 (25년이상)",
                     "construction_age": 25,
                     "household_count": 119
