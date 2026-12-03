@@ -1763,7 +1763,7 @@
     border-bottom: solid 1px rgb(216, 216, 216);
   }
 
-  /* 2026-12-02: 가격예측 상세 분석 모달 (웹 1.5배 확장, 폰트 상향, 좌측 스펙/입지점수 차트, 우측 3시나리오 예측 & 이중 검증 배지) */
+  /* 2026-12-02: 가격예측 상세 분석 모달 (2026-12-03: 부드러운 페이드/바텀시트 슬라이드업 애니메이션 적용) */
   .predModalOverlay {
     position: fixed;
     inset: 0;
@@ -1775,10 +1775,18 @@
     background: rgba(15, 23, 42, 0.62);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
   }
 
   .predModalOverlay.is-open {
     display: flex;
+  }
+
+  .predModalOverlay.is-open.is-visible {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .predModalDialog {
@@ -1793,6 +1801,26 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transform: translateY(20px) scale(0.985);
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+
+  .predModalOverlay.is-open.is-visible .predModalDialog {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  .predLoadingState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 28px 12px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
   }
 
   /* 2026-12-03: 가격예측 모달 우측 하단 A4 가로 리포트 캡처 플로팅 버튼 (리얼레이더맵 동일 Pill 확장/수축 + 진행률 애니메이션) */
@@ -2550,6 +2578,14 @@
       height: 94dvh;
       max-height: 94dvh;
       border-radius: 14px 14px 0 0;
+      /* 2026-12-03: 모바일 바텀시트 아래->위 부드러운 슬라이드업 애니메이션 */
+      opacity: 1;
+      transform: translateY(100%);
+      will-change: transform;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .predModalOverlay.is-open.is-visible .predModalDialog {
+      transform: translateY(0);
     }
     .predModalHeader {
       padding: 11px 14px;
@@ -2809,6 +2845,9 @@
     border-radius: 6px !important;
     box-shadow: none !important;
     overflow: visible !important;
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
   }
   .predCaptureStage .predModalHeader { padding: 12px 16px !important; flex-direction: row !important; align-items: center !important; }
   .predCaptureStage .predModalBadge { font-size: 13px !important; padding: 3px 10px !important; }

@@ -13,6 +13,8 @@
   var predModalChart = null;
   var predValueChartInst = null;
   var predModalHistoryToken = null;
+  var predModalCloseTimer = null;
+  var pred3dMountTimer = null;
   var predState = {
     payload: null,
     selectedAreaIdx: 0,
@@ -269,17 +271,35 @@
     var wasOpen = overlay.classList.contains("is-open");
     var closingToken = predModalHistoryToken;
     predModalHistoryToken = null;
-    overlay.classList.remove("is-open");
-    // iframe 메모리 해제
-    var vp = document.getElementById("pred3dViewport");
-    if (vp) vp.innerHTML = "";
-    if (predModalChart && typeof predModalChart.destroy === "function") {
-      predModalChart.destroy();
-      predModalChart = null;
+    if (pred3dMountTimer) {
+      clearTimeout(pred3dMountTimer);
+      pred3dMountTimer = null;
     }
-    if (predValueChartInst && typeof predValueChartInst.destroy === "function") {
-      predValueChartInst.destroy();
-      predValueChartInst = null;
+    if (predModalCloseTimer) {
+      clearTimeout(predModalCloseTimer);
+      predModalCloseTimer = null;
+    }
+    // 2026-12-03: 닫기 시에도 아래로 부드럽게 슬라이드 다운 후 DOM 정리
+    overlay.classList.remove("is-visible");
+    var cleanupAfterHide = function () {
+      predModalCloseTimer = null;
+      if (overlay.classList.contains("is-visible")) return;
+      overlay.classList.remove("is-open");
+      var vp = document.getElementById("pred3dViewport");
+      if (vp) vp.innerHTML = "";
+      if (predModalChart && typeof predModalChart.destroy === "function") {
+        predModalChart.destroy();
+        predModalChart = null;
+      }
+      if (predValueChartInst && typeof predValueChartInst.destroy === "function") {
+        predValueChartInst.destroy();
+        predValueChartInst = null;
+      }
+    };
+    if (wasOpen) {
+      predModalCloseTimer = setTimeout(cleanupAfterHide, 320);
+    } else {
+      cleanupAfterHide();
     }
     if (
       !fromPopState &&
@@ -832,7 +852,7 @@
     return predState.payload.types[0];
   }
 
-  function renderLeftPanel() {
+  function renderLeftPanel(defer3dMs) {
     var payload = predState.payload;
     var typeObj = getActiveTypeObj();
     if (!payload || !typeObj) return;
@@ -842,31 +862,48 @@
     var viewport = document.getElementById("pred3dViewport");
     var specGrid = document.getElementById("predSpecGrid");
 
-    // 2026-12-02: 웹/모바일 모두 3D 평면도 노출 원복
+    if (pred3dMountTimer) {
+      clearTimeout(pred3dMountTimer);
+      pred3dMountTimer = null;
+    }
+
+    // 2026-12-02: 웹/모바일 모두 3D 평면도 노출 원복 (2026-12-03: 모바일 슬라이드업 60fps 보장을 위해 3D iframe만 전환 완료 후 마운트)
     labelEl.textContent = typeObj.pyung_type + " (3D 평면도)";
     fullBtn.style.display = "none";
     viewport.innerHTML = "<div class='pred3dPlaceholder'><div class='spinner-border spinner-border-sm text-secondary'></div><span>3D 평면도 확인 중...</span></div>";
 
     var cpxCode = String(payload.complex_code || "");
-    if (typeof loadFloorplan3dCatalog === "function" && cpxCode) {
-      loadFloorplan3dCatalog().then(function (map) {
-        var cpx = map && map[cpxCode] ? map[cpxCode] : null;
-        if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
-          var matchedTid = typeof matchFloorplanTypeForArea === "function"
-            ? matchFloorplanTypeForArea(cpx.types, typeObj.pyung_type)
-            : cpx.types[0].id;
-          var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
-          viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
-          fullBtn.style.display = "inline-flex";
-          fullBtn.onclick = function () {
-            if (typeof openFloorplan3d === "function") openFloorplan3d(cpxCode, matchedTid);
-          };
-        } else {
-          viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
-        }
-      });
+    var mount3dIframe = function () {
+      var overlayNow = document.getElementById("pricePredictionModal");
+      if (!overlayNow || !overlayNow.classList.contains("is-open")) return;
+      if (typeof loadFloorplan3dCatalog === "function" && cpxCode) {
+        loadFloorplan3dCatalog().then(function (map) {
+          var cpx = map && map[cpxCode] ? map[cpxCode] : null;
+          if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
+            var matchedTid = typeof matchFloorplanTypeForArea === "function"
+              ? matchFloorplanTypeForArea(cpx.types, typeObj.pyung_type)
+              : cpx.types[0].id;
+            var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
+            viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
+            fullBtn.style.display = "inline-flex";
+            fullBtn.onclick = function () {
+              if (typeof openFloorplan3d === "function") openFloorplan3d(cpxCode, matchedTid);
+            };
+          } else {
+            viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
+          }
+        });
+      } else {
+        viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + "</span></div>";
+      }
+    };
+    if (defer3dMs && defer3dMs > 0) {
+      pred3dMountTimer = setTimeout(function () {
+        pred3dMountTimer = null;
+        mount3dIframe();
+      }, defer3dMs);
     } else {
-      viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + "</span></div>";
+      mount3dIframe();
     }
 
     var info = payload.complex_info || {};
@@ -1658,6 +1695,11 @@
     var titleEl = document.getElementById("predModalTitle");
     var modeTag = document.getElementById("predModalModeTag");
 
+    if (predModalCloseTimer) {
+      clearTimeout(predModalCloseTimer);
+      predModalCloseTimer = null;
+    }
+
     predState.selectedAreaIdx = Number(areaIdx) || 0;
     predState.activeTrade = "sales";
     predState.activeScenario = "current";
@@ -1668,6 +1710,49 @@
       tabBtns[i].classList.toggle("is-active", tabBtns[i].getAttribute("data-trade") === "sales");
     }
 
+    // 2026-12-03: 탭 즉시 모달을 아래에서 위로 슬라이드 업(0ms 지연) — 네트워크 로딩 대기 전에 애니메이션 즉시 시작
+    var quickName = "";
+    if (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+      for (var qi = 0; qi < aptData.data.length; qi++) {
+        if (String(aptData.data[qi]["검색코드"] || "") === String(complexCode)) {
+          quickName = String(aptData.data[qi]["아파트명"] || "");
+          break;
+        }
+      }
+    }
+    titleEl.textContent = (quickName ? quickName + " " : "") + "가격예측 분석";
+    if (modeTag) {
+      modeTag.textContent = "";
+      modeTag.style.display = "none";
+    }
+
+    var isMobileOpen = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
+    var needsAsyncLoad = Boolean(window.PREDICTION_API_BASE) || !cachedBizMap || !cachedMacroInfo;
+    if (needsAsyncLoad) {
+      var cardsWrapInit = document.getElementById("predScenarioCards");
+      var evBoxInit = document.getElementById("predEvidenceBox");
+      if (cardsWrapInit) cardsWrapInit.innerHTML = "";
+      if (evBoxInit) evBoxInit.innerHTML = "<div class='predLoadingState'><span class='spinner-border spinner-border-sm text-secondary'></span><span>가격예측 데이터를 분석하는 중입니다...</span></div>";
+    }
+
+    overlay.classList.add("is-open");
+    resetPredModalScroll();
+    // 강제 리플로우 후 다음 프레임에 is-visible 추가 -> CSS translateY(100%) -> 0 슬라이드업 확실히 트리거
+    void overlay.offsetHeight;
+    requestAnimationFrame(function () {
+      overlay.classList.add("is-visible");
+    });
+
+    // Back 버튼으로 예측 모달만 닫을 수 있도록 히스토리 상태 푸시
+    try {
+      predModalHistoryToken = "pred_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      var curHistState = history.state && typeof history.state === "object" ? history.state : {};
+      history.pushState(Object.assign({}, curHistState, {
+        pricePredictionModalOpen: true,
+        pricePredictionModalToken: predModalHistoryToken
+      }), "", "");
+    } catch (e) {}
+
     var payload = null;
     predState.isPreviewMode = false;
 
@@ -1677,10 +1762,12 @@
       }
     } catch (err) {
       if (err && err.message === "AUTH_REQUIRED") {
+        closePricePredictionModal(false);
         if (typeof showLogin === "function") showLogin();
         return;
       }
       if (err && err.message === "PAYMENT_REQUIRED") {
+        closePricePredictionModal(false);
         if (typeof toastr !== "undefined") toastr.warning("유료 구독 회원 전용 가격예측 분석입니다.");
         return;
       }
@@ -1693,7 +1780,11 @@
       predState.isPreviewMode = true;
     }
 
+    // 비동기 로딩 중 사용자가 이미 모달을 닫았으면 중단
+    if (!overlay.classList.contains("is-open")) return;
+
     if (!payload) {
+      closePricePredictionModal(false);
       if (typeof toastr !== "undefined") {
         toastr.info("해당 단지의 가격예측 데이터를 아직 준비 중입니다.");
       }
@@ -1702,24 +1793,10 @@
 
     predState.payload = payload;
     titleEl.textContent = (payload.complex_name || "") + " 가격예측 분석";
-    if (modeTag) {
-      modeTag.textContent = "";
-      modeTag.style.display = "none";
-    }
 
-    overlay.classList.add("is-open");
-    resetPredModalScroll();
-    // 2026-12-02: Back 버튼으로 예측 모달만 닫을 수 있도록 히스토리 상태 푸시
-    try {
-      predModalHistoryToken = "pred_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      var curHistState = history.state && typeof history.state === "object" ? history.state : {};
-      history.pushState(Object.assign({}, curHistState, {
-        pricePredictionModalOpen: true,
-        pricePredictionModalToken: predModalHistoryToken
-      }), "", "");
-    } catch (e) {}
     renderAreaSelector();
-    renderLeftPanel();
+    // 모바일에서는 360ms 슬라이드업 완료 후 3D iframe을 마운트해 프레임 드랍 방지
+    renderLeftPanel(isMobileOpen ? 360 : 0);
     renderRightPanel();
     resetPredModalScroll();
     if (typeof requestAnimationFrame === "function") {
@@ -1728,6 +1805,15 @@
       });
     }
   };
+
+  // 2026-12-03: 페이지 로드 유휴 시점에 BIZ/거시 데이터를 미리 캐싱해 첫 클릭 지연 제거
+  if (typeof window !== "undefined") {
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        ensureBizAndMacroLoaded().catch(function () {});
+      }, 1600);
+    });
+  }
 
   // 2026-12-02: 3D 평면도 iframe에서 WebGL 스냅샷 이미지 획득 (웹: 라이브 iframe 즉시 캡처 / 모바일: 숨김 iframe 임시 렌더 후 제거)
   function capture3dFloorplanSnapshot(cpxCode, pyungType) {
