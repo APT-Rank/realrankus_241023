@@ -2630,7 +2630,146 @@
     }
   }
 
-  // 2026-12-03: 현재 단지의 실제 가격예측 이미지(1200x848 JPEG) -> R2 업로드 -> 카카오톡 이미지카드 공유
+  // 2026-12-03: 카카오톡 이미지카드 전용 경량 캡처 (상단 탭 + 시세추이/3시나리오 그래프 + 3개 시나리오 카드만 깔끔하게 캡처)
+  async function captureKakaoShareChartBlob() {
+    if (!predState.payload || typeof html2canvas !== "function") return null;
+    var typeObj = getActiveTypeObj();
+    if (!typeObj) return null;
+
+    var liveRight = document.querySelector("#pricePredictionModal .predModalRight");
+    if (!liveRight) return null;
+
+    var stageWrap = null;
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      var STAGE_W = 920;
+      stageWrap = document.createElement("div");
+      stageWrap.className = "predCaptureStage";
+      stageWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:" + STAGE_W + "px;padding:14px;background:#ffffff;box-sizing:border-box;z-index:-1;pointer-events:none;";
+
+      var cloneRight = liveRight.cloneNode(true);
+      cloneRight.style.cssText = "display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:0;background:#ffffff;";
+
+      // 근거 박스(#predEvidenceBox)는 제외 — 탭 + 그래프 + 3개 시나리오 카드까지만 유지
+      var evEl = cloneRight.querySelector("#predEvidenceBox");
+      if (evEl && evEl.parentNode) evEl.parentNode.removeChild(evEl);
+
+      // 네이티브 <select>를 텍스트 필로 치환 (html2canvas 잘림 방지)
+      var cloneSelect = cloneRight.querySelector("#predAreaSelect");
+      if (cloneSelect && cloneSelect.parentNode) {
+        var pill = document.createElement("span");
+        pill.className = "predAreaSelect is-capture-pill";
+        pill.textContent = typeObj.pyung_type || "";
+        cloneSelect.parentNode.replaceChild(pill, cloneSelect);
+      }
+
+      // 시나리오 카드는 항상 데스크톱 3열 가로 배치 유지 (모바일에서 공유해도 동일한 깔끔한 카드 비율)
+      var scCards = cloneRight.querySelector("#predScenarioCards");
+      if (scCards) {
+        scCards.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;";
+      }
+
+      stageWrap.appendChild(cloneRight);
+      document.body.appendChild(stageWrap);
+
+      // 시세 예측 차트를 3배 고해상도 오프스크린 렌더링 후 <img>로 치환
+      var cCanvas = cloneRight.querySelector("#predScenarioChart");
+      if (cCanvas && predModalChart && typeof Chart !== "undefined" && predModalChart.config) {
+        var targetW = 860;
+        var targetH = 300;
+        var DPR = 3;
+        var hiCanvas = document.createElement("canvas");
+        hiCanvas.width = targetW * DPR;
+        hiCanvas.height = targetH * DPR;
+        var origCfg = predModalChart.config;
+        var clonedData = {
+          labels: Array.isArray(origCfg.data.labels) ? origCfg.data.labels.slice() : [],
+          datasets: (origCfg.data.datasets || []).map(function (ds) { return Object.assign({}, ds); }),
+        };
+        var baseOpts = origCfg.options || {};
+        var clonedOpts = Object.assign({}, baseOpts, {
+          responsive: false,
+          maintainAspectRatio: false,
+          animation: false,
+          devicePixelRatio: DPR,
+          plugins: Object.assign({}, baseOpts.plugins || {}, {
+            datalabels: Object.assign({}, (baseOpts.plugins && baseOpts.plugins.datalabels) || {}, {
+              font: { size: 11, weight: "700" },
+            }),
+          }),
+        });
+        var pluginsArr = typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [];
+        var tmpCh = new Chart(hiCanvas.getContext("2d"), {
+          type: origCfg.type,
+          plugins: pluginsArr,
+          data: clonedData,
+          options: clonedOpts,
+        });
+        var hiDataUrl = "";
+        try { hiDataUrl = hiCanvas.toDataURL("image/png"); } catch (_) {}
+        tmpCh.destroy();
+
+        if (hiDataUrl && hiDataUrl.length > 100 && cCanvas.parentNode) {
+          var hiImg = document.createElement("img");
+          hiImg.src = hiDataUrl;
+          hiImg.alt = "predScenarioChart";
+          hiImg.style.cssText = "width:" + targetW + "px;height:" + targetH + "px;display:block;object-fit:contain;";
+          cCanvas.parentNode.replaceChild(hiImg, cCanvas);
+          await new Promise(function (resolve) {
+            if (hiImg.complete) { resolve(); return; }
+            hiImg.onload = function () { resolve(); };
+            hiImg.onerror = function () { resolve(); };
+          });
+        }
+      }
+
+      await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });
+
+      var stageH = Math.max(stageWrap.scrollHeight, 440);
+      var rawCanvas = await html2canvas(stageWrap, {
+        scale: 1.5,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        width: STAGE_W,
+        height: stageH,
+        windowWidth: STAGE_W,
+        windowHeight: stageH,
+      });
+
+      // 최대 가로 1200px 비율 유지 리사이즈 + 경량 JPEG(~90~130KB) 변환
+      var outW = Math.min(1200, rawCanvas.width);
+      var outH = Math.round(rawCanvas.height * (outW / rawCanvas.width));
+      var outCanvas = document.createElement("canvas");
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      var octx = outCanvas.getContext("2d");
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, outW, outH);
+      octx.drawImage(rawCanvas, 0, 0, outW, outH);
+
+      var blob = await new Promise(function (resolve) {
+        if (typeof outCanvas.toBlob === "function") {
+          outCanvas.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.85);
+        } else {
+          resolve(null);
+        }
+      });
+      return blob ? { blob: blob, width: outW, height: outH } : null;
+    } finally {
+      if (stageWrap && stageWrap.parentNode) {
+        stageWrap.parentNode.removeChild(stageWrap);
+      }
+    }
+  }
+
+  // 2026-12-03: 현재 단지의 가격예측 핵심 이미지(탭+그래프+3시나리오) -> R2 업로드 -> 카카오톡 이미지카드 공유
   async function sharePricePredictionKakaoCard(triggerBtn) {
     if (!predState.payload || !window.PredTicketManager) return;
     if (triggerBtn && triggerBtn.getAttribute("data-sharing") === "true") return;
@@ -2648,25 +2787,60 @@
       var aptName = String(payload.complex_name || "");
       var areaLabel = String(typeObj.pyung_type || "");
 
-      // 요약 문구 조합 (현재 적정가 / 상승장 / 조정장)
+      // 2026-12-03: 실제 계산된 현재가 / 적정가 / 상승장가격 / 조정장가격 및 도달시점 추출
       var sc = (typeObj.scenarios && typeObj.scenarios.sales) ? typeObj.scenarios.sales : {};
-      var fmtEokShort = function (v) {
-        if (!v || !isFinite(v)) return "";
-        return (Number(v) / 10000).toFixed(2) + "억";
+      var fmtEokVal = function (v) {
+        if (v === undefined || v === null || !isFinite(Number(v)) || Number(v) <= 0) return "";
+        return Number(v).toFixed(2) + "억";
       };
-      var curP = fmtEokShort(sc.current && sc.current.price);
-      var optP = fmtEokShort(sc.optimistic && sc.optimistic.price);
-      var pesP = fmtEokShort(sc.pessimistic && sc.pessimistic.price);
-      var summaryText = curP
-        ? "현재 적정가 " + curP + (optP ? ", 상승장 " + optP : "") + (pesP ? ", 조정장 " + pesP : "") + " | 3D 평면도 & 시나리오 분석"
+      var fmtShortYm = function (ymStr) {
+        var m = String(ymStr || "").match(/^(\d{4})-(\d{1,2})/);
+        if (!m) return "";
+        return m[1].slice(2) + "년 " + Number(m[2]) + "월";
+      };
+      var latestP = fmtEokVal(sc.latest_eok);
+      var curP = fmtEokVal(sc.current && sc.current.total_eok);
+      var curDt = fmtShortYm(sc.current && sc.current.target_date);
+      var optP = fmtEokVal(sc.optimistic && sc.optimistic.total_eok);
+      var optDt = fmtShortYm(sc.optimistic && sc.optimistic.target_date);
+      var pesP = fmtEokVal(sc.pessimistic && sc.pessimistic.total_eok);
+      var pesDt = fmtShortYm(sc.pessimistic && sc.pessimistic.target_date);
+
+      var summaryParts = [];
+      var kakaoItems = [];
+      if (latestP) {
+        summaryParts.push("- 현재가 " + latestP);
+        kakaoItems.push({ item: "현재가", itemOp: latestP });
+      }
+      if (curP) {
+        var curStr = curP + (curDt ? " (" + curDt + ")" : "");
+        summaryParts.push("- 적정가 " + curStr);
+        kakaoItems.push({ item: "적정가", itemOp: curStr });
+      }
+      if (optP) {
+        var optStr = optP + (optDt ? " (" + optDt + ")" : "");
+        summaryParts.push("- 상승장가격 " + optStr);
+        kakaoItems.push({ item: "상승장 가격", itemOp: optStr });
+      }
+      if (pesP) {
+        var pesStr = pesP + (pesDt ? " (" + pesDt + ")" : "");
+        summaryParts.push("- 조정장가격 " + pesStr);
+        kakaoItems.push({ item: "조정장 가격", itemOp: pesStr });
+      }
+      var summaryText = summaryParts.length > 0
+        ? summaryParts.join("\n")
         : "입지/거시지표 기반 시장 가격 예측과 3D 평면도를 확인해 보세요.";
 
-      // 1) 현재 단지 실제 예측 이미지 경량 JPEG(1200x848) 생성 (0회 블러 상태에서도 클린 캡처)
-      var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
+      // 1) 현재 단지 핵심 예측 영역(탭 + 시세추이 그래프 + 3개 시나리오 카드) 경량 JPEG 생성
+      var shareCapture = await captureKakaoShareChartBlob();
       var imageUrl = "";
-      if (shareBlob) {
+      var imageWidth = 1200;
+      var imageHeight = 650;
+      if (shareCapture && shareCapture.blob) {
+        imageWidth = shareCapture.width || 1200;
+        imageHeight = shareCapture.height || 650;
         try {
-          imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareBlob, {
+          imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareCapture.blob, {
             searchCode: cpxCode,
             areaKey: areaLabel,
             areaLabel: areaLabel,
@@ -2697,7 +2871,10 @@
         areaKey: areaLabel,
         aptName: aptName,
         summaryText: summaryText,
+        kakaoItems: kakaoItems,
         imageUrl: imageUrl,
+        imageWidth: imageWidth,
+        imageHeight: imageHeight,
       };
 
       // 3) Firebase pred_shares 레코드 생성 + 카카오톡 이미지카드 전송

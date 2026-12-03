@@ -574,14 +574,14 @@
 
     if (typeof Kakao !== "undefined" && Kakao.Share && typeof Kakao.Share.sendDefault === "function") {
       try {
-        Kakao.Share.sendDefault({
+        var feedPayload = {
           objectType: "feed",
           content: {
             title: title,
             description: desc,
             imageUrl: finalImg,
-            imageWidth: 1200,
-            imageHeight: 848,
+            imageWidth: (meta && meta.imageWidth) ? meta.imageWidth : 1200,
+            imageHeight: (meta && meta.imageHeight) ? meta.imageHeight : 650,
             link: {
               mobileWebUrl: shareUrl,
               webUrl: shareUrl,
@@ -596,7 +596,13 @@
               },
             },
           ],
-        });
+        };
+        if (meta && Array.isArray(meta.kakaoItems) && meta.kakaoItems.length > 0) {
+          feedPayload.itemContent = {
+            items: meta.kakaoItems,
+          };
+        }
+        Kakao.Share.sendDefault(feedPayload);
         return true;
       } catch (e) {
         console.warn("[PredTicketManager] Kakao.Share.sendDefault failed:", e);
