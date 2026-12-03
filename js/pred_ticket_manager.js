@@ -1,0 +1,674 @@
+// 2026-12-03: 리얼랭커스 가격예측 조회권(Firebase RTDB) 및 카카오톡 이미지카드(Cloudflare R2) 공유 리워드 매니저
+(function () {
+  "use strict";
+
+  var BASE_MAX = 3; // 기본 자동 충전 상한
+  var TOTAL_MAX = 6; // 보너스 포함 최대 보유 상한
+  var REFILL_MS = 8 * 60 * 60 * 1000; // 8시간마다 1회 자동 충전
+  var SHARE_REWARD = 3; // 지인 유입 1명당 +3회
+  var DAILY_REWARD_MAX_TIMES = 3; // 1일 최대 3명 = +9회
+  var ADMIN_EMAILS = ["anitooni82@naver.com", "anitooni@gmail.com"];
+  var DEFAULT_SHARE_WORKER_URL = "https://realrankus-pred-share.anitooni.workers.dev";
+  var FALLBACK_OG_IMAGE = "https://www.realrankus.com/thumbnail_5.jpg";
+
+  var serverTimeOffsetMs = 0;
+  var activeUid = "";
+  var activeRef = null;
+  var activeListener = null;
+  var cachedTicket = null;
+  var prevTotalCount = null;
+  var tickTimer = null;
+  var freeShareGrant = null; // { searchCode, areaKey, shareId } - 공유 링크 진입 비로그인 무료 1건 허용
+
+  function isEnLang() {
+    return typeof window.LANG !== "undefined" && window.LANG === "en";
+  }
+
+  function getServerNow() {
+    return Date.now() + (Number(serverTimeOffsetMs) || 0);
+  }
+
+  function getKstDateInfo(ts) {
+    var d = new Date((ts || getServerNow()) + 9 * 60 * 60 * 1000);
+    var y = d.getUTCFullYear();
+    var m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(d.getUTCDate()).padStart(2, "0");
+    return {
+      compact: "" + y + m + day,
+      dash: y + "-" + m + "-" + day,
+      ym: "" + y + m,
+    };
+  }
+
+  function normalizeAreaKey(raw) {
+    return String(raw || "")
+      .trim()
+      .replace(/[^0-9a-zA-Z가-힣._-]/g, "")
+      .slice(0, 32) || "default";
+  }
+
+  function getCurrentUid() {
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) {
+        return firebase.auth().currentUser.uid;
+      }
+    } catch (e) {}
+    if (typeof fb_uid !== "undefined" && fb_uid && fb_uid !== "local_dev_tester") {
+      return String(fb_uid);
+    }
+    try {
+      var p = JSON.parse(localStorage.getItem("profile") || "null");
+      if (p && p.uid) return String(p.uid);
+    } catch (e) {}
+    return "";
+  }
+
+  function isLoggedIn() {
+    if (typeof login_status !== "undefined" && login_status) return true;
+    return !!getCurrentUid();
+  }
+
+  function isTestQuotaMode() {
+    try {
+      var sp = new URLSearchParams(window.location.search || "");
+      return sp.get("testQuota") === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isUnlimitedUser() {
+    if (isTestQuotaMode()) return false;
+    var h = (window.location && window.location.hostname) ? window.location.hostname : "";
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+    var emails = [];
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
+        emails.push(firebase.auth().currentUser.email);
+      }
+    } catch (e) {}
+    if (typeof user_email !== "undefined" && user_email) emails.push(user_email);
+    if (typeof shown_email !== "undefined" && shown_email) emails.push(shown_email);
+    try {
+      var prof = JSON.parse(localStorage.getItem("profile") || "null");
+      if (prof && prof.email) emails.push(prof.email);
+    } catch (e) {}
+    for (var i = 0; i < emails.length; i++) {
+      if (ADMIN_EMAILS.indexOf(String(emails[i] || "").trim().toLowerCase()) !== -1) return true;
+    }
+    return false;
+  }
+
+  function computeRefilledState(raw, now) {
+    var kst = getKstDateInfo(now);
+    var src = raw && typeof raw === "object" ? raw : {};
+    var baseCount = typeof src.baseCount === "number" && isFinite(src.baseCount) ? Math.max(0, Math.min(BASE_MAX, Math.floor(src.baseCount))) : BASE_MAX;
+    var bonusCount = typeof src.bonusCount === "number" && isFinite(src.bonusCount) ? Math.max(0, Math.floor(src.bonusCount)) : 0;
+    var lastRefillAt = typeof src.lastRefillAt === "number" && isFinite(src.lastRefillAt) ? src.lastRefillAt : now;
+
+    if (baseCount < BASE_MAX) {
+      var elapsed = Math.max(0, now - lastRefillAt);
+      var gained = Math.floor(elapsed / REFILL_MS);
+      if (gained > 0) {
+        baseCount = Math.min(BASE_MAX, baseCount + gained);
+        lastRefillAt = baseCount >= BASE_MAX ? now : lastRefillAt + gained * REFILL_MS;
+      }
+    } else {
+      lastRefillAt = now;
+    }
+
+    if (baseCount + bonusCount > TOTAL_MAX) {
+      bonusCount = Math.max(0, TOTAL_MAX - baseCount);
+    }
+
+    var dailyRewardDate = src.dailyRewardDate === kst.dash ? kst.dash : kst.dash;
+    var dailyRewardTimes = src.dailyRewardDate === kst.dash && typeof src.dailyRewardTimes === "number"
+      ? Math.max(0, Math.floor(src.dailyRewardTimes))
+      : 0;
+
+    // 당일(KST) 열람 이력만 유지
+    var unlocked = {};
+    var rawUnlocked = src.unlocked && typeof src.unlocked === "object" ? src.unlocked : {};
+    var todayPrefix = kst.compact + "_";
+    Object.keys(rawUnlocked).forEach(function (k) {
+      if (k.indexOf(todayPrefix) === 0) {
+        unlocked[k] = rawUnlocked[k];
+      }
+    });
+
+    return {
+      baseCount: baseCount,
+      bonusCount: bonusCount,
+      lastRefillAt: lastRefillAt,
+      dailyRewardDate: dailyRewardDate,
+      dailyRewardTimes: dailyRewardTimes,
+      unlocked: unlocked,
+    };
+  }
+
+  function formatRemainDuration(ms) {
+    if (!ms || ms <= 0) return "";
+    var totalMin = Math.ceil(ms / 60000);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    if (isEnLang()) {
+      return h > 0 ? h + "h " + m + "m" : m + "m";
+    }
+    return h > 0 ? h + "시간 " + String(m).padStart(2, "0") + "분" : m + "분";
+  }
+
+  function formatRemainCompact(ms) {
+    if (!ms || ms <= 0) return "";
+    var totalMin = Math.ceil(ms / 60000);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  }
+
+  function getStatus() {
+    var now = getServerNow();
+    var logged = isLoggedIn();
+    var unlimited = isUnlimitedUser();
+    if (unlimited) {
+      return {
+        unlimited: true,
+        loggedIn: true,
+        total: TOTAL_MAX,
+        baseCount: BASE_MAX,
+        bonusCount: 0,
+        baseMax: BASE_MAX,
+        totalMax: TOTAL_MAX,
+        nextRefillInMs: 0,
+        dailyRewardTimes: 0,
+        dailyRewardMax: DAILY_REWARD_MAX_TIMES,
+        unlocked: {},
+      };
+    }
+    var st = computeRefilledState(cachedTicket, now);
+    var total = Math.min(TOTAL_MAX, st.baseCount + st.bonusCount);
+    var nextRefillInMs = st.baseCount < BASE_MAX ? Math.max(0, st.lastRefillAt + REFILL_MS - now) : 0;
+    return {
+      unlimited: false,
+      loggedIn: logged,
+      total: total,
+      baseCount: st.baseCount,
+      bonusCount: st.bonusCount,
+      baseMax: BASE_MAX,
+      totalMax: TOTAL_MAX,
+      nextRefillInMs: nextRefillInMs,
+      dailyRewardTimes: st.dailyRewardTimes,
+      dailyRewardMax: DAILY_REWARD_MAX_TIMES,
+      unlocked: st.unlocked,
+    };
+  }
+
+  function makeUnlockKey(searchCode, areaKey, now) {
+    var kst = getKstDateInfo(now || getServerNow());
+    return kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeAreaKey(areaKey);
+  }
+
+  function isFreeShareMatch(searchCode, areaKey) {
+    if (!freeShareGrant) return false;
+    var codeMatch = String(freeShareGrant.searchCode || "") === String(searchCode || "");
+    if (!codeMatch) return false;
+    if (!freeShareGrant.areaKey || !areaKey) return true;
+    return normalizeAreaKey(freeShareGrant.areaKey) === normalizeAreaKey(areaKey);
+  }
+
+  function isUnlockedToday(searchCode, areaKey) {
+    if (isUnlimitedUser()) return true;
+    if (isFreeShareMatch(searchCode, areaKey)) return true;
+    var st = getStatus();
+    var key = makeUnlockKey(searchCode, areaKey);
+    return !!(st.unlocked && st.unlocked[key]);
+  }
+
+  function updateAllTicketBadges() {
+    var st = getStatus();
+    var en = isEnLang();
+    var badges = document.querySelectorAll("[data-pred-ticket-badge]");
+    for (var i = 0; i < badges.length; i++) {
+      var el = badges[i];
+      var mode = el.getAttribute("data-pred-ticket-badge") || "compact";
+      el.classList.remove("is-empty", "is-unlimited", "is-bonus");
+      if (st.unlimited) {
+        el.classList.add("is-unlimited");
+        el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>&infin;</span>";
+        el.title = en ? "Unlimited forecast tickets" : "가격예측 조회권 무제한";
+        continue;
+      }
+      if (!st.loggedIn) {
+        el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + (en ? "3 Free" : "무료 3회") + "</span>";
+        el.title = en ? "Sign in to get 3 free forecast tickets" : "로그인 시 기본 3회 제공 (8시간마다 +1)";
+        continue;
+      }
+      if (st.total <= 0) el.classList.add("is-empty");
+      else if (st.total > BASE_MAX) el.classList.add("is-bonus");
+
+      if (mode === "modal") {
+        var timerTxt = st.nextRefillInMs > 0 ? ", " + formatRemainCompact(st.nextRefillInMs) + " " + (en ? "+1" : "후 +1") : "";
+        var countLabel = st.total > BASE_MAX
+          ? st.total + "/" + TOTAL_MAX
+          : st.total + "/" + BASE_MAX;
+        el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + countLabel + timerTxt + "</span>";
+        el.title = en
+          ? "Forecast tickets (auto +1 every 8h up to 3, max 6 with share rewards)"
+          : "가격예측 조회권 (8시간마다 +1 최대 3회 / 공유 적립 최대 6회)";
+      } else {
+        var shortLabel = st.total > BASE_MAX ? st.total + "/" + TOTAL_MAX : st.total + "/" + BASE_MAX;
+        el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + shortLabel + "</span>";
+        el.title = en ? "Remaining forecast tickets" : "보유 가격예측 조회권";
+      }
+    }
+
+    try {
+      window.dispatchEvent(new CustomEvent("predTicketUpdated", { detail: st }));
+    } catch (e) {}
+  }
+
+  function detachListener() {
+    if (activeRef && activeListener) {
+      try {
+        activeRef.off("value", activeListener);
+      } catch (e) {}
+    }
+    activeRef = null;
+    activeListener = null;
+    activeUid = "";
+  }
+
+  function bindRealtimeListener() {
+    if (typeof firebase === "undefined" || !firebase.database) return;
+    var uid = getCurrentUid();
+    if (!uid) {
+      detachListener();
+      cachedTicket = null;
+      prevTotalCount = null;
+      updateAllTicketBadges();
+      return;
+    }
+    if (uid === activeUid && activeRef) return;
+
+    detachListener();
+    activeUid = uid;
+    try {
+      firebase.database().ref(".info/serverTimeOffset").on("value", function (snap) {
+        serverTimeOffsetMs = snap.val() || 0;
+        updateAllTicketBadges();
+      });
+    } catch (e) {}
+
+    activeRef = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
+    activeListener = function (snap) {
+      var val = snap.val();
+      var now = getServerNow();
+      var prevBonus = cachedTicket && typeof cachedTicket.bonusCount === "number" ? cachedTicket.bonusCount : 0;
+      cachedTicket = computeRefilledState(val, now);
+      var newTotal = Math.min(TOTAL_MAX, cachedTicket.baseCount + cachedTicket.bonusCount);
+
+      // 실시간 공유 리워드 입금 감지 (페이지 새로고침 없이 즉시 알림 + 잠금 해제)
+      if (prevTotalCount !== null && cachedTicket.bonusCount > prevBonus) {
+        if (typeof toastr !== "undefined") {
+          toastr.success(
+            isEnLang()
+              ? "A friend opened your shared card! +3 forecast tickets added."
+              : "지인이 공유 카드를 확인했습니다! 가격예측 조회권 +3회가 충전되었습니다."
+          );
+        }
+        if (typeof window.onPredTicketRecharged === "function") {
+          window.onPredTicketRecharged(getStatus());
+        }
+      }
+      prevTotalCount = newTotal;
+
+      // 최초 생성 사용자라면 DB에 초기 3회 저장
+      if (!val && !isUnlimitedUser()) {
+        activeRef.set(cachedTicket).catch(function () {});
+      }
+      updateAllTicketBadges();
+    };
+    activeRef.on("value", activeListener);
+  }
+
+  function consumeForView(searchCode, areaKey, opts) {
+    opts = opts || {};
+    if (opts.bypassFreeShare || isFreeShareMatch(searchCode, areaKey)) {
+      return Promise.resolve({ allowed: true, wasFreeReview: true, status: getStatus() });
+    }
+    if (isUnlimitedUser()) {
+      return Promise.resolve({ allowed: true, wasFreeReview: true, status: getStatus() });
+    }
+    if (!isLoggedIn()) {
+      return Promise.resolve({ allowed: false, reason: "login_required", status: getStatus() });
+    }
+
+    var uid = getCurrentUid();
+    if (!uid || typeof firebase === "undefined" || !firebase.database) {
+      return Promise.resolve({ allowed: false, reason: "login_required", status: getStatus() });
+    }
+
+    var now = getServerNow();
+    var unlockKey = makeUnlockKey(searchCode, areaKey, now);
+    var ref = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
+
+    var txResult = { allowed: false, reason: "exhausted", wasFreeReview: false };
+
+    return ref.transaction(function (current) {
+      var st = computeRefilledState(current, now);
+      if (st.unlocked && st.unlocked[unlockKey]) {
+        txResult = { allowed: true, reason: "already_unlocked_today", wasFreeReview: true };
+        return st;
+      }
+      var total = st.baseCount + st.bonusCount;
+      if (total <= 0) {
+        txResult = { allowed: false, reason: "exhausted", wasFreeReview: false };
+        return st;
+      }
+      // 기본 조회권(baseCount) 우선 차감 -> 8시간 자동 충전 타이머 즉시 가동
+      if (st.baseCount > 0) {
+        var wasFull = st.baseCount >= BASE_MAX;
+        st.baseCount -= 1;
+        if (wasFull) st.lastRefillAt = now;
+      } else {
+        st.bonusCount = Math.max(0, st.bonusCount - 1);
+      }
+      st.unlocked[unlockKey] = now;
+      txResult = { allowed: true, reason: "consumed", wasFreeReview: false };
+      return st;
+    }).then(function (res) {
+      if (res && res.snapshot) {
+        cachedTicket = computeRefilledState(res.snapshot.val(), now);
+        prevTotalCount = Math.min(TOTAL_MAX, cachedTicket.baseCount + cachedTicket.bonusCount);
+        updateAllTicketBadges();
+      }
+      return {
+        allowed: txResult.allowed,
+        reason: txResult.reason,
+        wasFreeReview: txResult.wasFreeReview,
+        status: getStatus(),
+      };
+    }).catch(function (err) {
+      console.warn("[PredTicketManager] consumeForView tx failed:", err);
+      return { allowed: false, reason: "db_error", status: getStatus() };
+    });
+  }
+
+  function getOrCreateVisitorId() {
+    var uid = getCurrentUid();
+    if (uid) return "u_" + uid;
+    try {
+      var vid = localStorage.getItem("rr_pred_visitor_id");
+      if (!vid) {
+        vid = "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("rr_pred_visitor_id", vid);
+      }
+      return vid;
+    } catch (e) {
+      return "v_" + Date.now().toString(36);
+    }
+  }
+
+  function recordMyShareId(shareId) {
+    try {
+      var arr = JSON.parse(localStorage.getItem("rr_my_pred_shares") || "[]");
+      if (!Array.isArray(arr)) arr = [];
+      arr.push(shareId);
+      if (arr.length > 40) arr = arr.slice(arr.length - 40);
+      localStorage.setItem("rr_my_pred_shares", JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  function isMyOwnShareId(shareId) {
+    try {
+      var arr = JSON.parse(localStorage.getItem("rr_my_pred_shares") || "[]");
+      return Array.isArray(arr) && arr.indexOf(shareId) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getShareWorkerBase() {
+    return String(window.PRED_SHARE_WORKER_URL || DEFAULT_SHARE_WORKER_URL).replace(/\/+$/, "");
+  }
+
+  function uploadShareCardToR2(blob, meta) {
+    meta = meta || {};
+    var kst = getKstDateInfo(getServerNow());
+    var ym = encodeURIComponent(meta.ym || kst.ym);
+    var code = encodeURIComponent(String(meta.searchCode || "apt"));
+    var area = encodeURIComponent(normalizeAreaKey(meta.areaKey || meta.areaLabel || "0"));
+    var endpoint = getShareWorkerBase() + "/upload?ym=" + ym + "&code=" + code + "&area=" + area;
+
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": blob.type || "image/jpeg" },
+      body: blob,
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (data && data.ok && data.imageUrl) return data.imageUrl;
+        throw new Error("Invalid upload response");
+      });
+  }
+
+  function createShareRecord(meta) {
+    meta = meta || {};
+    var uid = getCurrentUid();
+    var shareId = "ps_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+    var baseOrigin = "https://www.realrankus.com";
+    var pathPrefix = isEnLang() ? "/en/" : "/";
+    var params = new URLSearchParams();
+    if (meta.reg) params.set("reg", meta.reg);
+    if (meta.sub) params.set("sub", meta.sub);
+    if (meta.mon) params.set("mon", meta.mon);
+    if (meta.complexIdx !== undefined && meta.complexIdx !== null && meta.complexIdx !== "") {
+      params.set("complex", String(meta.complexIdx));
+    }
+    params.set("pred", "1");
+    if (meta.areaIdx !== undefined && meta.areaIdx !== null) params.set("areaIdx", String(meta.areaIdx));
+    if (meta.areaLabel) params.set("area", String(meta.areaLabel));
+    if (meta.searchCode) params.set("code", String(meta.searchCode));
+    params.set("ref", shareId);
+
+    var shareUrl = baseOrigin + pathPrefix + "?" + params.toString();
+    recordMyShareId(shareId);
+
+    var record = {
+      sharerUid: uid || "",
+      reg: meta.reg || "",
+      sub: meta.sub || "",
+      mon: meta.mon || "",
+      complexIdx: meta.complexIdx !== undefined ? meta.complexIdx : "",
+      searchCode: String(meta.searchCode || ""),
+      areaIdx: meta.areaIdx !== undefined ? meta.areaIdx : 0,
+      areaLabel: String(meta.areaLabel || ""),
+      areaKey: normalizeAreaKey(meta.areaKey || meta.areaLabel || ""),
+      aptName: String(meta.aptName || ""),
+      imageUrl: meta.imageUrl || FALLBACK_OG_IMAGE,
+      createdAt: getServerNow(),
+    };
+
+    if (typeof firebase !== "undefined" && firebase.database && uid) {
+      return firebase.database().ref("pred_shares/" + shareId).set(record).then(function () {
+        return { shareId: shareId, shareUrl: shareUrl, record: record };
+      }).catch(function () {
+        return { shareId: shareId, shareUrl: shareUrl, record: record };
+      });
+    }
+    return Promise.resolve({ shareId: shareId, shareUrl: shareUrl, record: record });
+  }
+
+  function claimReferralOnVisit(shareId) {
+    if (!shareId || typeof firebase === "undefined" || !firebase.database) {
+      return Promise.resolve({ claimed: false, reason: "no_share_id" });
+    }
+    var shareRef = firebase.database().ref("pred_shares/" + shareId);
+    return shareRef.once("value").then(function (snap) {
+      var rec = snap.val();
+      if (!rec) return { claimed: false, reason: "not_found" };
+
+      // 공유 링크 진입자에게 해당 1개 단지·평형 비로그인 무료 열람 권한 부여
+      freeShareGrant = {
+        shareId: shareId,
+        searchCode: String(rec.searchCode || ""),
+        areaKey: normalizeAreaKey(rec.areaKey || rec.areaLabel || ""),
+      };
+
+      // 본인 클릭 차단
+      var curUid = getCurrentUid();
+      if (!rec.sharerUid || isMyOwnShareId(shareId) || (curUid && curUid === rec.sharerUid)) {
+        return { claimed: false, reason: "self_visit", shareRecord: rec };
+      }
+
+      var visitorId = getOrCreateVisitorId();
+      var visitorRef = shareRef.child("visitors/" + visitorId);
+      var isFirstVisit = false;
+      var now = getServerNow();
+
+      return visitorRef.transaction(function (existing) {
+        if (existing) {
+          isFirstVisit = false;
+          return; // 이미 방문한 지인 -> 중복 지급 차단
+        }
+        isFirstVisit = true;
+        return now;
+      }).then(function () {
+        if (!isFirstVisit) {
+          return { claimed: false, reason: "duplicate_visitor", shareRecord: rec };
+        }
+        // 공유자(A)에게 +3회 리워드 지급 (1일 최대 3명=+9회, 최대 보유 6회)
+        var sharerTicketRef = firebase.database().ref("users_moved/" + rec.sharerUid + "/pred_ticket");
+        return sharerTicketRef.transaction(function (curr) {
+          var st = computeRefilledState(curr, now);
+          if (st.dailyRewardTimes >= DAILY_REWARD_MAX_TIMES) {
+            return st;
+          }
+          st.dailyRewardTimes += 1;
+          var room = Math.max(0, TOTAL_MAX - st.baseCount);
+          st.bonusCount = Math.min(room, st.bonusCount + SHARE_REWARD);
+          return st;
+        }).then(function () {
+          return { claimed: true, shareRecord: rec };
+        });
+      });
+    }).catch(function (err) {
+      console.warn("[PredTicketManager] claimReferralOnVisit error:", err);
+      return { claimed: false, reason: "error" };
+    });
+  }
+
+  function sendKakaoImageCard(meta, imageUrl, shareUrl) {
+    var en = isEnLang();
+    var aptName = (meta && meta.aptName) || (en ? "Apartment" : "아파트");
+    var areaLabel = (meta && meta.areaLabel) || "";
+    var title = en
+      ? "[Price Forecast] " + aptName + (areaLabel ? " " + areaLabel : "")
+      : "[리얼랭커스 가격예측] " + aptName + (areaLabel ? " " + areaLabel : "");
+    var desc = (meta && meta.summaryText) || (en
+      ? "Check fair value, market scenarios & 3D floorplan for free."
+      : "현재 적정가, 상승장/조정장 시나리오와 3D 평면도를 바로 확인해 보세요.");
+    var finalImg = imageUrl || FALLBACK_OG_IMAGE;
+
+    if (typeof Kakao !== "undefined" && Kakao.Share && typeof Kakao.Share.sendDefault === "function") {
+      try {
+        Kakao.Share.sendDefault({
+          objectType: "feed",
+          content: {
+            title: title,
+            description: desc,
+            imageUrl: finalImg,
+            imageWidth: 1200,
+            imageHeight: 848,
+            link: {
+              mobileWebUrl: shareUrl,
+              webUrl: shareUrl,
+            },
+          },
+          buttons: [
+            {
+              title: en ? "View Price Forecast" : "가격예측 바로 보기",
+              link: {
+                mobileWebUrl: shareUrl,
+                webUrl: shareUrl,
+              },
+            },
+          ],
+        });
+        return true;
+      } catch (e) {
+        console.warn("[PredTicketManager] Kakao.Share.sendDefault failed:", e);
+      }
+    }
+
+    // Kakao SDK 미초기화 시 폴백: OS 공유 또는 클립보드 복사
+    if (navigator.share) {
+      navigator.share({ title: title, text: desc, url: shareUrl }).catch(function () {});
+      return true;
+    }
+    try {
+      navigator.clipboard.writeText(shareUrl);
+      if (typeof toastr !== "undefined") {
+        toastr.info(en ? "Share link copied!" : "공유 링크가 복사되었습니다. 지인에게 보내면 접속 시 +3회 충전됩니다.");
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function init() {
+    // Firebase Auth 상태 변화에 따라 실시간 리스너 자동 연결
+    var attachAuth = function () {
+      if (typeof firebase !== "undefined" && firebase.auth) {
+        try {
+          firebase.auth().onAuthStateChanged(function () {
+            bindRealtimeListener();
+          });
+        } catch (e) {}
+      }
+      bindRealtimeListener();
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(attachAuth, 350);
+      });
+    } else {
+      setTimeout(attachAuth, 350);
+    }
+
+    // 1분마다 8시간 충전 카운트다운 및 자동 충전 표시 갱신
+    if (!tickTimer) {
+      tickTimer = setInterval(function () {
+        if (activeUid) updateAllTicketBadges();
+      }, 60000);
+    }
+  }
+
+  window.PredTicketManager = {
+    BASE_MAX: BASE_MAX,
+    TOTAL_MAX: TOTAL_MAX,
+    REFILL_MS: REFILL_MS,
+    SHARE_REWARD: SHARE_REWARD,
+    DAILY_REWARD_MAX_TIMES: DAILY_REWARD_MAX_TIMES,
+    getStatus: getStatus,
+    isUnlimitedUser: isUnlimitedUser,
+    isUnlockedToday: isUnlockedToday,
+    isFreeShareMatch: isFreeShareMatch,
+    setFreeShareGrant: function (grant) { freeShareGrant = grant; },
+    consumeForView: consumeForView,
+    uploadShareCardToR2: uploadShareCardToR2,
+    createShareRecord: createShareRecord,
+    claimReferralOnVisit: claimReferralOnVisit,
+    sendKakaoImageCard: sendKakaoImageCard,
+    updateAllTicketBadges: updateAllTicketBadges,
+    formatRemainDuration: formatRemainDuration,
+    formatRemainCompact: formatRemainCompact,
+    bindRealtimeListener: bindRealtimeListener,
+  };
+
+  init();
+})();

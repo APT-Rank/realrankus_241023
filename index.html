@@ -147,7 +147,7 @@
   <script defer src="./js/distance.js?v=20260902" type="text/javascript"></script>
 
   <link href="./css/style_common.css?v=20261103_1" rel="stylesheet" />
-  <link href="./css/style.css?v=20261203_09" rel="stylesheet" />
+  <link href="./css/style.css?v=20261203_21" rel="stylesheet" />
   <link href="./css/slider.css" rel="stylesheet" />
   <link href="./css/style_board.css" rel="stylesheet" />
   <link href="./css/jquery-ui.css" rel="stylesheet" />
@@ -178,7 +178,7 @@
           <div id="title_logo">
             <img src="./apt-rank_blank2.png" height="26px" />
           </div>
-          <div id="title_text">리얼랭커스</div>
+          <div id="title_text">리얼랭커스<span class="headerPredTicketChip" data-pred-ticket-badge="compact" onclick="event.stopPropagation(); if(window.PredTicketManager){ var st=window.PredTicketManager.getStatus(); if(typeof toastr!=='undefined') toastr.info(st.unlimited ? '가격예측 조회권 무제한' : (st.loggedIn ? '보유 가격예측 조회권 ' + st.total + '회 (8시간마다 +1 · 카톡 공유 시 +3)' : '로그인 시 가격예측 조회권 3회 무료 제공')); }"></span></div>
         </div>
         <!--공유 버튼-->
         <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
@@ -775,8 +775,9 @@
   <script defer src="./js/gli_chart_renderer.js?v=20260614"></script>
   <!-- 2026-11-08: #complex_visit_info 방문자 집계 복원 및 #baseModal 단지 입지분석 이미지 캡처 기능 반영 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
   <script defer src="./js/radar_modal_view.js?v=20261202_01"></script>
-  <script defer src="./js/price_prediction_modal.js?v=20261203_09"></script>
-  <script defer src="./js/app_main_lang.js?v=20261202_12"></script>
+  <script defer src="./js/pred_ticket_manager.js?v=20261203_02"></script>
+  <script defer src="./js/price_prediction_modal.js?v=20261203_15"></script>
+  <script defer src="./js/app_main_lang.js?v=20261203_03"></script>
 </body>
 
 </html>

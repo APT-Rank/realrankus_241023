@@ -1,0 +1,17 @@
+name = "realrankus-pred-share"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 허용 Origin 목록 (쉼표 구분)
+ALLOWED_ORIGINS = "https://www.realrankus.com,https://realrankus.com,http://localhost,http://127.0.0.1"
+# 선택: 별도 퍼블릭 R2 도메인을 쓰려면 아래에 설정 (비워두면 Worker 자체 /img/... URL 반환)
+PUBLIC_R2_BASE = ""
+SHARE_PREFIX = "share"
+
+# 배포 전 Cloudflare R2에 버킷 생성 후(또는 기존 퍼블릭/공용 버킷명 입력):
+#   npx wrangler r2 bucket create realrankus-share-cards
+# R2 대시보드 -> Lifecycle Rules 에서 prefix "share/" 30일 후 자동 삭제 권장
+[[r2_buckets]]
+binding = "SHARE_BUCKET"
+bucket_name = "realrankus-share-cards"

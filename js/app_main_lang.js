@@ -769,6 +769,24 @@ $(document).ready(function () {
     openModal("noticeModal");
   }
 
+  // 2026-12-03: 가격예측 카카오톡 공유 딥링크(?pred=1&ref=...) 수신 및 지인 유입 리워드 지급 예약
+  if (urlParams.get("pred") === "1" || urlParams.get("ref")) {
+    window.__pendingPredShareLink = {
+      pred: urlParams.get("pred") === "1",
+      ref: urlParams.get("ref") || "",
+      code: urlParams.get("code") || "",
+      areaIdx: Number(urlParams.get("areaIdx") || 0),
+      areaLabel: urlParams.get("area") || "",
+    };
+    if (window.__pendingPredShareLink.ref) {
+      setTimeout(function () {
+        if (window.PredTicketManager) {
+          window.PredTicketManager.claimReferralOnVisit(window.__pendingPredShareLink.ref);
+        }
+      }, 450);
+    }
+  }
+
   // 2026-11-22: 리얼플래너 공유 딥링크(?rpShare=...) 수신 시 즉시 리얼플래너 공유 화면으로 포워딩
   if (urlParams.get("rpShare")) {
     try {
@@ -2385,6 +2403,26 @@ function updateTable(month, region) {
               showDetail(selectedComplexNum);
             }, 500);
           }
+          // 2026-12-03: 가격예측 공유 딥링크(?pred=1&ref=...) 진입 시 해당 단지·평형 모달 자동 슬라이드업 (비로그인 무료 1건 허용)
+          if (window.__pendingPredShareLink && window.__pendingPredShareLink.pred) {
+            var pendingPred = window.__pendingPredShareLink;
+            window.__pendingPredShareLink = null;
+            var targetPredCode = pendingPred.code || (aptData.data[selectedComplexNum] ? String(aptData.data[selectedComplexNum]["검색코드"] || "") : "");
+            if (targetPredCode && typeof window.launchPricePredictionModal === "function") {
+              if (window.PredTicketManager) {
+                window.PredTicketManager.setFreeShareGrant({
+                  shareId: pendingPred.ref || "direct",
+                  searchCode: targetPredCode,
+                  areaKey: pendingPred.areaLabel || "",
+                });
+              }
+              setTimeout(function () {
+                window.launchPricePredictionModal(targetPredCode, pendingPred.areaIdx, pendingPred.areaLabel, {
+                  fromSharedLink: true,
+                });
+              }, 260);
+            }
+          }
         }, 500);
 
         selectedComplex = "";
@@ -2724,6 +2762,59 @@ function showDetail(index, forceMapCenter) {
           <div class='popupSubtitle' style='font-size: 0.6em'>${isEn ? "(Road)" : "(신)"} ${aptAddress}</div>
           <div class='popupSubtitle' style='font-size: 0.6em'>${isEn ? "(Jibun)" : "(구)"} ${legalAddress}</div>
         `;
+  }
+
+  // 2026-12-03: 가격예측 진입점(최상단 배너 / 실거래가 상단 1줄 티저 / #footer 고정 버튼)용 대표 평형 산출
+  var predAreaList = (typeof area_info === "string" && area_info) ? area_info.split(",") : [];
+  var predSalesList = (typeof sales_info === "string" && sales_info) ? sales_info.split(",") : [];
+  var predDefaultAreaIdx = -1;
+  var predDefaultAreaLabel = "";
+  if (apt_type != "분양(예정)" && predAreaList.length > 0) {
+    var normLastArea = (last_sales_area || "").trim();
+    for (var pk = 0; pk < predAreaList.length; pk++) {
+      var pSale = (predSalesList[pk] || "").trim();
+      if (!pSale || pSale === "거래 정보 없음") continue;
+      if (predDefaultAreaIdx === -1) {
+        predDefaultAreaIdx = pk;
+        predDefaultAreaLabel = (predAreaList[pk] || "").trim();
+      }
+      if (normLastArea && (predAreaList[pk] || "").indexOf(normLastArea) !== -1) {
+        predDefaultAreaIdx = pk;
+        predDefaultAreaLabel = (predAreaList[pk] || "").trim();
+        break;
+      }
+    }
+  }
+  var hasPredEntry = predDefaultAreaIdx >= 0;
+  var canUsePredGlobal = canUsePricePredictionFeature();
+  var predDefaultAreaDisplay = isEn ? predDefaultAreaLabel.replace(/평/g, "py") : predDefaultAreaLabel;
+  var safeDefaultAreaArg = predDefaultAreaDisplay.replace(/'/g, "\\'");
+  var tPredEntryName = isEn ? "Price Forecast" : "가격예측";
+  var tPredEntrySoon = isEn ? "Soon" : "준비중";
+
+  if (hasPredEntry) {
+    var topBannerSub = isEn
+      ? "Market price forecast by location & macro data"
+      : "입지/거시지표 기반 시장 가격 예측";
+    var topBannerCta = canUsePredGlobal
+      ? `${isEn ? "View" : "분석 보기"} <i class='fa-solid fa-angle-right'></i>`
+      : tPredEntrySoon;
+    detailHtml += `
+        <button type='button' class='baseModalPredTopBanner${canUsePredGlobal ? "" : " is-soon"}' data-html2canvas-ignore='true' onclick="openPricePredictionModal(${predDefaultAreaIdx}, '${safeDefaultAreaArg}')">
+          <div class='baseModalPredTopLeft'>
+            <span class='baseModalPredTopIcon'><i class='fa-solid fa-chart-line'></i></span>
+            <div class='baseModalPredTopText'>
+              <div class='baseModalPredTopTitleRow'>
+                <strong class='baseModalPredTopTitle'>${tPredEntryName}</strong>
+                ${predDefaultAreaDisplay ? `<span class='baseModalPredTopArea'>${predDefaultAreaDisplay}</span>` : ""}
+                <span class='baseModalPredTopTicket' data-pred-ticket-badge='compact'></span>
+              </div>
+              <div class='baseModalPredTopSub'>${topBannerSub}</div>
+            </div>
+          </div>
+          <span class='baseModalPredTopCta'>${topBannerCta}</span>
+        </button>
+      `;
   }
 
   detailHtml += `
@@ -3424,6 +3515,14 @@ function showDetail(index, forceMapCenter) {
           <div class='card-body' style='padding: 6px;'>
           <div id='popEducation'>
           <div class='popTable'>
+          ${hasPredEntry ? `
+          <button type='button' class='realPricePredTeaser${canUsePredGlobal ? "" : " is-soon"}' data-html2canvas-ignore='true' onclick="openPricePredictionModal(${predDefaultAreaIdx}, '${safeDefaultAreaArg}')">
+            <span class='rpTeaserLeft'>
+              <span class='rpTeaserBadge'><i class='fa-solid fa-chart-line'></i> ${tPredEntryName}</span>
+              <span class='rpTeaserText'>${isEn ? "Check fair value & market scenarios" : "현재 적정가, 상승장/조정장 시나리오 확인"}</span>
+            </span>
+            <span class='rpTeaserAction'>${canUsePredGlobal ? `${isEn ? "Open" : "보기"} <i class='fa-solid fa-angle-right'></i>` : tPredEntrySoon}</span>
+          </button>` : ""}
           <div class='realPriceSummaryBar'>
           <span class='realPriceSummaryLabel'>${tSafe("ui.report.recent_sales_label", "최근 매매")}</span>
         `;
@@ -3734,13 +3833,18 @@ function showDetail(index, forceMapCenter) {
 
   var tShowHogangnono = tSafe("ui.report.show_hogangnono", "호갱노노 보기");
   var tShowNaverLand = tSafe("ui.report.show_naver_land", "네이버 부동산 보기");
+  var tShowNaverLandShort = isEn ? "Naver Land" : "네이버 부동산";
+  var footerPrimaryHtml = "";
+  if (apt_type == "분양(예정)") {
+    footerPrimaryHtml = `<div><button type='button' class='goLink_HGNN' onclick='openHGNN("${searchCode}")'>${tShowHogangnono}</button></div>`;
+  } else if (hasPredEntry) {
+    footerPrimaryHtml = `<div class='footerActionGroup'><button type='button' class='goLinkPred${canUsePredGlobal ? "" : " is-soon"}' onclick="openPricePredictionModal(${predDefaultAreaIdx}, '${safeDefaultAreaArg}')"><i class='fa-solid fa-chart-line'></i><span>${tPredEntryName}</span></button><button type='button' class='goLink' onclick='openNaver("${searchCode}")'>${tShowNaverLandShort}</button></div>`;
+  } else {
+    footerPrimaryHtml = `<div><button type='button' class='goLink' onclick='openNaver("${searchCode}")'>${tShowNaverLand}</button></div>`;
+  }
 
   if (UserAgent.indexOf("inApp") > -1) {
-    if (apt_type == "분양(예정)") {
-      footerHtml += `<div><button type='button' class='goLink_HGNN' onclick='openHGNN("${searchCode}")'>${tShowHogangnono}</button></div>`;
-    } else {
-      footerHtml += `<div><button type='button' class='goLink' onclick='openNaver("${searchCode}")'>${tShowNaverLand}</button></div>`;
-    }
+    footerHtml += footerPrimaryHtml;
 
     if (checkMobile() == "ios") {
       footerHtml += `<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>`;
@@ -3750,11 +3854,7 @@ function showDetail(index, forceMapCenter) {
 
     footerHtml += `<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
   } else {
-    if (apt_type == "분양(예정)") {
-      footerHtml += `<div><button type='button' class='goLink_HGNN' onclick='openHGNN("${searchCode}")'>${tShowHogangnono}</button></div>`;
-    } else {
-      footerHtml += `<div><button type='button' class='goLink' onclick='openNaver("${searchCode}")'>${tShowNaverLand}</button></div>`;
-    }
+    footerHtml += footerPrimaryHtml;
 
     if (checkMobile() == "ios") {
       footerHtml += `<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
@@ -3770,6 +3870,9 @@ function showDetail(index, forceMapCenter) {
 
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
+  if (window.PredTicketManager) {
+    window.PredTicketManager.updateAllTicketBadges();
+  }
   checkComplex3dAvailability(searchCode);
   checkFloorplan3dAvailability(searchCode);
   $("#footer").html(footerHtml);
@@ -4247,47 +4350,21 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
-// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 허용된 관리자 이메일 로그인 시에만 '예측' 활성화, 그 외 '준비중')
+// 2026-12-03: 가격예측 기능 정식 오픈 (전체 사용자 활성화, 조회권은 PredTicketManager에서 관리)
 function canUsePricePredictionFeature() {
-  var h = (window.location && window.location.hostname) ? window.location.hostname : "";
-  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
-  if (typeof login_status === "undefined" || !login_status) return false;
-  var allowEmails = ["anitooni82@naver.com", "anitooni@gmail.com"];
-  var candidates = [];
-  try {
-    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
-      candidates.push(firebase.auth().currentUser.email);
-    }
-  } catch (e) {}
-  if (typeof user_email !== "undefined" && user_email) candidates.push(user_email);
-  if (typeof shown_email !== "undefined" && shown_email) candidates.push(shown_email);
-  try {
-    var profRaw = localStorage.getItem("profile");
-    if (profRaw) {
-      var prof = JSON.parse(profRaw);
-      if (prof && prof.email) candidates.push(prof.email);
-    }
-  } catch (e) {}
-  for (var i = 0; i < candidates.length; i++) {
-    if (allowEmails.indexOf(String(candidates[i] || "").trim().toLowerCase()) !== -1) return true;
-  }
-  return false;
+  return true;
 }
 
-// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로컬/관리자 전용 게이트 + Phase 3 예측 모달 연동)
+// 2026-12-03: 가격예측 버튼 클릭 핸들러 (로그인 확인 + 공유 무료 1건 예외 + Phase 3 예측 모달 연동)
 function openPricePredictionModal(areaIdx, areaLabel) {
-  if (!canUsePricePredictionFeature()) {
-    if (typeof toastr !== "undefined") {
-      toastr.info(isEn ? "Price forecast analysis is coming soon." : "가격예측 기능은 현재 준비중입니다.");
-    }
-    return;
-  }
-  if (typeof login_status === "undefined" || !login_status) {
+  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
+  var isFreeShared = window.PredTicketManager && window.PredTicketManager.isFreeShareMatch(targetCode, areaLabel);
+  if (!isFreeShared && (typeof login_status === "undefined" || !login_status)) {
     if (typeof toastr !== "undefined") {
       toastr.info(
         isEn
-          ? "Please sign in to view the price forecast analysis."
-          : "가격예측 분석은 로그인 후 이용하실 수 있습니다."
+          ? "Sign in to get 3 free price forecast tickets (auto +1 every 8h)."
+          : "로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (8시간마다 +1 충전)"
       );
     }
     if (typeof showLogin === "function") {
@@ -4306,9 +4383,10 @@ function openPricePredictionModal(areaIdx, areaLabel) {
   }
 
   // Phase 3 가격예측 상세 분석 모달(3D 평면도 · 3시나리오 예측 그래프 · 수치 근거) 오픈
-  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
   if (typeof window.launchPricePredictionModal === "function") {
-    window.launchPricePredictionModal(targetCode, areaIdx, areaLabel);
+    window.launchPricePredictionModal(targetCode, areaIdx, areaLabel, {
+      fromSharedLink: !!isFreeShared,
+    });
     return;
   }
   if (typeof toastr !== "undefined") {
@@ -5101,6 +5179,9 @@ function showRegionDetail(index) {
 
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
+  if (window.PredTicketManager) {
+    window.PredTicketManager.updateAllTicketBadges();
+  }
   $("#footer").html(footerHtml);
 
   //}

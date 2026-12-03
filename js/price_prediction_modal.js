@@ -165,12 +165,21 @@
       "        <h5 id='predModalTitle' class='predModalTitle'>가격예측 분석</h5>",
       "        <span id='predModalModeTag' class='predModalModeTag' style='display:none;'></span>",
       "      </div>",
-      "      <button type='button' class='predModalCloseBtn' id='predModalCloseBtn' aria-label='닫기'>",
-      "        <i class='fa-solid fa-xmark'></i>",
-      "      </button>",
+      "      <div class='predModalHeaderRight'>",
+      "        <button type='button' id='predTicketHeaderChip' class='predTicketChip' data-pred-ticket-badge='modal' title='보유 가격예측 조회권' data-html2canvas-ignore='true'>",
+      "          <i class='fa-solid fa-ticket'></i> <span>3/3</span>",
+      "        </button>",
+      "        <button type='button' class='predModalCloseBtn' id='predModalCloseBtn' aria-label='닫기'>",
+      "          <i class='fa-solid fa-xmark'></i>",
+      "        </button>",
+      "      </div>",
+      "    </div>",
+      "    <div id='predFreeShareBanner' class='predFreeShareBanner' style='display:none;' data-html2canvas-ignore='true'>",
+      "      <i class='fa-solid fa-gift'></i> <span>지인이 공유한 가격예측 리포트입니다 (무료 열람)</span>",
       "    </div>",
       "    <div id='predModalBody' class='predModalBody'>",
       "      <div class='predModalLeft'>",
+      "        <div id='predAddrRankBar' class='predAddrRankBar'></div>",
       "        <div class='pred3dCard'>",
       "          <div class='pred3dHeader'>",
       "            <span id='pred3dTypeLabel' class='pred3dTypeLabel'>평형 3D 평면도</span>",
@@ -180,10 +189,19 @@
       "          </div>",
       "          <div id='pred3dViewport' class='pred3dViewport'></div>",
       "        </div>",
-      "        <div id='predAddrRankBar' class='predAddrRankBar'></div>",
-      "        <div id='predSpecGrid' class='predSpecGrid'></div>",
-      "        <div id='predScoreChartCard' class='predScoreChartCard'>",
-      "          <div class='predScoreChartWrap'><canvas id='predValueChart'></canvas></div>",
+      "        <div id='predDetailAccordion' class='predDetailAccordion'>",
+      "          <button type='button' id='predDetailToggleBtn' class='predDetailToggleBtn' aria-expanded='false' aria-controls='predDetailAccordionBody' data-html2canvas-ignore='true'>",
+      "            <span class='predDetailToggleLabel'><i class='fa-solid fa-circle-info'></i> 평형상세정보</span>",
+      "            <span class='predDetailToggleRight'><span class='predDetailToggleHint'>스펙/입지점수</span><i class='fa-solid fa-chevron-down predDetailChevron'></i></span>",
+      "          </button>",
+      "          <div id='predDetailAccordionBody' class='predDetailAccordionBody'>",
+      "            <div class='predDetailAccordionInner'>",
+      "              <div id='predSpecGrid' class='predSpecGrid'></div>",
+      "              <div id='predScoreChartCard' class='predScoreChartCard'>",
+      "                <div class='predScoreChartWrap'><canvas id='predValueChart'></canvas></div>",
+      "              </div>",
+      "            </div>",
+      "          </div>",
       "        </div>",
       "      </div>",
       "      <div class='predModalRight'>",
@@ -210,6 +228,25 @@
       "        <div id='predEvidenceBox' class='predEvidenceBox'></div>",
       "      </div>",
       "    </div>",
+      "    <div id='predLockOverlay' class='predLockOverlay' style='display:none;' data-html2canvas-ignore='true'>",
+      "      <div class='predLockCard'>",
+      "        <div class='predLockIcon'><i class='fa-solid fa-lock'></i></div>",
+      "        <h6 class='predLockTitle'>보유한 가격예측 조회권을 모두 사용했습니다</h6>",
+      "        <p id='predLockDesc' class='predLockDesc'>카카오톡 이미지카드로 공유하고 지인이 확인하면 <strong>즉시 +3회</strong> 충전됩니다.</p>",
+      "        <div id='predLockTimerRow' class='predLockTimerRow'></div>",
+      "        <button type='button' id='predLockShareBtn' class='predLockKakaoBtn'>",
+      "          <i class='fa-solid fa-comment'></i> <span>카카오톡 이미지카드로 공유하고 +3회 받기</span>",
+      "        </button>",
+      "        <div id='predLockSubNote' class='predLockSubNote'>8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회</div>",
+      "      </div>",
+      "    </div>",
+      "    <button type='button' id='predShareFab' class='predShareFab' title='카카오톡 이미지카드 공유 (+3회 충전)' aria-label='카카오톡 이미지카드 공유' data-html2canvas-ignore='true'>",
+      "      <span class='btn_icon_wrap'><i class='fa-solid fa-comment'></i></span>",
+      "      <span class='btn_progress_wrap'>",
+      "        <span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>",
+      "        <span class='pred-share-status'>카드 생성 중...</span>",
+      "      </span>",
+      "    </button>",
       "    <button type='button' id='predCaptureFab' class='predCaptureFab' title='A4 가로 리포트 이미지 저장' aria-label='가격예측 리포트 캡처' data-html2canvas-ignore='true'>",
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-camera'></i></span>",
       "      <span class='btn_progress_wrap'>",
@@ -232,6 +269,42 @@
         capturePricePredictionA4(captureBtn);
       });
     }
+    var shareFab = document.getElementById("predShareFab");
+    if (shareFab) {
+      shareFab.addEventListener("click", function () {
+        sharePricePredictionKakaoCard(shareFab);
+      });
+    }
+    var lockShareBtn = document.getElementById("predLockShareBtn");
+    if (lockShareBtn) {
+      lockShareBtn.addEventListener("click", function () {
+        sharePricePredictionKakaoCard(lockShareBtn);
+      });
+    }
+    var ticketChip = document.getElementById("predTicketHeaderChip");
+    if (ticketChip) {
+      ticketChip.addEventListener("click", function () {
+        if (!window.PredTicketManager) return;
+        var st = window.PredTicketManager.getStatus();
+        if (st.unlimited) {
+          if (typeof toastr !== "undefined") toastr.info("관리자/테스트 계정으로 가격예측 조회권이 무제한입니다.");
+          return;
+        }
+        if (st.total <= 0) {
+          sharePricePredictionKakaoCard(shareFab || ticketChip);
+          return;
+        }
+        var remainStr = st.nextRefillInMs > 0
+          ? ", 다음 무료 충전까지 " + window.PredTicketManager.formatRemainDuration(st.nextRefillInMs)
+          : "";
+        if (typeof toastr !== "undefined") {
+          toastr.info("보유 조회권 " + st.total + "회 (최대 6회)" + remainStr + ", 카톡 공유 시 +3회 적립!");
+        }
+      });
+    }
+    if (window.PredTicketManager) {
+      window.PredTicketManager.updateAllTicketBadges();
+    }
     overlay.addEventListener("click", function (ev) {
       if (ev.target === overlay) closePricePredictionModal();
     });
@@ -240,6 +313,29 @@
         closePricePredictionModal();
       }
     });
+
+    var detailToggleBtn = document.getElementById("predDetailToggleBtn");
+    var detailAcc = document.getElementById("predDetailAccordion");
+    if (detailToggleBtn && detailAcc) {
+      detailToggleBtn.addEventListener("click", function () {
+        var nextOpen = !detailAcc.classList.contains("is-open");
+        detailAcc.classList.toggle("is-open", nextOpen);
+        detailToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        if (nextOpen && predValueChartInst) {
+          var triggerResize = function () {
+            if (!predValueChartInst) return;
+            predValueChartInst.resize();
+            predValueChartInst.reset();
+            predValueChartInst.update();
+          };
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(triggerResize);
+          } else {
+            setTimeout(triggerResize, 20);
+          }
+        }
+      });
+    }
 
     var tabBtns = overlay.querySelectorAll(".predTradeTab");
     for (var i = 0; i < tabBtns.length; i++) {
@@ -831,6 +927,13 @@
     return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0");
   }
 
+  function resetPredDetailAccordion() {
+    var detailAcc = document.getElementById("predDetailAccordion");
+    var detailToggleBtn = document.getElementById("predDetailToggleBtn");
+    if (detailAcc) detailAcc.classList.remove("is-open");
+    if (detailToggleBtn) detailToggleBtn.setAttribute("aria-expanded", "false");
+  }
+
   function resetPredModalScroll() {
     var overlay = document.getElementById("pricePredictionModal");
     if (!overlay) return;
@@ -1111,18 +1214,83 @@
     });
   }
 
+  function setPredLockState(locked) {
+    var dialog = document.querySelector("#pricePredictionModal .predModalDialog");
+    var lockOv = document.getElementById("predLockOverlay");
+    predState.isLocked = !!locked;
+    if (dialog) dialog.classList.toggle("is-locked", !!locked);
+    if (!lockOv) return;
+    if (!locked) {
+      lockOv.style.display = "none";
+      return;
+    }
+    var timerRow = document.getElementById("predLockTimerRow");
+    var subNote = document.getElementById("predLockSubNote");
+    if (window.PredTicketManager) {
+      var st = window.PredTicketManager.getStatus();
+      if (timerRow) {
+        var remainTxt = st.nextRefillInMs > 0
+          ? "다음 무료 충전까지 <strong>" + window.PredTicketManager.formatRemainDuration(st.nextRefillInMs) + "</strong>"
+          : "8시간마다 1회 자동 충전";
+        timerRow.innerHTML = "<i class='fa-regular fa-clock'></i> " + remainTxt + " &nbsp;|&nbsp; 오늘 공유 충전 " + st.dailyRewardTimes + "/" + st.dailyRewardMax + "회";
+      }
+      if (subNote && st.dailyRewardTimes >= st.dailyRewardMax) {
+        subNote.textContent = "오늘의 공유 충전 한도(3명/+9회)를 모두 받았습니다. 다음 자동 충전을 기다려 주세요.";
+      } else if (subNote) {
+        subNote.textContent = "8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회";
+      }
+    }
+    lockOv.style.display = "flex";
+  }
+
   function renderAreaSelector() {
     var wrap = document.getElementById("predAreaSelectorWrap");
     if (!wrap || !predState.payload || !predState.payload.types) return;
     var types = predState.payload.types;
     var activeType = getActiveTypeObj();
+    var cpxCode = String(predState.payload.complex_code || "");
+    var isUnlim = window.PredTicketManager ? window.PredTicketManager.isUnlimitedUser() : true;
     var opts = types.map(function (t) {
       var sel = activeType && t.area_idx === activeType.area_idx ? " selected" : "";
-      return "<option value='" + t.area_idx + "'" + sel + ">" + t.pyung_type + "</option>";
+      var mark = (!isUnlim && window.PredTicketManager && window.PredTicketManager.isUnlockedToday(cpxCode, t.pyung_type)) ? " ✓" : "";
+      return "<option value='" + t.area_idx + "'" + sel + ">" + t.pyung_type + mark + "</option>";
     }).join("");
     wrap.innerHTML = "<select id='predAreaSelect' class='predAreaSelect'>" + opts + "</select>";
-    document.getElementById("predAreaSelect").addEventListener("change", function () {
-      predState.selectedAreaIdx = Number(this.value);
+    document.getElementById("predAreaSelect").addEventListener("change", async function () {
+      var prevAreaIdx = predState.selectedAreaIdx;
+      var nextAreaIdx = Number(this.value);
+      var targetType = null;
+      for (var ti = 0; ti < types.length; ti++) {
+        if (types[ti].area_idx === nextAreaIdx) { targetType = types[ti]; break; }
+      }
+      var nextAreaKey = targetType ? targetType.pyung_type : String(nextAreaIdx);
+
+      if (window.PredTicketManager) {
+        var res = await window.PredTicketManager.consumeForView(cpxCode, nextAreaKey, {});
+        if (!res.allowed && res.reason === "login_required") {
+          this.value = String(prevAreaIdx);
+          if (typeof toastr !== "undefined") {
+            toastr.info("다른 평형 가격예측은 로그인 후 이용하실 수 있습니다. (로그인 시 기본 3회 무료)");
+          }
+          if (typeof showLogin === "function") showLogin();
+          return;
+        }
+        predState.selectedAreaIdx = nextAreaIdx;
+        renderAreaSelector();
+        renderLeftPanel();
+        renderRightPanel();
+        if (!res.allowed && res.reason === "exhausted") {
+          setPredLockState(true);
+        } else {
+          setPredLockState(false);
+          if (res.reason === "consumed" && typeof toastr !== "undefined") {
+            toastr.info("평형 변경으로 조회권 1회가 사용되었습니다. (잔여 " + res.status.total + "회)");
+          }
+        }
+        return;
+      }
+
+      predState.selectedAreaIdx = nextAreaIdx;
       renderLeftPanel();
       renderRightPanel();
     });
@@ -1649,7 +1817,6 @@
     evidenceBox.innerHTML = [
       "<div class='predEvHeader'>",
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
-      "  <div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
       "</div>",
       rationaleHtml,
       "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 상승장, 현재 적정가, 조정장 시세 흐름입니다.</p>",
@@ -1661,7 +1828,8 @@
       "  <div class='predEvMetric'><span>상승 동력 / 하방 방어</span><strong>상승 " + (m.upside_index !== undefined ? m.upside_index + "점" : "-") + " / 방어 " + (m.defense_pct !== undefined ? m.defense_pct + "%" : "-") + "</strong></div>",
       "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>PIR " + (m.biz_pir !== undefined ? m.biz_pir + "배" : "-") + ", " + divHint + "(" + divVal + "%)</strong></div>",
       "</div>",
-      "<p class='predEvDisclaimer' style='margin:10px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
+      "<div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
+      "<p class='predEvDisclaimer' style='margin:8px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
     ].join("");
   }
 
@@ -1689,7 +1857,8 @@
     return await res.json();
   }
 
-  window.launchPricePredictionModal = async function (complexCode, areaIdx, areaLabel) {
+  window.launchPricePredictionModal = async function (complexCode, areaIdx, areaLabel, opts) {
+    opts = opts || {};
     ensureModalDom();
     var overlay = document.getElementById("pricePredictionModal");
     var titleEl = document.getElementById("predModalTitle");
@@ -1699,6 +1868,12 @@
       clearTimeout(predModalCloseTimer);
       predModalCloseTimer = null;
     }
+
+    var freeBanner = document.getElementById("predFreeShareBanner");
+    if (freeBanner) {
+      freeBanner.style.display = opts.fromSharedLink ? "flex" : "none";
+    }
+    setPredLockState(false);
 
     predState.selectedAreaIdx = Number(areaIdx) || 0;
     predState.activeTrade = "sales";
@@ -1736,6 +1911,7 @@
     }
 
     overlay.classList.add("is-open");
+    resetPredDetailAccordion();
     resetPredModalScroll();
     // 강제 리플로우 후 다음 프레임에 is-visible 추가 -> CSS translateY(100%) -> 0 슬라이드업 확실히 트리거
     void overlay.offsetHeight;
@@ -1794,15 +1970,56 @@
     predState.payload = payload;
     titleEl.textContent = (payload.complex_name || "") + " 가격예측 분석";
 
+    var activeTypeNow = getActiveTypeObj();
+    var activeAreaKey = activeTypeNow ? activeTypeNow.pyung_type : (areaLabel || String(areaIdx || 0));
+    var shouldLock = false;
+    if (window.PredTicketManager) {
+      var ticketRes = await window.PredTicketManager.consumeForView(
+        String(payload.complex_code || complexCode),
+        activeAreaKey,
+        { bypassFreeShare: Boolean(opts && opts.fromSharedLink) }
+      );
+      if (!ticketRes.allowed && ticketRes.reason === "login_required") {
+        closePricePredictionModal(false);
+        if (typeof toastr !== "undefined") {
+          toastr.info("가격예측은 로그인 후 이용하실 수 있습니다. (기본 3회 무료 제공)");
+        }
+        if (typeof showLogin === "function") showLogin();
+        return;
+      }
+      if (!ticketRes.allowed && ticketRes.reason === "exhausted") {
+        shouldLock = true;
+      }
+      window.PredTicketManager.updateAllTicketBadges();
+    }
+
     renderAreaSelector();
     // 모바일에서는 360ms 슬라이드업 완료 후 3D iframe을 마운트해 프레임 드랍 방지
     renderLeftPanel(isMobileOpen ? 360 : 0);
     renderRightPanel();
+    setPredLockState(shouldLock);
     resetPredModalScroll();
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(function () {
         resetPredModalScroll();
       });
+    }
+  };
+
+  // 2026-12-03: 지인 접속으로 조회권 +3회 충전 시 현재 잠금 화면 즉시 자동 해제
+  window.onPredTicketRecharged = async function () {
+    var overlay = document.getElementById("pricePredictionModal");
+    if (!overlay || !overlay.classList.contains("is-open") || !predState.isLocked || !predState.payload) return;
+    var activeTypeNow = getActiveTypeObj();
+    if (!activeTypeNow || !window.PredTicketManager) return;
+    var res = await window.PredTicketManager.consumeForView(
+      String(predState.payload.complex_code || ""),
+      activeTypeNow.pyung_type,
+      {}
+    );
+    if (res.allowed) {
+      setPredLockState(false);
+      renderAreaSelector();
     }
   };
 
@@ -1907,11 +2124,13 @@
   // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
   // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
   // 2026-12-02: 웹 모달 DOM 오브젝트 사이즈·비율 그대로 유지 + 3D 평면도 포함 A4 가로(1754x1240) 캡처 (웹/모바일 동일)
-  async function capturePricePredictionA4(btnEl) {
-    if (!predState.payload) return;
+  async function capturePricePredictionA4(btnEl, captureOpts) {
+    captureOpts = captureOpts || {};
+    var isShareBlobMode = !!captureOpts.returnShareBlob;
+    if (!predState.payload) return null;
     var typeObj = getActiveTypeObj();
-    if (!typeObj) return;
-    if (btnEl && btnEl.getAttribute("data-capturing") === "true") return;
+    if (!typeObj) return null;
+    if (!isShareBlobMode && btnEl && btnEl.getAttribute("data-capturing") === "true") return null;
     if (typeof html2canvas !== "function") {
       if (typeof toastr !== "undefined") toastr.error("캡처 라이브러리가 로드되지 않았습니다.");
       return;
@@ -1969,10 +2188,11 @@
       stageWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:1460px;background:#f8fafc;z-index:-1;pointer-events:none;";
 
       var cloneDialog = liveDialog.cloneNode(true);
+      cloneDialog.classList.remove("is-locked");
       cloneDialog.classList.add("is-capture-clone");
 
-      // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라 플로팅 버튼, 미리보기 태그)
-      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predModalModeTag"].forEach(function (sel) {
+      // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라/공유 플로팅 버튼, 미리보기/조회권/잠금 오버레이, 모바일 평형상세정보 토글)
+      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predLockOverlay", "#predDetailToggleBtn"].forEach(function (sel) {
         var el = cloneDialog.querySelector(sel);
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
@@ -2235,6 +2455,29 @@
       ctx.fillStyle = "#64748b";
       ctx.fillText("realrankus.com", rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
 
+      // 6) 공유 카드 전용 경량 JPEG(1200x848, ~150KB) 반환 모드
+      if (isShareBlobMode) {
+        var shareW = 1200;
+        var shareH = 848;
+        var shareCanvas = document.createElement("canvas");
+        shareCanvas.width = shareW;
+        shareCanvas.height = shareH;
+        var sctx = shareCanvas.getContext("2d");
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = "high";
+        sctx.fillStyle = "#ffffff";
+        sctx.fillRect(0, 0, shareW, shareH);
+        sctx.drawImage(finalCanvas, 0, 0, shareW, shareH);
+        captureSucceeded = true;
+        return await new Promise(function (resolve) {
+          if (typeof shareCanvas.toBlob === "function") {
+            shareCanvas.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.82);
+          } else {
+            resolve(null);
+          }
+        });
+      }
+
       // 6) 파일 저장 (Android WebApp + iOS WebApp/Safari + 데스크톱 브라우저 전 환경 대응)
       updateProgress(94);
       await yieldPaint();
@@ -2387,6 +2630,93 @@
     }
   }
 
+  // 2026-12-03: 현재 단지의 실제 가격예측 이미지(1200x848 JPEG) -> R2 업로드 -> 카카오톡 이미지카드 공유
+  async function sharePricePredictionKakaoCard(triggerBtn) {
+    if (!predState.payload || !window.PredTicketManager) return;
+    if (triggerBtn && triggerBtn.getAttribute("data-sharing") === "true") return;
+    var typeObj = getActiveTypeObj();
+    if (!typeObj) return;
+
+    if (triggerBtn) {
+      triggerBtn.setAttribute("data-sharing", "true");
+      triggerBtn.classList.add("is-sharing");
+    }
+
+    try {
+      var payload = predState.payload;
+      var cpxCode = String(payload.complex_code || "");
+      var aptName = String(payload.complex_name || "");
+      var areaLabel = String(typeObj.pyung_type || "");
+
+      // 요약 문구 조합 (현재 적정가 / 상승장 / 조정장)
+      var sc = (typeObj.scenarios && typeObj.scenarios.sales) ? typeObj.scenarios.sales : {};
+      var fmtEokShort = function (v) {
+        if (!v || !isFinite(v)) return "";
+        return (Number(v) / 10000).toFixed(2) + "억";
+      };
+      var curP = fmtEokShort(sc.current && sc.current.price);
+      var optP = fmtEokShort(sc.optimistic && sc.optimistic.price);
+      var pesP = fmtEokShort(sc.pessimistic && sc.pessimistic.price);
+      var summaryText = curP
+        ? "현재 적정가 " + curP + (optP ? ", 상승장 " + optP : "") + (pesP ? ", 조정장 " + pesP : "") + " | 3D 평면도 & 시나리오 분석"
+        : "입지/거시지표 기반 시장 가격 예측과 3D 평면도를 확인해 보세요.";
+
+      // 1) 현재 단지 실제 예측 이미지 경량 JPEG(1200x848) 생성 (0회 블러 상태에서도 클린 캡처)
+      var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
+      var imageUrl = "";
+      if (shareBlob) {
+        try {
+          imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareBlob, {
+            searchCode: cpxCode,
+            areaKey: areaLabel,
+            areaLabel: areaLabel,
+          });
+        } catch (upErr) {
+          console.warn("[PricePrediction] R2 share card upload fallback:", upErr);
+        }
+      }
+
+      // 2) 현재 단지 인덱스 및 지역 정보 수집
+      var complexIdx = "";
+      if (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+        for (var i = 0; i < aptData.data.length; i++) {
+          if (String(aptData.data[i]["검색코드"] || "") === cpxCode) {
+            complexIdx = i;
+            break;
+          }
+        }
+      }
+      var meta = {
+        reg: typeof selectedRegion !== "undefined" ? selectedRegion : "",
+        sub: typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "",
+        mon: typeof selectedMonth !== "undefined" ? selectedMonth : "",
+        complexIdx: complexIdx,
+        searchCode: cpxCode,
+        areaIdx: typeObj.area_idx,
+        areaLabel: areaLabel,
+        areaKey: areaLabel,
+        aptName: aptName,
+        summaryText: summaryText,
+        imageUrl: imageUrl,
+      };
+
+      // 3) Firebase pred_shares 레코드 생성 + 카카오톡 이미지카드 전송
+      var shareCreated = await window.PredTicketManager.createShareRecord(meta);
+      window.PredTicketManager.sendKakaoImageCard(meta, imageUrl, shareCreated.shareUrl);
+    } catch (err) {
+      console.error("[PricePrediction] sharePricePredictionKakaoCard error:", err);
+      if (typeof toastr !== "undefined") {
+        toastr.error("카카오톡 공유 카드 생성 중 오류가 발생했습니다.");
+      }
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.classList.remove("is-sharing");
+        triggerBtn.removeAttribute("data-sharing");
+      }
+    }
+  }
+
+  window.sharePricePredictionKakaoCard = sharePricePredictionKakaoCard;
   window.capturePricePredictionA4 = capturePricePredictionA4;
   window.closePricePredictionModal = closePricePredictionModal;
 })();
