@@ -54,6 +54,16 @@
     return sanitizeFirebaseKey(raw).slice(0, 32) || "default";
   }
 
+  // 2026-12-03: 동일 단지 내 같은 평수(면적 소폭 상이)는 1개 티켓으로 통합, 평수가 다를 때만 차감
+  function normalizeTicketPyungKey(raw) {
+    var s = String(raw || "").trim();
+    var m = s.match(/(\d+(?:\.\d+)?)\s*[a-zA-Z]?\s*(?:평|py)/i);
+    if (m && isFinite(Number(m[1])) && Number(m[1]) > 0) {
+      return Math.round(Number(m[1])) + "py";
+    }
+    return normalizeAreaKey(s);
+  }
+
   function getCurrentUid() {
     try {
       if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) {
@@ -211,7 +221,7 @@
 
   function makeUnlockKey(searchCode, areaKey, now) {
     var kst = getKstDateInfo(now || getServerNow());
-    return sanitizeFirebaseKey(kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeAreaKey(areaKey));
+    return sanitizeFirebaseKey(kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeTicketPyungKey(areaKey));
   }
 
   function isFreeShareMatch(searchCode, areaKey) {
