@@ -178,6 +178,7 @@
       "          </div>",
       "          <div id='pred3dViewport' class='pred3dViewport'></div>",
       "        </div>",
+      "        <div id='predAddrRankBar' class='predAddrRankBar'></div>",
       "        <div id='predSpecGrid' class='predSpecGrid'></div>",
       "        <div id='predScoreChartCard' class='predScoreChartCard'>",
       "          <div class='predScoreChartWrap'><canvas id='predValueChart'></canvas></div>",
@@ -870,10 +871,53 @@
 
     var info = payload.complex_info || {};
     var sp = typeObj.spec || {};
+
+    // 2026-12-03: 평면도 하단 주소 + 입지 등급 기호(S, A+ 등) 바 렌더링
+    var addrRankBar = document.getElementById("predAddrRankBar");
+    if (addrRankBar) {
+      var addrText = String(info.address || "").trim();
+      var gliForGrade = Number(info.gli_score || 0);
+      if ((!addrText || gliForGrade <= 0) && typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+        for (var ai = 0; ai < aptData.data.length; ai++) {
+          if (String(aptData.data[ai]["검색코드"] || "") === cpxCode) {
+            if (!addrText) addrText = String(aptData.data[ai]["법정동주소"] || aptData.data[ai]["도로명주소"] || "").trim();
+            if (gliForGrade <= 0 && aptData.data[ai]["가치 총점"]) {
+              gliForGrade = Math.round(Number(aptData.data[ai]["가치 총점"]) * 100) / 100;
+            }
+            break;
+          }
+        }
+      }
+      if (!addrText && payload.dong) addrText = String(payload.dong);
+      var gradeSymbol = "";
+      if (gliForGrade > 0 && typeof setGrade === "function") {
+        gradeSymbol = String(setGrade(gliForGrade) || "").trim();
+      }
+      var rankBadgeHtml = gradeSymbol
+        ? "<span class='predRankBadge' title='입지 랭크'><strong>" + gradeSymbol + "</strong></span>"
+        : "";
+      if (addrText || rankBadgeHtml) {
+        addrRankBar.style.display = "flex";
+        addrRankBar.innerHTML =
+          "<span class='predAddrText' title='" + addrText.replace(/'/g, "") + "'><i class='fa-solid fa-location-dot'></i>" + (addrText || "—") + "</span>" +
+          rankBadgeHtml;
+      } else {
+        addrRankBar.style.display = "none";
+      }
+    }
+
     var maintStr = sp.maintenance && !isNaN(Number(sp.maintenance)) && Number(sp.maintenance) > 0
       ? Number(sp.maintenance).toLocaleString() + "원"
       : "—";
-    var roomBathStr = (sp.rooms || sp.baths) ? (sp.rooms || "-") + " / " + (sp.baths || "-") : "—";
+    // 2026-12-03: 방/욕실 정수 + '개' 형식 (예: 4개 / 2개)
+    var fmtCountUnit = function (raw) {
+      if (raw === undefined || raw === null) return "";
+      var num = parseFloat(String(raw).replace(/[^0-9.]/g, ""));
+      return (isFinite(num) && num > 0) ? (Math.round(num) + "개") : "";
+    };
+    var rCntStr = fmtCountUnit(sp.rooms);
+    var bCntStr = fmtCountUnit(sp.baths);
+    var roomBathStr = (rCntStr || bCntStr) ? ((rCntStr || "-") + " / " + (bCntStr || "-")) : "—";
     var supplyM2Est = typeObj.pyung ? (typeObj.pyung * 3.3058).toFixed(1) + "㎡" : "-";
     var exclRateStr = info.exclusive_rate && !isNaN(parseFloat(info.exclusive_rate))
       ? parseFloat(info.exclusive_rate).toFixed(1) + "%"
@@ -1857,11 +1901,12 @@
         var cCanvas = cloneDialog.querySelector("#" + cloneCanvasId);
         if (!cCanvas || !liveInst) return;
         if (typeof Chart !== "undefined" && liveInst.config) {
-          // 웹·모바일 분기 없이 동일한 고정 크기 + devicePixelRatio:2 + 데스크톱 폰트 규격 적용
-          cCanvas.width = targetW;
-          cCanvas.height = targetH;
-          cCanvas.style.width = targetW + "px";
-          cCanvas.style.height = targetH + "px";
+          // 2026-12-03: 캡처 순간에만 3배 초고해상도(devicePixelRatio:3) 오프스크린 렌더링 후 PNG <img>로 교체해 html2canvas <canvas> 열화 완전 제거
+          var hiCanvas = document.createElement("canvas");
+          hiCanvas.width = targetW;
+          hiCanvas.height = targetH;
+          hiCanvas.style.width = targetW + "px";
+          hiCanvas.style.height = targetH + "px";
           var origCfg = liveInst.config;
           var clonedData = {
             labels: (origCfg.data.labels || []).slice(),
@@ -1875,7 +1920,7 @@
             maintainAspectRatio: false,
             animation: false,
             animations: false,
-            devicePixelRatio: 2
+            devicePixelRatio: 3
           });
           if (cloneCanvasId === "predScenarioChart") {
             clonedOpts.layout = { padding: { top: 22, right: 112, left: 6, bottom: 2 } };
@@ -1905,13 +1950,30 @@
           var pluginsArr = cloneCanvasId === "predScenarioChart"
             ? (typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [])
             : (typeof scoreBarStylePlugin !== "undefined" ? [scoreBarStylePlugin] : []);
-          var tmpCh = new Chart(cCanvas.getContext("2d"), {
+          var tmpCh = new Chart(hiCanvas.getContext("2d"), {
             type: origCfg.type,
             plugins: pluginsArr,
             data: clonedData,
             options: clonedOpts
           });
-          tempCharts.push(tmpCh);
+          var hiDataUrl = "";
+          try {
+            hiDataUrl = hiCanvas.toDataURL("image/png");
+          } catch (_) {}
+          tmpCh.destroy();
+
+          if (hiDataUrl && hiDataUrl.length > 100 && cCanvas.parentNode) {
+            var hiImg = document.createElement("img");
+            hiImg.src = hiDataUrl;
+            hiImg.alt = cloneCanvasId;
+            hiImg.style.cssText = "width:" + targetW + "px;height:" + targetH + "px;display:block;object-fit:contain;";
+            cCanvas.parentNode.replaceChild(hiImg, cCanvas);
+            return new Promise(function (resolve) {
+              if (hiImg.complete) { resolve(); return; }
+              hiImg.onload = function () { resolve(); };
+              hiImg.onerror = function () { resolve(); };
+            });
+          }
         } else if (liveInst.canvas && liveInst.canvas.width > 0) {
           cCanvas.width = liveInst.canvas.width;
           cCanvas.height = liveInst.canvas.height;
@@ -1920,10 +1982,13 @@
           var cctx = cCanvas.getContext("2d");
           cctx.drawImage(liveInst.canvas, 0, 0);
         }
+        return Promise.resolve();
       };
 
-      syncChartCanvas(predModalChart, "predScenarioChart", 854, 300);
-      syncChartCanvas(predValueChartInst, "predValueChart", 496, 185);
+      await Promise.all([
+        syncChartCanvas(predModalChart, "predScenarioChart", 854, 300),
+        syncChartCanvas(predValueChartInst, "predValueChart", 496, 185)
+      ]);
 
       updateProgress(52);
       await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });

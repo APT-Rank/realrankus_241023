@@ -2067,23 +2067,72 @@
     font-size: 13px;
   }
 
+  /* 2026-12-03: 평면도 하단 주소 · 랭크 바 + 스펙 카드 슬림화 (모달 전체 높이 유지) */
+  .predAddrRankBar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #e6ebf2;
+    border-radius: 4px;
+    padding: 7px 10px;
+  }
+
+  .predAddrText {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .predAddrText i {
+    color: #e43b46;
+    margin-right: 5px;
+    font-size: 12px;
+  }
+
+  .predRankBadge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .predRankBadge strong {
+    color: #ffffff;
+    font-weight: 800;
+  }
+
   .predSpecGrid {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 8px;
+    gap: 6px;
   }
 
   .predSpecItem {
     background: #ffffff;
     border: 1px solid #e6ebf2;
     border-radius: 4px;
-    padding: 10px 12px;
+    padding: 6px 10px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 3px;
+    gap: 1px;
   }
 
   .predSpecItem span {
@@ -2675,6 +2724,19 @@
       overflow-wrap: break-word;
       line-height: 1.35;
     }
+    .predAddrRankBar {
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 10px;
+    }
+    .predAddrText {
+      font-size: 12px;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      word-break: keep-all;
+      line-height: 1.35;
+    }
     .predSpecGrid {
       flex: none;
       grid-template-rows: auto;
@@ -2744,8 +2806,10 @@
   .predCaptureStage .pred3dHeader { padding: 9px 12px !important; gap: 10px !important; }
   .predCaptureStage .pred3dTypeLabel { font-size: 14px !important; }
   .predCaptureStage .pred3dViewport { height: 340px !important; }
-  .predCaptureStage .predSpecGrid { flex: 1 !important; grid-template-rows: repeat(3, 1fr) !important; gap: 8px !important; }
-  .predCaptureStage .predSpecItem { padding: 10px 12px !important; }
+  .predCaptureStage .predAddrRankBar { flex-wrap: nowrap !important; padding: 7px 10px !important; }
+  .predCaptureStage .predAddrText { font-size: 12.5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  .predCaptureStage .predSpecGrid { flex: 1 !important; grid-template-rows: repeat(3, 1fr) !important; gap: 6px !important; }
+  .predCaptureStage .predSpecItem { padding: 6px 10px !important; gap: 1px !important; }
   .predCaptureStage .predSpecItem span { font-size: 12px !important; }
   .predCaptureStage .predSpecItem strong { font-size: 15px !important; }
   .predCaptureStage .predScoreChartWrap { height: 185px !important; }
