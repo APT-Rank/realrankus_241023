@@ -40,11 +40,18 @@
     };
   }
 
-  function normalizeAreaKey(raw) {
+  function sanitizeFirebaseKey(raw) {
     return String(raw || "")
       .trim()
-      .replace(/[^0-9a-zA-Z가-힣._-]/g, "")
-      .slice(0, 32) || "default";
+      .replace(/[.#$\/\[\]\s]+/g, "_")
+      .replace(/[^0-9a-zA-Z가-힣_-]/g, "")
+      .replace(/_+/g, "_")
+      .replace(/^_|_$/g, "")
+      .slice(0, 64) || "default";
+  }
+
+  function normalizeAreaKey(raw) {
+    return sanitizeFirebaseKey(raw).slice(0, 32) || "default";
   }
 
   function getCurrentUid() {
@@ -126,13 +133,13 @@
       ? Math.max(0, Math.floor(src.dailyRewardTimes))
       : 0;
 
-    // 당일(KST) 열람 이력만 유지
+    // 당일(KST) 열람 이력만 유지 (Firebase 금지 문자 제거)
     var unlocked = {};
     var rawUnlocked = src.unlocked && typeof src.unlocked === "object" ? src.unlocked : {};
     var todayPrefix = kst.compact + "_";
     Object.keys(rawUnlocked).forEach(function (k) {
       if (k.indexOf(todayPrefix) === 0) {
-        unlocked[k] = rawUnlocked[k];
+        unlocked[sanitizeFirebaseKey(k)] = rawUnlocked[k];
       }
     });
 
@@ -204,7 +211,7 @@
 
   function makeUnlockKey(searchCode, areaKey, now) {
     var kst = getKstDateInfo(now || getServerNow());
-    return kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeAreaKey(areaKey);
+    return sanitizeFirebaseKey(kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeAreaKey(areaKey));
   }
 
   function isFreeShareMatch(searchCode, areaKey) {
