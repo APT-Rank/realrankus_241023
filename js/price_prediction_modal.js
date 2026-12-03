@@ -1852,20 +1852,12 @@
       stageWrap.appendChild(cloneDialog);
       document.body.appendChild(stageWrap);
 
-      // 3) 두 차트 캔버스(#predScenarioChart, #predValueChart)를 데스크톱 해상도로 선명하게 복제
-      var isMobileNow = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
+      // 3) 두 차트 캔버스(#predScenarioChart, #predValueChart)를 웹·모바일 100% 동일 규격(고정 데스크톱 해상도, DPR=2)으로 렌더링
       var syncChartCanvas = function (liveInst, cloneCanvasId, targetW, targetH) {
         var cCanvas = cloneDialog.querySelector("#" + cloneCanvasId);
         if (!cCanvas || !liveInst) return;
-        if (!isMobileNow && liveInst.canvas && liveInst.canvas.width > 0) {
-          cCanvas.width = liveInst.canvas.width;
-          cCanvas.height = liveInst.canvas.height;
-          cCanvas.style.width = "100%";
-          cCanvas.style.height = "100%";
-          var cctx = cCanvas.getContext("2d");
-          cctx.drawImage(liveInst.canvas, 0, 0);
-        } else if (typeof Chart !== "undefined" && liveInst.config) {
-          // 2026-12-02: responsive:false에서는 canvas width/height가 CSS 레이아웃 크기로 쓰이므로 *2 하지 않고 devicePixelRatio:2에만 위임 + 데스크톱 폰트 크기 명시 복원
+        if (typeof Chart !== "undefined" && liveInst.config) {
+          // 웹·모바일 분기 없이 동일한 고정 크기 + devicePixelRatio:2 + 데스크톱 폰트 규격 적용
           cCanvas.width = targetW;
           cCanvas.height = targetH;
           cCanvas.style.width = targetW + "px";
@@ -1920,10 +1912,17 @@
             options: clonedOpts
           });
           tempCharts.push(tmpCh);
+        } else if (liveInst.canvas && liveInst.canvas.width > 0) {
+          cCanvas.width = liveInst.canvas.width;
+          cCanvas.height = liveInst.canvas.height;
+          cCanvas.style.width = "100%";
+          cCanvas.style.height = "100%";
+          var cctx = cCanvas.getContext("2d");
+          cctx.drawImage(liveInst.canvas, 0, 0);
         }
       };
 
-      syncChartCanvas(predModalChart, "predScenarioChart", 860, 300);
+      syncChartCanvas(predModalChart, "predScenarioChart", 854, 300);
       syncChartCanvas(predValueChartInst, "predValueChart", 496, 185);
 
       updateProgress(52);
@@ -1936,14 +1935,17 @@
         }
       }, 180);
 
+      var captureModalH = Math.max(cloneDialog.offsetHeight, 920);
       var capturedModal = await html2canvas(cloneDialog, {
         scale: 2,
         backgroundColor: "#f8fafc",
         useCORS: true,
         allowTaint: false,
         logging: false,
-        width: cloneDialog.offsetWidth,
-        height: cloneDialog.offsetHeight
+        width: 1460,
+        height: captureModalH,
+        windowWidth: 1460,
+        windowHeight: captureModalH
       });
 
       if (creepTimer) {
