@@ -3847,25 +3847,25 @@ function showDetail(index, forceMapCenter) {
     footerHtml += footerPrimaryHtml;
 
     if (checkMobile() == "ios") {
-      footerHtml += `<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>`;
+      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>`;
     } else {
-      footerHtml += `<div class='kakaoShare' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><img src = ${isEn ? '../kakao_icon.png' : './kakao_icon.png'} height='32px'></div>`;
+      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><i class='fa-solid fa-comment'></i></div>`;
     }
 
-    footerHtml += `<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
+    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
   } else {
     footerHtml += footerPrimaryHtml;
 
     if (checkMobile() == "ios") {
-      footerHtml += `<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
+      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>`;
     } else {
-      footerHtml += `<div class='kakaoShare' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><img src = ${isEn ? '../kakao_icon.png' : './kakao_icon.png'} height='32px'></div>`;
+      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><i class='fa-solid fa-comment'></i></div>`;
     }
 
-    footerHtml += `<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>`;
+    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>`;
   }
   // 2026-11-07: #baseModal 하단(#footer > div) 가장 오른쪽에 단지 입지분석 이미지 캡처 카메라 버튼 추가
-  footerHtml += `<div class='tShare base-modal-capture-btn' id='btnCaptureBaseModal' title='${isEn ? "Save Complex Analysis Image" : "단지 분석 이미지 저장"}' onClick='captureBaseModalDetail(this, event)'><i class='fa-solid fa-camera'></i></div>`;
+  footerHtml += `<div class='footerIconBtn tShare base-modal-capture-btn' id='btnCaptureBaseModal' title='${isEn ? "Save Complex Analysis Image" : "단지 분석 이미지 저장"}' onClick='captureBaseModalDetail(this, event)'><i class='fa-solid fa-camera'></i></div>`;
   footerHtml += `</div>`;
 
   $("#baseModalLabel").html(titleHtml);
@@ -4153,9 +4153,11 @@ function showDetail(index, forceMapCenter) {
   }
   //}
   //else{
-  // 2026-11-07: #footer > div 우측 끝 카메라 버튼 추가로 4열 그리드 배치 적용
+  // 2026-12-03: #footer > .modal-footer 좌측 버튼 그룹 + 우측 3개 원형 아이콘 버튼 균일 간격(8px) 정렬
   $("#footer > .modal-footer").css({
-    "grid-template-columns": "1fr 0.15fr 0.15fr 0.15fr",
+    "grid-template-columns": "minmax(0, 1fr) 36px 36px 36px",
+    "gap": "8px",
+    "padding": "10px 12px",
     "text-align": "center",
     "text-align": "-webkit-center",
     "align-items": "center",
