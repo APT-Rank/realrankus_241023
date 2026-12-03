@@ -207,8 +207,12 @@
       "        <div id='predEvidenceBox' class='predEvidenceBox'></div>",
       "      </div>",
       "    </div>",
-      "    <button type='button' id='predCaptureFab' class='predCaptureFab' title='A4 가로 리포트 이미지 저장' aria-label='가격예측 리포트 캡처'>",
-      "      <i class='fa-solid fa-camera'></i>",
+      "    <button type='button' id='predCaptureFab' class='predCaptureFab' title='A4 가로 리포트 이미지 저장' aria-label='가격예측 리포트 캡처' data-html2canvas-ignore='true'>",
+      "      <span class='btn_icon_wrap'><i class='fa-solid fa-camera'></i></span>",
+      "      <span class='btn_progress_wrap'>",
+      "        <span class='spinner-border spinner-border-sm text-white' role='status' aria-hidden='true'></span>",
+      "        <span class='pred-capture-status'>이미지 저장 중 (<span class='pred-capture-pct'>0%</span>)</span>",
+      "      </span>",
       "    </button>",
       "  </div>",
       "</div>"
@@ -724,18 +728,18 @@
           rationale: {
             current: [
               "거시 환경: 기준금리 " + bokRate + "%, 통화량(M2) 전년비 " + (m2Yoy >= 0 ? "+" : "") + m2Yoy + "% 유지 가정",
-              "단지 가치: 입지/생활 점수(GLI) " + gliVal.toFixed(1) + "점, 연식·규모 보정 " + (ageSizeCorr >= 0 ? "+" : "") + ageSizeCorr.toLocaleString() + "만원/평 반영",
-              "지역 수급: 공급 " + biz.supply_score + "점 · 전세 수요 " + biz.jeonse_score + "점 종합 산출"
+              "단지 가치: 입지/생활 점수(GLI) " + gliVal.toFixed(1) + "점, 연식/규모 보정 " + (ageSizeCorr >= 0 ? "+" : "") + ageSizeCorr.toLocaleString() + "만원/평 반영",
+              "지역 수급: 공급 " + biz.supply_score + "점, 전세 수요 " + biz.jeonse_score + "점 종합 산출"
             ].join("\n"),
             optimistic: [
               "거시 완화: 기준금리 -0.5%p 인하 및 시중 자금(M2) 확대 국면 가정",
-              "수급 탄력: 지역 공급 희소성(" + biz.supply_score + "점) · 전세 밀어올림(" + biz.jeonse_score + "점) 반영",
+              "수급 탄력: 지역 공급 희소성(" + biz.supply_score + "점), 전세 밀어올림(" + biz.jeonse_score + "점) 반영",
               "상승 여력: 상승 동력 " + upsideIndex + "점 기준 예상 도달 시점 " + optDate
             ].join("\n"),
             pessimistic: [
-              "거시 긴축: 기준금리 +0.5%p 인상 및 시중 유동성 축소·거래 위축 가정",
+              "거시 긴축: 기준금리 +0.5%p 인상 및 시중 유동성 축소, 거래 위축 가정",
               "하방 압력: 소득 대비 집값 부담(PIR " + biz.pir + "배) 반영 보수적 추정",
-              "하방 방어: 단지 입지·전세 수요로 예상 하락 폭의 약 " + defensePct + "% 방어"
+              "하방 방어: 단지 입지/전세 수요로 예상 하락 폭의 약 " + defensePct + "% 방어"
             ].join("\n")
           }
         }
@@ -1492,7 +1496,14 @@
         }
       }
       var clean = items
-        .map(function (s) { return String(s || "").replace(/^[\s•·\-*]+/, "").trim(); })
+        .map(function (s) {
+          return String(s || "")
+            .replace(/^[\s•·\-*]+/, "")
+            .replace(/축소·거래/g, "축소, 거래")
+            .replace(/\s+·\s+/g, ", ")
+            .replace(/·/g, "/")
+            .trim();
+        })
         .filter(Boolean);
       if (!clean.length) return "";
       return "<ul class='predEvList'>" + clean.map(function (line) {
@@ -1552,7 +1563,7 @@
       "  <div class='predEvMetric'><span>상승 동력 / 하방 방어</span><strong>상승 " + (m.upside_index !== undefined ? m.upside_index + "점" : "-") + " / 방어 " + (m.defense_pct !== undefined ? m.defense_pct + "%" : "-") + "</strong></div>",
       "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>PIR " + (m.biz_pir !== undefined ? m.biz_pir + "배" : "-") + ", " + divHint + "(" + divVal + "%)</strong></div>",
       "</div>",
-      "<p class='predEvDisclaimer' style='margin:10px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 면책 고지(Disclaimer): 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가·입지·거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수·매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
+      "<p class='predEvDisclaimer' style='margin:10px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
     ].join("");
   }
 
@@ -1759,16 +1770,34 @@
       return;
     }
 
-    var origHtml = btnEl ? btnEl.innerHTML : "";
+    var pctEl = btnEl ? btnEl.querySelector(".pred-capture-pct") : null;
+    var currentPct = 0;
+    var creepTimer = null;
+    var updateProgress = function (pct) {
+      currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
+      if (pctEl) pctEl.textContent = currentPct + "%";
+    };
+    var yieldPaint = function () {
+      return new Promise(function (res) {
+        requestAnimationFrame(function () { setTimeout(res, 16); });
+      });
+    };
+
     if (btnEl) {
+      if (pctEl) pctEl.textContent = "0%";
       btnEl.setAttribute("data-capturing", "true");
       btnEl.classList.add("is-capturing");
-      btnEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>";
     }
 
     var stageWrap = null;
     var tempCharts = [];
+    var captureSucceeded = false;
     try {
+      // Pill 좌측 확장 애니메이션(0.32s)이 매끄럽게 완료된 뒤 무거운 캡처 시작
+      await new Promise(function (res) { setTimeout(res, 320); });
+      updateProgress(8);
+      await yieldPaint();
+
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
@@ -1779,7 +1808,10 @@
       var FONT_STACK = '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
       // 1) 3D 평면도 WebGL 스냅샷 확보 (웹: 라이브 iframe 즉시 / 모바일: 숨김 iframe 임시 렌더)
+      updateProgress(16);
       var fp3dImg = await capture3dFloorplanSnapshot(String(payload.complex_code || ""), typeObj.pyung_type);
+      updateProgress(32);
+      await yieldPaint();
 
       // 2) 라이브 웹 모달을 고정 데스크톱 규격(1460px) 오프스크린 스테이지로 복제 (웹/모바일 100% 동일 비율·사이즈 유지)
       var liveDialog = document.querySelector("#pricePredictionModal .predModalDialog");
@@ -1894,9 +1926,16 @@
       syncChartCanvas(predModalChart, "predScenarioChart", 860, 300);
       syncChartCanvas(predValueChartInst, "predValueChart", 496, 185);
 
+      updateProgress(52);
       await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });
 
-      // 4) 오프스크린 데스크톱 모달 전체를 오브젝트 원형 그대로 캡처
+      // 4) 오프스크린 데스크톱 모달 전체를 오브젝트 원형 그대로 캡처 (html2canvas 진행 중 부드러운 % 상승)
+      creepTimer = setInterval(function () {
+        if (currentPct < 82) {
+          updateProgress(currentPct + 3);
+        }
+      }, 180);
+
       var capturedModal = await html2canvas(cloneDialog, {
         scale: 2,
         backgroundColor: "#f8fafc",
@@ -1906,6 +1945,13 @@
         width: cloneDialog.offsetWidth,
         height: cloneDialog.offsetHeight
       });
+
+      if (creepTimer) {
+        clearInterval(creepTimer);
+        creepTimer = null;
+      }
+      updateProgress(86);
+      await yieldPaint();
 
       // 5) A4 가로 규격 1.5배 고해상도(2631x1860, 297:210) 캔버스에 비율 왜곡 없이 배치 + 상/하단 표준 워터마크
       var QUALITY_SCALE = 1.5;
@@ -2020,6 +2066,8 @@
       ctx.fillText("realrankus.com", rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
 
       // 6) 파일 저장 (Android WebApp + iOS WebApp/Safari + 데스크톱 브라우저 전 환경 대응)
+      updateProgress(94);
+      await yieldPaint();
       var safeAptName = String(payload.complex_name || "단지").trim().replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
       var filename = "리얼랭커스_" + safeAptName + "_가격예측_" + yyyy + mm + dd + "_" + hh + mi + ss + ".png";
       var base64Data = finalCanvas.toDataURL("image/png");
@@ -2134,12 +2182,18 @@
           }
         }
       }
+      captureSucceeded = true;
+      updateProgress(100);
     } catch (err) {
       console.error("가격예측 A4 캡처 실패:", err);
       if (typeof toastr !== "undefined") {
         toastr.error("이미지 저장 중 오류가 발생했습니다.");
       }
     } finally {
+      if (creepTimer) {
+        clearInterval(creepTimer);
+        creepTimer = null;
+      }
       for (var tc = 0; tc < tempCharts.length; tc++) {
         if (tempCharts[tc] && typeof tempCharts[tc].destroy === "function") tempCharts[tc].destroy();
       }
@@ -2147,9 +2201,18 @@
         stageWrap.parentNode.removeChild(stageWrap);
       }
       if (btnEl) {
-        btnEl.innerHTML = origHtml;
-        btnEl.classList.remove("is-capturing");
-        btnEl.removeAttribute("data-capturing");
+        var resetFab = function () {
+          btnEl.classList.remove("is-capturing");
+          setTimeout(function () {
+            if (pctEl) pctEl.textContent = "0%";
+            btnEl.removeAttribute("data-capturing");
+          }, 340);
+        };
+        if (captureSucceeded) {
+          setTimeout(resetFab, 220);
+        } else {
+          resetFab();
+        }
       }
     }
   }
