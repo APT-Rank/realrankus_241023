@@ -3050,6 +3050,21 @@
     font-weight: 700;
     flex-shrink: 0;
   }
+  .predAreaSelect.is-shared-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-image: none;
+    padding-right: 12px;
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+    cursor: pointer;
+  }
+  .predAreaSelect.is-shared-locked i {
+    font-size: 11px;
+    color: #64748b;
+  }
   .predModalDialog.is-locked .predModalBody {
     filter: blur(7px);
     pointer-events: none;
@@ -3191,7 +3206,8 @@
     white-space: nowrap;
   }
   .predShareFab.is-sharing {
-    width: 146px;
+    width: 170px;
+    padding: 0 12px;
     pointer-events: none;
   }
   .predShareFab.is-sharing .btn_icon_wrap {

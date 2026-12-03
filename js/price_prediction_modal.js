@@ -244,7 +244,7 @@
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-comment'></i></span>",
       "      <span class='btn_progress_wrap'>",
       "        <span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>",
-      "        <span class='pred-share-status'>카드 생성 중...</span>",
+      "        <span class='pred-share-status'>공유 정보 생성 중...</span>",
       "      </span>",
       "    </button>",
       "    <button type='button' id='predCaptureFab' class='predCaptureFab' title='A4 가로 리포트 이미지 저장' aria-label='가격예측 리포트 캡처' data-html2canvas-ignore='true'>",
@@ -1249,6 +1249,29 @@
     var types = predState.payload.types;
     var activeType = getActiveTypeObj();
     var cpxCode = String(predState.payload.complex_code || "");
+
+    // 2026-12-03: 지인 공유 링크로 열린 경우 해당 평형만 고정 표시 (다른 평형 조회 차단)
+    if (predState.isSharedView && activeType) {
+      wrap.innerHTML = "<button type='button' id='predAreaSelectLocked' class='predAreaSelect is-shared-locked' title='공유된 평형만 무료 조회 가능'><i class='fa-solid fa-lock'></i><span>" + activeType.pyung_type + "</span></button>";
+      var lockBtn = document.getElementById("predAreaSelectLocked");
+      if (lockBtn) {
+        lockBtn.addEventListener("click", function () {
+          var logged = window.PredTicketManager ? window.PredTicketManager.getStatus().loggedIn : false;
+          if (!logged) {
+            if (typeof toastr !== "undefined") {
+              toastr.info("공유 링크는 해당 평형만 무료 조회됩니다. 다른 평형은 로그인 후 이용해 주세요.");
+            }
+            if (typeof showLogin === "function") showLogin();
+          } else {
+            if (typeof toastr !== "undefined") {
+              toastr.info("공유 링크는 해당 평형만 표시됩니다. 다른 평형은 단지 상세의 가격예측에서 조회해 주세요.");
+            }
+          }
+        });
+      }
+      return;
+    }
+
     var isUnlim = window.PredTicketManager ? window.PredTicketManager.isUnlimitedUser() : true;
     var opts = types.map(function (t) {
       var sel = activeType && t.area_idx === activeType.area_idx ? " selected" : "";
@@ -1869,9 +1892,10 @@
       predModalCloseTimer = null;
     }
 
+    predState.isSharedView = Boolean(opts && opts.fromSharedLink);
     var freeBanner = document.getElementById("predFreeShareBanner");
     if (freeBanner) {
-      freeBanner.style.display = opts.fromSharedLink ? "flex" : "none";
+      freeBanner.style.display = predState.isSharedView ? "flex" : "none";
     }
     setPredLockState(false);
 
@@ -2776,9 +2800,23 @@
     var typeObj = getActiveTypeObj();
     if (!typeObj) return;
 
+    var origLockHtml = "";
+    var isLockBtn = triggerBtn && triggerBtn.id === "predLockShareBtn";
+    var setShareStatus = function (msg) {
+      if (!triggerBtn) return;
+      if (isLockBtn) {
+        triggerBtn.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span> <span>" + msg + "</span>";
+      } else {
+        var stEl = triggerBtn.querySelector(".pred-share-status");
+        if (stEl) stEl.textContent = msg;
+      }
+    };
+
     if (triggerBtn) {
+      if (isLockBtn) origLockHtml = triggerBtn.innerHTML;
       triggerBtn.setAttribute("data-sharing", "true");
       triggerBtn.classList.add("is-sharing");
+      setShareStatus("공유 정보 생성 중...");
     }
 
     try {
@@ -2809,38 +2847,38 @@
       var summaryParts = [];
       var kakaoItems = [];
       if (latestP) {
-        summaryParts.push("- 현재가 " + latestP);
-        kakaoItems.push({ item: "현재가", itemOp: latestP });
+        summaryParts.push("현재가격 " + latestP);
+        kakaoItems.push({ item: "현재가격", itemOp: latestP });
       }
       if (curP) {
-        var curStr = curP + (curDt ? " (" + curDt + ")" : "");
-        summaryParts.push("- 적정가 " + curStr);
-        kakaoItems.push({ item: "적정가", itemOp: curStr });
+        var curStr = curP + (curDt ? " (~" + curDt + ")" : "");
+        summaryParts.push("적정가격 " + curStr);
+        kakaoItems.push({ item: "적정가격", itemOp: curStr });
       }
       if (optP) {
-        var optStr = optP + (optDt ? " (" + optDt + ")" : "");
-        summaryParts.push("- 상승장가격 " + optStr);
-        kakaoItems.push({ item: "상승장 가격", itemOp: optStr });
+        var optStr = optP + (optDt ? " (~" + optDt + ")" : "");
+        summaryParts.push("상승시 가격 " + optStr);
+        kakaoItems.push({ item: "상승시 가격", itemOp: optStr });
       }
       if (pesP) {
-        var pesStr = pesP + (pesDt ? " (" + pesDt + ")" : "");
-        summaryParts.push("- 조정장가격 " + pesStr);
-        kakaoItems.push({ item: "조정장 가격", itemOp: pesStr });
+        var pesStr = pesP + (pesDt ? " (~" + pesDt + ")" : "");
+        summaryParts.push("조정시 가격 " + pesStr);
+        kakaoItems.push({ item: "조정시 가격", itemOp: pesStr });
       }
       var summaryText = summaryParts.length > 0
         ? summaryParts.join("\n")
         : "입지/거시지표 기반 시장 가격 예측과 3D 평면도를 확인해 보세요.";
 
-      // 1) 현재 단지 핵심 예측 영역(탭 + 시세추이 그래프 + 3개 시나리오 카드) 경량 JPEG 생성
-      var shareCapture = await captureKakaoShareChartBlob();
+      // 1) 현재 단지 전체 A4 리포트(3D 평면도 + 시세추이 + 근거) 경량 JPEG(1200x848, ~150KB) 생성
+      setShareStatus("공유 정보 생성 중...");
+      var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
       var imageUrl = "";
       var imageWidth = 1200;
-      var imageHeight = 650;
-      if (shareCapture && shareCapture.blob) {
-        imageWidth = shareCapture.width || 1200;
-        imageHeight = shareCapture.height || 650;
+      var imageHeight = 848;
+      if (shareBlob) {
+        setShareStatus("공유 이미지 준비 중...");
         try {
-          imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareCapture.blob, {
+          imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareBlob, {
             searchCode: cpxCode,
             areaKey: areaLabel,
             areaLabel: areaLabel,
@@ -2878,15 +2916,22 @@
       };
 
       // 3) Firebase pred_shares 레코드 생성 + 카카오톡 이미지카드 전송
+      setShareStatus("카카오톡 연결 중...");
       var shareCreated = await window.PredTicketManager.createShareRecord(meta);
       window.PredTicketManager.sendKakaoImageCard(meta, imageUrl, shareCreated.shareUrl);
     } catch (err) {
       console.error("[PricePrediction] sharePricePredictionKakaoCard error:", err);
       if (typeof toastr !== "undefined") {
-        toastr.error("카카오톡 공유 카드 생성 중 오류가 발생했습니다.");
+        toastr.error("카카오톡 공유 정보 생성 중 오류가 발생했습니다.");
       }
     } finally {
       if (triggerBtn) {
+        if (isLockBtn && origLockHtml) {
+          triggerBtn.innerHTML = origLockHtml;
+        } else {
+          var stElReset = triggerBtn.querySelector(".pred-share-status");
+          if (stElReset) stElReset.textContent = "공유 정보 생성 중...";
+        }
         triggerBtn.classList.remove("is-sharing");
         triggerBtn.removeAttribute("data-sharing");
       }

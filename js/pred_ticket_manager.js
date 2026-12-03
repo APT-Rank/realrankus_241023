@@ -572,8 +572,8 @@
     var aptName = (meta && meta.aptName) || (en ? "Apartment" : "아파트");
     var areaLabel = (meta && meta.areaLabel) || "";
     var title = en
-      ? "[Price Forecast] " + aptName + (areaLabel ? " " + areaLabel : "")
-      : "[리얼랭커스 가격예측] " + aptName + (areaLabel ? " " + areaLabel : "");
+      ? aptName + (areaLabel ? " " + areaLabel : "")
+      : aptName + (areaLabel ? " " + areaLabel : "");
     var desc = (meta && meta.summaryText) || (en
       ? "Check fair value, market scenarios & 3D floorplan for free."
       : "현재 적정가, 상승장/조정장 시나리오와 3D 평면도를 바로 확인해 보세요.");
@@ -596,7 +596,7 @@
           },
           buttons: [
             {
-              title: en ? "View Price Forecast" : "가격예측 바로 보기",
+              title: en ? "View RealRankus Price Forecast" : "리얼랭커스 가격예측 보기",
               link: {
                 mobileWebUrl: shareUrl,
                 webUrl: shareUrl,
