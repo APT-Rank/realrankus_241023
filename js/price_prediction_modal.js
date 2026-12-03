@@ -872,15 +872,17 @@
     var info = payload.complex_info || {};
     var sp = typeObj.spec || {};
 
-    // 2026-12-03: 평면도 하단 주소 + 입지 등급 기호(S, A+ 등) 바 렌더링
+    // 2026-12-03: 평면도 하단 [등급 기호(공용 컬러)] | (지번) 주소 / (도로명) 주소 바 렌더링
     var addrRankBar = document.getElementById("predAddrRankBar");
     if (addrRankBar) {
-      var addrText = String(info.address || "").trim();
+      var jibunAddr = String(info.address || "").trim();
+      var roadAddr = String(info.road_address || "").trim();
       var gliForGrade = Number(info.gli_score || 0);
-      if ((!addrText || gliForGrade <= 0) && typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+      if ((!jibunAddr || !roadAddr || gliForGrade <= 0) && typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
         for (var ai = 0; ai < aptData.data.length; ai++) {
           if (String(aptData.data[ai]["검색코드"] || "") === cpxCode) {
-            if (!addrText) addrText = String(aptData.data[ai]["법정동주소"] || aptData.data[ai]["도로명주소"] || "").trim();
+            if (!jibunAddr) jibunAddr = String(aptData.data[ai]["법정동주소"] || "").trim();
+            if (!roadAddr) roadAddr = String(aptData.data[ai]["도로명주소"] || "").trim();
             if (gliForGrade <= 0 && aptData.data[ai]["가치 총점"]) {
               gliForGrade = Math.round(Number(aptData.data[ai]["가치 총점"]) * 100) / 100;
             }
@@ -888,19 +890,34 @@
           }
         }
       }
-      if (!addrText && payload.dong) addrText = String(payload.dong);
+      if (!jibunAddr && payload.dong) jibunAddr = String(payload.dong);
       var gradeSymbol = "";
       if (gliForGrade > 0 && typeof setGrade === "function") {
         gradeSymbol = String(setGrade(gliForGrade) || "").trim();
       }
+      // 리얼랭커스 공용 랭크 컬러 (app_main.js / app_main_lang.js 동일)
+      var gradeBgColor = "#ED8618";
+      if (gradeSymbol.indexOf("S") === 0 || gliForGrade >= 70) {
+        gradeBgColor = "#a70000";
+      } else if (gradeSymbol.indexOf("A") === 0 || gliForGrade >= 55) {
+        gradeBgColor = "#F72020";
+      } else if (gradeSymbol.indexOf("B") === 0 || gliForGrade >= 40) {
+        gradeBgColor = "#F36637";
+      }
+
       var rankBadgeHtml = gradeSymbol
-        ? "<span class='predRankBadge' title='입지 랭크'><strong>" + gradeSymbol + "</strong></span>"
+        ? "<span class='predRankBadge' style='background:" + gradeBgColor + ";' title='입지 랭크'><strong>" + gradeSymbol + "</strong></span><span class='predAddrDivider' aria-hidden='true'></span>"
         : "";
-      if (addrText || rankBadgeHtml) {
+      var addrLines = [];
+      if (jibunAddr) {
+        addrLines.push("<div class='predAddrLine' title='" + jibunAddr.replace(/'/g, "") + "'><i class='fa-solid fa-location-dot predAddrIcon' aria-hidden='true'></i>" + jibunAddr + "</div>");
+      }
+      if (roadAddr && roadAddr !== "nan" && roadAddr !== "None") {
+        addrLines.push("<div class='predAddrLine' title='" + roadAddr.replace(/'/g, "") + "'><i class='fa-solid fa-road predAddrIcon' aria-hidden='true'></i>" + roadAddr + "</div>");
+      }
+      if (addrLines.length || rankBadgeHtml) {
         addrRankBar.style.display = "flex";
-        addrRankBar.innerHTML =
-          "<span class='predAddrText' title='" + addrText.replace(/'/g, "") + "'><i class='fa-solid fa-location-dot'></i>" + (addrText || "—") + "</span>" +
-          rankBadgeHtml;
+        addrRankBar.innerHTML = rankBadgeHtml + "<div class='predAddrLines'>" + addrLines.join("") + "</div>";
       } else {
         addrRankBar.style.display = "none";
       }
