@@ -12,6 +12,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  // 기존 PNG 캡처(2배)보다 가로·세로 해상도를 1.5배 높인다.
+  var PNG_CAPTURE_SCALE = 3;
+
   function pad2(n) {
     return n < 10 ? "0" + n : String(n);
   }
@@ -20,6 +23,7 @@
     var d = new Date();
     return {
       compact: "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()),
+      fileStamp: "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()),
       dotDate: d.getFullYear() + ". " + pad2(d.getMonth() + 1) + ". " + pad2(d.getDate()) + ". " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds())
     };
   }
@@ -68,7 +72,7 @@
   /**
    * 좌측 다크 박스용: 사업지 중심 비교단지 상대 위치 레이더 맵 SVG
    */
-  function buildRadarMapSvg(ctx, rows, svgW, svgH) {
+  function buildRadarMapSvg(ctx, rows, svgW, svgH, selectedOnly) {
     var st = ctx.state;
     var cx = svgW / 2;
     var cy = svgH / 2;
@@ -112,11 +116,13 @@
       return { x: px, y: py };
     };
 
-    // 후보 단지 점 (최대 50개)
-    var candidates = (st.scoredCandidates || []).slice(0, 50);
-    for (var c = 0; c < candidates.length; c++) {
-      var cp = project(candidates[c]["Y"], candidates[c]["X"]);
-      parts.push("<circle cx='" + cp.x.toFixed(1) + "' cy='" + cp.y.toFixed(1) + "' r='2.5' fill='rgba(148,163,184,0.45)'/>");
+    // PDF에서는 전체 후보를 유지하고, 캡처 대체 지도에는 선택 단지만 표시한다.
+    if (!selectedOnly) {
+      var candidates = (st.scoredCandidates || []).slice(0, 50);
+      for (var c = 0; c < candidates.length; c++) {
+        var cp = project(candidates[c]["Y"], candidates[c]["X"]);
+        parts.push("<circle cx='" + cp.x.toFixed(1) + "' cy='" + cp.y.toFixed(1) + "' r='2.5' fill='rgba(148,163,184,0.45)'/>");
+      }
     }
 
     // 선택된 비교단지 (선 + 파란 원 + 번호/이름)
@@ -126,7 +132,7 @@
       var shortNm = String(row.apt["아파트명"] || "").substr(0, 6);
       parts.push("<line x1='" + cx + "' y1='" + cy + "' x2='" + pt.x.toFixed(1) + "' y2='" + pt.y.toFixed(1) + "' stroke='rgba(96,165,250,0.45)' stroke-width='1.2' stroke-dasharray='2,2'/>");
       parts.push("<circle cx='" + pt.x.toFixed(1) + "' cy='" + pt.y.toFixed(1) + "' r='8' fill='#2563eb' stroke='#ffffff' stroke-width='1.8'/>");
-      parts.push("<text x='" + pt.x.toFixed(1) + "' y='" + (pt.y + 3.2).toFixed(1) + "' text-anchor='middle' fill='#ffffff' font-size='9' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + (j + 1) + "</text>");
+      parts.push("<text x='" + pt.x.toFixed(1) + "' y='" + (pt.y + 3.2).toFixed(1) + "' text-anchor='middle' fill='#ffffff' font-size='9' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + (selectedOnly ? (row.slotNo || j + 1) : j + 1) + "</text>");
       var lblX = pt.x > svgW - 70 ? pt.x - 10 : pt.x + 11;
       var anchor = pt.x > svgW - 70 ? "end" : "start";
       parts.push("<text x='" + lblX.toFixed(1) + "' y='" + (pt.y + 3).toFixed(1) + "' text-anchor='" + anchor + "' fill='#e2e8f0' font-size='9.5' font-weight='700' font-family='Noto Sans KR,sans-serif'>" + shortNm + "</text>");
@@ -136,10 +142,11 @@
     parts.push("<circle cx='" + cx + "' cy='" + cy + "' r='12' fill='rgba(220,38,38,0.28)'/>");
     parts.push("<circle cx='" + cx + "' cy='" + cy + "' r='6' fill='#dc2626' stroke='#ffffff' stroke-width='2'/>");
     parts.push("<rect x='" + (cx - 26) + "' y='" + (cy - 28) + "' width='52' height='16' rx='3' fill='#dc2626'/>");
+    if (selectedOnly) parts.push("<path d='M" + (cx - 4) + "," + (cy - 12) + " L" + (cx + 4) + "," + (cy - 12) + " L" + cx + "," + (cy - 7) + " Z' fill='#dc2626'/>");
     parts.push("<text x='" + cx + "' y='" + (cy - 17) + "' text-anchor='middle' fill='#ffffff' font-size='9' font-weight='800' font-family='Noto Sans KR,sans-serif'>사업지</text>");
 
     // 우측 하단 범례
-    parts.push("<text x='" + (svgW - 10) + "' y='" + (svgH - 8) + "' text-anchor='end' fill='#94a3b8' font-size='8.5' font-family='Noto Sans KR,sans-serif'>● 사업지   ● 선택 비교단지(" + rows.length + "개)   ● 주변 후보</text>");
+    parts.push("<text x='" + (svgW - 10) + "' y='" + (svgH - 8) + "' text-anchor='end' fill='#94a3b8' font-size='8.5' font-family='Noto Sans KR,sans-serif'>● 사업지   ● 선택 비교단지(" + rows.length + "개)" + (selectedOnly ? "" : "   ● 주변 후보") + "</text>");
     parts.push("</svg>");
     return parts.join("");
   }
@@ -147,7 +154,7 @@
   /**
    * 우측 상단 메인 차트: 기준시점~현재 시세 흐름 + 3대 시나리오(공격적/기준/보수적) SVG 라인 차트
    */
-  function buildScenarioChartSvg(ctx, svgW, svgH) {
+  function buildScenarioChartSvg(ctx, svgW, svgH, historyOnly) {
     var Core = ctx.Core;
     var st = ctx.state;
     var agg = st.lastAgg;
@@ -195,7 +202,8 @@
     }
 
     // Y 범위 계산
-    var allVals = histPoints.map(function (p) { return p.val; }).concat([bullEok, baseEok, bearEok]);
+    var allVals = histPoints.map(function (p) { return p.val; });
+    if (!historyOnly) allVals = allVals.concat([bullEok, baseEok, bearEok]);
     var minV = Math.min.apply(null, allVals);
     var maxV = Math.max.apply(null, allVals);
     if (!isFinite(minV) || !isFinite(maxV) || maxV <= 0) {
@@ -205,10 +213,10 @@
     var yMin = Math.max(0, minV - pad);
     var yMax = maxV + pad;
 
-    var padL = 52, padR = 112, padT = 22, padB = 28;
+    var padL = 52, padR = historyOnly ? 40 : 112, padT = 22, padB = 28;
     var plotW = svgW - padL - padR;
     var plotH = svgH - padT - padB;
-    var histW = plotW * 0.72;
+    var histW = historyOnly ? plotW : plotW * 0.72;
     var scenW = plotW * 0.28;
 
     var mapY = function (v) {
@@ -256,32 +264,34 @@
       parts.push("<text x='" + lp.x.toFixed(1) + "' y='" + (padT + plotH + 16) + "' text-anchor='middle' fill='#94a3b8' font-size='9.5' font-family='Noto Sans KR,sans-serif'>" + ymTxt + "</text>");
     }
 
-    // 3대 시나리오 분기선 (기준 / 공격적 +5% / 보수적 -5%)
-    var endX = padL + histW + scenW;
-    var midX = padL + histW + scenW * 0.5;
-    var yBase = mapY(baseEok);
-    var yBull = mapY(bullEok);
-    var yBear = mapY(bearEok);
+    if (!historyOnly) {
+      // 3대 시나리오 분기선 (기준 / 공격적 +5% / 보수적 -5%)
+      var endX = padL + histW + scenW;
+      var midX = padL + histW + scenW * 0.5;
+      var yBase = mapY(baseEok);
+      var yBull = mapY(bullEok);
+      var yBear = mapY(bearEok);
 
-    // 세로 구분선 (현재 시점)
-    parts.push("<line x1='" + lastHist.x.toFixed(1) + "' y1='" + padT + "' x2='" + lastHist.x.toFixed(1) + "' y2='" + (padT + plotH) + "' stroke='#cbd5e1' stroke-width='1' stroke-dasharray='3,3'/>");
+      // 세로 구분선 (현재 시점)
+      parts.push("<line x1='" + lastHist.x.toFixed(1) + "' y1='" + padT + "' x2='" + lastHist.x.toFixed(1) + "' y2='" + (padT + plotH) + "' stroke='#cbd5e1' stroke-width='1' stroke-dasharray='3,3'/>");
 
-    // 공격적 (+marginPct%, 빨강)
-    parts.push("<path d='M" + lastHist.x.toFixed(1) + "," + lastHist.y.toFixed(1) + " Q" + midX.toFixed(1) + "," + ((lastHist.y + yBull) / 2).toFixed(1) + " " + endX.toFixed(1) + "," + yBull.toFixed(1) + "' fill='none' stroke='#dc2626' stroke-width='2'/>");
-    parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBull.toFixed(1) + "' r='3.5' fill='#dc2626'/>");
-    parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBull + 3.5).toFixed(1) + "' fill='#dc2626' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + bullEok.toFixed(2) + "억 (+" + marginPct.toFixed(1) + "%)</text>");
+      // 공격적 (+marginPct%, 빨강)
+      parts.push("<path d='M" + lastHist.x.toFixed(1) + "," + lastHist.y.toFixed(1) + " Q" + midX.toFixed(1) + "," + ((lastHist.y + yBull) / 2).toFixed(1) + " " + endX.toFixed(1) + "," + yBull.toFixed(1) + "' fill='none' stroke='#dc2626' stroke-width='2'/>");
+      parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBull.toFixed(1) + "' r='3.5' fill='#dc2626'/>");
+      parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBull + 3.5).toFixed(1) + "' fill='#dc2626' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + bullEok.toFixed(2) + "억 (+" + marginPct.toFixed(1) + "%)</text>");
 
-    // 기준 적정가 (검정)
-    parts.push("<line x1='" + lastHist.x.toFixed(1) + "' y1='" + lastHist.y.toFixed(1) + "' x2='" + endX.toFixed(1) + "' y2='" + yBase.toFixed(1) + "' stroke='#0f172a' stroke-width='2.2'/>");
-    parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBase.toFixed(1) + "' r='3.5' fill='#0f172a'/>");
-    parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBase + 3.5).toFixed(1) + "' fill='#0f172a' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + baseEok.toFixed(2) + "억 (기준)</text>");
+      // 기준 적정가 (검정)
+      parts.push("<line x1='" + lastHist.x.toFixed(1) + "' y1='" + lastHist.y.toFixed(1) + "' x2='" + endX.toFixed(1) + "' y2='" + yBase.toFixed(1) + "' stroke='#0f172a' stroke-width='2.2'/>");
+      parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBase.toFixed(1) + "' r='3.5' fill='#0f172a'/>");
+      parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBase + 3.5).toFixed(1) + "' fill='#0f172a' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + baseEok.toFixed(2) + "억 (기준)</text>");
 
-    // 보수적 (-marginPct%, 파랑)
-    parts.push("<path d='M" + lastHist.x.toFixed(1) + "," + lastHist.y.toFixed(1) + " Q" + midX.toFixed(1) + "," + ((lastHist.y + yBear) / 2).toFixed(1) + " " + endX.toFixed(1) + "," + yBear.toFixed(1) + "' fill='none' stroke='#2563eb' stroke-width='2'/>");
-    parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBear.toFixed(1) + "' r='3.5' fill='#2563eb'/>");
-    parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBear + 3.5).toFixed(1) + "' fill='#2563eb' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + bearEok.toFixed(2) + "억 (-" + marginPct.toFixed(1) + "%)</text>");
+      // 보수적 (-marginPct%, 파랑)
+      parts.push("<path d='M" + lastHist.x.toFixed(1) + "," + lastHist.y.toFixed(1) + " Q" + midX.toFixed(1) + "," + ((lastHist.y + yBear) / 2).toFixed(1) + " " + endX.toFixed(1) + "," + yBear.toFixed(1) + "' fill='none' stroke='#2563eb' stroke-width='2'/>");
+      parts.push("<circle cx='" + endX.toFixed(1) + "' cy='" + yBear.toFixed(1) + "' r='3.5' fill='#2563eb'/>");
+      parts.push("<text x='" + (endX + 7).toFixed(1) + "' y='" + (yBear + 3.5).toFixed(1) + "' fill='#2563eb' font-size='10.5' font-weight='800' font-family='Noto Sans KR,sans-serif'>" + bearEok.toFixed(2) + "억 (-" + marginPct.toFixed(1) + "%)</text>");
 
-    parts.push("<text x='" + endX.toFixed(1) + "' y='" + (padT + plotH + 16) + "' text-anchor='middle' fill='#64748b' font-size='9.5' font-weight='700' font-family='Noto Sans KR,sans-serif'>시나리오</text>");
+      parts.push("<text x='" + endX.toFixed(1) + "' y='" + (padT + plotH + 16) + "' text-anchor='middle' fill='#64748b' font-size='9.5' font-weight='700' font-family='Noto Sans KR,sans-serif'>시나리오</text>");
+    }
     parts.push("</svg>");
     return parts.join("");
   }
@@ -297,11 +307,15 @@
       ".pcr-navy-bar{background:#162235;color:#ffffff;padding:13px 20px;display:flex;align-items:center;gap:10px;}" +
       ".pcr-red-pill{background:#e11d48;color:#ffffff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;}" +
       ".pcr-navy-title{font-size:16px;font-weight:800;letter-spacing:-0.02em;}" +
-      ".pcr-grid2{display:grid;grid-template-columns:34% 66%;flex:1;}" +
+      ".pcr-grid2{display:grid;grid-template-columns:34% 66%;align-items:stretch;flex:1;}" +
       ".pcr-left{padding:9px 11px;background:#f4f6f9;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;gap:5px;}" +
-      ".pcr-right{padding:16px 20px;display:flex;flex-direction:column;gap:12px;}" +
+      ".pcr-right{padding:9px 11px;background:#f4f6f9;display:flex;flex-direction:column;gap:5px;}" +
+      ".pcr-left>.pcr-info-card:first-child{display:flex;flex-direction:column;flex:1;min-height:0;}" +
+      ".pcr-left .pcr-kv-row{font-size:9px;}" +
+      ".pcr-left .pcr-kv-sub{font-size:7.5px;}" +
+      ".pcr-right .pcr-disclaimer{margin-top:auto;}" +
       ".pcr-info-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:6.5px 10px;}" +
-      ".pcr-radar-box{width:100%;height:195px;border-radius:4px;overflow:hidden;border:1px solid #cbd5e1;background:#e8edf3;}" +
+      ".pcr-radar-box{width:100%;min-height:195px;flex:1;border-radius:4px;overflow:hidden;border:1px solid #cbd5e1;background:#e8edf3;}" +
       ".pcr-ic-title{font-size:13.5px;font-weight:900;color:#0f172a;margin-bottom:2px;}" +
       ".pcr-ic-sub{font-size:10px;color:#475569;line-height:1.35;}" +
       ".pcr-ic-addr{font-size:9.5px;color:#94a3b8;line-height:1.3;margin-top:1px;}" +
@@ -323,6 +337,27 @@
       ".pcr-mpill{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;color:#64748b;}" +
       ".pcr-mpill.on{background:#162235;color:#ffffff;}" +
       ".pcr-area-chip{border:1px solid #cbd5e1;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:700;color:#162235;background:#ffffff;}" +
+      ".pcr-comparison{border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;background:#ffffff;}" +
+      ".pcr-history-card,.pcr-area-card{padding:10px 12px;min-width:0;}" +
+      ".pcr-comparison-reason{font-size:10px;line-height:1.45;color:#475569;margin-top:8px;padding-top:7px;border-top:1px solid #e2e8f0;}" +
+      ".pcr-area-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px;}" +
+      ".pcr-area-note{font-size:10px;color:#64748b;}" +
+      ".pcr-comparison-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}" +
+      ".pcr-comparison-note{font-size:10px;color:#64748b;}" +
+      ".pcr-comparison-grid{display:grid;gap:7px;}" +
+      ".pcr-comparison-item{min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:7px;}" +
+      ".pcr-comparison-name{font-size:11px;font-weight:800;color:#0f172a;overflow-wrap:anywhere;line-height:1.35;min-height:30px;}" +
+      ".pcr-comparison-meta{font-size:9.5px;color:#475569;line-height:1.55;margin-top:3px;}" +
+      ".pcr-comparison-price{font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;white-space:nowrap;}" +
+      ".pcr-comparison-bar{height:6px;border-radius:4px;background:#e2e8f0;margin-top:5px;overflow:hidden;}" +
+      ".pcr-comparison-bar span{display:block;height:100%;border-radius:4px;background:#2563eb;}" +
+      ".pcr-comparison-empty{font-size:11px;color:#64748b;padding:12px 0;}" +
+      ".pcr-history-scenarios{display:grid;grid-template-columns:minmax(0,62fr) minmax(0,38fr);align-items:center;gap:12px;}" +
+      ".pcr-history-scenarios .pcr-scen-grid{grid-template-columns:minmax(0,1fr);gap:5px;}" +
+      ".pcr-history-scenarios .pcr-scen-card{padding:6px 10px;min-width:0;}" +
+      ".pcr-history-scenarios .pcr-scen-lbl{font-size:10px;line-height:1.35;}" +
+      ".pcr-history-scenarios .pcr-scen-val{font-size:16px;margin:1px 0;}" +
+      ".pcr-history-scenarios .pcr-scen-sub{font-size:9px;line-height:1.4;}" +
       ".pcr-chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;}" +
       ".pcr-chart-title{font-size:13px;font-weight:800;color:#0f172a;}" +
       ".pcr-chart-legend{display:flex;align-items:center;gap:10px;font-size:10.5px;color:#475569;}" +
@@ -342,6 +377,9 @@
       ".pcr-pill-pink{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;}" +
       ".pcr-pill-gray{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;}" +
       ".pcr-disclaimer{font-size:10px;color:#64748b;line-height:1.5;}" +
+      ".pcr-right .pcr-reason-box,.pcr-right .pcr-mini-cell,.pcr-right .pcr-badge-row,.pcr-right .pcr-disclaimer{background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;}" +
+      ".pcr-right .pcr-badge-row,.pcr-right .pcr-disclaimer{padding:8px 11px;}" +
+      ".pcr-right .pcr-disclaimer .pcr-badge-row{border:0;padding:0;margin-bottom:7px;}" +
       ".pcr-bottom-bar{padding:8px 26px 14px;display:flex;align-items:flex-end;justify-content:space-between;font-size:10.5px;color:#94a3b8;}" +
       ".pcr-brand-foot{font-size:13px;font-weight:800;color:#e11d48;}" +
       ".pcr-brand-foot span{font-weight:500;color:#64748b;font-size:11.5px;margin-left:4px;}" +
@@ -418,9 +456,15 @@
     var refAddr = refApt["법정동주소"] || ctx.regionLabel;
     var refRoad = refApt["도로명주소"] || "";
     var rSign = st.finalRatio >= 0 ? "+" : "";
+    var selectedRows = [];
+    for (var slotIdx = 0; slotIdx < ctx.slots.length; slotIdx++) {
+      var slot = ctx.slots[slotIdx];
+      var selectedApt = slot && slot.code ? ctx.findCandidateByCode(slot.code) : null;
+      if (selectedApt) selectedRows.push({ slotNo: slotIdx + 1, apt: selectedApt });
+    }
     var radarContent = mapDataUrl
       ? "<img src='" + mapDataUrl + "' style='display:block;width:100%;height:100%;object-fit:cover;' />"
-      : buildRadarMapSvg(ctx, rows, 420, 195);
+      : buildRadarMapSvg(ctx, selectedRows, 420, 195, true);
 
     return (
       // 1. 사업지 헤더 카드 + 좌측 상단 지도 주변 환경 이미지
@@ -433,7 +477,7 @@
 
       // 2. 주거 / 분양 조건 카드
       "<div class='pcr-info-card'>" +
-        "<div class='pcr-cat-head'><span><i class='fa-solid fa-house' style='margin-right:5px;color:#162235;'></i>주거 / 사업지 조건</span><span class='pcr-cat-score'>" + livingScore.toFixed(2) + "</span></div>" +
+        "<div class='pcr-cat-head'><span>주거 / 사업지 조건</span><span class='pcr-cat-score'>" + livingScore.toFixed(2) + "</span></div>" +
         buildRedSegBar(livingScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>목표 세대수</span><span class='pcr-kv-v'>" + (st.targetHouseholds > 0 ? st.targetHouseholds.toLocaleString() + "세대" : "무관") + "</span></div>" +
@@ -446,7 +490,7 @@
 
       // 3. 교육 카드
       "<div class='pcr-info-card'>" +
-        "<div class='pcr-cat-head'><span><i class='fa-solid fa-graduation-cap' style='margin-right:5px;color:#162235;'></i>교육</span><span class='pcr-cat-score'>" + eduScore.toFixed(2) + "</span></div>" +
+        "<div class='pcr-cat-head'><span>교육</span><span class='pcr-cat-score'>" + eduScore.toFixed(2) + "</span></div>" +
         buildRedSegBar(eduScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>초등학교 거리</span><span class='pcr-kv-v'>" + elemDistStr + "</span></div>" +
@@ -459,7 +503,7 @@
 
       // 4. 교통 카드
       "<div class='pcr-info-card'>" +
-        "<div class='pcr-cat-head'><span><i class='fa-solid fa-train-subway' style='margin-right:5px;color:#162235;'></i>교통</span><span class='pcr-cat-score'>" + transScore.toFixed(2) + "</span></div>" +
+        "<div class='pcr-cat-head'><span>교통</span><span class='pcr-cat-score'>" + transScore.toFixed(2) + "</span></div>" +
         buildRedSegBar(transScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>가장 가까운 역</span><span class='pcr-kv-v'>" + stName + stDistStr + (stLine ? "<span class='pcr-kv-sub'>" + stLine + "</span>" : "") + "</span></div>" +
@@ -470,7 +514,7 @@
 
       // 5. 인프라 카드
       "<div class='pcr-info-card'>" +
-        "<div class='pcr-cat-head'><span><i class='fa-solid fa-building-columns' style='margin-right:5px;color:#162235;'></i>인프라</span><span class='pcr-cat-score'>" + infraScore.toFixed(2) + "</span></div>" +
+        "<div class='pcr-cat-head'><span>인프라</span><span class='pcr-cat-score'>" + infraScore.toFixed(2) + "</span></div>" +
         buildRedSegBar(infraScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>300m 이내 상권</span><span class='pcr-kv-v'>" + comm300 + "</span></div>" +
@@ -487,6 +531,37 @@
         "</div>" +
       "</div>"
     );
+  }
+
+  function escapeReportText(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function buildComparisonCards(ctx, rows) {
+    if (!rows.length) return "<div class='pcr-comparison-empty'>유효한 비교단지가 없습니다.</div>";
+    var maxPrice = Math.max.apply(null, rows.map(function (row) { return Number(row.calc.pricePerPyeong) || 0; })) || 1;
+    var cards = rows.map(function (row) {
+      var apt = row.apt, calc = row.calc;
+      var price = Number(calc.pricePerPyeong) || 0;
+      var year = Number(apt._buildYear);
+      var households = Number(apt._households);
+      var distance = apt._distanceKm == null ? NaN : Number(apt._distanceKm);
+      var similarity = apt._matchScore == null ? NaN : Number(apt._matchScore);
+      var size = Number(calc.pyeong);
+      return "<div class='pcr-comparison-item'>" +
+        "<div class='pcr-comparison-name'>" + row.slotNo + ". " + escapeReportText(apt["아파트명"] || "단지명 없음") + "</div>" +
+        "<div class='pcr-comparison-meta'>" +
+          (year > 0 ? year + "년 준공" : "준공년도 -") + "<br>" +
+          (households > 0 ? Math.round(households).toLocaleString() + "세대" : "세대수 -") + " · " + (isFinite(distance) && distance >= 0 ? escapeReportText(ctx.Core.formatDistance(distance)) : "거리 -") + "<br>" +
+          (size > 0 ? size + "평" : "평형 -") + " · 유사도 " + (isFinite(similarity) ? similarity + "점" : "-") +
+        "</div>" +
+        "<div class='pcr-comparison-price'>" + Math.round(price).toLocaleString() + "만원/평</div>" +
+        "<div class='pcr-comparison-bar'><span style='width:" + Math.max(0, Math.min(100, price / maxPrice * 100)).toFixed(1) + "%'></span></div>" +
+      "</div>";
+    });
+    return "<div class='pcr-comparison-grid' style='grid-template-columns:repeat(" + cards.length + ",minmax(0,1fr))'>" + cards.join("") + "</div>";
   }
 
   /**
@@ -520,7 +595,8 @@
     var spreadPct = agg.minPyPrice > 0 ? (((agg.maxPyPrice - agg.minPyPrice) / agg.minPyPrice) * 100).toFixed(1) : "0.0";
 
     var leftPanelHtml = buildLeftLocationPanel(ctx, rows, repGrade, mapDataUrl);
-    var chartSvg = buildScenarioChartSvg(ctx, 840, 260);
+    var chartSvg = buildScenarioChartSvg(ctx, 520, 200, true);
+    var comparisonCards = buildComparisonCards(ctx, rows);
 
     var fmtPy = function (py) {
       return agg.validCount > 0 ? Core.formatEok(avgPy * py) : "--";
@@ -533,7 +609,6 @@
         "<div class='pcr-wrap'>" +
           "<div class='pcr-main-card'>" +
             "<div class='pcr-navy-bar'>" +
-              "<span class='pcr-red-pill'>AI 분양가 분석</span>" +
               "<span class='pcr-navy-title'>" + ctx.regionLabel + " 적정 분양가 분석</span>" +
             "</div>" +
             "<div class='pcr-grid2'>" +
@@ -542,66 +617,56 @@
 
               // 우측 열
               "<div class='pcr-right'>" +
-                "<div class='pcr-right-top'>" +
-                  "<div class='pcr-mode-pills'>" +
-                    "<span class='pcr-mpill " + (st.avgMode === "simple" ? "on" : "") + "'>단순평균</span>" +
-                    "<span class='pcr-mpill " + (st.avgMode === "weighted" ? "on" : "") + "'>유사도 가중</span>" +
+                "<div class='pcr-comparison'>" +
+                  "<div class='pcr-comparison-head'><div class='pcr-chart-title'>비교 아파트 단지 및 적정 평단가</div><div class='pcr-comparison-note'>유효 " + rows.length + "개 단지 · 보정 후 기준 / 막대는 표본 내 상대 크기</div></div>" +
+                  comparisonCards +
+                  "<div class='pcr-comparison-reason'><strong>기준 적정 분양가 산출 근거</strong><br>" +
+                    "• <strong>거시 환경</strong>: 기준시점(" + st.startYear + "년 " + Number(st.startMonth) + "월) 대비 주택상승률 " + st.housingRatio.toFixed(2) + "%, CPI " + st.cpiRatio.toFixed(2) + "%, 임의가중치 " + st.addonRatio.toFixed(2) + "% (총 " + rSign + st.finalRatio.toFixed(2) + "%) 반영<br>" +
+                    "• <strong>표본 선정</strong>: 사업지 최근접 100개 중 거리(55%), 신축성(25%), 세대수 유사도(20%) 기준 유효 " + agg.validCount + "개 단지 선정 (재건축 " + (st.excludeReconstruction ? "제외" : "포함") + ")<br>" +
+                    "• <strong>보정 및 집계</strong>: " + (st.depMode === "DEP_default" ? "HUG 연차별 신축 환산 계수" : "연 " + st.customDepRate.toFixed(2) + "% 정액 감가") + " 적용 후 " + (st.avgMode === "weighted" ? "유사도 가중평균" : "단순평균") + " 산출" +
                   "</div>" +
-                  "<span class='pcr-area-chip'>목표 " + st.targetPyeong + "평 기준 (@" + Math.round(avgPy).toLocaleString() + "만원/평)</span>" +
                 "</div>" +
-
-                "<div>" +
-                  "<div class='pcr-chart-head'>" +
-                    "<div class='pcr-chart-title'>지역 시세 추이 및 3대 분양가 시나리오 (오차범위 ±" + marginPct.toFixed(1) + "%)</div>" +
-                    "<div class='pcr-chart-legend'>" +
-                      "<span><span style='color:#dc2626;'>●</span> 공격적(+" + marginPct.toFixed(1) + "%)</span>" +
-                      "<span><span style='color:#0f172a;'>●</span> 기준 적정가</span>" +
-                      "<span><span style='color:#2563eb;'>●</span> 보수적(-" + marginPct.toFixed(1) + "%)</span>" +
+                "<div class='pcr-info-card pcr-history-card'>" +
+                  "<div class='pcr-chart-title'>지역 시세 추이</div>" +
+                  "<div class='pcr-history-scenarios'>" +
+                    "<div>" + chartSvg + "</div>" +
+                    "<div class='pcr-scen-grid'>" +
+                      "<div class='pcr-scen-card main'>" +
+                        "<div class='pcr-scen-lbl'><span style='color:#0f172a;'>◉</span> 기준 적정 분양가</div>" +
+                        "<div class='pcr-scen-val'>" + (baseManwon > 0 ? Core.formatEok(baseManwon) : "--") + "</div>" +
+                        "<div class='pcr-scen-sub'>" + (agg.validCount > 0 ? "@" + Math.round(avgPy).toLocaleString() + "만원/평 (±" + marginPct.toFixed(1) + "%)" : "유효 비교단지 없음") + "</div>" +
+                      "</div>" +
+                      "<div class='pcr-scen-card'>" +
+                        "<div class='pcr-scen-lbl'><span style='color:#dc2626;'>●</span> 공격적 시나리오 (+" + marginPct.toFixed(1) + "%)</div>" +
+                        "<div class='pcr-scen-val'>" + (bullManwon > 0 ? Core.formatEok(bullManwon) : "--") + "</div>" +
+                        "<div class='pcr-scen-sub'>" + (agg.validCount > 0 ? "@" + Math.round(avgPy * (1 + marginPct / 100)).toLocaleString() + "만원/평, 상단 오차범위" : "유효 비교단지 없음") + "</div>" +
+                      "</div>" +
+                      "<div class='pcr-scen-card'>" +
+                        "<div class='pcr-scen-lbl'><span style='color:#2563eb;'>●</span> 보수적 시나리오 (-" + marginPct.toFixed(1) + "%)</div>" +
+                        "<div class='pcr-scen-val'>" + (bearManwon > 0 ? Core.formatEok(bearManwon) : "--") + "</div>" +
+                        "<div class='pcr-scen-sub'>" + (agg.validCount > 0 ? "@" + Math.round(avgPy * (1 - marginPct / 100)).toLocaleString() + "만원/평, 하단 오차범위" : "유효 비교단지 없음") + "</div>" +
+                      "</div>" +
                     "</div>" +
                   "</div>" +
-                  chartSvg +
                 "</div>" +
-
-                "<div class='pcr-scen-grid'>" +
-                  "<div class='pcr-scen-card main'>" +
-                    "<div class='pcr-scen-lbl'><span style='color:#0f172a;'>◉</span> 기준 적정 분양가</div>" +
-                    "<div class='pcr-scen-val'>" + (baseManwon > 0 ? Core.formatEok(baseManwon) : "--") + "</div>" +
-                    "<div class='pcr-scen-sub'>@" + Math.round(avgPy).toLocaleString() + "만원/평 (±" + marginPct.toFixed(1) + "%)</div>" +
-                  "</div>" +
-                  "<div class='pcr-scen-card'>" +
-                    "<div class='pcr-scen-lbl'><span style='color:#dc2626;'>●</span> 공격적 시나리오 (+" + marginPct.toFixed(1) + "%)</div>" +
-                    "<div class='pcr-scen-val'>" + (bullManwon > 0 ? Core.formatEok(bullManwon) : "--") + "</div>" +
-                    "<div class='pcr-scen-sub'>@" + Math.round(avgPy * (1 + marginPct / 100)).toLocaleString() + "만원/평, 상단 오차범위</div>" +
-                  "</div>" +
-                  "<div class='pcr-scen-card'>" +
-                    "<div class='pcr-scen-lbl'><span style='color:#2563eb;'>●</span> 보수적 시나리오 (-" + marginPct.toFixed(1) + "%)</div>" +
-                    "<div class='pcr-scen-val'>" + (bearManwon > 0 ? Core.formatEok(bearManwon) : "--") + "</div>" +
-                    "<div class='pcr-scen-sub'>@" + Math.round(avgPy * (1 - marginPct / 100)).toLocaleString() + "만원/평, 하단 오차범위</div>" +
+                "<div class='pcr-info-card pcr-area-card'>" +
+                  "<div class='pcr-area-head'><div class='pcr-chart-title'>평형별 추천 평단가</div><div class='pcr-area-note'>" + (agg.validCount > 0 ? "동일 평단가 적용: @" + Math.round(avgPy).toLocaleString() + "만원/평 · 아래 금액은 평형별 예상 총액" : "유효 비교단지 없음") + "</div></div>" +
+                  "<div class='pcr-mini-grid'>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>소형 (12평 / 17평)</div><div class='pcr-mini-val'>" + fmtPy(12) + " / " + fmtPy(17) + "</div></div>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>중소형 (24평 / 27평)</div><div class='pcr-mini-val'>" + fmtPy(24) + " / " + fmtPy(27) + "</div></div>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>국민평형 (30평 / 34평)</div><div class='pcr-mini-val'>" + fmtPy(30) + " / " + fmtPy(34) + "</div></div>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>중대형 (45평 / 55평)</div><div class='pcr-mini-val'>" + fmtPy(45) + " / " + fmtPy(55) + "</div></div>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>대형 (60평)</div><div class='pcr-mini-val'>" + fmtPy(60) + "</div></div>" +
+                    "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>표본 평단가 범위</div><div class='pcr-mini-val'>" + (agg.validCount > 0 ? Math.round(agg.minPyPrice).toLocaleString() + " ~ " + Math.round(agg.maxPyPrice).toLocaleString() + "만원/평" : "--") + "</div></div>" +
                   "</div>" +
                 "</div>" +
-
-                "<div class='pcr-reason-box'>" +
-                  "<div class='pcr-reason-title'>ⓘ 기준 적정 분양가 산출 근거</div>" +
-                  "• <strong>거시 환경</strong>: 기준시점(" + st.startYear + "년 " + Number(st.startMonth) + "월) 대비 주택상승률 " + st.housingRatio.toFixed(2) + "%, CPI " + st.cpiRatio.toFixed(2) + "%, 임의가중치 " + st.addonRatio.toFixed(2) + "% (총 " + rSign + st.finalRatio.toFixed(2) + "%) 반영<br>" +
-                  "• <strong>표본 선정</strong>: 사업지 최근접 100개 중 거리(55%), 신축성(25%), 세대수 유사도(20%) 기준 유효 " + agg.validCount + "개 단지 선정 (재건축 " + (st.excludeReconstruction ? "제외" : "포함") + ")<br>" +
-                  "• <strong>보정 및 집계</strong>: " + (st.depMode === "DEP_default" ? "HUG 연차별 신축 환산 계수" : "연 " + st.customDepRate.toFixed(2) + "% 정액 감가") + " 적용 후 " + (st.avgMode === "weighted" ? "유사도 가중평균" : "단순평균") + " 산출" +
+                "<div class='pcr-info-card pcr-disclaimer'>" +
+                  "<div class='pcr-badge-row'>" +
+                    "<span class='pcr-pill-pink'>표본 평균 유사도 " + avgSim.toFixed(1) + "점 (유효 " + agg.validCount + "개 단지)</span>" +
+                    "<span class='pcr-pill-gray'>적정 오차범위 ±" + marginPct.toFixed(1) + "% (추천 " + (agg.validCount > 0 ? "@" + Math.round(avgPy).toLocaleString() + "만원/평" : "--") + ")</span>" +
+                  "</div>" +
+                  "<div>※ 본 화면의 적정 분양가, 시나리오 가격 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 분양가와 차이가 발생할 수 있으며 최종 의사결정에 대한 책임은 이용자 본인에게 있습니다.</div>" +
                 "</div>" +
-
-                "<div class='pcr-mini-grid'>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>소형 (12평 / 17평)</div><div class='pcr-mini-val'>" + fmtPy(12) + " / " + fmtPy(17) + "</div></div>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>중소형 (24평 / 27평)</div><div class='pcr-mini-val'>" + fmtPy(24) + " / " + fmtPy(27) + "</div></div>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>국민평형 (30평 / 34평)</div><div class='pcr-mini-val'>" + fmtPy(30) + " / " + fmtPy(34) + "</div></div>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>중대형 (45평 / 55평)</div><div class='pcr-mini-val'>" + fmtPy(45) + " / " + fmtPy(55) + "</div></div>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>대형 (60평)</div><div class='pcr-mini-val'>" + fmtPy(60) + "</div></div>" +
-                  "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>표본 평단가 범위</div><div class='pcr-mini-val'>" + Math.round(agg.minPyPrice).toLocaleString() + " ~ " + Math.round(agg.maxPyPrice).toLocaleString() + "만</div></div>" +
-                "</div>" +
-
-                "<div class='pcr-badge-row'>" +
-                  "<span class='pcr-pill-pink'>표본 평균 유사도 " + avgSim.toFixed(1) + "점 (유효 " + agg.validCount + "개 단지)</span>" +
-                  "<span class='pcr-pill-gray'>적정 오차범위 ±" + marginPct.toFixed(1) + "% (추천 @" + Math.round(avgPy).toLocaleString() + "만원/평)</span>" +
-                "</div>" +
-
-                "<div class='pcr-disclaimer'>※ 본 화면의 적정 분양가, 시나리오 가격 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 분양가와 차이가 발생할 수 있으며 최종 의사결정에 대한 책임은 이용자 본인에게 있습니다.</div>" +
               "</div>" +
             "</div>" +
           "</div>" +
@@ -749,7 +814,7 @@
     );
   }
 
-  function renderOffscreenToCanvas(html, widthPx) {
+  function renderOffscreenToCanvas(html, widthPx, scale) {
     return new Promise(function (resolve, reject) {
       if (typeof html2canvas === "undefined") {
         reject(new Error("html2canvas 라이브러리가 로드되지 않았습니다."));
@@ -767,7 +832,7 @@
       var target = host.querySelector(".pcr-shell") || host;
       setTimeout(function () {
         html2canvas(target, {
-          scale: 2,
+          scale: scale || 2,
           useCORS: true,
           backgroundColor: "#f5f7fa",
           width: widthPx,
@@ -787,7 +852,7 @@
 
   /**
    * 실제 네이버 지도 타일 + radarMap.html 동일 주변 입지 환경 오버레이 합성 스냅샷
-   * (상권/학원가 폴리곤, 250m/500m/1km 반경원, 지하철역/초·중학교 거리 점선 & 배지, 인프라 마커, 중앙 사업지 펜타곤 핀)
+   * (상권/학원가 폴리곤, 250m/500m/1km 반경원, 지하철역/초·중학교 거리 점선 & 배지, 인프라 마커, 선택 단지 및 사업지 마커)
    */
   function captureSurroundingMapDataUrl(ctx, boxW, boxH) {
     return new Promise(function (resolve) {
@@ -809,19 +874,11 @@
       }
 
       var Core = ctx.Core;
-      var agg = st.lastAgg || { validCount: 0, avgPyPrice: 0 };
       var rows = collectValidRows(ctx);
       var refApt =
         (st.rawCandidates && st.rawCandidates[0]) ||
         (rows.length > 0 ? rows[0].apt : {}) ||
         {};
-
-      var avgScore = 0;
-      for (var sIdx = 0; sIdx < rows.length; sIdx++) {
-        avgScore += Number(rows[sIdx].apt["가치 총점"]) || 0;
-      }
-      if (rows.length > 0) avgScore /= rows.length;
-      var repGrade = getGradeInfo(avgScore || 65);
 
       var RADAR_COLORS = {
         "백화점": "#6A5A94",
@@ -858,14 +915,24 @@
       }
 
       try {
-        tempMap = new naver.maps.Map(host, {
+        var mapOptions = {
           center: new naver.maps.LatLng(lat, lng),
           zoom: zoomLv,
           zoomControl: false,
           scaleControl: false,
           mapDataControl: false,
           logoControl: false
-        });
+        };
+        // Request 2x source tiles for capture even on standard-density displays.
+        try {
+          var preset = naver.maps.NaverStyleMapTypeOptions;
+          if (preset && typeof preset.getMapTypes === "function") {
+            mapOptions.mapTypes = preset.getMapTypes({ hd: true });
+          }
+        } catch (hdErr) {
+          // Older SDKs can still capture the default map.
+        }
+        tempMap = new naver.maps.Map(host, mapOptions);
       } catch (mapErr) {
         cleanup();
         resolve(null);
@@ -1000,7 +1067,7 @@
         var maxLat = ne.lat();
 
         html2canvas(host, {
-          scale: 2,
+          scale: PNG_CAPTURE_SCALE,
           useCORS: true,
           allowTaint: false,
           backgroundColor: "#e8edf3",
@@ -1011,7 +1078,8 @@
             try {
               var c2d = canvas.getContext("2d");
               c2d.save();
-              c2d.scale(2, 2);
+              // html2canvas가 남긴 오프스크린 위치 변환을 제거하고 캡처 배율만 적용한다.
+              c2d.setTransform(PNG_CAPTURE_SCALE, 0, 0, PNG_CAPTURE_SCALE, 0, 0);
 
               var toPx = function (la, ln) {
                 return {
@@ -1153,70 +1221,50 @@
               drawFacilityList(refApt["종합병원정보"], "대형병원", "병");
               drawFacilityList(refApt["대형공원정보"], "대형공원", "공");
 
-              // 9. 중앙 사업지 리얼랭커스 펜타곤 핀 (등급 + 추천가 + 평형)
-              var pinW = 48;
-              var pinH = 42;
-              var px0 = center.x - pinW / 2;
-              var py0 = center.y - pinH - 4;
-              var roofH = 14;
-              var priceTxt = agg.validCount > 0 ? Core.formatEok(agg.avgPyPrice * st.targetPyeong) : "사업지";
-              var pyTxt = st.targetPyeong + "평";
+              // 선택된 비교단지만 표시한다. 슬롯 번호는 화면과 동일하게 유지한다.
+              var selectedSlots = {};
+              for (var slotIdx = 0; slotIdx < ctx.slots.length; slotIdx++) {
+                var slot = ctx.slots[slotIdx];
+                if (slot && slot.code) selectedSlots[String(slot.code)] = slotIdx + 1;
+              }
+              var candidates = st.scoredCandidates || [];
+              for (var ci = 0; ci < candidates.length; ci++) {
+                var candidate = candidates[ci];
+                var slotNo = selectedSlots[String(candidate["검색코드"])] || 0;
+                if (!slotNo) continue;
+                var candidateLat = Number(candidate["Y"]);
+                var candidateLng = Number(candidate["X"]);
+                if (!isFinite(candidateLat) || !isFinite(candidateLng) || !candidateLat || !candidateLng) continue;
+                var candidatePt = toPx(candidateLat, candidateLng);
+                if (candidatePt.x < 0 || candidatePt.x > boxW || candidatePt.y < 0 || candidatePt.y > boxH) continue;
+                var candidateName = String(candidate["아파트명"] || "");
+                if (candidateName.length > 6) candidateName = candidateName.substr(0, 6) + "…";
+                drawBadge(c2d, candidatePt.x, candidatePt.y, slotNo + ". " + candidateName,
+                  "#2563eb", "#ffffff", 10, 6, 3);
+              }
 
-              c2d.save();
-              c2d.shadowColor = "rgba(15, 23, 42, 0.35)";
-              c2d.shadowBlur = 6;
-              c2d.shadowOffsetY = 2;
-
-              c2d.beginPath();
-              c2d.moveTo(center.x, py0);
-              c2d.lineTo(px0 + pinW, py0 + 8);
-              c2d.lineTo(px0 + pinW, py0 + pinH - 4);
-              c2d.lineTo(center.x + 5, py0 + pinH - 4);
-              c2d.lineTo(center.x, py0 + pinH + 3);
-              c2d.lineTo(center.x - 5, py0 + pinH - 4);
-              c2d.lineTo(px0, py0 + pinH - 4);
-              c2d.lineTo(px0, py0 + 8);
-              c2d.closePath();
-              c2d.fillStyle = "#ffffff";
-              c2d.fill();
-              c2d.strokeStyle = "#b91c1c";
-              c2d.lineWidth = 1.2;
-              c2d.stroke();
-              c2d.restore();
-
+              // 사업지: 빨간 원과 이름 말풍선
               c2d.save();
               c2d.beginPath();
-              c2d.moveTo(center.x, py0);
-              c2d.lineTo(px0 + pinW, py0 + 8);
-              c2d.lineTo(px0 + pinW, py0 + roofH + 2);
-              c2d.lineTo(px0, py0 + roofH + 2);
-              c2d.lineTo(px0, py0 + 8);
-              c2d.closePath();
-              c2d.fillStyle = repGrade.color || "#b91c1c";
+              c2d.arc(center.x, center.y, 9, 0, Math.PI * 2);
+              c2d.fillStyle = "rgba(220, 38, 38, 0.25)";
               c2d.fill();
-
-              c2d.fillStyle = "#ffffff";
-              c2d.font = "800 9.5px 'Noto Sans KR', sans-serif";
-              c2d.textAlign = "center";
-              c2d.textBaseline = "middle";
-              c2d.fillText(repGrade.grade, center.x, py0 + 9.5);
-
-              c2d.fillStyle = "#0f172a";
-              c2d.font = "800 9.5px 'Noto Sans KR', sans-serif";
-              c2d.fillText(priceTxt, center.x, py0 + 23.5);
-
-              c2d.fillStyle = "#475569";
-              c2d.font = "600 7.5px 'Noto Sans KR', sans-serif";
-              c2d.fillText(pyTxt, center.x, py0 + 33);
-              c2d.restore();
-
               c2d.beginPath();
-              c2d.arc(center.x, center.y, 3.2, 0, Math.PI * 2);
+              c2d.arc(center.x, center.y, 5, 0, Math.PI * 2);
               c2d.fillStyle = "#dc2626";
               c2d.fill();
               c2d.strokeStyle = "#ffffff";
-              c2d.lineWidth = 1.4;
+              c2d.lineWidth = 2;
               c2d.stroke();
+              c2d.beginPath();
+              c2d.moveTo(center.x - 4, center.y - 17);
+              c2d.lineTo(center.x + 4, center.y - 17);
+              c2d.lineTo(center.x, center.y - 10);
+              c2d.closePath();
+              c2d.fillStyle = "#dc2626";
+              c2d.fill();
+              c2d.restore();
+              drawBadge(c2d, center.x, center.y - 25, "사업지", "#dc2626", "#ffffff", 11, 7, 3);
 
               c2d.restore();
               var url = canvas.toDataURL("image/png");
@@ -1265,14 +1313,29 @@
     });
   }
 
+  // 리포트의 실제 레이아웃으로 지도 영역을 측정해 캡처 이미지의 확대/잘림을 방지한다.
+  function measureLandscapeMap(ctx) {
+    var host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-99999px;top:0;width:1400px;z-index:-1;";
+    host.innerHTML = buildLandscapeHtml(ctx, null);
+    document.body.appendChild(host);
+    try {
+      var mapBox = host.querySelector(".pcr-radar-box");
+      return { width: mapBox.clientWidth, height: mapBox.clientHeight };
+    } finally {
+      host.remove();
+    }
+  }
+
   function exportA4LandscapeImage(ctx) {
     var stamp = getTodayStamp();
     var safeRegion = String(ctx.regionLabel || "분양가").replace(/\s+/g, "_");
-    return captureSurroundingMapDataUrl(ctx, 420, 195).then(function (mapDataUrl) {
+    var mapSize = measureLandscapeMap(ctx);
+    return captureSurroundingMapDataUrl(ctx, mapSize.width, mapSize.height).then(function (mapDataUrl) {
       var html = buildLandscapeHtml(ctx, mapDataUrl);
-      return renderOffscreenToCanvas(html, 1400).then(function (canvas) {
+      return renderOffscreenToCanvas(html, 1400, PNG_CAPTURE_SCALE).then(function (canvas) {
         var link = document.createElement("a");
-        link.download = "리얼랭커스_분양가분석_" + safeRegion + "_" + stamp.compact + ".png";
+        link.download = "리얼랭커스_분양가분석_" + safeRegion + "_" + stamp.fileStamp + ".png";
         link.href = canvas.toDataURL("image/png");
         document.body.appendChild(link);
         link.click();

@@ -71,7 +71,7 @@
     <script src="../js/distance.js" type="text/javascript"></script>
     <script src="./nearby_findings.js" type="text/javascript"></script>
     <script src="./priceCal_core.js?v=20261204_8" type="text/javascript"></script>
-    <script src="./priceCal_report.js?v=20261204_7" type="text/javascript"></script>
+    <script src="./priceCal_report.js?v=20261204_15" type="text/javascript"></script>
     <script src="../js/i18n.js?v=20260607"></script>
 
     <link href="../css/style_common.css" rel="stylesheet" />
@@ -89,7 +89,6 @@
       <div class="pc-header-inner">
         <div class="pc-brand" onclick="window.location.reload()">
           <span>분양가 GENERATOR</span>
-          <span class="pc-brand-badge">BETA</span>
         </div>
         <div class="pc-header-right">
           <button type="button" class="pc-manual-btn" data-bs-toggle="modal" data-bs-target="#manualModal" onclick="openManualModal()">
@@ -123,7 +122,7 @@
                 <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
               </span>
             </button>
-            <button type="button" class="pc-circle-export-btn pdf-btn" id="btnExportPdfM" onclick="exportPortraitReportPdf(this)" title="A4 세로 상세 분석 PDF 리포트">
+            <button type="button" class="pc-circle-export-btn pdf-btn" id="btnExportPdfM" onclick="exportPortraitReportPdf(this)" title="A4 세로 상세 분석 PDF 리포트" style="display: none;" hidden>
               <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
               <span class="btn_progress_wrap">
                 <div class="spinner-border spinner-border-sm text-white" role="status"></div>
