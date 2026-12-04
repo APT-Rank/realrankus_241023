@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <!-- Google Tag Manager -->
+    <script>
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || [];
+        w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+        var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s),
+          dl = l != "dataLayer" ? "&l=" + l : "";
+        j.async = true;
+        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+        f.parentNode.insertBefore(j, f);
+      })(window, document, "script", "dataLayer", "GTM-KNL2VQN");
+    </script>
+    <!-- End Google Tag Manager -->
+
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-218993952-1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "UA-218993952-1");
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("serviceWorker_biz.js").then(function (reg) {
+          console.log("Service Worker Registered!", reg);
+        });
+      }
+    </script>
+
+    <meta charset="utf-8" />
+    <title>분양가 GENERATOR</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="분양가 Generator" />
+    <meta property="og:description" content="알고리즘 기반 분양가 GENERATOR" />
+    <meta property="og:image" content="https://www.realrankus.com/priceCal/thumbnail_priceCal.png" />
+    <meta property="og:url" content="https://www.realrankus.com/priceCal/" />
+    <meta name="keyword" content="부동산, 아파트, 입지, 순위, 분양가, 적정분양가, 대장아파트, AI" />
+    <meta name="description" content="알고리즘 기반 분양가 GENERATOR" />
+    <meta name="author" content="분양가 GENERATOR" />
+    <meta name="robots" content="index,follow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="분양가 GENERATOR" />
+    <link rel="apple-touch-icon" href="https://www.realrankus.com/biz/apt-rank-biz-152x152.png" />
+    <link rel="manifest" href="manifest_biz.json" />
+    <link rel="canonical" href="https://www.realrankus.com/priceCal/" />
+
+    <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
+    <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>
+
+    <script src="../js/menu_select_box.js?ver=1.3" type="text/javascript"></script>
+    <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
+    <script src="../js/distance.js" type="text/javascript"></script>
+    <script src="./nearby_findings.js" type="text/javascript"></script>
+    <script src="./priceCal_core.js?v=20261204_8" type="text/javascript"></script>
+    <script src="./priceCal_report.js?v=20261204_7" type="text/javascript"></script>
+    <script src="../js/i18n.js?v=20260607"></script>
+
+    <link href="../css/style_common.css" rel="stylesheet" />
+    <link href="./style_priceCal.css?v=20261204_22" rel="stylesheet" />
+  </head>
+
+  <body class="pc-mobile">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript>
+      <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KNL2VQN" height="0" width="0" style="display: none; visibility: hidden"></iframe>
+    </noscript>
+
+    <!-- 상단 헤더 -->
+    <header class="pc-header">
+      <div class="pc-header-inner">
+        <div class="pc-brand" onclick="window.location.reload()">
+          <span>분양가 GENERATOR</span>
+          <span class="pc-brand-badge">BETA</span>
+        </div>
+        <div class="pc-header-right">
+          <button type="button" class="pc-manual-btn" data-bs-toggle="modal" data-bs-target="#manualModal" onclick="openManualModal()">
+            <i class="fa-regular fa-circle-question"></i> 매뉴얼
+          </button>
+          <button class="pc-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight" aria-label="메뉴">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="pc-main">
+      <!-- 상단 지역 선택 & 리포트/평형 요약 카드 -->
+      <section class="pc-card pc-m-top-card" id="mobileSummaryBar">
+        <div class="pc-m-region-row">
+          <select id="sido_m" class="pc-select" onchange="onSidoChange()" aria-label="시도 선택"></select>
+          <select id="gungu_m" class="pc-select" onchange="onGunguChange()" aria-label="시군구 선택"></select>
+        </div>
+
+        <div class="pc-m-action-row">
+          <div class="pc-seg-group">
+            <button type="button" class="pc-seg-btn active" id="btnAvgSimple" onclick="setAvgMode('simple')">단순평균</button>
+            <button type="button" class="pc-seg-btn" id="btnAvgWeighted" onclick="setAvgMode('weighted')">유사도 가중</button>
+          </div>
+          <div class="pc-report-btns">
+            <button type="button" class="pc-circle-export-btn" id="btnCapturePngM" onclick="exportLandscapeCapture(this)" title="A4 가로 요약 이미지 캡쳐 (PNG)">
+              <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
+              <span class="btn_progress_wrap">
+                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+                <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
+              </span>
+            </button>
+            <button type="button" class="pc-circle-export-btn pdf-btn" id="btnExportPdfM" onclick="exportPortraitReportPdf(this)" title="A4 세로 상세 분석 PDF 리포트">
+              <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
+              <span class="btn_progress_wrap">
+                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+                <span class="volume-capture-status">PDF 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pc-m-spy-strip" id="mobilePyStrip"></div>
+
+        <div class="pc-m-custom-row">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <strong style="font-size: 0.78rem; color: var(--pc-text-sub);">맞춤 평형</strong>
+            <input type="number" id="customPyInput" class="pc-input-inline" style="width: 56px; height: 26px; font-size: 0.78rem;" min="5" max="120" step="1" value="34" oninput="renderCustomPyeongPrice()" />
+            <span style="font-size: 0.76rem; color: var(--pc-text-sub);">평</span>
+          </div>
+          <div id="customPyResult" class="pc-custom-py-result" style="font-size: 0.96rem;">--</div>
+        </div>
+      </section>
+
+      <!-- ① 사업지 위치 및 주변 단지 지도 -->
+      <section class="pc-card" id="mobileMapCard">
+        <div class="pc-card-header">
+          <h2 class="pc-card-title"><span class="pc-step-num">1</span> 사업지 위치 및 주변 단지 지도</h2>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span id="candidateCountBadge" style="font-size: 0.7rem; font-weight: 500; color: var(--pc-text-muted);">총 0개 단지</span>
+            <button type="button" class="pc-btn pc-btn-outline" style="height: 26px; padding: 0 8px; font-size: 0.72rem;" onclick="toggleMobileMap()">
+              <span id="mapToggleText">접기</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="mobileMapWrap" style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="pc-search-bar">
+            <input type="text" id="mapSearchInput" class="pc-search-input" placeholder="사업지 주소 또는 주변 단지명 검색" onkeydown="if(event.key==='Enter') searchAddressOrComplex();" />
+            <button type="button" class="pc-btn pc-btn-primary" style="padding: 0 12px;" onclick="searchAddressOrComplex()">검색</button>
+          </div>
+          <div class="pc-map-wrap pc-m-map-wrap" id="step3MapWrap">
+            <div id="step3Map" class="pc-map-box"></div>
+            <button type="button" id="btnRecalcPin" class="pc-map-float-btn" onclick="recalculateAtPin()">
+              <i class="fa-solid fa-location-crosshairs"></i>
+              <span id="btnRecalcPinText">이 위치로 분양가 재계산</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 단지 조건, 시장 환경, 건물 감가 (모바일 기본 접힘) -->
+      <section class="pc-card" id="cardMobileSettings">
+        <div class="pc-card-header" id="mobileSettingsHeader" style="cursor: pointer; margin-bottom: 0; border-bottom: 0; padding-bottom: 0;" onclick="toggleMobileSettings()">
+          <h2 class="pc-card-title"><span class="pc-step-num">2</span> 단지 조건, 시장 환경, 건물 감가</h2>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="pc-m-summary-pill" id="mobileHHSummary">500세대</span>
+            <span class="pc-m-rate-pill" id="rate_result_value">+0.00%</span>
+            <i id="mobileSettingsChevron" class="fa-solid fa-chevron-down" style="font-size: 0.75rem; color: var(--pc-text-muted);"></i>
+          </div>
+        </div>
+
+        <div id="marketBodyM" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+          <div class="pc-target-box" style="margin-bottom: 10px;">
+            <div class="pc-field-row">
+              <div class="pc-field-label"><span>목표 세대수</span><span class="pc-field-hint">거리 최우선 + 신축, 규모 유사도</span></div>
+              <div class="pc-chip-row">
+                <button type="button" class="pc-chip" data-hh="300" onclick="setTargetHouseholds(300)">300</button>
+                <button type="button" class="pc-chip active" data-hh="500" onclick="setTargetHouseholds(500)">500</button>
+                <button type="button" class="pc-chip" data-hh="1000" onclick="setTargetHouseholds(1000)">1,000+</button>
+                <button type="button" class="pc-chip" data-hh="0" onclick="setTargetHouseholds(0)">무관</button>
+                <input type="number" id="targetHHInput" class="pc-input-inline" style="width: 68px;" min="0" max="10000" step="50" value="500" onchange="onTargetHHInput(this.value)" />
+              </div>
+            </div>
+
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; margin: 0;">
+              <input type="checkbox" id="chkExcludeRecon" checked onchange="onTargetCriteriaChanged(true)" />
+              재건축 예정 단지 자동선정 제외
+            </label>
+          </div>
+
+          <div class="pc-chip-row" style="margin-bottom: 10px;">
+            <button type="button" class="pc-chip" data-preset-years="1" onclick="applyDatePreset(1)">1년전</button>
+            <button type="button" class="pc-chip active" data-preset-years="3" onclick="applyDatePreset(3)">3년전</button>
+            <button type="button" class="pc-chip" data-preset-years="5" onclick="applyDatePreset(5)">5년전</button>
+            <button type="button" class="pc-chip" data-preset-years="7" onclick="applyDatePreset(7)">7년전</button>
+            <button type="button" class="pc-chip" data-preset-years="10" onclick="applyDatePreset(10)">10년전</button>
+          </div>
+
+          <div class="pc-market-grid">
+            <div class="pc-sub-panel">
+              <div class="pc-sub-title">기준시점 &amp; 주택가격상승률</div>
+              <div class="pc-date-selects">
+                <select id="baseYear" class="pc-select" onchange="onBaseDateSelectChange()"></select>
+                <select id="baseMonth" class="pc-select" onchange="onBaseDateSelectChange()"></select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
+                <select id="housingPrice_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onHousingOptionChange()">
+                  <option value="Housing_KO_region" id="housing_ko_region_name" selected>선택 지역</option>
+                  <option value="Housing_KO">Korea</option>
+                  <option value="Housing_OECD">OECD</option>
+                  <option value="Housing_US">US</option>
+                  <option value="Housing_CUSTOM">직접설정</option>
+                </select>
+                <div><input type="number" id="housing_custom_m" class="pc-input-inline" style="width: 64px;" min="-80" max="80" step="0.5" value="0.00" oninput="onCustomHousingInput(this.value)" readonly />%</div>
+              </div>
+            </div>
+
+            <div class="pc-sub-panel">
+              <div class="pc-sub-title">인플레이션률 (CPI) &amp; 임의가중치</div>
+              <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
+                <select id="CPI_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onCpiOptionChange()">
+                  <option value="CPI_KO" selected>Korea</option>
+                  <option value="CPI_OECD">OECD</option>
+                  <option value="CPI_US">US</option>
+                  <option value="CPI_CUSTOM">직접설정</option>
+                </select>
+                <div><input type="number" id="CPI_custom_m" class="pc-input-inline" style="width: 64px;" min="-15" max="15" step="0.1" value="0.00" oninput="onCustomCpiInput(this.value)" readonly />%</div>
+              </div>
+              <div class="pc-slider-row">
+                <span style="font-size: 0.74rem; white-space: nowrap;">가중치</span>
+                <input type="range" id="addonSlider" class="pc-slider" min="-15" max="15" step="0.5" value="0" oninput="onAddonChange(this.value)" />
+                <span class="pc-cm-val-wrap">
+                  <input type="number" id="addon_KO_m" class="pc-input-inline" style="width: 64px; height: 24px;" min="-15" max="15" step="0.1" value="0.00" oninput="onAddonChange(this.value)" />%
+                </span>
+              </div>
+            </div>
+
+            <div class="pc-sub-panel">
+              <div class="pc-sub-title">
+                <span>건물 감가 (신축 환산)</span>
+                <span class="pc-hug-anchor">
+                  <button type="button" class="pc-help-btn" onclick="toggleHugPopover(event)">?</button>
+                  <div id="hugPopover" class="pc-hug-popover" onclick="event.stopPropagation();">
+                    <div class="pc-hug-popup-header">
+                      <span>HUG 연차별 신축 환산 계수</span>
+                      <button type="button" class="pc-hug-close-btn" onclick="toggleHugPopover(event)" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div style="font-size:0.72rem;">비교단지의 기준시점 연차에 따라 신축 가치로 보정하는 계수입니다.</div>
+                    <div id="hugGrid" class="pc-hug-grid"></div>
+                  </div>
+                </span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
+                <select id="DEP_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onDepOptionChange(this.value)">
+                  <option value="DEP_default" selected>HUG 기본값</option>
+                  <option value="DEP_CUSTOM">직접설정</option>
+                </select>
+                <div id="customDepWrap" class="pc-cm-val-wrap" style="display: none;">
+                  <input type="number" id="house_depreciation_m" class="pc-input-inline" style="width: 62px;" min="0" max="10" step="0.1" value="3.00" oninput="onCustomDepChange(this.value)" />%
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 비교 단지 설정 (최대 4개) -->
+      <section class="pc-card" id="cardMobileSlots">
+        <div class="pc-card-header">
+          <h2 class="pc-card-title"><span class="pc-step-num">3</span> 비교 단지 설정 (최대 4개)</h2>
+          <button type="button" class="pc-btn pc-btn-outline" style="height: 26px; padding: 0 9px; font-size: 0.72rem;" onclick="applySmartAutoSelect()">
+            <i class="fa-solid fa-rotate-left"></i> 초기화
+          </button>
+        </div>
+        <div id="step3Content_m" class="pc-compare-grid"></div>
+      </section>
+
+      <!-- ④ 비교단지별 적정 평단가 분포 -->
+      <section class="pc-card" id="step4_m">
+        <div class="pc-card-header">
+          <h2 class="pc-card-title"><span class="pc-step-num">4</span> 비교단지별 적정 평단가 분포</h2>
+        </div>
+
+        <div class="pc-dist-box">
+          <div class="pc-range-summary">
+            <div class="pc-range-pill"><span>최저</span><strong id="rangeMin">--</strong></div>
+            <div class="pc-range-pill"><span>평균</span><strong id="rangeAvg" style="color: var(--pc-accent)">--</strong></div>
+            <div class="pc-range-pill"><span>최고</span><strong id="rangeMax">--</strong></div>
+          </div>
+          <div id="compareBarList" class="pc-bar-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 모바일 하단 플로팅 결과 요약 바 -->
+    <div class="pc-mobile-float-bar">
+      <div class="pc-m-float-item">
+        <span class="pc-m-float-lbl">추천 평단가 (<span id="floatValidCnt">0</span>개)</span>
+        <span>
+          <span id="floatPyVal" class="pc-m-float-val accent">--</span>
+          <span id="floatErrorMargin" style="font-size:0.74rem;font-weight:600;color:#cbd5e1;margin-left:4px;"></span>
+        </span>
+      </div>
+      <div class="pc-m-float-item" style="text-align: right;">
+        <span id="floatTargetLbl" class="pc-m-float-lbl">목표 34평 예상가</span>
+        <span id="floatTargetVal" class="pc-m-float-val">--</span>
+      </div>
+    </div>
+
+    <!-- 사용 매뉴얼 모달 -->
+    <div class="modal fade" id="manualModal" tabindex="-1" aria-labelledby="manualModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable pc-manual-dialog">
+        <div class="modal-content" style="border-radius: 4px;">
+          <div class="modal-header" style="background: var(--pc-navy); color: #ffffff; padding: 12px 16px;">
+            <h5 class="modal-title" id="manualModalLabel" style="font-size: 0.95rem; font-weight: 700;">
+              <i class="fa-solid fa-book-open" style="margin-right: 6px;"></i>분양가 GENERATOR 사용 매뉴얼
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-0" id="manualModalBody"></div>
+          <div class="modal-footer" style="padding: 8px 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+            <button type="button" class="pc-btn pc-btn-primary" data-bs-dismiss="modal">닫기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="linkToAptrank_bottom"></div>
+    <div id="footer_area"></div>
+
+    <!-- 공통 모달 / 오프캔버스 -->
+    <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="exampleModalLabel">Modal title</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="aptDetail"></div>
+          <div id="footer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight" aria-labelledby="offcanvasRightLabel">
+      <div class="offcanvas-header">
+        <h5 id="offcanvasRightLabel">SERVICES</h5>
+        <button type="button" class="btn-close text-reset btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+      <div class="offcanvas-body"></div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasProfile" aria-labelledby="offcanvasProfileLabel">
+      <div class="offcanvas-header">
+        <h5 id="offcanvasProfileLabel"></h5><i class="fa-solid fa-xmark"></i>
+      </div>
+      <div class="offcanvas-body"></div>
+    </div>
+
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="loginModalLabel">Modal title</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="loginDetail"></div>
+          <div id="loginfooter"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-analytics-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-firestore-compat.js"></script>
+
+    <script src="../js/con_counter_js.js"></script>
+    <script src="../js/apple.js" type="text/javascript"></script>
+    <script src="../js/login_260522.js" type="text/javascript"></script>
+    <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=kgh4ynr4a1&submodules=geocoder"></script>
+
+    <script>
+      var Core = window.PriceCalCore;
+      var SLOT_COUNT = 4;
+      var DEFAULT_SELECT_COUNT = 4;
+      var DISPLAY_PYEONGS = [12, 17, 24, 27, 30, 34, 45, 55, 60];
+
+      var pageName = "aptrank_PriceCal";
+      var currentMenu = "aptrank_priceCal";
+
+      var _defaultDate = new Date();
+      var _defaultYear = String(Math.max(2010, _defaultDate.getFullYear() - 3));
+      var _defaultMonthNum = _defaultDate.getMonth() + 1;
+      var _defaultMonth = _defaultMonthNum < 10 ? "0" + _defaultMonthNum : String(_defaultMonthNum);
+
+      var state = {
+        selectedRegion: "Seoul",
+        selectedSubRegion: "1168000000_Seoul_Gangnam",
+        lat: 0,
+        lng: 0,
+        targetHouseholds: 500,
+        targetPyeong: 34,
+        excludeReconstruction: true,
+        sortMode: "recommended",
+        avgMode: "simple",
+        startYear: _defaultYear,
+        startMonth: _defaultMonth,
+        startQuater: Core.getQuarterFromMonth(_defaultMonth),
+        housingOption: "Housing_KO_region",
+        cpiOption: "CPI_KO",
+        housingRatio: 0,
+        cpiRatio: 0,
+        addonRatio: 0,
+        finalRatio: 0,
+        depMode: "DEP_default",
+        customDepRate: 3,
+        forecastMap: {},
+        regionMonthlyList: [],
+        regionMonthlyRow: null,
+        rawCandidates: [],
+        scoredCandidates: [],
+        slots: [],
+        lastAgg: { validCount: 0, avgPyPrice: 0, minPyPrice: 0, maxPyPrice: 0 }
+      };
+
+      var mapObj = null;
+      var targetMarker = null;
+      var candidateMarkers = [];
+      var activeInfoWindow = null;
+
+      for (var s = 0; s < SLOT_COUNT; s++) {
+        state.slots.push({ code: "", areaIdx: 0, enabled: true, result: null });
+      }
+
+      $(document).ready(function () {
+        if (typeof Kakao !== "undefined" && typeof kakaoKey !== "undefined") {
+          try { Kakao.init(kakaoKey); } catch (e) {}
+        }
+        if (typeof countUp === "function") countUp(pageName);
+
+        initSidoSelect();
+        initBaseDateSelects();
+        initHugPopoverTable();
+        buildSlotCardsDOM();
+
+        var urlParams = new URL(window.location.href).searchParams;
+        var lastRegion = localStorage.getItem("lastRegion");
+        var lastSubRegion = localStorage.getItem("lastSubRegion");
+
+        if (urlParams.has("reg")) state.selectedRegion = urlParams.get("reg");
+        else if (lastRegion) state.selectedRegion = lastRegion;
+
+        if (urlParams.has("sub")) state.selectedSubRegion = urlParams.get("sub");
+        else if (lastSubRegion) state.selectedSubRegion = lastSubRegion;
+
+        $("#sido_m").val(state.selectedRegion);
+        populateGunguSelect(state.selectedRegion, state.selectedSubRegion);
+
+        if (typeof setOffcanvasMenu === "function") setOffcanvasMenu();
+        if (typeof setBottomMenu === "function") setBottomMenu();
+        if (typeof setAppDownloadModal === "function") setAppDownloadModal();
+
+        Promise.all([Core.loadForecastData(), Core.loadKoreaRegionMonthly()])
+          .then(function (res) {
+            state.forecastMap = res[0] || {};
+            state.regionMonthlyList = res[1] || [];
+            updateRegionData(true);
+          })
+          .catch(function (err) {
+            console.error("Market data load error:", err);
+            updateRegionData(true);
+          });
+      });
+
+      function initSidoSelect() {
+        var html = "";
+        for (var i = 1; i < regions.length; i++) {
+          html += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>";
+        }
+        $("#sido_m").html(html);
+      }
+
+      function populateGunguSelect(regionVal, subRegionVal) {
+        var list = Core.getSubRegionListByCode(regionVal);
+        var html = "";
+        for (var i = 0; i < list.length; i++) {
+          html += "<option value='" + list[i][1] + "'>" + list[i][0] + "</option>";
+        }
+        $("#gungu_m").html(html);
+        if (subRegionVal && $("#gungu_m option[value='" + subRegionVal + "']").length > 0) {
+          $("#gungu_m").val(subRegionVal);
+          state.selectedSubRegion = subRegionVal;
+        } else if (list.length > 0) {
+          $("#gungu_m").val(list[0][1]);
+          state.selectedSubRegion = list[0][1];
+        }
+      }
+
+      function initBaseDateSelects() {
+        var yHtml = "";
+        for (var y = 2026; y >= 2010; y--) {
+          yHtml += "<option value='" + y + "'>" + y + "년</option>";
+        }
+        $("#baseYear").html(yHtml).val(state.startYear);
+
+        var mHtml = "";
+        for (var m = 1; m <= 12; m++) {
+          var mm = m < 10 ? "0" + m : String(m);
+          mHtml += "<option value='" + mm + "'>" + mm + "월</option>";
+        }
+        $("#baseMonth").html(mHtml).val(state.startMonth);
+      }
+
+      function initHugPopoverTable() {
+        var html = "";
+        for (var i = 0; i < Core.HUG_DEP_TABLE.length; i++) {
+          var row = Core.HUG_DEP_TABLE[i];
+          var pct = ((row.factor - 1) * 100).toFixed(1);
+          html += "<div class='pc-hug-cell'><div>" + row.label + "</div><strong>+" + pct + "%</strong></div>";
+        }
+        $("#hugGrid").html(html);
+      }
+
+      function getReportContext() {
+        var sidoTxt = $("#sido_m option:selected").text() || "";
+        var gunguTxt = $("#gungu_m option:selected").text() || "";
+        return {
+          Core: Core,
+          state: state,
+          slots: state.slots,
+          displayPyeongs: DISPLAY_PYEONGS,
+          regionLabel: (sidoTxt + " " + gunguTxt).trim(),
+          findCandidateByCode: findCandidateByCode
+        };
+      }
+
+      function runCircularReportAction(btnEl, runnerFn, errorPrefix) {
+        var $btn = $(btnEl);
+        if (!$btn.length || $btn.data("capturing")) return;
+        $btn.data("capturing", true);
+
+        var pctEl = $btn[0].querySelector(".volume-capture-pct");
+        if (pctEl) pctEl.textContent = "0%";
+        $btn.addClass("is-capturing");
+
+        var currentPct = 0;
+        var updateProgress = function (pct) {
+          currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
+          if (pctEl) pctEl.textContent = currentPct + "%";
+        };
+
+        var finishButton = function () {
+          $btn.removeClass("is-capturing");
+          setTimeout(function () {
+            if (pctEl) pctEl.textContent = "0%";
+            $btn.data("capturing", false);
+          }, 340);
+        };
+
+        setTimeout(function () {
+          var raf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+          raf(function () {
+            var progressTimer = setInterval(function () {
+              if (currentPct < 85) {
+                updateProgress(currentPct + Math.floor(Math.random() * 5) + 3);
+              }
+            }, 70);
+
+            Promise.resolve()
+              .then(runnerFn)
+              .then(function () {
+                clearInterval(progressTimer);
+                updateProgress(100);
+                setTimeout(finishButton, 220);
+              })
+              .catch(function (err) {
+                clearInterval(progressTimer);
+                finishButton();
+                console.error(err);
+                alert(errorPrefix + ": " + (err && err.message ? err.message : err));
+              });
+          });
+        }, 340);
+      }
+
+      function exportLandscapeCapture(btnEl) {
+        if (!window.PriceCalReport) return;
+        runCircularReportAction(
+          btnEl || "#btnCapturePngM",
+          function () { return window.PriceCalReport.exportA4LandscapeImage(getReportContext()); },
+          "이미지 캡쳐 중 오류가 발생했습니다"
+        );
+      }
+
+      function exportPortraitReportPdf(btnEl) {
+        if (!window.PriceCalReport) return;
+        runCircularReportAction(
+          btnEl || "#btnExportPdfM",
+          function () { return window.PriceCalReport.exportA4PortraitPdf(getReportContext()); },
+          "PDF 생성 중 오류가 발생했습니다"
+        );
+      }
+
+      function openManualModal() {
+        var $body = $("#manualModalBody");
+        if (!$body.data("loaded")) {
+          $body.html(Core.getManualHtml());
+          $body.data("loaded", true);
+        }
+      }
+
+      function toggleHugPopover(e) {
+        if (e) e.stopPropagation();
+        $("#hugPopover").toggleClass("open");
+      }
+
+      function toggleMobileSettings() {
+        var $body = $("#marketBodyM");
+        var isOpen = $body.is(":visible");
+        $body.stop(true, true).slideToggle(180);
+        $("#mobileSettingsChevron")
+          .toggleClass("fa-chevron-down", isOpen)
+          .toggleClass("fa-chevron-up", !isOpen);
+      }
+
+      $(document).on("click", function () {
+        $("#hugPopover").removeClass("open");
+        $(".pc-info-icon.open").removeClass("open");
+      });
+
+      $(document).on("click", ".pc-info-icon", function (e) {
+        e.stopPropagation();
+        var wasOpen = $(this).hasClass("open");
+        $(".pc-info-icon.open").removeClass("open");
+        if (!wasOpen) $(this).addClass("open");
+      });
+
+      function toggleMobileMap() {
+        var $wrap = $("#mobileMapWrap");
+        var isVis = $wrap.is(":visible");
+        $wrap.toggle(!isVis);
+        $("#mapToggleText").text(isVis ? "펼치기" : "접기");
+        if (!isVis && mapObj) {
+          setTimeout(function () {
+            var el = document.getElementById("step3MapWrap");
+            if (el && mapObj) mapObj.setSize(new naver.maps.Size(el.clientWidth, el.clientHeight));
+          }, 50);
+        }
+      }
+
+      function onSidoChange() {
+        state.selectedRegion = $("#sido_m").val();
+        populateGunguSelect(state.selectedRegion, null);
+        state.lat = 0;
+        state.lng = 0;
+        updateRegionData(true);
+      }
+
+      function onGunguChange() {
+        state.selectedSubRegion = $("#gungu_m").val();
+        state.lat = 0;
+        state.lng = 0;
+        updateRegionData(true);
+      }
+
+      function findRegionCenter(subCode) {
+        if (typeof nearby_findings !== "undefined") {
+          for (var i = 0; i < nearby_findings.length; i++) {
+            if (nearby_findings[i][1] === subCode) {
+              return { lat: nearby_findings[i][2][0], lng: nearby_findings[i][2][1] };
+            }
+          }
+        }
+        return { lat: 37.5173, lng: 127.0473 };
+      }
+
+      function showLoading(msg) {
+        if ($("#pageLoadingBack").length === 0) {
+          $("body").append(
+            "<div id='pageLoadingBack'><div class='spinner-border text-light' role='status'></div><div id='loadingInfo' class='pc-loading-text'></div></div>"
+          );
+        }
+        $("#loadingInfo").text(msg || "데이터를 불러오는 중입니다...");
+      }
+
+      function hideLoading() {
+        $("#pageLoadingBack").remove();
+      }
+
+      function updateRegionData(resetCoords) {
+        state.selectedRegion = $("#sido_m").val();
+        state.selectedSubRegion = $("#gungu_m").val();
+        localStorage.setItem("lastRegion", state.selectedRegion);
+        localStorage.setItem("lastSubRegion", state.selectedSubRegion);
+
+        if (resetCoords || !state.lat || !state.lng) {
+          var center = findRegionCenter(state.selectedSubRegion);
+          state.lat = center.lat;
+          state.lng = center.lng;
+        }
+
+        var sidoTxt = $("#sido_m option:selected").text();
+        var gunguTxt = $("#gungu_m option:selected").text();
+        $("#housing_ko_region_name").text(gunguTxt);
+        var fullRegionKey = sidoTxt + " " + gunguTxt;
+        state.regionMonthlyRow = null;
+        for (var i = 0; i < state.regionMonthlyList.length; i++) {
+          if (state.regionMonthlyList[i]["시군구"] === fullRegionKey) {
+            state.regionMonthlyRow = state.regionMonthlyList[i];
+            break;
+          }
+        }
+        refreshMarketRates();
+        initOrUpdateMap(state.lat, state.lng);
+
+        showLoading("주변 단지를 빠르게 탐색하고 있어요...");
+        Core.loadNearbyComplexes({
+          subRegionCode: state.selectedSubRegion,
+          lat: state.lat,
+          lng: state.lng,
+          limit: 100,
+          onProgress: function (txt) {
+            $("#loadingInfo").text(txt);
+          }
+        })
+          .then(function (res) {
+            state.rawCandidates = res.items || [];
+            $("#candidateCountBadge").text("총 " + state.rawCandidates.length + "개 단지 표시");
+            onTargetCriteriaChanged(true);
+            hideLoading();
+          })
+          .catch(function (err) {
+            console.error(err);
+            hideLoading();
+          });
+      }
+
+      function applyDatePreset(yearsAgo) {
+        var now = new Date();
+        var y = Math.max(2010, now.getFullYear() - yearsAgo);
+        var m = now.getMonth() + 1;
+        var mm = m < 10 ? "0" + m : String(m);
+        $("[data-preset-years]").removeClass("active");
+        $("[data-preset-years='" + yearsAgo + "']").addClass("active");
+        setStartDate(String(y), mm);
+      }
+
+      function setStartDate(yearStr, monthStr) {
+        state.startYear = String(yearStr);
+        state.startMonth = String(monthStr);
+        state.startQuater = Core.getQuarterFromMonth(monthStr);
+        $("#baseYear").val(state.startYear);
+        $("#baseMonth").val(state.startMonth);
+        refreshMarketRates();
+        if (state.rawCandidates.length > 0) {
+          reScoreCandidates(false);
+          recalculateAllSlots();
+        }
+      }
+
+      function onBaseDateSelectChange() {
+        $("[data-preset-years]").removeClass("active");
+        setStartDate($("#baseYear").val(), $("#baseMonth").val());
+      }
+
+      function refreshMarketRates() {
+        onHousingOptionChange(true);
+        onCpiOptionChange(true);
+        updateFinalRatio();
+      }
+
+      function onHousingOptionChange(skipUpdate) {
+        var sel = $("#housingPrice_sel").val();
+        state.housingOption = sel;
+        var fm = state.forecastMap || {};
+        if (sel === "Housing_CUSTOM") {
+          $("#housing_custom_m").prop("readonly", false);
+          state.housingRatio = Number($("#housing_custom_m").val()) || 0;
+        } else {
+          $("#housing_custom_m").prop("readonly", true);
+          var rate = 0;
+          if (sel === "Housing_KO_region") {
+            rate = Core.getLatestHousingRate(state.regionMonthlyRow, true, state.startYear, state.startMonth, state.startQuater);
+          } else {
+            rate = Core.getLatestHousingRate(fm[sel], false, state.startYear, state.startMonth, state.startQuater);
+          }
+          state.housingRatio = rate;
+          $("#housing_custom_m").val(rate.toFixed(2));
+        }
+        if (!skipUpdate) updateFinalRatio();
+      }
+
+      function onCustomHousingInput(val) {
+        state.housingRatio = Number(val) || 0;
+        updateFinalRatio();
+      }
+
+      function onCpiOptionChange(skipUpdate) {
+        var sel = $("#CPI_sel").val();
+        state.cpiOption = sel;
+        var fm = state.forecastMap || {};
+        if (sel === "CPI_CUSTOM") {
+          $("#CPI_custom_m").prop("readonly", false);
+          state.cpiRatio = Number($("#CPI_custom_m").val()) || 0;
+        } else {
+          $("#CPI_custom_m").prop("readonly", true);
+          var cpi = Core.getLatestCPIValue(fm[sel]);
+          state.cpiRatio = cpi;
+          $("#CPI_custom_m").val(cpi.toFixed(2));
+        }
+        if (!skipUpdate) updateFinalRatio();
+      }
+
+      function onCustomCpiInput(val) {
+        state.cpiRatio = Number(val) || 0;
+        updateFinalRatio();
+      }
+
+      function onAddonChange(val) {
+        var n = Number(val);
+        if (!isFinite(n)) n = 0;
+        state.addonRatio = n;
+        $("#addonSlider").val(n);
+        $("#addon_KO_m").val(n);
+        updateFinalRatio();
+      }
+
+      function updateFinalRatio() {
+        state.finalRatio = Number((state.housingRatio + state.cpiRatio + state.addonRatio).toFixed(2));
+        var sign = state.finalRatio > 0 ? "+" : "";
+        $("#rate_result_value").text(sign + state.finalRatio.toFixed(2) + "%");
+        recalculateAllSlots();
+      }
+
+      function onDepOptionChange(val) {
+        state.depMode = val;
+        $("#customDepWrap").toggle(val === "DEP_CUSTOM");
+        if (val === "DEP_CUSTOM") {
+          state.customDepRate = Number($("#house_depreciation_m").val()) || 0;
+        }
+        recalculateAllSlots();
+      }
+
+      function onCustomDepChange(val) {
+        state.customDepRate = Number(val) || 0;
+        recalculateAllSlots();
+      }
+
+      function setTargetHouseholds(hh) {
+        state.targetHouseholds = Number(hh) || 0;
+        $("#targetHHInput").val(state.targetHouseholds);
+        $("[data-hh]").removeClass("active");
+        $("[data-hh='" + state.targetHouseholds + "']").addClass("active");
+        $("#mobileHHSummary").text(state.targetHouseholds > 0 ? state.targetHouseholds.toLocaleString() + "세대" : "무관");
+        onTargetCriteriaChanged(true);
+      }
+
+      function onTargetHHInput(val) {
+        var n = Math.max(0, Number(val) || 0);
+        state.targetHouseholds = n;
+        $("[data-hh]").removeClass("active");
+        $("[data-hh='" + n + "']").addClass("active");
+        $("#mobileHHSummary").text(n > 0 ? n.toLocaleString() + "세대" : "무관");
+        onTargetCriteriaChanged(true);
+      }
+
+      function setTargetPyeong(py) {
+        state.targetPyeong = Number(py) || 34;
+        $("#targetPyInput").val(state.targetPyeong);
+        $("#customPyInput").val(state.targetPyeong);
+        $("[data-py]").removeClass("active");
+        $("[data-py='" + state.targetPyeong + "']").addClass("active");
+        $("#floatTargetLbl").text("목표 " + state.targetPyeong + "평 예상가");
+        onTargetCriteriaChanged(true);
+      }
+
+      function onTargetPyInput(val) {
+        var n = Math.max(10, Number(val) || 34);
+        state.targetPyeong = n;
+        $("#customPyInput").val(n);
+        $("[data-py]").removeClass("active");
+        $("[data-py='" + n + "']").addClass("active");
+        $("#floatTargetLbl").text("목표 " + state.targetPyeong + "평 예상가");
+        onTargetCriteriaChanged(true);
+      }
+
+      function onSortModeChange(mode) {
+        state.sortMode = mode;
+        reScoreCandidates(false);
+        populateAllSlotDropdowns();
+      }
+
+      function onTargetCriteriaChanged(autoReselect) {
+        state.excludeReconstruction = $("#chkExcludeRecon").is(":checked");
+        reScoreCandidates(autoReselect);
+      }
+
+      function reScoreCandidates(autoReselect) {
+        state.scoredCandidates = Core.scoreAndRankComplexes(state.rawCandidates, {
+          targetHouseholds: state.targetHouseholds,
+          targetPyeong: state.targetPyeong,
+          startYear: state.startYear,
+          startMonth: state.startMonth,
+          sortMode: state.sortMode
+        });
+
+        populateAllSlotDropdowns();
+        if (autoReselect) {
+          applySmartAutoSelect();
+        } else {
+          recalculateAllSlots();
+          renderCandidateMarkers();
+        }
+      }
+
+      function applySmartAutoSelect() {
+        var defaults = Core.selectDefaultComplexes(
+          state.scoredCandidates,
+          DEFAULT_SELECT_COUNT,
+          state.excludeReconstruction
+        );
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          if (i < defaults.length) {
+            var apt = defaults[i];
+            state.slots[i] = {
+              code: String(apt["검색코드"]),
+              areaIdx: apt._bestArea ? apt._bestArea.index : 0,
+              enabled: true,
+              result: null
+            };
+          } else {
+            state.slots[i] = { code: "", areaIdx: 0, enabled: true, result: null };
+          }
+        }
+        syncAllSlotUI();
+        recalculateAllSlots();
+        renderCandidateMarkers();
+      }
+
+      function buildSlotCardsDOM() {
+        var html = "";
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          html +=
+            "<div class='pc-slot-card' id='slotCard" + i + "'>" +
+              "<div class='pc-slot-top'>" +
+                "<label class='pc-slot-check'><input type='checkbox' id='slotChk" + i + "' checked onchange='onSlotToggle(" + i + ", this.checked)' /> 비교단지 " + (i + 1) + "</label>" +
+                "<span class='pc-score-pill' id='slotScore" + i + "'>미선택</span>" +
+              "</div>" +
+              "<div class='pc-slot-selects'>" +
+                "<select class='pc-select' id='aptListSelect" + i + "' onchange='onSlotComplexChange(" + i + ", this.value)'></select>" +
+                "<select class='pc-select' id='aptpy" + i + "' onchange='onSlotAreaChange(" + i + ", this.value)'></select>" +
+              "</div>" +
+              "<div class='pc-meta-badges' id='slotMeta" + i + "'></div>" +
+              "<div id='slotBody" + i + "'></div>" +
+            "</div>";
+        }
+        $("#step3Content_m").html(html);
+      }
+
+      function populateAllSlotDropdowns() {
+        var optHtml = "<option value=''>비교단지를 선택하세요</option>";
+        for (var k = 0; k < state.scoredCandidates.length; k++) {
+          var c = state.scoredCandidates[k];
+          var dealMark = c._bestArea && c._bestArea.hasDeal ? "" : " [거래없음]";
+          optHtml +=
+            "<option value='" + c["검색코드"] + "'>" +
+            c["아파트명"] + " (" + Core.formatDistance(c._distanceKm) + ", " + c._buildYear + "년, " + c._households + "세대)" + dealMark +
+            "</option>";
+        }
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          $("#aptListSelect" + i).html(optHtml).val(state.slots[i].code);
+        }
+      }
+
+      function findCandidateByCode(code) {
+        if (!code) return null;
+        for (var i = 0; i < state.scoredCandidates.length; i++) {
+          if (String(state.scoredCandidates[i]["검색코드"]) === String(code)) {
+            return state.scoredCandidates[i];
+          }
+        }
+        return null;
+      }
+
+      function syncAllSlotUI() {
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          var sl = state.slots[i];
+          $("#slotChk" + i).prop("checked", sl.enabled);
+          $("#aptListSelect" + i).val(sl.code);
+          populateAreaDropdown(i, findCandidateByCode(sl.code), sl.areaIdx);
+        }
+      }
+
+      function populateAreaDropdown(slotIdx, apt, selectedAreaIdx) {
+        var $sel = $("#aptpy" + slotIdx);
+        if (!apt) {
+          $sel.html("<option value='0'>---</option>");
+          return;
+        }
+        var areas = Core.parseAreaList(apt["area_info"]);
+        var html = "";
+        for (var i = 0; i < areas.length; i++) {
+          html += "<option value='" + areas[i].index + "'>" + areas[i].label + "</option>";
+        }
+        $sel.html(html).val(selectedAreaIdx || 0);
+      }
+
+      function onSlotToggle(slotIdx, checked) {
+        state.slots[slotIdx].enabled = checked;
+        recalculateAllSlots();
+      }
+
+      function onSlotComplexChange(slotIdx, code) {
+        var apt = findCandidateByCode(code);
+        if (!apt) {
+          state.slots[slotIdx] = { code: "", areaIdx: 0, enabled: true, result: null };
+          populateAreaDropdown(slotIdx, null, 0);
+        } else {
+          var bestIdx = apt._bestArea ? apt._bestArea.index : 0;
+          state.slots[slotIdx].code = String(code);
+          state.slots[slotIdx].areaIdx = bestIdx;
+          state.slots[slotIdx].enabled = true;
+          $("#slotChk" + slotIdx).prop("checked", true);
+          populateAreaDropdown(slotIdx, apt, bestIdx);
+        }
+        recalculateAllSlots();
+        renderCandidateMarkers();
+      }
+
+      function onSlotAreaChange(slotIdx, areaIdx) {
+        state.slots[slotIdx].areaIdx = Number(areaIdx) || 0;
+        recalculateAllSlots();
+      }
+
+      function recalculateAllSlots() {
+        var slotResults = [];
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          var sl = state.slots[i];
+          var apt = findCandidateByCode(sl.code);
+          var $card = $("#slotCard" + i);
+          $card.toggleClass("active-slot", !!apt && sl.enabled);
+          $card.toggleClass("excluded", !!apt && !sl.enabled);
+
+          if (!apt) {
+            sl.result = null;
+            $("#slotScore" + i).removeClass("high").text("미선택");
+            $("#slotMeta" + i).html("");
+            $("#slotBody" + i).html("");
+            continue;
+          }
+
+          $("#slotScore" + i).text("유사도 " + apt._matchScore + "점").toggleClass("high", apt._matchScore >= 70);
+
+          var metaHtml = "";
+          if (apt["가치 총점"] != null && !isNaN(Number(apt["가치 총점"]))) {
+            var gScore = Number(apt["가치 총점"]);
+            var grade = typeof setGrade === "function" ? setGrade(gScore) : (gScore >= 78.6962 ? "S" : gScore >= 53.3691 ? "A" : gScore >= 31.9721 ? "B" : "C");
+            var gradeCls = grade.charAt(0) === "S" ? "rank-s" : grade.charAt(0) === "A" ? "rank-a" : grade.charAt(0) === "B" ? "rank-b" : "rank-c";
+            metaHtml += "<span class='pc-badge rank-badge " + gradeCls + "'>RANK " + grade + "</span>";
+          }
+          metaHtml +=
+            "<span class='pc-badge'>" + Core.formatDistance(apt._distanceKm) + "</span>" +
+            "<span class='pc-badge " + (apt._ageYears <= 5 ? "new-build" : "") + "'>" + apt._buildYear + "년</span>" +
+            "<span class='pc-badge'>" + apt._households.toLocaleString() + "세대</span>";
+          if (apt._isReconstruction) metaHtml += "<span class='pc-badge recon'>재건축</span>";
+          $("#slotMeta" + i).html(metaHtml);
+
+          var calc = Core.calculateComplexPrice(apt, {
+            startYear: state.startYear,
+            startMonth: state.startMonth,
+            areaIdx: sl.areaIdx,
+            finalRatio: state.finalRatio,
+            depMode: state.depMode,
+            customDepRate: state.customDepRate
+          });
+          calc.enabled = sl.enabled;
+          calc.aptName = apt["아파트명"];
+          sl.result = calc;
+          slotResults.push(calc);
+
+          if (!calc.valid) {
+            $("#slotBody" + i).html("<div class='pc-no-deal'><i class='fa-solid fa-circle-exclamation'></i> 기준시점 거래없음 — 평형/시점 변경</div>");
+          } else {
+            var mNum = Number(state.startMonth);
+            var baseStr = Core.formatEok(calc.basePrice);
+            var newBuildStr = Core.formatEok(calc.newBuildPrice);
+            var adjStr = Core.formatEok(calc.adjustedPrice);
+            var rSign = calc.finalRatio >= 0 ? "+" : "";
+            var tip1 = state.startYear + "년 " + mNum + "월 기준의 매매가는 " + baseStr + " 입니다";
+            var tip2 = "이 단지가 " + state.startYear + "년 " + mNum + "월에 신축이라 가정하면 " + newBuildStr + " 입니다";
+            var tip3 = "신축이라 가정한 뒤, 현재까지의 상승률 " + rSign + calc.finalRatio.toFixed(2) + "%를 적용하면 " + adjStr + " 입니다.";
+
+            $("#slotBody" + i).html(
+              "<div class='pc-calc-steps'>" +
+                "<div class='pc-calc-step'>" +
+                  "<span class='pc-calc-step-lbl'>기준매매가 <i class='pc-info-icon tip-left'>i<span class='pc-info-tip'>" + tip1 + "</span></i></span>" +
+                  "<span class='pc-calc-step-val'>" + baseStr + "</span>" +
+                "</div>" +
+                "<span class='pc-step-arrow'><i class='fa-solid fa-angle-right'></i></span>" +
+                "<div class='pc-calc-step'>" +
+                  "<span class='pc-calc-step-lbl'>신축환산 <i class='pc-info-icon'>i<span class='pc-info-tip'>" + tip2 + "</span></i></span>" +
+                  "<span class='pc-calc-step-val'>" + newBuildStr + "</span>" +
+                "</div>" +
+                "<span class='pc-step-arrow'><i class='fa-solid fa-angle-right'></i></span>" +
+                "<div class='pc-calc-step'>" +
+                  "<span class='pc-calc-step-lbl'>상승반영 <i class='pc-info-icon tip-right'>i<span class='pc-info-tip'>" + tip3 + "</span></i></span>" +
+                  "<span class='pc-calc-step-val'>" + adjStr + "</span>" +
+                "</div>" +
+              "</div>" +
+              "<div class='pc-slot-result'>" +
+                "<span class='pc-slot-result-lbl'>적정 평단가 (" + calc.pyeong + "평)</span>" +
+                "<span class='pc-slot-result-val'>" + Math.round(calc.pricePerPyeong).toLocaleString() + "만원</span>" +
+              "</div>"
+            );
+          }
+        }
+        renderAggregatedResults(slotResults);
+      }
+
+      function setAvgMode(mode) {
+        state.avgMode = mode;
+        $("#btnAvgSimple").toggleClass("active", mode === "simple");
+        $("#btnAvgWeighted").toggleClass("active", mode === "weighted");
+        recalculateAllSlots();
+      }
+
+      function renderAggregatedResults(slotResults) {
+        var agg = Core.aggregateResults(slotResults, state.avgMode);
+        state.lastAgg = agg;
+
+        $("#floatValidCnt").text(agg.validCount);
+        if (agg.validCount === 0) {
+          $("#floatPyVal").text("--");
+          $("#floatErrorMargin").text("");
+          $("#floatTargetVal").text("--");
+          $("#rangeMin").text("--");
+          $("#rangeAvg").text("--");
+          $("#rangeMax").text("--");
+          $("#compareBarList").html("");
+        } else {
+          var avgManwon = Math.round(agg.avgPyPrice);
+          $("#floatPyVal").text("@" + avgManwon.toLocaleString() + "만원");
+          $("#floatErrorMargin").text("±" + agg.errorMarginPct.toFixed(1) + "%");
+          $("#floatTargetVal").text(Core.formatEok(agg.avgPyPrice * state.targetPyeong));
+          $("#rangeMin").text(Math.round(agg.minPyPrice).toLocaleString() + "만");
+          $("#rangeAvg").text(avgManwon.toLocaleString() + "만");
+          $("#rangeMax").text(Math.round(agg.maxPyPrice).toLocaleString() + "만");
+
+          var barHtml = "";
+          var maxBar = agg.maxPyPrice > 0 ? agg.maxPyPrice : 1;
+          for (var b = 0; b < slotResults.length; b++) {
+            var r = slotResults[b];
+            if (!r || !r.valid || r.enabled === false) continue;
+            var pct = Math.max(12, Math.round((r.pricePerPyeong / maxBar) * 100));
+            barHtml +=
+              "<div class='pc-bar-row'>" +
+                "<div class='pc-bar-name'>" + r.aptName + "</div>" +
+                "<div class='pc-bar-track'><div class='pc-bar-fill' style='width:" + pct + "%'></div></div>" +
+                "<div class='pc-bar-val'>" + Math.round(r.pricePerPyeong).toLocaleString() + "만</div>" +
+              "</div>";
+          }
+          $("#compareBarList").html(barHtml);
+        }
+
+        var closestPy = DISPLAY_PYEONGS.reduce(function (prev, curr) {
+          return Math.abs(curr - state.targetPyeong) < Math.abs(prev - state.targetPyeong) ? curr : prev;
+        });
+        var stripHtml = "";
+        for (var i = 0; i < DISPLAY_PYEONGS.length; i++) {
+          var py = DISPLAY_PYEONGS[i];
+          var isHL = py === closestPy;
+          var eokStr = agg.validCount > 0 ? Core.formatEok(agg.avgPyPrice * py) : "--";
+          stripHtml +=
+            "<div class='pc-m-spy-item " + (isHL ? "highlight" : "") + "' onclick='setTargetPyeong(" + py + ")'>" +
+              "<div class='pc-m-spy-py'>" + py + "평" + (isHL ? " ★" : "") + "</div>" +
+              "<div class='pc-m-spy-eok'>" + eokStr + "</div>" +
+            "</div>";
+        }
+        $("#mobilePyStrip").html(stripHtml);
+        renderCustomPyeongPrice();
+      }
+
+      function renderCustomPyeongPrice() {
+        var py = Number($("#customPyInput").val());
+        if (!state.lastAgg || state.lastAgg.validCount === 0 || !isFinite(py) || py <= 0) {
+          $("#customPyResult").text("--");
+          return;
+        }
+        $("#customPyResult").text(Core.formatEok(state.lastAgg.avgPyPrice * py));
+      }
+
+      /* ================= 네이버 지도 ================= */
+      function initOrUpdateMap(lat, lng) {
+        if (typeof naver === "undefined" || !naver.maps) return;
+        var pos = new naver.maps.LatLng(Number(lat), Number(lng));
+
+        if (!mapObj) {
+          mapObj = new naver.maps.Map("step3Map", {
+            center: pos,
+            zoom: 15,
+            zoomControl: true,
+            zoomControlOptions: {
+              style: naver.maps.ZoomControlStyle.SMALL,
+              position: naver.maps.Position.TOP_RIGHT
+            },
+            scaleControl: false,
+            mapDataControl: false
+          });
+          targetMarker = new naver.maps.Marker({
+            position: pos,
+            map: mapObj,
+            zIndex: 300,
+            icon: {
+              content:
+                "<div style='display:flex;flex-direction:column;align-items:center;transform:translate(-50%, calc(-100% + 9px));pointer-events:none;'>" +
+                  "<div style='position:relative;z-index:1;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1.2;padding:3px 10px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2px solid #fff;letter-spacing:-0.01em;'>사업지 위치</div>" +
+                  "<div style='position:relative;z-index:2;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #dc2626;margin-top:-3px;margin-bottom:3px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.22));'></div>" +
+                  "<div style='width:18px;height:18px;border-radius:50%;background:#dc2626;border:3px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,0.28);'></div>" +
+                "</div>",
+              anchor: new naver.maps.Point(0, 0)
+            }
+          });
+          naver.maps.Event.addListener(mapObj, "click", function (e) {
+            targetMarker.setPosition(e.coord);
+            state.lat = e.coord.y;
+            state.lng = e.coord.x;
+            if (activeInfoWindow) activeInfoWindow.close();
+            $("#btnRecalcPin").addClass("pin-moved");
+            $("#btnRecalcPinText").text("선택한 핀 위치로 분양가 계산하기");
+          });
+        } else {
+          mapObj.setCenter(pos);
+          targetMarker.setPosition(pos);
+        }
+      }
+
+      function clearCandidateMarkers() {
+        for (var i = 0; i < candidateMarkers.length; i++) candidateMarkers[i].setMap(null);
+        candidateMarkers = [];
+        if (activeInfoWindow) { activeInfoWindow.close(); activeInfoWindow = null; }
+      }
+
+      function renderCandidateMarkers() {
+        if (!mapObj || typeof naver === "undefined" || !naver.maps) return;
+        clearCandidateMarkers();
+
+        var selectedMap = {};
+        for (var s = 0; s < SLOT_COUNT; s++) {
+          if (state.slots[s].code) selectedMap[state.slots[s].code] = s + 1;
+        }
+
+        var showList = state.scoredCandidates;
+        for (var i = 0; i < showList.length; i++) {
+          (function (apt) {
+            var code = String(apt["검색코드"]);
+            var slotNum = selectedMap[code] || 0;
+            var shortName = String(apt["아파트명"] || "");
+            if (shortName.length > 5) shortName = shortName.substr(0, 5) + "…";
+
+            var iconHtml = slotNum
+              ? "<div style='background:#2563eb;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;border:2px solid #fff;white-space:nowrap;'>" + slotNum + ". " + shortName + "</div>"
+              : "<div style='background:rgba(100,116,139,0.88);color:#fff;font-size:9px;font-weight:500;padding:1px 5px;border-radius:999px;border:1px solid #fff;white-space:nowrap;'>" + shortName + "</div>";
+
+            var marker = new naver.maps.Marker({
+              position: new naver.maps.LatLng(Number(apt["Y"]), Number(apt["X"])),
+              map: mapObj,
+              zIndex: slotNum ? 200 : 100,
+              icon: {
+                content: iconHtml,
+                anchor: slotNum ? new naver.maps.Point(28, 11) : new naver.maps.Point(22, 8)
+              }
+            });
+
+            naver.maps.Event.addListener(marker, "click", function () {
+              var isSelected = !!selectedMap[code];
+              var btnHtml = isSelected
+                ? "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;'>제거</button>"
+                : "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-size:11px;font-weight:700;'>비교단지 추가</button>";
+
+              var iwContent =
+                "<div style='padding:8px 10px;min-width:165px;font-size:11px;'>" +
+                  "<div style='font-weight:800;'>" + apt["아파트명"] + "</div>" +
+                  "<div style='color:#475569;'>" + Core.formatDistance(apt._distanceKm) + " / " + apt._buildYear + "년 / " + apt._households + "세대</div>" +
+                  "<div style='color:#2563eb;font-weight:700;'>유사도 " + apt._matchScore + "점</div>" +
+                  btnHtml +
+                "</div>";
+
+              if (activeInfoWindow) activeInfoWindow.close();
+              activeInfoWindow = new naver.maps.InfoWindow({ content: iwContent, borderWidth: 1, borderColor: "#cbd5e1" });
+              activeInfoWindow.open(mapObj, marker);
+            });
+
+            candidateMarkers.push(marker);
+          })(showList[i]);
+        }
+      }
+
+      function toggleComplexFromMap(code) {
+        for (var i = 0; i < SLOT_COUNT; i++) {
+          if (state.slots[i].code === code) {
+            onSlotComplexChange(i, "");
+            if (activeInfoWindow) activeInfoWindow.close();
+            return;
+          }
+        }
+        var emptyIdx = -1;
+        for (var j = 0; j < SLOT_COUNT; j++) {
+          if (!state.slots[j].code) { emptyIdx = j; break; }
+        }
+        var targetSlot = emptyIdx >= 0 ? emptyIdx : SLOT_COUNT - 1;
+        $("#aptListSelect" + targetSlot).val(code);
+        onSlotComplexChange(targetSlot, code);
+        if (activeInfoWindow) activeInfoWindow.close();
+      }
+
+      function searchAddressOrComplex() {
+        var query = ($("#mapSearchInput").val() || "").trim();
+        if (!query) return;
+        for (var i = 0; i < state.scoredCandidates.length; i++) {
+          if (String(state.scoredCandidates[i]["아파트명"]).indexOf(query) > -1) {
+            state.lat = Number(state.scoredCandidates[i]["Y"]);
+            state.lng = Number(state.scoredCandidates[i]["X"]);
+            initOrUpdateMap(state.lat, state.lng);
+            recalculateAtPin();
+            return;
+          }
+        }
+        if (typeof naver === "undefined" || !naver.maps || !naver.maps.Service) return;
+        naver.maps.Service.geocode({ query: query }, function (status, response) {
+          if (status !== naver.maps.Service.Status.OK || !response.v2 || !response.v2.addresses || response.v2.addresses.length === 0) {
+            alert("검색 결과를 찾을 수 없습니다.");
+            return;
+          }
+          state.lat = Number(response.v2.addresses[0].y);
+          state.lng = Number(response.v2.addresses[0].x);
+          initOrUpdateMap(state.lat, state.lng);
+          recalculateAtPin();
+        });
+      }
+
+      function recalculateAtPin() {
+        $("#btnRecalcPin").removeClass("pin-moved");
+        $("#btnRecalcPinText").text("이 위치로 분양가 재계산");
+        if (typeof naver === "undefined" || !naver.maps || !naver.maps.Service) {
+          updateRegionData(false);
+          return;
+        }
+        naver.maps.Service.reverseGeocode(
+          { coords: new naver.maps.LatLng(state.lat, state.lng) },
+          function (status, response) {
+            if (status !== naver.maps.Service.Status.OK || !response.v2 || !response.v2.results || response.v2.results.length === 0) {
+              updateRegionData(false);
+              return;
+            }
+            var regionInfo = response.v2.results[0].region;
+            var mapRegion = regionInfo.area1.name
+              .replace("특별시", "시")
+              .replace("특별자치시", "시")
+              .replace("특별자치도", "도")
+              .replace("광역시", "시");
+            var mapSubregion = mapRegion === "세종시" ? "세종시" : regionInfo.area2.name;
+
+            for (var i = 0; i < regions.length; i++) {
+              if (regions[i][0] === mapRegion) {
+                var regVal = regions[i][1];
+                var subList = Core.getSubRegionListByCode(regVal);
+                for (var j = 0; j < subList.length; j++) {
+                  if (subList[j][0] === mapSubregion) {
+                    $("#sido_m").val(regVal);
+                    populateGunguSelect(regVal, subList[j][1]);
+                    updateRegionData(false);
+                    return;
+                  }
+                }
+              }
+            }
+            updateRegionData(false);
+          }
+        );
+      }
+    </script>
+  </body>
+</html>
