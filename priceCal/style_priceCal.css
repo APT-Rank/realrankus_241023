@@ -1496,6 +1496,7 @@ textarea {
   padding: 12px;
   display: flex;
   flex-direction: column;
+  background-color: #f8fafc;
   gap: 9px;
   transition: border-color 0.15s, opacity 0.15s, box-shadow 0.15s;
 }
@@ -1548,13 +1549,13 @@ textarea {
 
 .pc-slot-selects {
   display: grid;
-  grid-template-columns: 1fr 105px;
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: 6px;
 }
 
 .pc-slot-selects .pc-select {
   height: 32px;
-  font-size: 0.78rem;
+  font-size: 0.8em;
   padding: 0 22px 0 8px;
   width: 100%;
   min-width: 0;
@@ -1575,34 +1576,8 @@ textarea {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 5px;
-  background: #f1f5f9;
+  background: #e3e3e3;
   color: var(--pc-text-sub);
-}
-
-.pc-badge.rank-badge {
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  background: #ffffff;
-}
-
-.pc-badge.rank-s {
-  color: #a70000;
-  border: 1px solid #a70000;
-}
-
-.pc-badge.rank-a {
-  color: #F72020;
-  border: 1px solid #F72020;
-}
-
-.pc-badge.rank-b {
-  color: #F36637;
-  border: 1px solid #F36637;
-}
-
-.pc-badge.rank-c {
-  color: #ED8618;
-  border: 1px solid #ED8618;
 }
 
 .pc-badge.new-build {
@@ -1620,7 +1595,7 @@ textarea {
   grid-template-columns: 1fr auto 1fr auto 1fr;
   align-items: center;
   gap: 4px;
-  background: #f8fafc;
+  background: #f3f3f3;
   border-radius: 4px;
   padding: 4px 6px;
   font-size: 0.72rem;
@@ -1857,7 +1832,7 @@ textarea {
 
 .pc-bar-row {
   display: grid;
-  grid-template-columns: 115px 1fr 78px;
+  grid-template-columns: minmax(115px, 25%) minmax(0, 1fr) 78px;
   align-items: center;
   gap: 8px;
   font-size: 0.76rem;
@@ -1866,9 +1841,9 @@ textarea {
 .pc-bar-name {
   font-weight: 600;
   color: var(--pc-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pc-bar-track {
