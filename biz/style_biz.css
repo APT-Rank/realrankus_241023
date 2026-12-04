@@ -1,7 +1,7 @@
   body{
     -ms-overflow-style: none;
     background-color: #ddd;    
-    font-family: 'Spoqa Han Sans Neo', sans-serif;
+    font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
     padding-top: constant(safe-area-inset-top);
     padding-top: env(safe-area-inset-top);    
     min-height: 100vh;
@@ -62,7 +62,7 @@
   }
 
   .partBox{
-    font-family: 'Spoqa Han Sans Neo', sans-serif;
+    font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
     align-items: center;
     border-radius: 6px;
     height: 80px;
@@ -213,7 +213,9 @@
   #PIR_table, #BP_table{
     display: grid;
     grid-template-columns: 0.6fr 0.6fr 1fr;
-    border-radius: 5px    
+    min-height: 38px;
+    border-radius: 5px;
+    transition: opacity 0.18s ease;
   }
   #PIR_ago1, #PIR_ago2, #PIR_recent, #BP_ago1, #BP_ago2, #BP_recent{
     font-size: 0.6em;
@@ -1218,4 +1220,80 @@
       height: 1080px;
       left: 30%;
     }    
+  }
+
+  #PIR_area.biz-updating,
+  #BP_area.biz-updating,
+  .subRegion_rank.biz-updating,
+  .subRegion_info2.biz-updating {
+    position: relative;
+  }
+
+  .biz-updating {
+    overflow: hidden;
+  }
+
+  .biz-updating::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 20%, rgba(148, 163, 184, 0.22) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: bizShadowSweep 1.2s ease-in-out infinite;
+    z-index: 2;
+  }
+
+  #standatd_interest.biz-updating::after {
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+  }
+
+  #PIR_area #PIR_table,
+  #BP_area #BP_table,
+  #standatd_interest #interest_ko,
+  #standatd_interest #interest_us,
+  .subRegion_rank .aptRankList,
+  .subRegion_rank [id^="arank"],
+  .subRegion_info2 .graph,
+  .subRegion_info2 #bizRateStatus {
+    transition: opacity 0.18s ease;
+  }
+
+  #PIR_area.biz-updating #PIR_table,
+  #BP_area.biz-updating #BP_table,
+  #standatd_interest.biz-updating #interest_ko,
+  #standatd_interest.biz-updating #interest_us,
+  .subRegion_rank.biz-updating .aptRankList,
+  .subRegion_rank.biz-updating [id^="arank"],
+  .subRegion_info2.biz-updating .graph,
+  .subRegion_info2.biz-updating #bizRateStatus {
+    opacity: 0;
+  }
+
+  @keyframes bizShadowSweep {
+    100% { transform: translateX(100%); }
+  }
+
+  #svg_map path,
+  #svg_map g[id] {
+    transition: fill 0.18s ease, filter 0.18s ease, transform 0.18s ease;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  #svg_map path[id] {
+    cursor: pointer;
+    pointer-events: visiblePainted;
+  }
+
+  #svg_map .biz-map-hover {
+    transform: translateY(-3px) scale(1.03);
+    filter: drop-shadow(0 9px 13px rgba(15, 23, 42, 0.38));
+    stroke: rgba(30, 58, 138, 0.45);
+    stroke-width: 1.8;
+  }
+
+  #svg_map .biz-map-selected {
+    transform: translateY(-6px) scale(1.055);
+    filter: drop-shadow(0 11px 16px rgba(22, 34, 53, 0.42)) drop-shadow(0 0 5px rgba(59, 130, 246, 0.38));
   }

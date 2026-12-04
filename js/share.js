@@ -1744,8 +1744,10 @@ var naverLogin = new naver.LoginWithNaverId(
   }
 );
 
-/* (4) 네아로 로그인 정보를 초기화하기 위하여 init을 호출 */
-naverLogin.init();
+/* (4) 네아로 로그인 정보를 초기화하기 위하여 init을 호출 (#naverIdLogin DOM이 있는 경우에만 실행) */
+if (document.getElementById("naverIdLogin")) {
+  naverLogin.init();
+}
 
 function setupOffcanvas(currentMenu) {
   localStorage.setItem('pageName', pageName)

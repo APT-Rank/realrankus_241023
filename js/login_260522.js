@@ -66,8 +66,10 @@ var naverLogin = new naver.LoginWithNaverId(
 	}
 );
 
-// 네이버 로그인 인스턴스를 초기에 가동하기 위한 초기화 함수 실행
-naverLogin.init();
+// 네이버 로그인 인스턴스를 초기에 가동하기 위한 초기화 함수 실행 (#naverIdLogin DOM이 있는 경우에만 실행)
+if (document.getElementById("naverIdLogin")) {
+	naverLogin.init();
+}
 
 
 // ==========================================
@@ -781,7 +783,9 @@ function setNaverLoginStatus(info_name, info_nickname, info_email) {
 function startNaverLogin() {
 	if (agreementChecker()) {
 		showLoginLoading();
-		naverLogin.init();
+		if (document.getElementById("naverIdLogin")) {
+			naverLogin.init();
+		}
 	}
 }
 
