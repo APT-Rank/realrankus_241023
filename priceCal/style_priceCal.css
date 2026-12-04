@@ -757,30 +757,55 @@ textarea {
 }
 
 .pc-seg-group {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
   background: #f1f5f9;
   padding: 3px;
-  border-radius: var(--pc-radius-sm);
+  border-radius: 999px;
   border: 1px solid var(--pc-border);
 }
 
+.pc-seg-group::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  bottom: 3px;
+  width: calc(50% - 3px);
+  background: var(--pc-navy);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pc-seg-group.weighted::before,
+.pc-seg-group:has(#btnAvgWeighted.active)::before {
+  transform: translateX(100%);
+}
+
 .pc-seg-btn {
+  position: relative;
+  z-index: 1;
   border: none;
   background: transparent;
-  padding: 5px 10px;
+  padding: 5px 12px;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--pc-text-sub);
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: color 0.2s ease;
   white-space: nowrap;
+  text-align: center;
 }
 
 .pc-seg-btn.active {
-  background: var(--pc-navy);
+  background: transparent;
   color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15);
 }
 
 /* ================= Card ================= */
@@ -1433,6 +1458,10 @@ textarea {
 .pc-btn-outline:hover {
   border-color: var(--pc-navy);
   background: #f8fafc;
+}
+
+.pc-btn-pill {
+  border-radius: 999px;
 }
 
 .pc-map-box {
