@@ -79,6 +79,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;200;300;400;500;600;700;800;900&display=swap"
     rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"
     integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
@@ -112,6 +113,7 @@
   <link href="../css/style_common.css" rel="stylesheet" />
   <link href="../css/style_price.css?v=20261104_3" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
+  <link href="../css/price_prediction_modal.css?v=20261204_01" rel="stylesheet" />
 
   <script src="../js/doubleSlider.js" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@fnando/sparkline/dist/sparkline.min.js"></script>
@@ -256,6 +258,45 @@
   }
   .btn_capture_volume_floating[style*="display: block"] {
     display: flex !important;
+  }
+  /* 2026-12-04: 리얼랭커스Price 상세 모달 가격예측 배너 및 하단 버튼 정렬 */
+  #aptDetail .baseModalPredTopBanner {
+    margin: 0 0 10px 0;
+  }
+  .priceFooterBtnRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+  .priceFooterBtnRow .goLinkPred {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .priceFooterBtnRow .goLink,
+  .priceFooterBtnRow .goLink_aptrank {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0 !important;
+  }
+  @media screen and (max-width: 480px) {
+    .priceFooterBtnRow {
+      gap: 4px;
+    }
+    .priceFooterBtnRow .goLinkPred,
+    .priceFooterBtnRow .goLink,
+    .priceFooterBtnRow .goLink_aptrank {
+      padding: 0 8px;
+      font-size: 11.5px;
+    }
   }
   .btn_capture_volume_floating .btn_icon_wrap {
     display: flex;
@@ -745,8 +786,10 @@
 
 <script src="../js/con_counter_js.js"></script>
 <script src="../js/apple.js" type="text/javascript"></script>
-<script src="../js/login_260522.js" type="text/javascript"></script>
+<script src="../js/login_260522.js?v=20261202_10" type="text/javascript"></script>
 <script src="../js/i18n.js?v=20260607"></script>
+<script defer src="../js/pred_ticket_manager.js?v=20261203_06"></script>
+<script defer src="../js/price_prediction_modal.js?v=20261204_01"></script>
 
 <script>
   var selectedMonth = "latest_deal"
@@ -2055,6 +2098,7 @@
     var coord_y = aptData.data[index]["y"]
 
     var rank_info = eval(aptData.data[index]["rank_info"])
+    var canShowPricePred = Boolean(naver_code !== "" && deal_new_old !== "BYG" && Array.isArray(rank_info) && rank_info[2] != null);
 
     //타이틀
     //titleHtml += "<div class='popupTitle'>" + aptName + " " + apt_p + "(" + apt_m + ")</div>";
@@ -2069,6 +2113,25 @@
       titleHtml += "<div class='popupSubtitle' style='font-size: 0.6em'>(신) " + road_address + "</div>";
     }
     titleHtml += "<div class='popupSubtitle' style='font-size: 0.6em'>(구) " + lawed_address + "</div>";
+
+    // 2026-12-04: 상세 모달 상단 가격예측 진입 배너 (지도 바로 위)
+    if (canShowPricePred) {
+      var predAreaBadge = "약 " + apt_p.toFixed(0) + "평(" + Number(apt_m).toFixed(2) + ")";
+      detailHtml += "<button type='button' class='baseModalPredTopBanner' onclick='openPricePredictionFromPrice(" + index + ", this)'>";
+      detailHtml += "  <span class='baseModalPredTopLeft'>";
+      detailHtml += "    <span class='baseModalPredTopIcon'><i class='fa-solid fa-chart-line'></i></span>";
+      detailHtml += "    <span class='baseModalPredTopText'>";
+      detailHtml += "      <span class='baseModalPredTopTitleRow'>";
+      detailHtml += "        <span class='baseModalPredTopTitle'>가격예측</span>";
+      detailHtml += "        <span class='baseModalPredTopArea'>" + predAreaBadge + "</span>";
+      detailHtml += "        <span class='baseModalPredTopTicket' data-pred-ticket-badge='banner'><i class='fa-solid fa-ticket'></i> <span>3/3</span></span>";
+      detailHtml += "      </span>";
+      detailHtml += "      <span class='baseModalPredTopSub'>입지/거시지표 기반 시장 가격 예측</span>";
+      detailHtml += "    </span>";
+      detailHtml += "  </span>";
+      detailHtml += "  <span class='baseModalPredTopCta'>분석 보기 <i class='fa-solid fa-chevron-right'></i></span>";
+      detailHtml += "</button>";
+    }
 
     if (coord_x != null) {
       //지도
@@ -2206,11 +2269,17 @@
       realrankus_visit(naver_code, sido_price, gungu_price, dong_price)
     }
 
+    var predFooterBtnHtml = canShowPricePred
+      ? "<button type='button' class='goLinkPred' onclick='openPricePredictionFromPrice(" + index + ", this)'><i class='fa-solid fa-chart-line'></i><span>가격예측</span></button>"
+      : "";
+    var naverBtnLabel = canShowPricePred ? "네이버" : "네이버 부동산 보기";
+    var rankBtnLabel = canShowPricePred ? (setGrade(rank_info[2]) + " 랭크") : (rankAddr + " " + setGrade(rank_info[2]) + " 랭크");
+
     if (UserAgent.indexOf("inApp") > -1) {
       if (naver_code != "") {
-        footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>네이버 부동산 보기</button>"
+        footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
         if (rank_info[2] != null) {
-          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankAddr + " " + setGrade(rank_info[2]) + " 랭크</button></div>"
+          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
         }
         else {
           footerHtml += "</div>"
@@ -2234,9 +2303,9 @@
     }
     else {
       if (naver_code != "") {
-        footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>네이버 부동산 보기</button>"
+        footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
         if (rank_info[2] != null) {
-          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankAddr + " " + setGrade(rank_info[2]) + " 랭크</button></div>"
+          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
         }
         else {
           footerHtml += "</div>"
@@ -2264,6 +2333,9 @@
     $('#baseModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
+    if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
+      window.PredTicketManager.updateAllTicketBadges();
+    }
 
     if (coord_x != null) {
       //지도 그리는 함수
@@ -4473,6 +4545,198 @@
       fillPath.setAttribute("style", "pointer-events: none;");
     }
   }
+
+  // 2026-12-04: 리얼랭커스Price 내 가격예측 모달 인페이지 연동 (지역 랭킹 JSON 온디맨드 캐시 + 평형 자동 매칭 + 로그인 후 자동 이어보기)
+  var PRICE_PRED_RANKING_MONTH = "202612";
+  var priceRankingDataCache = Object.create(null);
+  var pricePendingPredIndex = null;
+
+  function resolvePriceRankingRegionInfo(regionCode5) {
+    var codePrefix = String(regionCode5 || "").replace(/[^0-9]/g, "").slice(0, 5);
+    var buckets = [
+      { reg: "Seoul", arr: typeof inSeoul !== "undefined" ? inSeoul : null },
+      { reg: "Gyeonggi", arr: typeof inGyeonggi !== "undefined" ? inGyeonggi : null },
+      { reg: "Busan", arr: typeof inBusan !== "undefined" ? inBusan : null },
+      { reg: "Daegu", arr: typeof inDaegu !== "undefined" ? inDaegu : null },
+      { reg: "Incheon", arr: typeof inIncheon !== "undefined" ? inIncheon : null },
+      { reg: "Daejeon", arr: typeof inDaejeon !== "undefined" ? inDaejeon : null },
+      { reg: "Ulsan", arr: typeof inUlsan !== "undefined" ? inUlsan : null },
+      { reg: "Sejong", arr: typeof inSejong !== "undefined" ? inSejong : null },
+      { reg: "Gangwondo", arr: typeof inGangwondo !== "undefined" ? inGangwondo : null },
+      { reg: "Chungcheongbukdo", arr: typeof inChungcheongbukdo !== "undefined" ? inChungcheongbukdo : null },
+      { reg: "Chungcheongnamdo", arr: typeof inChungcheongnamdo !== "undefined" ? inChungcheongnamdo : null },
+      { reg: "Jeollabukdo", arr: typeof inJeollabukdo !== "undefined" ? inJeollabukdo : null },
+      { reg: "Jeonamgwangju", arr: typeof inJeonamgwangju !== "undefined" ? inJeonamgwangju : null },
+      { reg: "Gyeongsangbukdo", arr: typeof inGyeongsangbukdo !== "undefined" ? inGyeongsangbukdo : null },
+      { reg: "Gyeongsangnamdo", arr: typeof inGyeongsangnamdo !== "undefined" ? inGyeongsangnamdo : null },
+      { reg: "Jejudo", arr: typeof inJejudo !== "undefined" ? inJejudo : null }
+    ];
+
+    if (codePrefix.length === 5) {
+      for (var b = 0; b < buckets.length; b++) {
+        var list = buckets[b].arr;
+        if (!Array.isArray(list)) continue;
+        for (var i = 0; i < list.length; i++) {
+          var subVal = String(list[i][1] || "");
+          if (subVal.indexOf(codePrefix) === 0 && subVal.split("_").length >= 3) {
+            return { reg: buckets[b].reg, sub: subVal };
+          }
+        }
+      }
+      // 세종시 등 2-토큰 지역 처리
+      for (var b2 = 0; b2 < buckets.length; b2++) {
+        var list2 = buckets[b2].arr;
+        if (!Array.isArray(list2)) continue;
+        for (var j = 0; j < list2.length; j++) {
+          var subVal2 = String(list2[j][1] || "");
+          if (subVal2.indexOf(codePrefix) === 0) {
+            return { reg: buckets[b2].reg, sub: subVal2 };
+          }
+        }
+      }
+    }
+
+    var fallbackSub = String($("#gungu option:selected").val() || "");
+    var fallbackReg = String($("#sido option:selected").val() || "").split("_")[1] || "Seoul";
+    return { reg: fallbackReg, sub: fallbackSub };
+  }
+
+  async function loadRankingJsonForPrice(subFile) {
+    if (!subFile) return null;
+    if (priceRankingDataCache[subFile]) return priceRankingDataCache[subFile];
+    var candidates = ["../" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json"];
+    if (typeof R2_DATA_BASE_URL !== "undefined" && R2_DATA_BASE_URL) {
+      candidates.push(R2_DATA_BASE_URL.replace(/\/+$/, "") + "/" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json");
+    }
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        var res = await fetch(candidates[i]);
+        if (res.ok) {
+          var json = await res.json();
+          if (json && Array.isArray(json.data)) {
+            priceRankingDataCache[subFile] = json;
+            return json;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function isPriceUserLoggedIn() {
+    var h = (window.location && window.location.hostname) ? window.location.hostname : "";
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+    if (typeof login_status !== "undefined" && login_status) return true;
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  async function openPricePredictionFromPrice(index, triggerEl) {
+    if (typeof aptData === "undefined" || !aptData || !Array.isArray(aptData.data) || !aptData.data[index]) {
+      return;
+    }
+    var row = aptData.data[index];
+    var naverCode = row["code"] != null ? String(row["code"]).trim() : "";
+    if (!naverCode) {
+      if (typeof toastr !== "undefined") toastr.info("해당 단지의 가격예측 데이터를 아직 준비 중입니다.");
+      return;
+    }
+
+    if (!isPriceUserLoggedIn()) {
+      pricePendingPredIndex = index;
+      if (typeof toastr !== "undefined") {
+        toastr.info("가격예측 분석은 로그인 후 이용하실 수 있습니다 (기본 3회 무료 제공)");
+      }
+      if (typeof showLogin === "function") {
+        showLogin();
+      } else {
+        $('#loginModal').modal('show');
+      }
+      return;
+    }
+
+    if (typeof window.launchPricePredictionModal !== "function") {
+      if (typeof toastr !== "undefined") {
+        toastr.info("가격예측 분석 모듈을 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
+      }
+      return;
+    }
+
+    var aptName = String(row["아파트"] || "").trim();
+    var aptM = Number(row["전용면적"] || 0);
+    var regionInfo = resolvePriceRankingRegionInfo(row["지역코드"]);
+
+    if (triggerEl && triggerEl.getAttribute("data-loading") === "1") return;
+    var origHtml = triggerEl ? triggerEl.innerHTML : "";
+    if (triggerEl) {
+      triggerEl.setAttribute("data-loading", "1");
+      triggerEl.style.opacity = "0.75";
+      if (triggerEl.classList.contains("goLinkPred")) {
+        triggerEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span>불러오는 중</span>";
+      } else {
+        var ctaEl = triggerEl.querySelector(".baseModalPredTopCta");
+        if (ctaEl) ctaEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span> 불러오는 중";
+      }
+    }
+
+    try {
+      var rankingData = await loadRankingJsonForPrice(regionInfo.sub);
+      var complexIdx = "";
+      if (rankingData && Array.isArray(rankingData.data)) {
+        for (var ci = 0; ci < rankingData.data.length; ci++) {
+          if (String(rankingData.data[ci]["검색코드"] || "") === naverCode) {
+            complexIdx = ci;
+            break;
+          }
+        }
+      }
+
+      window.launchPricePredictionModal(naverCode, 0, "", {
+        aptName: aptName,
+        rankingData: rankingData,
+        targetAreaM: aptM,
+        shareContext: {
+          reg: regionInfo.reg,
+          sub: regionInfo.sub,
+          mon: PRICE_PRED_RANKING_MONTH,
+          complexIdx: complexIdx
+        }
+      });
+    } catch (err) {
+      console.error("[Price] openPricePredictionFromPrice error:", err);
+      if (typeof toastr !== "undefined") {
+        toastr.error("가격예측 데이터를 불러오는 중 오류가 발생했습니다.");
+      }
+    } finally {
+      if (triggerEl) {
+        triggerEl.removeAttribute("data-loading");
+        triggerEl.style.opacity = "";
+        triggerEl.innerHTML = origHtml;
+        if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
+          window.PredTicketManager.updateAllTicketBadges();
+        }
+      }
+    }
+  }
+
+  // 로그인 완료 시 방금 눌렀던 가격예측 자동 이어보기
+  (function bindPricePredAutoResume() {
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth) {
+        firebase.auth().onAuthStateChanged(function (user) {
+          if (user && pricePendingPredIndex !== null) {
+            var idxToOpen = pricePendingPredIndex;
+            pricePendingPredIndex = null;
+            setTimeout(function () {
+              openPricePredictionFromPrice(idxToOpen, null);
+            }, 250);
+          }
+        });
+      }
+    } catch (e) {}
+  })();
 </script>
 
 </html>

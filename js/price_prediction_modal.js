@@ -27,7 +27,8 @@
   var cachedMacroInfo = null;
 
   function getRootPrefix() {
-    return window.location.pathname.indexOf("/en/") >= 0 ? "../" : "./";
+    var p = window.location.pathname || "";
+    return (p.indexOf("/en/") >= 0 || p.indexOf("/price/") >= 0) ? "../" : "./";
   }
 
   async function ensureBizAndMacroLoaded() {
@@ -151,7 +152,7 @@
   }
 
   function getFloorplanBasePath() {
-    return window.location.pathname.indexOf("/en/") >= 0 ? "../floorplan3d/index.html" : "./floorplan3d/index.html";
+    return getRootPrefix() + "floorplan3d/index.html";
   }
 
   function ensureModalDom() {
@@ -409,13 +410,16 @@
   }
 
   // 로컬 테스트/미리보기용: 현재 로드된 aptData에서 GLI 007 로직으로 실시간 예측 페이로드 산출
-  function buildLocalPreviewPayload(complexCode, requestedAreaIdx) {
-    if (typeof aptData === "undefined" || !aptData || !Array.isArray(aptData.data)) {
+  function buildLocalPreviewPayload(complexCode, requestedAreaIdx, opts) {
+    var sourceData = (opts && opts.rankingData && Array.isArray(opts.rankingData.data))
+      ? opts.rankingData.data
+      : ((typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) ? aptData.data : null);
+    if (!sourceData) {
       return null;
     }
     var targetItem = null;
-    for (var i = 0; i < aptData.data.length; i++) {
-      var item = aptData.data[i];
+    for (var i = 0; i < sourceData.length; i++) {
+      var item = sourceData[i];
       if (String(item["검색코드"] || "") === String(complexCode)) {
         targetItem = item;
         break;
@@ -463,8 +467,8 @@
 
     // 동 내 단지 수집 (비선형 다중회귀 + LOOCV 교차검증 + 12개월 과거 백테스트)
     var dongPoints = [];
-    for (var d = 0; d < aptData.data.length; d++) {
-      var row = aptData.data[d];
+    for (var d = 0; d < sourceData.length; d++) {
+      var row = sourceData[d];
       var rAddr = String(row["법정동주소"] || "");
       if (dong !== "미분류" && rAddr.indexOf(dong) === -1) continue;
       var g = Number(row["가치 총점"] || 0);
@@ -1893,6 +1897,7 @@
     }
 
     predState.isSharedView = Boolean(opts && opts.fromSharedLink);
+    predState.shareContext = (opts && opts.shareContext) ? opts.shareContext : null;
     var freeBanner = document.getElementById("predFreeShareBanner");
     if (freeBanner) {
       freeBanner.style.display = predState.isSharedView ? "flex" : "none";
@@ -1910,11 +1915,14 @@
     }
 
     // 2026-12-03: 탭 즉시 모달을 아래에서 위로 슬라이드 업(0ms 지연) — 네트워크 로딩 대기 전에 애니메이션 즉시 시작
-    var quickName = "";
-    if (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
-      for (var qi = 0; qi < aptData.data.length; qi++) {
-        if (String(aptData.data[qi]["검색코드"] || "") === String(complexCode)) {
-          quickName = String(aptData.data[qi]["아파트명"] || "");
+    var quickName = (opts && opts.aptName) ? String(opts.aptName) : "";
+    var quickSource = (opts && opts.rankingData && Array.isArray(opts.rankingData.data))
+      ? opts.rankingData.data
+      : ((typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) ? aptData.data : null);
+    if (!quickName && quickSource) {
+      for (var qi = 0; qi < quickSource.length; qi++) {
+        if (String(quickSource[qi]["검색코드"] || "") === String(complexCode)) {
+          quickName = String(quickSource[qi]["아파트명"] || "");
           break;
         }
       }
@@ -1976,7 +1984,7 @@
 
     if (!payload) {
       await ensureBizAndMacroLoaded();
-      payload = buildLocalPreviewPayload(complexCode, areaIdx);
+      payload = buildLocalPreviewPayload(complexCode, areaIdx, opts);
       predState.isPreviewMode = true;
     }
 
@@ -1989,6 +1997,24 @@
         toastr.info("해당 단지의 가격예측 데이터를 아직 준비 중입니다.");
       }
       return;
+    }
+
+    // 2026-12-04: 실거래가(Price) 등에서 전용면적(㎡)을 넘긴 경우 가장 가까운 평형 자동 매칭
+    if (opts && Number(opts.targetAreaM) > 0 && Array.isArray(payload.types) && payload.types.length > 0) {
+      var wantM = Number(opts.targetAreaM);
+      var bestIdx = payload.types[0].area_idx;
+      var bestDiff = Infinity;
+      for (var ti = 0; ti < payload.types.length; ti++) {
+        var em = Number(payload.types[ti].excl_m2 || 0);
+        if (em > 0) {
+          var diff = Math.abs(em - wantM);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = payload.types[ti].area_idx;
+          }
+        }
+      }
+      predState.selectedAreaIdx = bestIdx;
     }
 
     predState.payload = payload;
@@ -2889,8 +2915,9 @@
       }
 
       // 2) 현재 단지 인덱스 및 지역 정보 수집
-      var complexIdx = "";
-      if (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+      var sc = predState.shareContext || null;
+      var complexIdx = (sc && sc.complexIdx !== undefined && sc.complexIdx !== null && sc.complexIdx !== "") ? sc.complexIdx : "";
+      if (complexIdx === "" && typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
         for (var i = 0; i < aptData.data.length; i++) {
           if (String(aptData.data[i]["검색코드"] || "") === cpxCode) {
             complexIdx = i;
@@ -2899,9 +2926,9 @@
         }
       }
       var meta = {
-        reg: typeof selectedRegion !== "undefined" ? selectedRegion : "",
-        sub: typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "",
-        mon: typeof selectedMonth !== "undefined" ? selectedMonth : "",
+        reg: (sc && sc.reg) ? sc.reg : (typeof selectedRegion !== "undefined" ? selectedRegion : ""),
+        sub: (sc && sc.sub) ? sc.sub : (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : ""),
+        mon: (sc && sc.mon) ? sc.mon : (typeof selectedMonth !== "undefined" ? selectedMonth : ""),
         complexIdx: complexIdx,
         searchCode: cpxCode,
         areaIdx: typeObj.area_idx,
