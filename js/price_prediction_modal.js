@@ -885,7 +885,9 @@
         },
         evidence: {
           metrics: {
-            gli_score: Number(gliVal.toFixed(1)),
+            address: String(targetItem["법정동주소"] || "").trim(),
+        road_address: String(targetItem["도로명주소"] || "").trim(),
+        gli_score: Number(gliVal.toFixed(1)),
             price_per_gli_point: Math.abs(Number(slope.toFixed(1))),
             age_size_correction_man: ageSizeCorr,
             dong_avg_age: Number(meanAge.toFixed(1)),
@@ -942,6 +944,8 @@
       complex_name: String(targetItem["아파트명"] || ""),
       dong: dong,
       complex_info: {
+        address: String(targetItem["법정동주소"] || "").trim(),
+        road_address: String(targetItem["도로명주소"] || "").trim(),
         gli_score: Number(gliVal.toFixed(1)),
         construction_age: conAge,
         household_count: hhCount,
