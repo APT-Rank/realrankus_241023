@@ -262,6 +262,37 @@
     background-color: #cbd5e1;
     transform: scale(0.92);
   }
+  @media screen and (max-width: 799px) {
+    .compare_price_container {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .compare_price {
+      min-width: 0;
+    }
+    .card_download_wrapper {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 2px 0 0;
+    }
+    .btn_card_pred {
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 14px;
+      font-size: 9.5px;
+      gap: 3px;
+    }
+    .btn_card_pred i {
+      font-size: 9px;
+    }
+    .btn_card_download {
+      width: 28px;
+      height: 28px;
+      font-size: 12px;
+    }
+  }
 
   /* 2026-10-27: 거래량 캡처 플로팅 버튼 - 라운드 박스(Pill) 기반 자연스러운 좌우 확장/수축 애니메이션 */
   .btn_capture_volume_floating {
@@ -1867,9 +1898,11 @@
           })
           $(".card_download_wrapper").css({
             'display': 'flex',
-            'justify-content': 'flex-end',
-            'align-items': 'center',
-            'padding-right': '4px'
+            'flex-direction': 'column',
+            'justify-content': 'center',
+            'align-items': 'flex-end',
+            'gap': '4px',
+            'padding-right': '2px'
           })
           $(".price_num").css({ 'line-height': '1.2em', 'font-size': '1em' })
           $(".apt_name").css('font-size', '0.9em')
