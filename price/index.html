@@ -852,7 +852,7 @@
 <script src="../js/login_260522.js?v=20261202_10" type="text/javascript"></script>
 <script src="../js/i18n.js?v=20260607"></script>
 <script defer src="../js/pred_ticket_manager.js?v=20261203_06"></script>
-<script defer src="../js/price_prediction_modal.js?v=20261204_03"></script>
+<script defer src="../js/price_prediction_modal.js?v=20261204_04"></script>
 
 <script>
   var selectedMonth = "latest_deal"
@@ -4748,6 +4748,13 @@
 
     var aptName = String(row["아파트"] || "").trim();
     var aptM = Number(row["전용면적"] || 0);
+    var rowUsingArea = row["usingArea"];
+    var aptP = 0;
+    if (rowUsingArea == null || rowUsingArea === "" || rowUsingArea === undefined) {
+      aptP = aptM / 3.3058 + (aptM >= 84 ? 8 : 7);
+    } else {
+      aptP = (aptM * (100 / Number(rowUsingArea))) / 3.3058;
+    }
     var regionInfo = resolvePriceRankingRegionInfo(row["지역코드"]);
 
     if (triggerEl && triggerEl.getAttribute("data-loading") === "1") return;
@@ -4779,6 +4786,8 @@
         aptName: aptName,
         rankingData: rankingData,
         targetAreaM: aptM,
+        targetPyung: Math.round(aptP),
+        singleAreaMode: true,
         shareContext: {
           reg: regionInfo.reg,
           sub: regionInfo.sub,

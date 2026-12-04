@@ -1346,6 +1346,12 @@
       return;
     }
 
+    // 2026-12-04: 실거래가(Price) 등에서 특정 거래 면적으로 열린 경우 가장 근접한 1개 평형만 고정 표시
+    if (predState.isSingleAreaMode && activeType) {
+      wrap.innerHTML = "<span id='predAreaSinglePill' class='predAreaSelect is-capture-pill' style='cursor:default;'>" + activeType.pyung_type + "</span>";
+      return;
+    }
+
     var isUnlim = window.PredTicketManager ? window.PredTicketManager.isUnlimitedUser() : true;
     var opts = types.map(function (t) {
       var sel = activeType && t.area_idx === activeType.area_idx ? " selected" : "";
@@ -1967,6 +1973,7 @@
     }
 
     predState.isSharedView = Boolean(opts && opts.fromSharedLink);
+    predState.isSingleAreaMode = Boolean(opts && opts.singleAreaMode);
     predState.shareContext = (opts && opts.shareContext) ? opts.shareContext : null;
     var freeBanner = document.getElementById("predFreeShareBanner");
     if (freeBanner) {
@@ -2069,19 +2076,25 @@
       return;
     }
 
-    // 2026-12-04: 실거래가(Price) 등에서 전용면적(㎡)을 넘긴 경우 가장 가까운 평형 자동 매칭
-    if (opts && Number(opts.targetAreaM) > 0 && Array.isArray(payload.types) && payload.types.length > 0) {
-      var wantM = Number(opts.targetAreaM);
+    // 2026-12-04: 실거래가(Price) 등에서 전용면적(㎡) 및 평형을 넘긴 경우 가장 근접한 1개 평형 자동 매칭
+    if (opts && (Number(opts.targetAreaM) > 0 || Number(opts.targetPyung) > 0) && Array.isArray(payload.types) && payload.types.length > 0) {
+      var wantM = Number(opts.targetAreaM || 0);
+      var wantPy = Number(opts.targetPyung || 0);
       var bestIdx = payload.types[0].area_idx;
-      var bestDiff = Infinity;
+      var bestScore = Infinity;
       for (var ti = 0; ti < payload.types.length; ti++) {
-        var em = Number(payload.types[ti].excl_m2 || 0);
-        if (em > 0) {
-          var diff = Math.abs(em - wantM);
-          if (diff < bestDiff) {
-            bestDiff = diff;
-            bestIdx = payload.types[ti].area_idx;
-          }
+        var tItem = payload.types[ti];
+        var em = Number(tItem.excl_m2 || 0);
+        var py = Number(tItem.pyung || 0);
+        var score = Infinity;
+        if (wantM > 0 && em > 0) {
+          score = Math.abs(em - wantM) + (wantPy > 0 && py > 0 ? Math.abs(py - wantPy) * 0.25 : 0);
+        } else if (wantPy > 0 && py > 0) {
+          score = Math.abs(py - wantPy) * 3.3058;
+        }
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = tItem.area_idx;
         }
       }
       predState.selectedAreaIdx = bestIdx;
