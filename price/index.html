@@ -203,7 +203,39 @@
     display: flex;
     justify-content: flex-end;
     align-items: center;
+    gap: 6px;
     padding: 0 4px 0 0;
+    flex-shrink: 0;
+  }
+  .btn_card_pred {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 15px;
+    border: 1px solid #334155;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    transition: filter 0.15s ease, transform 0.12s ease;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn_card_pred:hover {
+    filter: brightness(1.12);
+  }
+  .btn_card_pred:active {
+    transform: scale(0.94);
+  }
+  .btn_card_pred i {
+    font-size: 11px;
+    color: #93c5fd;
   }
   .btn_card_download {
     width: 32px;
@@ -789,7 +821,7 @@
 <script src="../js/login_260522.js?v=20261202_10" type="text/javascript"></script>
 <script src="../js/i18n.js?v=20260607"></script>
 <script defer src="../js/pred_ticket_manager.js?v=20261203_06"></script>
-<script defer src="../js/price_prediction_modal.js?v=20261204_01"></script>
+<script defer src="../js/price_prediction_modal.js?v=20261204_02"></script>
 
 <script>
   var selectedMonth = "latest_deal"
@@ -1681,7 +1713,16 @@
             apt_type_tag = ""
             addon_html += "<div class='apt_name'>" + aptName + apt_type_tag + "<span style='color: gray; font-size: 0.75em'> / " + year_gap + "년차 / " + lawed_address + "</span></div>";
           }
+          var cardNaverCode = aptData.data[i]["code"] != null ? String(aptData.data[i]["code"]).trim() : "";
+          var cardRankInfo = null;
+          try { cardRankInfo = eval(aptData.data[i]["rank_info"]); } catch (e) {}
+          var canShowCardPred = Boolean(cardNaverCode !== "" && deal_new_old !== "BYG" && Array.isArray(cardRankInfo) && cardRankInfo[2] != null);
           addon_html += "<div class='card_download_wrapper' data-html2canvas-ignore='true'>";
+          if (canShowCardPred) {
+            addon_html += "<button type='button' class='btn_card_pred' title='가격예측 분석' onClick='openPricePredictionFromCard(" + i + ", this, event)' onpointerdown='event.stopPropagation()' ontouchstart='event.stopPropagation()' onmousedown='event.stopPropagation()' onpointerup='event.stopPropagation()' ontouchend='event.stopPropagation()'>";
+            addon_html += "<i class='fa-solid fa-chart-line'></i><span>가격예측</span>";
+            addon_html += "</button>";
+          }
           addon_html += "<button type='button' class='btn_card_download' title='카드 이미지 다운로드' onClick='downloadCardImage(this, " + i + ", event)' onpointerdown='event.stopPropagation()' ontouchstart='event.stopPropagation()' onmousedown='event.stopPropagation()' onpointerup='event.stopPropagation()' ontouchend='event.stopPropagation()'>";
           addon_html += "<i class='fa-solid fa-camera'></i>";
           addon_html += "</button>";
@@ -1990,7 +2031,7 @@
 
   function showDetail(index, addr_gungu, event) {
     var evt = event || window.event;
-    if (evt && evt.target && (evt.target.closest('.btn_card_download') || evt.target.closest('.card_download_wrapper'))) {
+    if (evt && evt.target && (evt.target.closest('.btn_card_download') || evt.target.closest('.btn_card_pred') || evt.target.closest('.card_download_wrapper'))) {
       return;
     }
     if (typeof isDownloadingCard !== 'undefined' && isDownloadingCard) {
@@ -4633,6 +4674,14 @@
     return false;
   }
 
+  function openPricePredictionFromCard(index, triggerEl, event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    openPricePredictionFromPrice(index, triggerEl);
+  }
+
   async function openPricePredictionFromPrice(index, triggerEl) {
     if (typeof aptData === "undefined" || !aptData || !Array.isArray(aptData.data) || !aptData.data[index]) {
       return;
@@ -4673,8 +4722,8 @@
     if (triggerEl) {
       triggerEl.setAttribute("data-loading", "1");
       triggerEl.style.opacity = "0.75";
-      if (triggerEl.classList.contains("goLinkPred")) {
-        triggerEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span>불러오는 중</span>";
+      if (triggerEl.classList.contains("goLinkPred") || triggerEl.classList.contains("btn_card_pred")) {
+        triggerEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span>로딩</span>";
       } else {
         var ctaEl = triggerEl.querySelector(".baseModalPredTopCta");
         if (ctaEl) ctaEl.innerHTML = "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span> 불러오는 중";

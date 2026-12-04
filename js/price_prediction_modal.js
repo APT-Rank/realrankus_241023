@@ -155,6 +155,74 @@
     return getRootPrefix() + "floorplan3d/index.html";
   }
 
+  // 2026-12-04: 메인(app_main_lang.js) 미로드 페이지(/price/ 등)에서도 3D 평면도 카탈로그 및 매칭 자립 동작
+  var PRED_FP3D_INDEX_URL = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/data/floorplan_3d/index.json?v=6";
+  var predFp3dCatalogMap = null;
+  var predFp3dIndexPromise = null;
+
+  function ensurePredFloorplanCatalog() {
+    if (typeof loadFloorplan3dCatalog === "function") {
+      return loadFloorplan3dCatalog();
+    }
+    if (predFp3dCatalogMap) return Promise.resolve(predFp3dCatalogMap);
+    if (predFp3dIndexPromise) return predFp3dIndexPromise;
+    predFp3dIndexPromise = fetch(PRED_FP3D_INDEX_URL)
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        var map = Object.create(null);
+        var list = (data && Array.isArray(data.complexes)) ? data.complexes : [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].code) map[String(list[i].code)] = list[i];
+        }
+        predFp3dCatalogMap = map;
+        return map;
+      })
+      .catch(function () {
+        predFp3dIndexPromise = null;
+        return null;
+      });
+    return predFp3dIndexPromise;
+  }
+
+  function resolvePredFloorplanType(types, areaText) {
+    if (typeof matchFloorplanTypeForArea === "function") {
+      return matchFloorplanTypeForArea(types, areaText);
+    }
+    if (!Array.isArray(types) || !types.length) return "";
+    var raw = String(areaText || "").trim();
+    for (var i = 0; i < types.length; i++) {
+      var tid = String(types[i].id || "");
+      if (tid && raw.toUpperCase().indexOf(tid.toUpperCase()) !== -1) return tid;
+    }
+    var pyMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:평|py)/i);
+    var m2Match = raw.match(/(\d+(?:\.\d+)?)\s*(?:㎡|m2|m²)/i);
+    var targetSupplyM2 = pyMatch ? parseFloat(pyMatch[1]) * 3.3058 : (m2Match ? parseFloat(m2Match[1]) : NaN);
+    if (!isNaN(targetSupplyM2)) {
+      var bestId = types[0].id || "";
+      var bestDiff = Infinity;
+      for (var j = 0; j < types.length; j++) {
+        var num = parseFloat(String(types[j].id || ""));
+        if (isNaN(num)) continue;
+        var diff = Math.abs(num - targetSupplyM2);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestId = types[j].id;
+        }
+      }
+      return bestId;
+    }
+    return types[0].id || "";
+  }
+
+  function openPredFloorplanFull(cpxCode, matchedTid) {
+    if (typeof openFloorplan3d === "function") {
+      openFloorplan3d(cpxCode, matchedTid);
+      return;
+    }
+    var url = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + (matchedTid ? "&type=" + encodeURIComponent(matchedTid) : "");
+    window.open(url, "_blank");
+  }
+
   function ensureModalDom() {
     if (document.getElementById("pricePredictionModal")) return;
     var modalHtml = [
@@ -983,18 +1051,16 @@
     var mount3dIframe = function () {
       var overlayNow = document.getElementById("pricePredictionModal");
       if (!overlayNow || !overlayNow.classList.contains("is-open")) return;
-      if (typeof loadFloorplan3dCatalog === "function" && cpxCode) {
-        loadFloorplan3dCatalog().then(function (map) {
+      if (cpxCode) {
+        ensurePredFloorplanCatalog().then(function (map) {
           var cpx = map && map[cpxCode] ? map[cpxCode] : null;
           if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
-            var matchedTid = typeof matchFloorplanTypeForArea === "function"
-              ? matchFloorplanTypeForArea(cpx.types, typeObj.pyung_type)
-              : cpx.types[0].id;
+            var matchedTid = resolvePredFloorplanType(cpx.types, typeObj.pyung_type);
             var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
             viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
             fullBtn.style.display = "inline-flex";
             fullBtn.onclick = function () {
-              if (typeof openFloorplan3d === "function") openFloorplan3d(cpxCode, matchedTid);
+              openPredFloorplanFull(cpxCode, matchedTid);
             };
           } else {
             viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + typeObj.pyung_type + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
@@ -2126,19 +2192,17 @@
       }
 
       // 2) 모바일 등 3D iframe이 없는 경우: 카탈로그 확인 후 임시 숨김 iframe으로 3D 모델 렌더 후 스냅샷
-      if (typeof loadFloorplan3dCatalog !== "function" || !cpxCode) {
+      if (!cpxCode) {
         resolve(null);
         return;
       }
-      loadFloorplan3dCatalog().then(function (map) {
+      ensurePredFloorplanCatalog().then(function (map) {
         var cpx = map && map[cpxCode] ? map[cpxCode] : null;
         if (!cpx || !Array.isArray(cpx.types) || cpx.types.length === 0) {
           resolve(null);
           return;
         }
-        var matchedTid = typeof matchFloorplanTypeForArea === "function"
-          ? matchFloorplanTypeForArea(cpx.types, pyungType)
-          : cpx.types[0].id;
+        var matchedTid = resolvePredFloorplanType(cpx.types, pyungType);
         var tmpIframe = document.createElement("iframe");
         tmpIframe.style.cssText = "position:fixed; left:-9999px; top:0; width:550px; height:360px; border:none; opacity:0; pointer-events:none;";
         tmpIframe.src = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
