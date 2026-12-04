@@ -703,6 +703,11 @@ $(document).on('hide.bs.modal', '#appDownloadModal', function () {
 });
 
 window.addEventListener('popstate', (event) => {
+  const predictionModal = document.getElementById('pricePredictionModal');
+  if (predictionModal && predictionModal.classList.contains('is-open') &&
+      event.state && event.state.modal && modalStack[modalStack.length - 1] === event.state.modal) {
+    return;
+  }
   // 2026-11-06, 2026-11-07: 레이더 모달(#radarModal)이 열려있거나 페이드아웃 중인 경우, 레이더 모달만 닫고 하위 모달(baseModal 등)은 그대로 유지
   if ((typeof isRadarModalOpen !== 'undefined' && isRadarModalOpen) || (typeof isRadarModalClosing !== 'undefined' && isRadarModalClosing) || ($('#radarModal').length && ($('#radarModal').is(':visible') || $('#radarModal').css('display') === 'block'))) {
     if (typeof isRadarModalOpen !== 'undefined') isRadarModalOpen = false;

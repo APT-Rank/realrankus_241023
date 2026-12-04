@@ -113,7 +113,7 @@
   <link href="../css/style_common.css" rel="stylesheet" />
   <link href="../css/style_price.css?v=20261104_3" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
-  <link href="../css/price_prediction_modal.css?v=20261204_01" rel="stylesheet" />
+  <link href="../css/price_prediction_modal.css?v=20261205_04" rel="stylesheet" />
 
   <script src="../js/doubleSlider.js" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@fnando/sparkline/dist/sparkline.min.js"></script>
@@ -237,6 +237,37 @@
     font-size: 11px;
     color: #93c5fd;
   }
+  .btn_card_pred:disabled,
+  #aptDetail .baseModalPredTopBanner:disabled,
+  .priceFooterBtnRow .goLinkPred:disabled {
+    background: #eee;
+    border: none;
+    color: #ccc;
+    box-shadow: none;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+    animation: none;
+  }
+  .btn_card_pred:disabled i {
+    color: #ccc;
+  }
+  .priceFooterBtnRow .goLinkPred:disabled::after,
+  #aptDetail .baseModalPredTopBanner:disabled::after,
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopCta::after {
+    display: none;
+  }
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopIcon {
+    background: transparent;
+    color: #ccc;
+  }
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopTitle,
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopArea,
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopSub,
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopCta,
+  #aptDetail .baseModalPredTopBanner:disabled .baseModalPredTopTicket {
+    color: #ccc;
+  }
   .btn_card_download {
     width: 32px;
     height: 32px;
@@ -325,6 +356,10 @@
   /* 2026-12-04: 리얼랭커스Price 상세 모달 가격예측 배너 및 하단 버튼 정렬 */
   #aptDetail .baseModalPredTopBanner {
     margin: 0 0 10px 0;
+  }
+  #aptDetail .baseModalPredTopBanner[hidden],
+  .priceFooterBtnRow .goLinkPred[hidden] {
+    display: none !important;
   }
   .priceFooterBtnRow {
     display: flex;
@@ -851,8 +886,9 @@
 <script src="../js/apple.js" type="text/javascript"></script>
 <script src="../js/login_260522.js?v=20261202_10" type="text/javascript"></script>
 <script src="../js/i18n.js?v=20260607"></script>
+<script src="../js/price_prediction_area_match.js?v=20261205_03"></script>
 <script defer src="../js/pred_ticket_manager.js?v=20261203_06"></script>
-<script defer src="../js/price_prediction_modal.js?v=20261204_04"></script>
+<script defer src="../js/price_prediction_modal.js?v=20261205_05"></script>
 
 <script>
   var selectedMonth = "latest_deal"
@@ -1460,6 +1496,8 @@
 
     function renderAptData(json) {
       aptData = json;
+      pricePredMatches = [];
+      pricePredErrors = [];
       itemNum = aptData.data.length;
 
       newHigh = 0
@@ -1744,13 +1782,9 @@
             apt_type_tag = ""
             addon_html += "<div class='apt_name'>" + aptName + apt_type_tag + "<span style='color: gray; font-size: 0.75em'> / " + year_gap + "년차 / " + lawed_address + "</span></div>";
           }
-          var cardNaverCode = aptData.data[i]["code"] != null ? String(aptData.data[i]["code"]).trim() : "";
-          var cardRankInfo = null;
-          try { cardRankInfo = eval(aptData.data[i]["rank_info"]); } catch (e) {}
-          var canShowCardPred = Boolean(cardNaverCode !== "" && deal_new_old !== "BYG" && Array.isArray(cardRankInfo) && cardRankInfo[2] != null);
           addon_html += "<div class='card_download_wrapper' data-html2canvas-ignore='true'>";
-          if (canShowCardPred) {
-            addon_html += "<button type='button' class='btn_card_pred' title='가격예측 분석' onClick='openPricePredictionFromCard(" + i + ", this, event)' onpointerdown='event.stopPropagation()' ontouchstart='event.stopPropagation()' onmousedown='event.stopPropagation()' onpointerup='event.stopPropagation()' ontouchend='event.stopPropagation()'>";
+          if (deal_new_old !== "BYG") {
+            addon_html += "<button type='button' class='btn_card_pred' data-price-pred-index='" + i + "' disabled title='가격예측 평형 확인 중' onClick='openPricePredictionFromCard(" + i + ", this, event)' onpointerdown='event.stopPropagation()' ontouchstart='event.stopPropagation()' onmousedown='event.stopPropagation()' onpointerup='event.stopPropagation()' ontouchend='event.stopPropagation()'>";
             addon_html += "<i class='fa-solid fa-chart-line'></i><span>가격예측</span>";
             addon_html += "</button>";
           }
@@ -1957,6 +1991,7 @@
         }
 
         $('#dataList').append("<div style='height: " + blank_height + "'></div>");
+        preparePricePredictionMatches(json);
         checkVolumeFloatingBtnVisibility();
         checkFilterFloatingBtnVisibility();
     }
@@ -2172,7 +2207,7 @@
     var coord_y = aptData.data[index]["y"]
 
     var rank_info = eval(aptData.data[index]["rank_info"])
-    var canShowPricePred = Boolean(naver_code !== "" && deal_new_old !== "BYG" && Array.isArray(rank_info) && rank_info[2] != null);
+    var canShowPricePred = Boolean(naver_code !== "" && deal_new_old !== "BYG");
 
     //타이틀
     //titleHtml += "<div class='popupTitle'>" + aptName + " " + apt_p + "(" + apt_m + ")</div>";
@@ -2189,9 +2224,9 @@
     titleHtml += "<div class='popupSubtitle' style='font-size: 0.6em'>(구) " + lawed_address + "</div>";
 
     // 2026-12-04: 상세 모달 상단 가격예측 진입 배너 (지도 바로 위)
-    if (canShowPricePred) {
+    if (deal_new_old !== "BYG") {
       var predAreaBadge = "약 " + apt_p.toFixed(0) + "평(" + Number(apt_m).toFixed(2) + ")";
-      detailHtml += "<button type='button' class='baseModalPredTopBanner' onclick='openPricePredictionFromPrice(" + index + ", this)'>";
+      detailHtml += "<button type='button' class='baseModalPredTopBanner' data-price-pred-index='" + index + "' hidden disabled title='가격예측 평형 확인 중' onclick='openPricePredictionFromPrice(" + index + ", this)'>";
       detailHtml += "  <span class='baseModalPredTopLeft'>";
       detailHtml += "    <span class='baseModalPredTopIcon'><i class='fa-solid fa-chart-line'></i></span>";
       detailHtml += "    <span class='baseModalPredTopText'>";
@@ -2327,6 +2362,12 @@
     popMsg_detail = "'" + aptName + "'" + " 실거래 정보가 복사되었습니다."
 
     outerLink = aptData.data[index]["sURL"]
+    var rankScore = Array.isArray(rank_info) ? rank_info[2] : null;
+    var rankUrl = typeof outerLink === "string" ? outerLink.trim().split("#")[0] : "";
+    var hasRankLink =
+      /^https?:\/\/(?:www\.)?realrankus\.com(?:\/|[?]|$)/i.test(rankUrl) &&
+      /[?&]cpx=[^&#\s]+/i.test(rankUrl) &&
+      rankScore != null && String(rankScore).trim() !== "" && isFinite(Number(rankScore));
     if (coord_x != null) {
       if (naver_code != "") {
         go_button_url = "https://new.land.naver.com/complexes/" + naver_code
@@ -2343,16 +2384,16 @@
       realrankus_visit(naver_code, sido_price, gungu_price, dong_price)
     }
 
-    var predFooterBtnHtml = canShowPricePred
-      ? "<button type='button' class='goLinkPred' onclick='openPricePredictionFromPrice(" + index + ", this)'><i class='fa-solid fa-chart-line'></i><span>가격예측</span></button>"
+    var predFooterBtnHtml = deal_new_old !== "BYG"
+      ? "<button type='button' class='goLinkPred' data-price-pred-index='" + index + "' hidden disabled title='가격예측 평형 확인 중' onclick='openPricePredictionFromPrice(" + index + ", this)'><i class='fa-solid fa-chart-line'></i><span>가격예측</span></button>"
       : "";
     var naverBtnLabel = canShowPricePred ? "네이버" : "네이버 부동산 보기";
-    var rankBtnLabel = canShowPricePred ? (setGrade(rank_info[2]) + " 랭크") : (rankAddr + " " + setGrade(rank_info[2]) + " 랭크");
+    var rankBtnLabel = hasRankLink ? (canShowPricePred ? (setGrade(rankScore) + " 랭크") : (rankAddr + " " + setGrade(rankScore) + " 랭크")) : "";
 
     if (UserAgent.indexOf("inApp") > -1) {
       if (naver_code != "") {
         footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
-        if (rank_info[2] != null) {
+        if (hasRankLink) {
           footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
         }
         else {
@@ -2378,7 +2419,7 @@
     else {
       if (naver_code != "") {
         footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
-        if (rank_info[2] != null) {
+        if (hasRankLink) {
           footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
         }
         else {
@@ -2407,6 +2448,7 @@
     $('#baseModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
+    updatePricePredictionButtons(index);
     if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
       window.PredTicketManager.updateAllTicketBadges();
     }
@@ -4623,7 +4665,11 @@
   // 2026-12-04: 리얼랭커스Price 내 가격예측 모달 인페이지 연동 (지역 랭킹 JSON 온디맨드 캐시 + 평형 자동 매칭 + 로그인 후 자동 이어보기)
   var PRICE_PRED_RANKING_MONTH = "202612";
   var priceRankingDataCache = Object.create(null);
-  var pricePendingPredIndex = null;
+  var priceFloorplanDetailPromises = Object.create(null);
+  var priceRankingDataPromises = Object.create(null);
+  var pricePredMatches = [];
+  var pricePredErrors = [];
+  var pricePendingPredRow = null;
 
   function resolvePriceRankingRegionInfo(regionCode5) {
     var codePrefix = String(regionCode5 || "").replace(/[^0-9]/g, "").slice(0, 5);
@@ -4676,25 +4722,142 @@
   }
 
   async function loadRankingJsonForPrice(subFile) {
-    if (!subFile) return null;
+    if (!subFile) throw new Error("가격예측 지역 정보가 없습니다.");
     if (priceRankingDataCache[subFile]) return priceRankingDataCache[subFile];
-    var candidates = ["../" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json"];
-    if (typeof R2_DATA_BASE_URL !== "undefined" && R2_DATA_BASE_URL) {
-      candidates.push(R2_DATA_BASE_URL.replace(/\/+$/, "") + "/" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json");
-    }
-    for (var i = 0; i < candidates.length; i++) {
-      try {
-        var res = await fetch(candidates[i]);
-        if (res.ok) {
-          var json = await res.json();
-          if (json && Array.isArray(json.data)) {
+    if (!priceRankingDataPromises[subFile]) {
+      priceRankingDataPromises[subFile] = (async function () {
+        var candidates = ["../" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json"];
+        if (typeof R2_DATA_BASE_URL !== "undefined" && R2_DATA_BASE_URL) {
+          candidates.push(R2_DATA_BASE_URL.replace(/\/+$/, "") + "/" + PRICE_PRED_RANKING_MONTH + "/" + subFile + ".json");
+        }
+        var errors = [];
+        for (var i = 0; i < candidates.length; i++) {
+          try {
+            var res = await fetch(candidates[i]);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            var json = await res.json();
+            if (!json || !Array.isArray(json.data)) throw new Error("잘못된 랭킹 데이터");
             priceRankingDataCache[subFile] = json;
             return json;
+          } catch (e) {
+            errors.push(candidates[i] + ": " + e.message);
           }
         }
-      } catch (e) {}
+        throw new Error(errors.join("; "));
+      })();
     }
-    return null;
+    try {
+      return await priceRankingDataPromises[subFile];
+    } finally {
+      delete priceRankingDataPromises[subFile];
+    }
+  }
+
+  async function loadPriceFloorplanTypes(code) {
+    if (!priceFloorplanDetailPromises[code]) {
+      priceFloorplanDetailPromises[code] = (async function () {
+        var catalog = await window.loadPricePredictionFloorplanCatalog();
+        var complex = catalog && catalog[code];
+        if (!complex || !Array.isArray(complex.types)) return [];
+        var failed = false;
+        var types = await Promise.all(complex.types.map(async function (type) {
+          var file = type.expn || type.base || type.file;
+          if (!file) return type;
+          var url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/data/floorplan_3d/" +
+            encodeURIComponent(code) + "/" + encodeURIComponent(file) + "?v=8";
+          try {
+            var response = await fetch(url);
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            var detail = await response.json();
+            var supply = Number(detail && detail.area && detail.area.supply_m2);
+            if (!isFinite(supply) || supply <= 0) throw new Error("공급면적 누락");
+            return Object.assign({}, type, { supply: supply });
+          } catch (err) {
+            failed = true;
+            console.warn("[Price] 평면도 상세 확인 실패:", code, type.id, err);
+            return type;
+          }
+        }));
+        if (failed) delete priceFloorplanDetailPromises[code];
+        return types;
+      })();
+    }
+    return await priceFloorplanDetailPromises[code];
+  }
+
+  function updatePricePredictionButtons(index) {
+    var match = pricePredMatches[index];
+    var buttons = document.querySelectorAll("[data-price-pred-index='" + index + "']");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].disabled = !match;
+      if (!buttons[i].classList.contains("btn_card_pred")) buttons[i].hidden = !match;
+      buttons[i].title = match ? "가격예측 분석" : (pricePredErrors[index]
+        ? "가격예측 정보를 불러오지 못했습니다. 새로고침해 주세요"
+        : (match === undefined ? "가격예측 평형 확인 중" : "연결 가능한 가격예측 평형이 없습니다"));
+    }
+  }
+
+  async function preparePricePredictionMatches(data) {
+    var rows = data && data.data;
+    if (!Array.isArray(rows) || !rows.length) return;
+    try {
+      if (typeof window.loadPricePredictionFloorplanCatalog !== "function" || !window.PricePredictionAreaMatch) {
+        throw new Error("가격예측 평형 확인 모듈을 불러오지 못했습니다.");
+      }
+      var catalog = await window.loadPricePredictionFloorplanCatalog();
+      if (!catalog) console.warn("[Price] 3D 평형 카탈로그 없이 유사 평형으로 확인합니다.");
+      await Promise.all(rows.map(async function (row, index) {
+        if (aptData !== data) return;
+        var match = null;
+        var code = row.code == null ? "" : String(row.code).trim();
+        if (code && row.type !== "BYG") {
+          try {
+            var regionInfo = resolvePriceRankingRegionInfo(row["지역코드"]);
+            var rankingData = await loadRankingJsonForPrice(regionInfo.sub);
+            var complexIdx = rankingData.data.findIndex(function (item) {
+              return String(item["검색코드"] || "") === code;
+            });
+            if (complexIdx >= 0) {
+              var complexTypes = catalog && catalog[code] && Array.isArray(catalog[code].types)
+                ? catalog[code].types : [];
+              match = window.PricePredictionAreaMatch.findMatch(
+                rankingData.data[complexIdx], complexTypes,
+                row["전용면적"], row["usingArea"]
+              );
+              if (!match && complexTypes.some(function (type) {
+                var exclusive = Number(type.excl);
+                return isFinite(exclusive) && exclusive > 0 &&
+                  Math.abs(exclusive - Number(row["전용면적"])) <= 1 + 1e-9;
+              })) {
+                var detailedTypes = await loadPriceFloorplanTypes(code);
+                match = window.PricePredictionAreaMatch.findMatch(
+                  rankingData.data[complexIdx], detailedTypes, row["전용면적"], row["usingArea"]
+                );
+              }
+              if (match) {
+                match.rankingData = rankingData;
+                match.regionInfo = regionInfo;
+                match.complexIdx = complexIdx;
+              }
+            }
+          } catch (err) {
+            console.error("[Price] 가격예측 평형 확인 실패:", err);
+            if (aptData === data) pricePredErrors[index] = true;
+          }
+        }
+        if (aptData !== data) return;
+        pricePredMatches[index] = match;
+        updatePricePredictionButtons(index);
+      }));
+    } catch (err) {
+      console.error("[Price] 가격예측 평형 확인 실패:", err);
+      if (aptData !== data) return;
+      for (var i = 0; i < rows.length; i++) {
+        pricePredErrors[i] = true;
+        pricePredMatches[i] = null;
+        updatePricePredictionButtons(i);
+      }
+    }
   }
 
   function isPriceUserLoggedIn() {
@@ -4721,13 +4884,14 @@
     }
     var row = aptData.data[index];
     var naverCode = row["code"] != null ? String(row["code"]).trim() : "";
-    if (!naverCode) {
-      if (typeof toastr !== "undefined") toastr.info("해당 단지의 가격예측 데이터를 아직 준비 중입니다.");
+    var match = pricePredMatches[index];
+    if (!naverCode || !match) {
+      if (typeof toastr !== "undefined") toastr.info("연결 가능한 가격예측 평형이 없습니다.");
       return;
     }
 
     if (!isPriceUserLoggedIn()) {
-      pricePendingPredIndex = index;
+      pricePendingPredRow = row;
       if (typeof toastr !== "undefined") {
         toastr.info("가격예측 분석은 로그인 후 이용하실 수 있습니다 (기본 3회 무료 제공)");
       }
@@ -4747,15 +4911,7 @@
     }
 
     var aptName = String(row["아파트"] || "").trim();
-    var aptM = Number(row["전용면적"] || 0);
-    var rowUsingArea = row["usingArea"];
-    var aptP = 0;
-    if (rowUsingArea == null || rowUsingArea === "" || rowUsingArea === undefined) {
-      aptP = aptM / 3.3058 + (aptM >= 84 ? 8 : 7);
-    } else {
-      aptP = (aptM * (100 / Number(rowUsingArea))) / 3.3058;
-    }
-    var regionInfo = resolvePriceRankingRegionInfo(row["지역코드"]);
+    var regionInfo = match.regionInfo;
 
     if (triggerEl && triggerEl.getAttribute("data-loading") === "1") return;
     var origHtml = triggerEl ? triggerEl.innerHTML : "";
@@ -4771,28 +4927,44 @@
     }
 
     try {
-      var rankingData = await loadRankingJsonForPrice(regionInfo.sub);
-      var complexIdx = "";
-      if (rankingData && Array.isArray(rankingData.data)) {
-        for (var ci = 0; ci < rankingData.data.length; ci++) {
-          if (String(rankingData.data[ci]["검색코드"] || "") === naverCode) {
-            complexIdx = ci;
-            break;
-          }
-        }
+      var floorplanTypes = await loadPriceFloorplanTypes(naverCode);
+      if (!aptData || !aptData.data || aptData.data[index] !== row) return;
+      var resolvedMatch = window.PricePredictionAreaMatch.findMatch(
+        match.rankingData.data[match.complexIdx], floorplanTypes, row["전용면적"], row["usingArea"]
+      );
+      if (!resolvedMatch) {
+        pricePredMatches[index] = null;
+        updatePricePredictionButtons(index);
+        if (typeof toastr !== "undefined") toastr.info("연결 가능한 가격예측 평형이 없습니다.");
+        return;
       }
-
-      window.launchPricePredictionModal(naverCode, 0, "", {
+      resolvedMatch.rankingData = match.rankingData;
+      resolvedMatch.regionInfo = match.regionInfo;
+      resolvedMatch.complexIdx = match.complexIdx;
+      match = resolvedMatch;
+      if (aptData && aptData.data && aptData.data[index] === row) pricePredMatches[index] = match;
+      await window.launchPricePredictionModal(naverCode, match.areaIdx, match.areaLabel, {
         aptName: aptName,
-        rankingData: rankingData,
-        targetAreaM: aptM,
-        targetPyung: Math.round(aptP),
+        rankingData: match.rankingData,
+        matchedArea: match,
+        recentTransaction: {
+          priceMan: row["거래금액"],
+          year: row["년"],
+          month: row["월"],
+          day: row["일"]
+        },
+        onMatchedAreaUnavailable: function () {
+          if (aptData && aptData.data && aptData.data[index] === row) {
+            pricePredMatches[index] = null;
+            updatePricePredictionButtons(index);
+          }
+        },
         singleAreaMode: true,
         shareContext: {
           reg: regionInfo.reg,
           sub: regionInfo.sub,
           mon: PRICE_PRED_RANKING_MONTH,
-          complexIdx: complexIdx
+          complexIdx: match.complexIdx
         }
       });
     } catch (err) {
@@ -4817,11 +4989,13 @@
     try {
       if (typeof firebase !== "undefined" && firebase.auth) {
         firebase.auth().onAuthStateChanged(function (user) {
-          if (user && pricePendingPredIndex !== null) {
-            var idxToOpen = pricePendingPredIndex;
-            pricePendingPredIndex = null;
+          if (user && pricePendingPredRow !== null) {
+            var pendingRow = pricePendingPredRow;
+            pricePendingPredRow = null;
             setTimeout(function () {
-              openPricePredictionFromPrice(idxToOpen, null);
+              var idxToOpen = aptData && Array.isArray(aptData.data) ? aptData.data.indexOf(pendingRow) : -1;
+              if (idxToOpen >= 0) openPricePredictionFromPrice(idxToOpen, null);
+              else if (typeof toastr !== "undefined") toastr.info("거래 목록이 변경되어 가격예측을 다시 선택해 주세요.");
             }, 250);
           }
         });

@@ -167,22 +167,29 @@
     if (predFp3dCatalogMap) return Promise.resolve(predFp3dCatalogMap);
     if (predFp3dIndexPromise) return predFp3dIndexPromise;
     predFp3dIndexPromise = fetch(PRED_FP3D_INDEX_URL)
-      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (res) {
+        if (!res.ok) throw new Error("3D 평형 카탈로그 HTTP " + res.status);
+        return res.json();
+      })
       .then(function (data) {
+        if (!data || !Array.isArray(data.complexes)) throw new Error("잘못된 3D 평형 카탈로그");
         var map = Object.create(null);
-        var list = (data && Array.isArray(data.complexes)) ? data.complexes : [];
+        var list = data.complexes;
         for (var i = 0; i < list.length; i++) {
           if (list[i] && list[i].code) map[String(list[i].code)] = list[i];
         }
         predFp3dCatalogMap = map;
         return map;
       })
-      .catch(function () {
+      .catch(function (err) {
+        console.error("[PricePrediction] 3D 평형 카탈로그 로딩 실패:", err);
         predFp3dIndexPromise = null;
         return null;
       });
     return predFp3dIndexPromise;
   }
+
+  window.loadPricePredictionFloorplanCatalog = ensurePredFloorplanCatalog;
 
   function resolvePredFloorplanType(types, areaText) {
     if (typeof matchFloorplanTypeForArea === "function") {
@@ -331,7 +338,9 @@
 
     var overlay = document.getElementById("pricePredictionModal");
     var closeBtn = document.getElementById("predModalCloseBtn");
-    closeBtn.addEventListener("click", closePricePredictionModal);
+    closeBtn.addEventListener("click", function () {
+      closePricePredictionModal();
+    });
     var captureBtn = document.getElementById("predCaptureFab");
     if (captureBtn) {
       captureBtn.addEventListener("click", function () {
@@ -477,22 +486,25 @@
     }
   }
 
+  function findPredictionSourceItem(complexCode, opts) {
+    var sourceData = (opts && opts.rankingData && Array.isArray(opts.rankingData.data))
+      ? opts.rankingData.data
+      : ((typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) ? aptData.data : null);
+    if (!sourceData) return null;
+    for (var i = 0; i < sourceData.length; i++) {
+      var item = sourceData[i];
+      if (String(item["검색코드"] || "") === String(complexCode)) return item;
+    }
+    return null;
+  }
+
   // 로컬 테스트/미리보기용: 현재 로드된 aptData에서 GLI 007 로직으로 실시간 예측 페이로드 산출
   function buildLocalPreviewPayload(complexCode, requestedAreaIdx, opts) {
     var sourceData = (opts && opts.rankingData && Array.isArray(opts.rankingData.data))
       ? opts.rankingData.data
       : ((typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) ? aptData.data : null);
-    if (!sourceData) {
-      return null;
-    }
-    var targetItem = null;
-    for (var i = 0; i < sourceData.length; i++) {
-      var item = sourceData[i];
-      if (String(item["검색코드"] || "") === String(complexCode)) {
-        targetItem = item;
-        break;
-      }
-    }
+    if (!sourceData) return null;
+    var targetItem = findPredictionSourceItem(complexCode, opts);
     if (!targetItem) return null;
 
     var addr = String(targetItem["법정동주소"] || "");
@@ -1055,11 +1067,15 @@
     var mount3dIframe = function () {
       var overlayNow = document.getElementById("pricePredictionModal");
       if (!overlayNow || !overlayNow.classList.contains("is-open")) return;
+      if (typeObj.area_info_unverified) {
+        viewport.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 확인 불가</strong><span>상세 유형을 확인할 수 없습니다.</span></div>";
+        return;
+      }
       if (cpxCode) {
         ensurePredFloorplanCatalog().then(function (map) {
           var cpx = map && map[cpxCode] ? map[cpxCode] : null;
           if (cpx && Array.isArray(cpx.types) && cpx.types.length > 0) {
-            var matchedTid = resolvePredFloorplanType(cpx.types, typeObj.pyung_type);
+            var matchedTid = typeObj.floorplan_id || resolvePredFloorplanType(cpx.types, typeObj.pyung_type);
             var iframeUrl = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
             viewport.innerHTML = "<iframe class='pred3dIframe' src='" + iframeUrl + "' loading='lazy' title='3D 평면도'></iframe>";
             fullBtn.style.display = "inline-flex";
@@ -1149,8 +1165,12 @@
     var rCntStr = fmtCountUnit(sp.rooms);
     var bCntStr = fmtCountUnit(sp.baths);
     var roomBathStr = (rCntStr || bCntStr) ? ((rCntStr || "-") + " / " + (bCntStr || "-")) : "—";
-    var supplyM2Est = typeObj.pyung ? (typeObj.pyung * 3.3058).toFixed(1) + "㎡" : "-";
-    var exclRateStr = info.exclusive_rate && !isNaN(parseFloat(info.exclusive_rate))
+    var supplyM2Est = typeObj.supply_m2 ? Number(typeObj.supply_m2).toFixed(2) + "㎡"
+      : (typeObj.pyung ? (typeObj.pyung * 3.3058).toFixed(1) + "㎡" : "-");
+    var exclRateStr = typeObj.area_info_unverified ? "-"
+      : typeObj.supply_m2 && typeObj.excl_m2
+      ? ((typeObj.excl_m2 / typeObj.supply_m2) * 100).toFixed(1) + "%"
+      : info.exclusive_rate && !isNaN(parseFloat(info.exclusive_rate))
       ? parseFloat(info.exclusive_rate).toFixed(1) + "%"
       : (typeObj.pyung && typeObj.excl_m2 ? ((typeObj.excl_m2 / (typeObj.pyung * 3.3058)) * 100).toFixed(1) + "%" : "-");
     var parkingStr = info.parking_per_hh && String(info.parking_per_hh).trim() !== ""
@@ -1165,7 +1185,7 @@
       : "—";
 
     specGrid.innerHTML = [
-      "<div class='predSpecItem'><span>전용면적</span><strong>" + typeObj.excl_m2 + "㎡</strong></div>",
+      "<div class='predSpecItem'><span>전용면적</span><strong>" + (typeObj.area_info_unverified ? "확인 불가" : typeObj.excl_m2 + "㎡") + "</strong></div>",
       "<div class='predSpecItem'><span>공급면적 / 전용률</span><strong>" + supplyM2Est + " / " + exclRateStr + "</strong></div>",
       "<div class='predSpecItem'><span>방/욕실</span><strong>" + roomBathStr + "</strong></div>",
       "<div class='predSpecItem'><span>평균 관리비</span><strong>" + maintStr + "</strong></div>",
@@ -1348,7 +1368,7 @@
 
     // 2026-12-04: 실거래가(Price) 등에서 특정 거래 면적으로 열린 경우 가장 근접한 1개 평형만 고정 표시
     if (predState.isSingleAreaMode && activeType) {
-      wrap.innerHTML = "<span id='predAreaSinglePill' class='predAreaSelect is-capture-pill' style='cursor:default;'>" + activeType.pyung_type + "</span>";
+      wrap.innerHTML = "<span id='predAreaSinglePill' class='predAreaText'>" + activeType.pyung_type + "</span>";
       return;
     }
 
@@ -1823,9 +1843,57 @@
       { key: "pessimistic", label: "조정장 가정", cls: "is-pes" }
     ];
 
+    var recentPrice = null;
+    var recentYear = 0, recentMonth = 0, recentDay = 0;
+    var sourceItem = predState.recentTradeSource;
+    if (trade === "sales" && predState.recentTransaction) {
+      recentPrice = Number(String(predState.recentTransaction.priceMan || "").replace(/,/g, "").trim());
+      recentYear = Number(predState.recentTransaction.year);
+      recentMonth = Number(predState.recentTransaction.month);
+      recentDay = Number(predState.recentTransaction.day);
+    } else if (trade !== "wolse" && sourceItem) {
+      var sourceAreas = String(sourceItem.area_info || "").split(",");
+      var areaIdx = Number(typeObj.area_idx);
+      var info = trade === "jeonse" ? sourceItem.rent_info : sourceItem.sales_info;
+      if (Number.isInteger(areaIdx) && areaIdx >= 0 &&
+          String(sourceAreas[areaIdx] || "").trim() === String(typeObj.pyung_type || "").trim() &&
+          typeof info === "string") {
+        var entry = info.split(",")[areaIdx] || "";
+        var priceMatch = entry.match(/^\s*(\d+(?:\.\d+)?)\s*억/);
+        var dateMatch = entry.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (priceMatch) recentPrice = Math.round(Number(priceMatch[1]) * 100000000) / 10000;
+        if (dateMatch) {
+          recentYear = Number(dateMatch[1]);
+          recentMonth = Number(dateMatch[2]);
+          recentDay = Number(dateMatch[3]);
+        }
+      }
+    }
+    var recentDateText = "거래일 확인 불가";
+    var recentDate = new Date(Date.UTC(recentYear, recentMonth - 1, recentDay));
+    if (recentYear >= 1000 && recentDate.getUTCFullYear() === recentYear &&
+        recentDate.getUTCMonth() === recentMonth - 1 && recentDate.getUTCDate() === recentDay) {
+      recentDateText = recentYear + "." + String(recentMonth).padStart(2, "0") + "." + String(recentDay).padStart(2, "0");
+    }
+    var recentPriceText = "거래 정보 없음";
+    if (isFinite(recentPrice) && recentPrice > 0) {
+      var eok = Math.floor(recentPrice / 10000);
+      var man = recentPrice - eok * 10000;
+      recentPriceText = (eok ? eok.toLocaleString() + "억" : "") +
+        (man ? (eok ? " " : "") + man.toLocaleString("ko-KR", { maximumFractionDigits: 6 }) + "만" : "");
+    }
+
     var cardsWrap = document.getElementById("predScenarioCards");
     cardsWrap.setAttribute("role", "radiogroup");
-    cardsWrap.innerHTML = defs.map(function (d) {
+    cardsWrap.innerHTML = [
+      "<div class='predRecentDealCard'>",
+      "  <span class='predScContent'>",
+      "    <span class='predScLabel'>최근 거래</span>",
+      "    <strong class='predScPrice'>" + recentPriceText + "</strong>",
+      "    <span class='predScSub'>" + recentDateText + "</span>",
+      "  </span>",
+      "</div>"
+    ].join("") + defs.map(function (d) {
       var isSel = predState.activeScenario === d.key;
       var activeCls = isSel ? " is-selected" : "";
       return [
@@ -1975,6 +2043,8 @@
     predState.isSharedView = Boolean(opts && opts.fromSharedLink);
     predState.isSingleAreaMode = Boolean(opts && opts.singleAreaMode);
     predState.shareContext = (opts && opts.shareContext) ? opts.shareContext : null;
+    predState.recentTransaction = opts.recentTransaction || null;
+    predState.recentTradeSource = findPredictionSourceItem(complexCode, opts);
     var freeBanner = document.getElementById("predFreeShareBanner");
     if (freeBanner) {
       freeBanner.style.display = predState.isSharedView ? "flex" : "none";
@@ -2032,10 +2102,12 @@
     try {
       predModalHistoryToken = "pred_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       var curHistState = history.state && typeof history.state === "object" ? history.state : {};
-      history.pushState(Object.assign({}, curHistState, {
+      var predHistState = Object.assign({}, curHistState, {
         pricePredictionModalOpen: true,
         pricePredictionModalToken: predModalHistoryToken
-      }), "", "");
+      });
+      delete predHistState.modal;
+      history.pushState(predHistState, "", "");
     } catch (e) {}
 
     var payload = null;
@@ -2070,6 +2142,7 @@
 
     if (!payload) {
       closePricePredictionModal(false);
+      if (opts.matchedArea && typeof opts.onMatchedAreaUnavailable === "function") opts.onMatchedAreaUnavailable();
       if (typeof toastr !== "undefined") {
         toastr.info("해당 단지의 가격예측 데이터를 아직 준비 중입니다.");
       }
@@ -2077,7 +2150,23 @@
     }
 
     // 2026-12-04: 실거래가(Price) 등에서 전용면적(㎡) 및 평형을 넘긴 경우 가장 근접한 1개 평형 자동 매칭
-    if (opts && (Number(opts.targetAreaM) > 0 || Number(opts.targetPyung) > 0) && Array.isArray(payload.types) && payload.types.length > 0) {
+    if (opts.matchedArea) {
+      var matchedType = Array.isArray(payload.types) ? payload.types.find(function (type) {
+        return Number(type.area_idx) === opts.matchedArea.areaIdx &&
+          type.pyung_type === opts.matchedArea.areaLabel;
+      }) : null;
+      if (!matchedType) {
+        closePricePredictionModal(false);
+        if (typeof opts.onMatchedAreaUnavailable === "function") opts.onMatchedAreaUnavailable();
+        if (typeof toastr !== "undefined") toastr.info("연결 가능한 가격예측 평형이 없습니다.");
+        return;
+      }
+      matchedType.excl_m2 = opts.matchedArea.exclusiveM2;
+      matchedType.supply_m2 = opts.matchedArea.supplyM2;
+      matchedType.floorplan_id = opts.matchedArea.floorplanId;
+      matchedType.area_info_unverified = !opts.matchedArea.floorplanId;
+      predState.selectedAreaIdx = matchedType.area_idx;
+    } else if (opts && (Number(opts.targetAreaM) > 0 || Number(opts.targetPyung) > 0) && Array.isArray(payload.types) && payload.types.length > 0) {
       var wantM = Number(opts.targetAreaM || 0);
       var wantPy = Number(opts.targetPyung || 0);
       var bestIdx = payload.types[0].area_idx;
@@ -2166,7 +2255,7 @@
   }
 
   // 2026-12-02: 3D 평면도 iframe에서 WebGL 스냅샷 이미지 획득 (웹: 라이브 iframe 즉시 캡처 / 모바일: 숨김 iframe 임시 렌더 후 제거)
-  function capture3dFloorplanSnapshot(cpxCode, pyungType) {
+  function capture3dFloorplanSnapshot(cpxCode, pyungType, floorplanId) {
     return new Promise(function (resolve) {
       var requestFromIframe = function (iframeEl, onDone) {
         if (!iframeEl || !iframeEl.contentWindow) { onDone(null); return; }
@@ -2219,7 +2308,7 @@
           resolve(null);
           return;
         }
-        var matchedTid = resolvePredFloorplanType(cpx.types, pyungType);
+        var matchedTid = floorplanId || resolvePredFloorplanType(cpx.types, pyungType);
         var tmpIframe = document.createElement("iframe");
         tmpIframe.style.cssText = "position:fixed; left:-9999px; top:0; width:550px; height:360px; border:none; opacity:0; pointer-events:none;";
         tmpIframe.src = getFloorplanBasePath() + "?code=" + encodeURIComponent(cpxCode) + "&type=" + encodeURIComponent(matchedTid) + "&embed=1";
@@ -2306,7 +2395,8 @@
 
       // 1) 3D 평면도 WebGL 스냅샷 확보 (웹: 라이브 iframe 즉시 / 모바일: 숨김 iframe 임시 렌더)
       updateProgress(16);
-      var fp3dImg = await capture3dFloorplanSnapshot(String(payload.complex_code || ""), typeObj.pyung_type);
+      var fp3dImg = typeObj.area_info_unverified ? null
+        : await capture3dFloorplanSnapshot(String(payload.complex_code || ""), typeObj.pyung_type, typeObj.floorplan_id);
       updateProgress(32);
       await yieldPaint();
 
@@ -2343,7 +2433,7 @@
         if (fp3dImg && fp3dImg.src) {
           cloneVp.innerHTML = "<img src='" + fp3dImg.src + "' style='width:100%;height:100%;object-fit:cover;display:block;' alt='3D 평면도' />";
         } else {
-          cloneVp.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + (typeObj.pyung_type || "") + " (전용 " + typeObj.excl_m2 + "㎡)</span></div>";
+          cloneVp.innerHTML = "<div class='pred3dPlaceholder is-empty'><i class='fa-solid fa-cube'></i><strong>3D 평면도 준비 중</strong><span>" + (typeObj.pyung_type || "") + (typeObj.area_info_unverified ? " (상세 유형 확인 불가)" : " (전용 " + typeObj.excl_m2 + "㎡)") + "</span></div>";
         }
       }
 
@@ -2797,10 +2887,10 @@
         cloneSelect.parentNode.replaceChild(pill, cloneSelect);
       }
 
-      // 시나리오 카드는 항상 데스크톱 3열 가로 배치 유지 (모바일에서 공유해도 동일한 깔끔한 카드 비율)
+      // 모바일에서 공유해도 거래 및 시나리오 카드를 가로로 배치
       var scCards = cloneRight.querySelector("#predScenarioCards");
       if (scCards) {
-        scCards.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;";
+        scCards.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;";
       }
 
       stageWrap.appendChild(cloneRight);
