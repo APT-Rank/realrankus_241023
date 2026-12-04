@@ -72,10 +72,11 @@
     <script src="./nearby_findings.js" type="text/javascript"></script>
     <script src="./priceCal_core.js?v=20261204_8" type="text/javascript"></script>
     <script src="./priceCal_report.js?v=20261204_15" type="text/javascript"></script>
+    <script src="./priceCal_search.js?v=20261205_2" type="text/javascript"></script>
     <script src="../js/i18n.js?v=20260607"></script>
 
     <link href="../css/style_common.css" rel="stylesheet" />
-    <link href="./style_priceCal.css?v=20261204_25" rel="stylesheet" />
+    <link href="./style_priceCal.css?v=20261205_2" rel="stylesheet" />
   </head>
 
   <body class="pc-mobile">
@@ -158,15 +159,16 @@
 
         <div id="mobileMapWrap" style="display: flex; flex-direction: column; gap: 8px;">
           <div class="pc-search-bar">
-            <input type="text" id="mapSearchInput" class="pc-search-input" placeholder="사업지 주소 또는 주변 단지명 검색" onkeydown="if(event.key==='Enter') searchAddressOrComplex();" />
+            <input type="text" id="mapSearchInput" class="pc-search-input" placeholder="사업지 주소 또는 주변 단지명 검색" oninput="PriceCalSearch.cancel()" onkeydown="if(event.key==='Enter' &amp;&amp; !event.isComposing) searchAddressOrComplex(); else if(event.key==='Escape') PriceCalSearch.cancel();" />
             <button type="button" class="pc-btn pc-btn-primary" style="padding: 0 12px;" onclick="searchAddressOrComplex()">검색</button>
           </div>
           <div class="pc-map-wrap pc-m-map-wrap" id="step3MapWrap">
             <div id="step3Map" class="pc-map-box"></div>
-            <button type="button" id="btnRecalcPin" class="pc-map-float-btn" onclick="recalculateAtPin()">
+            <button type="button" id="btnRecalcPin" class="pc-map-float-cta" onclick="recalculateAtPin()">
               <i class="fa-solid fa-location-crosshairs"></i>
               <span id="btnRecalcPinText">이 위치로 분양가 재계산</span>
             </button>
+            <div id="mapSearchResults" class="pc-search-results" role="region" aria-label="검색 결과" aria-live="polite" onkeydown="if(event.key==='Escape') PriceCalSearch.cancel()" hidden></div>
           </div>
         </div>
       </section>
@@ -665,6 +667,7 @@
       }
 
       function onSidoChange() {
+        PriceCalSearch.cancel();
         state.selectedRegion = $("#sido_m").val();
         populateGunguSelect(state.selectedRegion, null);
         state.lat = 0;
@@ -673,6 +676,7 @@
       }
 
       function onGunguChange() {
+        PriceCalSearch.cancel();
         state.selectedSubRegion = $("#gungu_m").val();
         state.lat = 0;
         state.lng = 0;
@@ -1238,6 +1242,7 @@
             }
           });
           naver.maps.Event.addListener(mapObj, "click", function (e) {
+            PriceCalSearch.cancel();
             targetMarker.setPosition(e.coord);
             state.lat = e.coord.y;
             state.lng = e.coord.x;
@@ -1332,26 +1337,28 @@
 
       function searchAddressOrComplex() {
         var query = ($("#mapSearchInput").val() || "").trim();
+        PriceCalSearch.cancel();
         if (!query) return;
-        for (var i = 0; i < state.scoredCandidates.length; i++) {
-          if (String(state.scoredCandidates[i]["아파트명"]).indexOf(query) > -1) {
-            state.lat = Number(state.scoredCandidates[i]["Y"]);
-            state.lng = Number(state.scoredCandidates[i]["X"]);
+        PriceCalSearch.search(query, function (error, result) {
+          if (error) {
+            PriceCalSearch.cancel();
+            console.error(error);
+            alert("카카오 지도 검색에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+            return;
+          }
+          if (!result) {
+            PriceCalSearch.cancel();
+            alert("검색 결과를 찾을 수 없습니다. 주소나 장소명을 확인해 주세요.");
+            return;
+          }
+          function selectLocation(location) {
+            state.lat = location.lat;
+            state.lng = location.lng;
             initOrUpdateMap(state.lat, state.lng);
             recalculateAtPin();
-            return;
           }
-        }
-        if (typeof naver === "undefined" || !naver.maps || !naver.maps.Service) return;
-        naver.maps.Service.geocode({ query: query }, function (status, response) {
-          if (status !== naver.maps.Service.Status.OK || !response.v2 || !response.v2.addresses || response.v2.addresses.length === 0) {
-            alert("검색 결과를 찾을 수 없습니다.");
-            return;
-          }
-          state.lat = Number(response.v2.addresses[0].y);
-          state.lng = Number(response.v2.addresses[0].x);
-          initOrUpdateMap(state.lat, state.lng);
-          recalculateAtPin();
+          if (result.items.length === 1 && result.lastPage === 1) selectLocation(result.items[0]);
+          else PriceCalSearch.showResults(result, selectLocation);
         });
       }
 
@@ -1362,9 +1369,11 @@
           updateRegionData(false);
           return;
         }
+        var lat = state.lat, lng = state.lng;
         naver.maps.Service.reverseGeocode(
-          { coords: new naver.maps.LatLng(state.lat, state.lng) },
+          { coords: new naver.maps.LatLng(lat, lng) },
           function (status, response) {
+            if (state.lat !== lat || state.lng !== lng) return;
             if (status !== naver.maps.Service.Status.OK || !response.v2 || !response.v2.results || response.v2.results.length === 0) {
               updateRegionData(false);
               return;
