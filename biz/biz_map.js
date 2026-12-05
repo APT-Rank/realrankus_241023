@@ -1,9 +1,243 @@
+var BIZ_MAP_PALETTES = {
+  basic: {
+    name: "기본",
+    nodata: "#E2E8F0",
+    nodataMap: "#E2E8F0",
+    levels: {
+      "매우나쁨": { fill: "#E05A5A", hover: "#CC4545" },
+      "나쁨": { fill: "#F29F74", hover: "#E38859" },
+      "보통": { fill: "#F6D879", hover: "#E8C45A" },
+      "좋음": { fill: "#82C99A", hover: "#66B581" },
+      "매우좋음": { fill: "#2F9E66", hover: "#238453" }
+    }
+  },
+  soft: {
+    name: "소프트",
+    nodata: "#E5E7EB",
+    nodataMap: "#E5E7EB",
+    levels: {
+      "매우나쁨": { fill: "#D96B70", hover: "#C5555B" },
+      "나쁨": { fill: "#F0A58F", hover: "#E08E77" },
+      "보통": { fill: "#F3DCA0", hover: "#E3C780" },
+      "좋음": { fill: "#9AD1B3", hover: "#7EBC9B" },
+      "매우좋음": { fill: "#3F9173", hover: "#2F7A5E" }
+    }
+  },
+  editorial: {
+    name: "틸·코랄",
+    nodata: "#E8ECEF",
+    nodataMap: "#E8ECEF",
+    levels: {
+      "매우나쁨": { fill: "#C85A64", hover: "#B34751" },
+      "나쁨": { fill: "#E89B86", hover: "#D9846E" },
+      "보통": { fill: "#F1E6C9", hover: "#E2D3AD" },
+      "좋음": { fill: "#7FB8B0", hover: "#64A299" },
+      "매우좋음": { fill: "#2E7D78", hover: "#226662" }
+    }
+  }
+};
+
+function bizGetActivePaletteKey() {
+  try {
+    var saved = typeof localStorage !== "undefined" ? localStorage.getItem("bizMapPalette") : null;
+    if (saved && BIZ_MAP_PALETTES[saved]) return saved;
+  } catch (e) {}
+  return "basic";
+}
+
+function bizGetActivePalette() {
+  return BIZ_MAP_PALETTES[bizGetActivePaletteKey()] || BIZ_MAP_PALETTES.basic;
+}
+
+function bizGetStatusColor(status) {
+  var palette = bizGetActivePalette();
+  if (status && palette.levels[status]) return palette.levels[status];
+  if (status === "정보없음") return { fill: palette.nodataMap, hover: palette.nodataMap };
+  return palette.levels["보통"];
+}
+
+function bizSyncPaletteUI() {
+  var key = bizGetActivePaletteKey();
+  var palette = bizGetActivePalette();
+
+  if (typeof document === "undefined") return;
+
+  var buttons = document.querySelectorAll ? document.querySelectorAll("#bizPaletteSwitcher .biz-palette-btn") : [];
+  for (var i = 0; i < buttons.length; i++) {
+    var isActive = buttons[i].getAttribute("data-palette") === key;
+    if (buttons[i].classList) {
+      buttons[i].classList.toggle("active", isActive);
+    }
+    buttons[i].setAttribute("aria-pressed", isActive ? "true" : "false");
+  }
+
+  var selectEl = document.getElementById ? document.getElementById("bizPaletteSelect") : null;
+  if (selectEl) selectEl.value = key;
+
+  var svgMap = document.getElementById ? document.getElementById("svg_map") : null;
+  if (svgMap && svgMap.style && typeof svgMap.style.setProperty === "function") {
+    svgMap.style.setProperty("--biz-nodata-fill", palette.nodataMap);
+  }
+
+  var legendBoxes = document.querySelectorAll ? document.querySelectorAll("#legend_area .ledend_color") : [];
+  if (legendBoxes.length >= 7) {
+    var colors = [
+      palette.nodata,
+      palette.levels["매우나쁨"].fill,
+      palette.levels["나쁨"].fill,
+      palette.levels["보통"].fill,
+      palette.levels["좋음"].fill,
+      palette.levels["매우좋음"].fill
+    ];
+    for (var c = 0; c < colors.length; c++) {
+      legendBoxes[c + 1].style.background = colors[c];
+    }
+  }
+}
+
+function bizSetPalette(key) {
+  if (!BIZ_MAP_PALETTES[key]) return;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("bizMapPalette", key);
+    }
+  } catch (e) {}
+  bizSyncPaletteUI();
+  if (typeof bizRenderData === "function" && typeof aptData !== "undefined" && aptData && aptData.data) {
+    bizRenderData();
+  }
+}
+
+function bizNormalizeMapSvg(container) {
+  if (!container || typeof container.querySelectorAll !== "function") return;
+
+  container.querySelectorAll("path").forEach(function (pathEl) {
+    var classAttr = (pathEl.getAttribute("class") || "");
+    if (classAttr.indexOf("biz-map-river") !== -1) {
+      return;
+    }
+
+    var hasId = pathEl.hasAttribute ? pathEl.hasAttribute("id") : Boolean(pathEl.id);
+    var fillAttr = (pathEl.getAttribute("fill") || "").trim().toLowerCase();
+    var isInsetFrame = !hasId && (fillAttr === "#ffffff" || fillAttr === "#fff" || fillAttr === "white");
+    if (isInsetFrame) {
+      pathEl.classList.add("biz-map-frame");
+      return;
+    }
+
+    pathEl.classList.add("biz-map-region");
+    if (pathEl.style) {
+      pathEl.style.stroke = "";
+      pathEl.style.strokeWidth = "";
+    }
+
+    var d = pathEl.getAttribute("d");
+    if (d) {
+      var trimmed = d.trim();
+      if (trimmed && !/[zZ]$/.test(trimmed)) {
+        pathEl.setAttribute("d", trimmed + "z");
+      }
+    }
+  });
+}
+
+function isNodeAfter(referenceNode, targetNode) {
+  if (!referenceNode || !targetNode || referenceNode === targetNode) return false;
+  if (typeof referenceNode.compareDocumentPosition === "function") {
+    return Boolean(referenceNode.compareDocumentPosition(targetNode) & 4);
+  }
+  return true;
+}
+
+function bizApplySelectedRegion(svg, regionEl, textEl) {
+  if (!svg || !regionEl) return;
+  regionEl.classList.add("biz-map-selected");
+  if (svg.classList && typeof svg.classList.add === "function") {
+    svg.classList.add("biz-map-has-selected");
+  }
+
+  var parent = regionEl.parentNode;
+  if (parent && parent !== svg && typeof parent.querySelector === "function") {
+    var localText = parent.querySelector("text");
+    if (localText && localText.parentNode === parent && isNodeAfter(regionEl, localText) && typeof parent.insertBefore === "function") {
+      parent.insertBefore(regionEl, localText);
+      if (textEl) {
+        textEl.classList.add("biz-map-selected-label");
+        parent.appendChild(textEl);
+      }
+      return;
+    }
+  }
+
+  var insertTarget = null;
+  if (typeof svg.querySelectorAll === "function") {
+    var texts = svg.querySelectorAll("text");
+    for (var i = 0; i < texts.length; i++) {
+      var node = texts[i];
+      while (node.parentNode && node.parentNode !== svg) {
+        node = node.parentNode;
+      }
+      if (node.parentNode !== svg) continue;
+      if (node.contains && node.contains(regionEl)) continue;
+      if (!isNodeAfter(regionEl, node)) continue;
+      insertTarget = node;
+      break;
+    }
+  }
+
+  if (insertTarget && typeof svg.insertBefore === "function") {
+    svg.insertBefore(regionEl, insertTarget);
+  } else {
+    svg.appendChild(regionEl);
+  }
+
+  if (textEl) {
+    textEl.classList.add("biz-map-selected-label");
+    svg.appendChild(textEl);
+  }
+}
+
+function findHoverInsertTarget(svg, region) {
+  if (!svg || typeof svg.querySelector !== "function") return null;
+  var candidates = [];
+  var selected = svg.querySelector(".biz-map-selected");
+  if (selected) candidates.push(selected);
+  if (typeof svg.querySelectorAll === "function") {
+    var texts = svg.querySelectorAll("text");
+    for (var t = 0; t < texts.length; t++) {
+      candidates.push(texts[t]);
+    }
+  } else {
+    var firstText = svg.querySelector("text");
+    if (firstText) candidates.push(firstText);
+  }
+
+  var best = null;
+  for (var i = 0; i < candidates.length; i++) {
+    var node = candidates[i];
+    while (node.parentNode && node.parentNode !== svg) {
+      node = node.parentNode;
+    }
+    if (node.parentNode !== svg) continue;
+    if (node.contains && node.contains(region)) continue;
+    if (!isNodeAfter(region, node)) continue;
+    if (!best || (best.compareDocumentPosition && (node.compareDocumentPosition(best) & 4))) {
+      best = node;
+    }
+  }
+  return best;
+}
+
 function bizMapHoverEnter(event) {
   if (event.originalEvent.pointerType === "touch") return;
 
   var region = this;
   var svg = region.ownerSVGElement;
+  var existingLayer = $(region).data("bizHoverLayer");
+  if (existingLayer) existingLayer.remove();
+
   var layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  layer.setAttribute("class", "biz-map-hover-layer");
   layer.setAttribute("pointer-events", "none");
   layer.setAttribute("aria-hidden", "true");
 
@@ -16,9 +250,15 @@ function bizMapHoverEnter(event) {
     copy.removeAttribute("id");
     copy.querySelectorAll("[id]").forEach(function (child) { child.removeAttribute("id"); });
     if (isRegion) {
-      copy.style.fill = region.getAttribute("data-hover-fill");
+      var hoverFill = region.getAttribute("data-hover-fill");
+      copy.style.fill = hoverFill;
       copy.style.stroke = "";
       copy.style.strokeWidth = "";
+      copy.querySelectorAll("path").forEach(function (child) {
+        child.style.fill = hoverFill;
+        child.style.stroke = "";
+        child.style.strokeWidth = "";
+      });
       copy.classList.add("biz-map-hover");
     }
     wrapper.appendChild(copy);
@@ -26,16 +266,44 @@ function bizMapHoverEnter(event) {
   }
 
   addOverlay(region, true);
+  var insertTarget = findHoverInsertTarget(svg, region);
   var label = document.getElementById("txt_" + region.id);
-  if (label) addOverlay(label, false);
-  svg.appendChild(layer);
+  var labelIsAbove = Boolean(
+    insertTarget && label && (
+      insertTarget === label ||
+      (insertTarget.contains && insertTarget.contains(label)) ||
+      isNodeAfter(insertTarget, label)
+    )
+  );
+  if (label && !labelIsAbove) {
+    addOverlay(label, false);
+  }
+  if (insertTarget && typeof svg.insertBefore === "function") {
+    svg.insertBefore(layer, insertTarget);
+  } else {
+    svg.appendChild(layer);
+  }
+
+  if (svg.classList && typeof svg.classList.add === "function") {
+    svg.classList.add("biz-map-has-hover");
+  }
   $(region).data("bizHoverLayer", layer);
 }
 
 function bizMapHoverLeave() {
-  var layer = $(this).data("bizHoverLayer");
+  var region = this;
+  var svg = region.ownerSVGElement;
+  var layer = $(region).data("bizHoverLayer");
   if (layer) {
     layer.remove();
-    $(this).removeData("bizHoverLayer");
+    $(region).removeData("bizHoverLayer");
+  }
+  if (svg && svg.classList && typeof svg.classList.remove === "function") {
+    var remaining = typeof svg.querySelectorAll === "function"
+      ? svg.querySelectorAll(".biz-map-hover-layer").length
+      : 0;
+    if (remaining === 0) {
+      svg.classList.remove("biz-map-has-hover");
+    }
   }
 }

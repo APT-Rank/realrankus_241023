@@ -68,3 +68,207 @@ test("mouse hover uses a non-interactive overlay and removes it on leave", () =>
   context.bizMapHoverLeave.call(region);
   assert.equal(svg.children.length, 0);
 });
+
+test("bizNormalizeMapSvg tags region paths, closes open paths, and preserves inset frames", () => {
+  const { context } = setup();
+  function makePath(attrs, style) {
+    const classes = new Set();
+    return {
+      attributes: { ...attrs },
+      style: { ...style },
+      classList: {
+        add(name) { classes.add(name); },
+        has(name) { return classes.has(name); }
+      },
+      hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+      getAttribute(name) { return this.attributes[name] ?? null; },
+      setAttribute(name, value) { this.attributes[name] = value; }
+    };
+  }
+
+  const openRegion = makePath({ id: "1174000000_Seoul_Gangdong", fill: "#DDDDDD", d: "M10,10L20,20L10,10" }, { stroke: "#FFFFFF", strokeWidth: "1" });
+  const closedRegion = makePath({ id: "1171000000_Seoul_Songpa", fill: "#DDDDDD", d: "M0,0L10,10z" }, {});
+  const insetFrame = makePath({ fill: "#FFFFFF", stroke: "#DDDDDD", d: "M0,0H100V100H0z" }, {});
+  const groupChild = makePath({ fill: "#DDDDDD", stroke: "#FFFFFF", d: "M1,1L5,5" }, {});
+
+  const container = {
+    querySelectorAll(selector) {
+      return selector === "path" ? [openRegion, closedRegion, insetFrame, groupChild] : [];
+    }
+  };
+
+  context.bizNormalizeMapSvg(container);
+
+  assert.equal(openRegion.classList.has("biz-map-region"), true);
+  assert.equal(openRegion.attributes.d, "M10,10L20,20L10,10z");
+  assert.equal(openRegion.style.stroke, "");
+  assert.equal(openRegion.style.strokeWidth, "");
+
+  assert.equal(closedRegion.classList.has("biz-map-region"), true);
+  assert.equal(closedRegion.attributes.d, "M0,0L10,10z");
+
+  assert.equal(insetFrame.classList.has("biz-map-frame"), true);
+  assert.equal(insetFrame.classList.has("biz-map-region"), false);
+
+  assert.equal(groupChild.classList.has("biz-map-region"), true);
+  assert.equal(groupChild.attributes.d, "M1,1L5,5z");
+});
+
+test("hover toggles focus-dimming class and inserts overlay before text/selected nodes", () => {
+  const { context, region, svg } = setup();
+  const svgClasses = new Set();
+  svg.classList = {
+    add(name) { svgClasses.add(name); },
+    remove(name) { svgClasses.delete(name); },
+    has(name) { return svgClasses.has(name); }
+  };
+
+  const textGroup = { id: "labels", parentNode: svg, contains: () => false };
+  svg.children.push(textGroup);
+  svg.querySelector = selector => selector === "text" ? { parentNode: textGroup } : null;
+  svg.querySelectorAll = selector => {
+    if (selector === ".biz-map-hover-layer") {
+      return svg.children.filter(c => c.attributes && c.attributes.class === "biz-map-hover-layer");
+    }
+    if (selector === "text") return [{ parentNode: textGroup }];
+    return [];
+  };
+  svg.insertBefore = (child, ref) => {
+    const idx = svg.children.indexOf(ref);
+    svg.children.splice(idx, 0, child);
+    child.parentNode = svg;
+  };
+
+  context.bizMapHoverEnter.call(region, { originalEvent: { pointerType: "mouse" } });
+  assert.equal(svgClasses.has("biz-map-has-hover"), true);
+  assert.equal(svg.children.length, 2);
+  assert.equal(svg.children[0].attributes.class, "biz-map-hover-layer");
+  assert.equal(svg.children[1], textGroup);
+
+  context.bizMapHoverLeave.call(region);
+  assert.equal(svgClasses.has("biz-map-has-hover"), false);
+  assert.equal(svg.children.length, 1);
+});
+
+test("bizApplySelectedRegion marks svg/region/label and places selected region before text labels", () => {
+  const { context, region, svg } = setup();
+  const svgClasses = new Set();
+  const regionClasses = new Set();
+  const labelClasses = new Set();
+
+  svg.classList = {
+    add(name) { svgClasses.add(name); },
+    has(name) { return svgClasses.has(name); }
+  };
+  region.classList = {
+    add(name) { regionClasses.add(name); },
+    has(name) { return regionClasses.has(name); }
+  };
+  const label = {
+    id: "txt_districtz",
+    classList: {
+      add(name) { labelClasses.add(name); },
+      has(name) { return labelClasses.has(name); }
+    }
+  };
+  const textGroup = { id: "labels", parentNode: svg, contains: () => false };
+  svg.children.push(textGroup);
+  svg.querySelectorAll = selector => selector === "text" ? [{ parentNode: textGroup }] : [];
+  svg.insertBefore = (child, ref) => {
+    const idx = svg.children.indexOf(ref);
+    svg.children.splice(idx, 0, child);
+    child.parentNode = svg;
+  };
+
+  context.bizApplySelectedRegion(svg, region, label);
+
+  assert.equal(svgClasses.has("biz-map-has-selected"), true);
+  assert.equal(regionClasses.has("biz-map-selected"), true);
+  assert.equal(labelClasses.has("biz-map-selected-label"), true);
+  assert.equal(svg.children[0], region);
+  assert.equal(svg.children[1], textGroup);
+  assert.equal(svg.children[2], label);
+});
+
+test("bizApplySelectedRegion keeps inset-box region inside its box above white rect", () => {
+  const { context, svg } = setup();
+  const svgClasses = new Set();
+  svg.classList = { add(n) { svgClasses.add(n); } };
+
+  const earlierMainText = { id: "txt_main", parentNode: svg, contains: () => false };
+  const insetBox = {
+    id: "yongin_box",
+    parentNode: svg,
+    children: [],
+    contains(el) { return this.children.includes(el); },
+    querySelector(sel) { return sel === "text" ? localText : null; },
+    insertBefore(child, ref) {
+      const oldIdx = this.children.indexOf(child);
+      if (oldIdx >= 0) this.children.splice(oldIdx, 1);
+      const idx = this.children.indexOf(ref);
+      this.children.splice(idx, 0, child);
+    },
+    appendChild(child) {
+      const oldIdx = this.children.indexOf(child);
+      if (oldIdx >= 0) this.children.splice(oldIdx, 1);
+      this.children.push(child);
+    }
+  };
+  const whiteRect = { id: "rect", parentNode: insetBox };
+  const cheoinClasses = new Set();
+  const cheoin = {
+    id: "cheoinz",
+    parentNode: insetBox,
+    classList: { add(n) { cheoinClasses.add(n); } },
+    compareDocumentPosition(other) {
+      if (other === earlierMainText) return 2; // PRECEDING
+      if (other === localText) return 4; // FOLLOWING
+      return 0;
+    }
+  };
+  const localTextClasses = new Set();
+  const localText = {
+    id: "txt_cheoinz",
+    parentNode: insetBox,
+    classList: { add(n) { localTextClasses.add(n); } }
+  };
+
+  insetBox.children.push(whiteRect, cheoin, localText);
+  svg.children.push(earlierMainText, insetBox);
+  svg.querySelectorAll = sel => sel === "text" ? [earlierMainText, localText] : [];
+
+  context.bizApplySelectedRegion(svg, cheoin, localText);
+
+  assert.equal(svg.children[0], earlierMainText);
+  assert.equal(svg.children[1], insetBox);
+  assert.deepEqual(insetBox.children, [whiteRect, cheoin, localText]);
+  assert.equal(cheoinClasses.has("biz-map-selected"), true);
+  assert.equal(localTextClasses.has("biz-map-selected-label"), true);
+});
+
+test("hover inside inset box clones label when insertTarget is a later inset box", () => {
+  const { context, region, svg } = setup();
+  const svgClasses = new Set();
+  svg.classList = { add(n) { svgClasses.add(n); }, remove(n) { svgClasses.delete(n); } };
+
+  const laterBox = {
+    id: "hwaseong_box",
+    parentNode: svg,
+    contains: () => false,
+    compareDocumentPosition: () => 2 // label is PRECEDING laterBox
+  };
+  svg.children.push(laterBox);
+  svg.querySelector = () => null;
+  svg.querySelectorAll = sel => sel === "text" ? [{ parentNode: laterBox }] : [];
+  svg.insertBefore = (child, ref) => {
+    const idx = svg.children.indexOf(ref);
+    svg.children.splice(idx, 0, child);
+    child.parentNode = svg;
+  };
+
+  context.bizMapHoverEnter.call(region, { originalEvent: { pointerType: "mouse" } });
+  const layer = svg.children[0];
+  assert.equal(layer.attributes.class, "biz-map-hover-layer");
+  // Both region overlay and label overlay must be present so text is not hidden
+  assert.equal(layer.children.length, 2);
+});

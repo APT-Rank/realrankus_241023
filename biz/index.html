@@ -79,14 +79,14 @@
   <script src="../js/search.js" type="text/javascript"></script>  
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
-  <script src="../js/svg_region_260704.js" type="text/javascript"></script>
+  <script src="../js/svg_region_260704.js?v=20261205_11" type="text/javascript"></script>
   <script src="../js/BIZ_guide.js" type="text/javascript"></script>
   <script src="./ad_aptrank_biz.js" type="text/javascript"></script>
   <script src="./biz_loading.js"></script>
-  <script src="./biz_map.js?v=20261205_1"></script>
+  <script src="./biz_map.js?v=20261205_14"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
-  <link href="./style_biz.css" rel="stylesheet"/>
+  <link href="./style_biz.css?v=20261205_13" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -145,9 +145,11 @@
     <!--단지 가중치 설정 버튼 표시-->
     <!-- <div id='help' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showNotice()'><i class="fa-solid fa-circle-question"></i></div> -->
     <div id="title_blank">
-      <div></div>
-      <div></div>
-      <!-- <div id="map_banner" onClick='openOuterLink("https://naver.me/xDJJrRGf")'>리얼랭커스 CEO의 MY 데이터 맞춤 미팅</div> -->
+      <div id="bizPaletteSwitcher" class="biz-palette-switcher" role="group" aria-label="지도 컬러 테마">
+        <button type="button" class="biz-palette-btn active" data-palette="basic" onclick="bizSetPalette('basic')" title="기본 · 직관형 신호등">기본</button>
+        <button type="button" class="biz-palette-btn" data-palette="soft" onclick="bizSetPalette('soft')" title="소프트 · 모던 파이낸셜">소프트</button>
+        <button type="button" class="biz-palette-btn" data-palette="editorial" onclick="bizSetPalette('editorial')" title="틸·코랄 · 에디토리얼">틸·코랄</button>
+      </div>
     </div>
     <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right" aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
     <div></div>
@@ -182,12 +184,12 @@
         </div>      
         <div id="legend_area">
           <div class="ledend_color"></div>
-          <div class="ledend_color" style="background: #ECEDEF;"></div>
-          <div class="ledend_color" style="background: #D87B83;"></div>
-          <div class="ledend_color" style="background: #E6A18F;"></div>
-          <div class="ledend_color" style="background: #E7C57B;"></div>
-          <div class="ledend_color" style="background: #8BC4A6;"></div>
-          <div class="ledend_color" style="background: #5D9F83;"></div>
+          <div class="ledend_color" style="background: #E2E8F0;"></div>
+          <div class="ledend_color" style="background: #E05A5A;"></div>
+          <div class="ledend_color" style="background: #F29F74;"></div>
+          <div class="ledend_color" style="background: #F6D879;"></div>
+          <div class="ledend_color" style="background: #82C99A;"></div>
+          <div class="ledend_color" style="background: #2F9E66;"></div>
           <div class="ledend_color"></div>
           <div class="ledend_text"></div>
           <div class="ledend_text">정보없음</div>
@@ -878,6 +880,13 @@ function region_coloring(regionData){
     search_array = inGyeongsangnamdo
   }
 
+  if (typeof bizNormalizeMapSvg === "function") {
+    bizNormalizeMapSvg(document.getElementById("svg_map"));
+  }
+  if (typeof bizSyncPaletteUI === "function") {
+    bizSyncPaletteUI();
+  }
+
   $('#svg_map .TEXT').css("fill", "#94A3B8")
 
   pointed_region = selectedSubRegion + "z"
@@ -899,19 +908,15 @@ console.log("실제 DOM 존재 여부:", document.getElementById(selectedSubRegi
           //score = Math.floor(Math.random() * 101)
           finds = "#svg_map #" + searching_region
 
-          var mapColor = "#E7C57B";
-          var mapHoverColor = "#D0AA5F";
-          if(login_status){
-            if(decision == "매우나쁨"){ mapColor = "#D87B83"; mapHoverColor = "#C96871"; }
-            else if(decision == "나쁨"){ mapColor = "#E6A18F"; mapHoverColor = "#D68D7C"; }
-            else if(decision == "보통"){ mapColor = "#E7C57B"; mapHoverColor = "#D0AA5F"; }
-            else if(decision == "좋음"){ mapColor = "#8BC4A6"; mapHoverColor = "#70A987"; }
-            else if(decision == "매우좋음"){ mapColor = "#5D9F83"; mapHoverColor = "#47856C"; }
-          }
+          var colorEntry = (typeof bizGetStatusColor === "function")
+            ? bizGetStatusColor(login_status ? decision : "보통")
+            : { fill: "#E7C57B", hover: "#D0AA5F" };
+          var mapColor = colorEntry.fill;
+          var mapHoverColor = colorEntry.hover;
           $(finds).css("fill", mapColor).css("fill-opacity", "1")
-            .css("stroke", "#FFFFFF").css("stroke-width", "1")
             .attr("data-base-fill", mapColor)
             .attr("data-hover-fill", mapHoverColor);
+          $(finds).find("path.biz-map-region").css("fill", mapColor).css("fill-opacity", "1");
 
           find_text = "#svg_map #txt_" + searching_region
           $(find_text).css("fill", "#1E293B")
@@ -945,40 +950,36 @@ console.log("실제 DOM 존재 여부:", document.getElementById(selectedSubRegi
               // 2026-10-23: [안전한 SVG 선택 영역 처리] null 방어 코드 추가 및 요소 재참조 허용
               let svg = document.querySelector("#svg_map svg") || document.querySelector("svg");
               selected_region = document.getElementById(selectedSubRegion) || document.getElementById(pointed_region);
+              selected_region_text = document.getElementById("txt_" + selectedSubRegion) || document.getElementById(pointed_text);
               if (selected_region) {
-                selected_region_copy = selected_region;
-                selected_region_copy.id = pointed_region;
-                $("#" + pointed_region).css("stroke", "#2a89a8");
-                $("#" + pointed_region).css("stroke-width", "3");
-                $("#" + pointed_region).css("fill-opacity", "1").addClass("biz-map-selected");
-                if (svg) svg.appendChild(selected_region_copy);
-              }
-
-              selected_region_text = document.getElementById("txt_" + selectedSubRegion) || document.getElementById(pointed_text);            
-              if (selected_region_text) {
-                selected_region_text_copy = selected_region_text;
-                selected_region_text_copy.id = pointed_text;
-                if (svg) svg.appendChild(selected_region_text_copy);
+                selected_region.id = pointed_region;
+                $("#" + pointed_region).css("fill-opacity", "1");
+                if (selected_region_text) selected_region_text.id = pointed_text;
+                if (typeof bizApplySelectedRegion === "function") {
+                  bizApplySelectedRegion(svg, selected_region, selected_region_text);
+                } else {
+                  $("#" + pointed_region).addClass("biz-map-selected");
+                  if (svg) svg.appendChild(selected_region);
+                  if (selected_region_text && svg) svg.appendChild(selected_region_text);
+                }
               }
             }
             else{
               // 2026-10-23: [안전한 SVG 선택 영역 처리] null 방어 코드 추가 및 요소 재참조 허용
               let svg = document.querySelector("#svg_map svg") || document.querySelector("svg");
               selected_region = document.getElementById(selectedSubRegion) || document.getElementById(pointed_region);
+              selected_region_text = document.getElementById("txt_" + selectedSubRegion) || document.getElementById(pointed_text);
               if (selected_region) {
-                selected_region_copy = selected_region;
-                selected_region_copy.id = pointed_region;
-                $("#" + pointed_region).css("stroke", "#2a89a8");
-                $("#" + pointed_region).css("stroke-width", "3");
-                $("#" + pointed_region).css("fill-opacity", "1").addClass("biz-map-selected");
-                if (svg) svg.appendChild(selected_region_copy);
-              }
-
-              selected_region_text = document.getElementById("txt_" + selectedSubRegion) || document.getElementById(pointed_text);            
-              if (selected_region_text) {
-                selected_region_text_copy = selected_region_text;
-                selected_region_text_copy.id = pointed_text;
-                if (svg) svg.appendChild(selected_region_text_copy);
+                selected_region.id = pointed_region;
+                $("#" + pointed_region).css("fill-opacity", "1");
+                if (selected_region_text) selected_region_text.id = pointed_text;
+                if (typeof bizApplySelectedRegion === "function") {
+                  bizApplySelectedRegion(svg, selected_region, selected_region_text);
+                } else {
+                  $("#" + pointed_region).addClass("biz-map-selected");
+                  if (svg) svg.appendChild(selected_region);
+                  if (selected_region_text && svg) svg.appendChild(selected_region_text);
+                }
               }
             }
             
@@ -1010,6 +1011,9 @@ function set_text_color(txt){
 }
 
 function set_color(score, status){
+  if (typeof bizGetStatusColor === "function") {
+    return bizGetStatusColor(status).fill;
+  }
   color_code = ""
   /*
   if(score > very_good['min']){
