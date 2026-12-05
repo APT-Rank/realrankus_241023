@@ -75,7 +75,7 @@
     <script src="./priceCal_search.js?v=20261205_2" type="text/javascript"></script>
 
     <link href="../css/style_common.css" rel="stylesheet" />
-    <link href="./style_priceCal.css?v=20261205_6" rel="stylesheet" />
+    <link href="./style_priceCal.css?v=20261205_7" rel="stylesheet" />
 
     <script type="text/javascript">
       var UserAgent = navigator.userAgent;
@@ -213,15 +213,15 @@
 
         <!-- 우측 열: ② 통합 설정(단지조건, 시장환경, 건물감가) + ③ 비교단지 설정 -->
         <div class="pc-right-col">
-          <!-- ② 분양 조건, 시장 환경, 건물 감가 통합 카드 -->
+          <!-- ② 분양 조건, 시장 환경, 건물 감가 통합 카드 (웹 기본 펼침) -->
           <div class="pc-card pc-compact-card" id="cardStep2">
-            <div class="pc-card-header">
+            <div class="pc-card-header" style="cursor: pointer;" onclick="toggleTopSettings()">
               <h2 class="pc-card-title"><span class="pc-step-num">2</span> 단지 조건, 시장 환경, 건물 감가</h2>
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span id="step1SummaryPill" class="pc-header-summary">500세대</span>
                 <span id="rate_result_guide" class="pc-formula-mini">주택 0.0% + CPI 0.0% + 가중치 0.0%</span>
                 <span id="rate_result_value" class="pc-header-summary accent">+0.00%</span>
-                <button type="button" class="pc-collapse-btn" onclick="toggleTopSettings()" title="설정 영역 접기/펼치기">
+                <button type="button" class="pc-collapse-btn" onclick="event.stopPropagation(); toggleTopSettings()" title="설정 영역 접기/펼치기">
                   <span class="pc-collapse-lbl">접기</span> <i class="fa-solid fa-chevron-up pc-collapse-ico"></i>
                 </button>
               </div>
@@ -347,9 +347,14 @@
           <div class="pc-card">
             <div class="pc-card-header">
               <h2 class="pc-card-title"><span class="pc-step-num">3</span> 비교 단지 설정 (최대 6개)</h2>
-              <button type="button" class="pc-btn pc-btn-outline pc-btn-pill" style="height: 28px; padding: 0 12px; font-size: 0.76rem;" onclick="applySmartAutoSelect()" title="유사도 상위 4개 기본 추천 단지로 초기화">
-                <i class="fa-solid fa-rotate-left"></i> 비교단지 초기화
-              </button>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <button type="button" id="btnToggleCalcSteps" class="pc-btn pc-btn-outline pc-btn-pill pc-calc-toggle-btn is-active" style="height: 28px; padding: 0 11px; font-size: 0.75rem;" onclick="toggleCalcSteps()" title="단계별 산출 근거(기준매매가, 신축환산, 상승반영) 표시/숨김">
+                  <i class="fa-solid fa-calculator"></i> <span>산출 근거</span>
+                </button>
+                <button type="button" class="pc-btn pc-btn-outline pc-btn-pill" style="height: 28px; padding: 0 12px; font-size: 0.76rem;" onclick="applySmartAutoSelect()" title="유사도 상위 4개 기본 추천 단지로 초기화">
+                  <i class="fa-solid fa-rotate-left"></i> 초기화
+                </button>
+              </div>
             </div>
 
             <div id="step3Content" class="pc-compare-grid"></div>
@@ -744,9 +749,16 @@
         } else {
           $(".pc-top-collapsible").stop(true, true).slideUp(180);
           $("#cardStep1, #cardStep2").addClass("is-collapsed");
-          $(".pc-collapse-lbl").text("펼치기");
+          $(".pc-collapse-lbl").text("세부 설정");
           $(".pc-collapse-ico").removeClass("fa-chevron-up").addClass("fa-chevron-down");
         }
+      }
+
+      var isCalcStepsVisible = true;
+      function toggleCalcSteps() {
+        isCalcStepsVisible = !isCalcStepsVisible;
+        $("#step3Content").toggleClass("hide-calc-steps", !isCalcStepsVisible);
+        $("#btnToggleCalcSteps").toggleClass("is-active", isCalcStepsVisible);
       }
 
       function updateStep1SummaryPill() {
