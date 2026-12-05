@@ -173,6 +173,12 @@ function bizLoadInterest(country) {
     });
 }
 
+function bizHasRankData(subRegion, subRegionLabel) {
+  if (!subRegion || String(subRegion).indexOf("_") === -1) return false;
+  if (subRegionLabel && /전체$/.test(String(subRegionLabel).trim())) return false;
+  return true;
+}
+
 function bizLoadRank(url, revision) {
   var current = function () { return revision === bizRegionRevision; };
   var retry = function () { bizLoadRank(url, revision); };

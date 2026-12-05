@@ -95,6 +95,15 @@ test("financial values ignore older region responses and distinguish missing loc
   assert.equal(element("#PIR_recent_value").children[0].text, "정보없음");
 });
 
+test("bizHasRankData skips city-wide and 전체 aggregate regions", () => {
+  const { context } = createHarness();
+  assert.equal(context.bizHasRankData("Seoul", "전체"), false);
+  assert.equal(context.bizHasRankData("Incheon", "전체"), false);
+  assert.equal(context.bizHasRankData("4128000000_Gyeonggi_Goyang", "고양시 전체"), false);
+  assert.equal(context.bizHasRankData("1168000000_Seoul_Gangnam", "강남구"), true);
+  assert.equal(context.bizHasRankData("2818500000_Incheon_Yeonsu", "연수구"), true);
+});
+
 test("rank failures distinguish missing data and ignore an older region", () => {
   const { context, requests, element } = createHarness();
   context.bizRegionRevision = 1;
