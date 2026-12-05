@@ -1327,47 +1327,13 @@
     pointer-events: none;
   }
 
-  #svg_map path.biz-map-river-bank {
-    fill: none;
+  #svg_map path.biz-map-river-fill {
+    fill: #93C5FD;
     stroke: #FFFFFF;
-    stroke-width: 15px;
+    stroke-width: 2px;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+    shape-rendering: geometricPrecision;
     pointer-events: none;
-  }
-
-  #svg_map path.biz-map-river-water {
-    fill: none;
-    stroke: #93C5FD;
-    stroke-width: 11px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-    pointer-events: none;
-  }
-
-  .biz-palette-select-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding-right: 4px;
-  }
-
-  .biz-palette-select {
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 5px;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 5px;
-    height: 26px;
-    line-height: 1;
-    outline: none;
-  }
-
-  .biz-palette-select option {
-    background: #162235;
-    color: #ffffff;
   }

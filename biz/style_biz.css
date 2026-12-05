@@ -1386,22 +1386,13 @@
     pointer-events: none;
   }
 
-  #svg_map path.biz-map-river-bank {
-    fill: none;
+  #svg_map path.biz-map-river-fill {
+    fill: #93C5FD;
     stroke: #FFFFFF;
-    stroke-width: 15px;
+    stroke-width: 2px;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-    pointer-events: none;
-  }
-
-  #svg_map path.biz-map-river-water {
-    fill: none;
-    stroke: #93C5FD;
-    stroke-width: 11px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
+    shape-rendering: geometricPrecision;
     pointer-events: none;
   }
