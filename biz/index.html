@@ -83,7 +83,7 @@
   <script src="../js/BIZ_guide.js" type="text/javascript"></script>
   <script src="./ad_aptrank_biz.js" type="text/javascript"></script>
   <script src="./biz_loading.js?v=20261206_1"></script>
-  <script src="./biz_map.js?v=20261205_14"></script>
+  <script src="./biz_map.js?v=20261206_1"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
   <link href="./style_biz.css?v=20261205_15" rel="stylesheet"/>
@@ -991,6 +991,9 @@ console.log("실제 DOM 존재 여부:", document.getElementById(selectedSubRegi
 }
 
 function set_text_color(txt){
+  if (typeof bizGetStatusTextColor === "function") {
+    return bizGetStatusTextColor(txt);
+  }
   color_code = ""
   if(txt == "강한 상승" || txt == "매우좋음"){
     color_code = "#06d151"
@@ -1241,12 +1244,12 @@ function ListUp(listData){
 
                 //지역구 현황
                 addon_html += "<div class='region_status'>"                  
-                  addon_html += "<div class='subregion_traffic'><span style='color:#5D9F83'>●</span></div>" + "<div class='subregion_num'>" + color_status[0][0] + "</div>"
-                  addon_html += "<div class='subregion_traffic'><span style='color:#8BC4A6'>●</span></div>" + "<div class='subregion_num'>" + color_status[1][0] + "</div>"
-                  addon_html += "<div class='subregion_traffic'><span style='color:#E7C57B'>●</span></div>" + "<div class='subregion_num'>" + color_status[2][0] + "</div>"
-                  addon_html += "<div class='subregion_traffic'><span style='color:#E6A18F'>●</span></div>" + "<div class='subregion_num'>" + color_status[3][0] + "</div>"
-                  addon_html += "<div class='subregion_traffic'><span style='color:#D87B83'>●</span></div>" + "<div class='subregion_num'>" + color_status[4][0] + "</div>"
-                  addon_html += "<div class='subregion_traffic'><span style='color:#ECEDEF'>●</span></div>" + "<div class='subregion_num'>" + color_status[5][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '매우좋음') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[0][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '좋음') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[1][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '보통') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[2][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '나쁨') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[3][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '매우나쁨') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[4][0] + "</div>"
+                  addon_html += "<div class='subregion_traffic'><span style='color:" + set_color(0, '정보없음') + "'>●</span></div>" + "<div class='subregion_num'>" + color_status[5][0] + "</div>"
                 addon_html += "</div>"
 
               addon_html += "</div>"

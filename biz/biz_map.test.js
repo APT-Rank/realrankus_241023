@@ -272,3 +272,23 @@ test("hover inside inset box clones label when insertTarget is a later inset box
   // Both region overlay and label overlay must be present so text is not hidden
   assert.equal(layer.children.length, 2);
 });
+
+test("bizGetStatusTextColor returns readable palette-matched text colors across themes", () => {
+  const { context } = setup();
+  const storage = {};
+  context.localStorage = {
+    getItem: k => storage[k] || null,
+    setItem: (k, v) => { storage[k] = v; }
+  };
+
+  assert.equal(context.bizGetStatusTextColor("강한 상승"), "#1B7A4B");
+  assert.equal(context.bizGetStatusTextColor("약한 상승"), "#2F8A56");
+  assert.equal(context.bizGetStatusTextColor("보합"), "#A87600");
+  assert.equal(context.bizGetStatusTextColor("나쁨"), "#C85D2A");
+  assert.equal(context.bizGetStatusTextColor("매우나쁨"), "#C93B3B");
+  assert.equal(context.bizGetStatusTextColor("알수없음"), "");
+
+  storage.bizMapPalette = "editorial";
+  assert.equal(context.bizGetStatusTextColor("좋음"), "#337A72");
+  assert.equal(context.bizGetStatusTextColor("강한 하락"), "#A83A45");
+});

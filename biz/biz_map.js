@@ -4,11 +4,11 @@ var BIZ_MAP_PALETTES = {
     nodata: "#E2E8F0",
     nodataMap: "#E2E8F0",
     levels: {
-      "매우나쁨": { fill: "#E05A5A", hover: "#CC4545" },
-      "나쁨": { fill: "#F29F74", hover: "#E38859" },
-      "보통": { fill: "#F6D879", hover: "#E8C45A" },
-      "좋음": { fill: "#82C99A", hover: "#66B581" },
-      "매우좋음": { fill: "#2F9E66", hover: "#238453" }
+      "매우나쁨": { fill: "#E05A5A", hover: "#CC4545", text: "#C93B3B" },
+      "나쁨": { fill: "#F29F74", hover: "#E38859", text: "#C85D2A" },
+      "보통": { fill: "#F6D879", hover: "#E8C45A", text: "#A87600" },
+      "좋음": { fill: "#82C99A", hover: "#66B581", text: "#2F8A56" },
+      "매우좋음": { fill: "#2F9E66", hover: "#238453", text: "#1B7A4B" }
     }
   },
   soft: {
@@ -16,11 +16,11 @@ var BIZ_MAP_PALETTES = {
     nodata: "#E5E7EB",
     nodataMap: "#E5E7EB",
     levels: {
-      "매우나쁨": { fill: "#D96B70", hover: "#C5555B" },
-      "나쁨": { fill: "#F0A58F", hover: "#E08E77" },
-      "보통": { fill: "#F3DCA0", hover: "#E3C780" },
-      "좋음": { fill: "#9AD1B3", hover: "#7EBC9B" },
-      "매우좋음": { fill: "#3F9173", hover: "#2F7A5E" }
+      "매우나쁨": { fill: "#D96B70", hover: "#C5555B", text: "#B8424A" },
+      "나쁨": { fill: "#F0A58F", hover: "#E08E77", text: "#BC5D45" },
+      "보통": { fill: "#F3DCA0", hover: "#E3C780", text: "#9E741E" },
+      "좋음": { fill: "#9AD1B3", hover: "#7EBC9B", text: "#3A8261" },
+      "매우좋음": { fill: "#3F9173", hover: "#2F7A5E", text: "#256F55" }
     }
   },
   editorial: {
@@ -28,11 +28,11 @@ var BIZ_MAP_PALETTES = {
     nodata: "#E8ECEF",
     nodataMap: "#E8ECEF",
     levels: {
-      "매우나쁨": { fill: "#C85A64", hover: "#B34751" },
-      "나쁨": { fill: "#E89B86", hover: "#D9846E" },
-      "보통": { fill: "#F1E6C9", hover: "#E2D3AD" },
-      "좋음": { fill: "#7FB8B0", hover: "#64A299" },
-      "매우좋음": { fill: "#2E7D78", hover: "#226662" }
+      "매우나쁨": { fill: "#C85A64", hover: "#B34751", text: "#A83A45" },
+      "나쁨": { fill: "#E89B86", hover: "#D9846E", text: "#B65A42" },
+      "보통": { fill: "#F1E6C9", hover: "#E2D3AD", text: "#8F7230" },
+      "좋음": { fill: "#7FB8B0", hover: "#64A299", text: "#337A72" },
+      "매우좋음": { fill: "#2E7D78", hover: "#226662", text: "#1B5F5B" }
     }
   }
 };
@@ -54,6 +54,24 @@ function bizGetStatusColor(status) {
   if (status && palette.levels[status]) return palette.levels[status];
   if (status === "정보없음") return { fill: palette.nodataMap, hover: palette.nodataMap };
   return palette.levels["보통"];
+}
+
+function bizGetStatusTextColor(txt) {
+  var palette = bizGetActivePalette();
+  var status = null;
+  if (txt === "강한 상승" || txt === "매우좋음") {
+    status = "매우좋음";
+  } else if (txt === "약한 상승" || txt === "상승 전환" || txt === "좋음") {
+    status = "좋음";
+  } else if (txt === "보합" || txt === "보통") {
+    status = "보통";
+  } else if (txt === "약한 하락" || txt === "하락 전환" || txt === "나쁨") {
+    status = "나쁨";
+  } else if (txt === "강한 하락" || txt === "매우나쁨") {
+    status = "매우나쁨";
+  }
+  if (!status || !palette.levels[status]) return "";
+  return palette.levels[status].text || palette.levels[status].hover || palette.levels[status].fill;
 }
 
 function bizSyncPaletteUI() {
