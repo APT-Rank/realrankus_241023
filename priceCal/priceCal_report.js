@@ -322,7 +322,7 @@
       ".pcr-cat-head{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:4px;}" +
       ".pcr-cat-score{font-size:11.5px;font-weight:800;color:#0f172a;}" +
       ".pcr-seg-bar{position:relative;height:5.5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:5px;}" +
-      ".pcr-seg-fill{height:100%;background:#dc2626;border-radius:999px;}" +
+      ".pcr-seg-fill{height:100%;background:#162235;border-radius:999px;}" +
       ".pcr-seg-ticks{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);}" +
       ".pcr-seg-ticks span{border-right:1.5px solid #ffffff;}" +
       ".pcr-seg-ticks span:last-child{border-right:none;}" +
@@ -348,9 +348,9 @@
       ".pcr-comparison-item{min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:7px;}" +
       ".pcr-comparison-name{font-size:11px;font-weight:800;color:#0f172a;overflow-wrap:anywhere;line-height:1.35;min-height:30px;}" +
       ".pcr-comparison-meta{font-size:9.5px;color:#475569;line-height:1.55;margin-top:3px;}" +
-      ".pcr-comparison-price{font-size:11.5px;font-weight:800;color:#1d4ed8;margin-top:5px;white-space:nowrap;}" +
+      ".pcr-comparison-price{font-size:11.5px;font-weight:800;color:#162235;margin-top:5px;white-space:nowrap;}" +
       ".pcr-comparison-bar{height:6px;border-radius:4px;background:#e2e8f0;margin-top:5px;overflow:hidden;}" +
-      ".pcr-comparison-bar span{display:block;height:100%;border-radius:4px;background:#2563eb;}" +
+      ".pcr-comparison-bar span{display:block;height:100%;border-radius:4px;background:#162235;}" +
       ".pcr-comparison-empty{font-size:11px;color:#64748b;padding:12px 0;}" +
       ".pcr-history-scenarios{display:grid;grid-template-columns:minmax(0,62fr) minmax(0,38fr);align-items:center;gap:12px;}" +
       ".pcr-history-scenarios .pcr-scen-grid{grid-template-columns:minmax(0,1fr);gap:5px;}" +
@@ -392,7 +392,7 @@
     );
   }
 
-  function buildRedSegBar(score) {
+  function buildSegmentBar(score) {
     var pct = Math.max(0, Math.min(100, Number(score) || 0));
     return (
       "<div class='pcr-seg-bar'>" +
@@ -478,7 +478,7 @@
       // 2. 주거 / 분양 조건 카드
       "<div class='pcr-info-card'>" +
         "<div class='pcr-cat-head'><span>주거 / 사업지 조건</span><span class='pcr-cat-score'>" + livingScore.toFixed(2) + "</span></div>" +
-        buildRedSegBar(livingScore) +
+        buildSegmentBar(livingScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>목표 세대수</span><span class='pcr-kv-v'>" + (st.targetHouseholds > 0 ? st.targetHouseholds.toLocaleString() + "세대" : "무관") + "</span></div>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>기준시점</span><span class='pcr-kv-v'>" + st.startYear + "년 " + Number(st.startMonth) + "월</span></div>" +
@@ -491,7 +491,7 @@
       // 3. 교육 카드
       "<div class='pcr-info-card'>" +
         "<div class='pcr-cat-head'><span>교육</span><span class='pcr-cat-score'>" + eduScore.toFixed(2) + "</span></div>" +
-        buildRedSegBar(eduScore) +
+        buildSegmentBar(eduScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>초등학교 거리</span><span class='pcr-kv-v'>" + elemDistStr + "</span></div>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>중학교 학업성취도</span><span class='pcr-kv-v'>" + midAchStr + "</span></div>" +
@@ -504,7 +504,7 @@
       // 4. 교통 카드
       "<div class='pcr-info-card'>" +
         "<div class='pcr-cat-head'><span>교통</span><span class='pcr-cat-score'>" + transScore.toFixed(2) + "</span></div>" +
-        buildRedSegBar(transScore) +
+        buildSegmentBar(transScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>가장 가까운 역</span><span class='pcr-kv-v'>" + stName + stDistStr + (stLine ? "<span class='pcr-kv-sub'>" + stLine + "</span>" : "") + "</span></div>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>30분 이내 도착 주요역</span><span class='pcr-kv-v'>" + key30m + "</span></div>" +
@@ -515,7 +515,7 @@
       // 5. 인프라 카드
       "<div class='pcr-info-card'>" +
         "<div class='pcr-cat-head'><span>인프라</span><span class='pcr-cat-score'>" + infraScore.toFixed(2) + "</span></div>" +
-        buildRedSegBar(infraScore) +
+        buildSegmentBar(infraScore) +
         "<div class='pcr-kv-list'>" +
           "<div class='pcr-kv-row'><span class='pcr-kv-k'>300m 이내 상권</span><span class='pcr-kv-v'>" + comm300 + "</span></div>" +
         "</div>" +
