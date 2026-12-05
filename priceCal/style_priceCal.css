@@ -2034,10 +2034,10 @@ textarea {
 
 /* ================= Mobile Specific (index_m.html) ================= */
 body.pc-mobile {
-  --pc-font-reduction: 2px;
+  --pc-font-reduction: 1px;
   /* em-sized text already inherits part of its parent's reduction. */
-  --pc-relative-reduction-08: 0.16px;
-  --pc-relative-reduction-20: 0.4px;
+  --pc-relative-reduction-08: 0.08px;
+  --pc-relative-reduction-20: 0.2px;
   font-size: calc(1rem - var(--pc-font-reduction));
 }
 
