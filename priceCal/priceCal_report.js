@@ -1327,6 +1327,150 @@
     }
   }
 
+  var closeImageSavePreview = null;
+
+  function showImageSavePreview(blob, filename) {
+    if (closeImageSavePreview) closeImageSavePreview();
+
+    var imageUrl = URL.createObjectURL(blob);
+    var previousFocus = document.activeElement;
+    var modal = document.createElement("div");
+    modal.className = "pc-image-save-overlay";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "캡처 이미지 저장");
+    modal.innerHTML =
+      "<div class='pc-image-save-card'>" +
+        "<p class='pc-image-save-tip'>이미지를 길게 눌러 사진에 저장하거나 저장 / 공유 버튼을 누르세요.</p>" +
+        "<img class='pc-image-save-preview' alt='캡처 이미지 미리보기' />" +
+        "<p class='pc-image-save-error' role='alert' hidden></p>" +
+        "<div class='pc-image-save-actions'>" +
+          "<button type='button' class='pc-image-save-share'>저장 / 공유</button>" +
+          "<button type='button' class='pc-image-save-close'>닫기</button>" +
+        "</div>" +
+      "</div>";
+
+    var image = modal.querySelector(".pc-image-save-preview");
+    var shareButton = modal.querySelector(".pc-image-save-share");
+    var closeButton = modal.querySelector(".pc-image-save-close");
+    var errorMessage = modal.querySelector(".pc-image-save-error");
+    var shareFile = typeof File === "function" ? new File([blob], filename, { type: "image/png" }) : null;
+    var shareData = shareFile ? { files: [shareFile], title: filename } : null;
+    var canShare = false;
+    if (shareData && navigator.share && navigator.canShare) {
+      try {
+        canShare = navigator.canShare({ files: shareData.files });
+      } catch (err) {
+        console.warn("이미지 공유 지원 여부 확인 실패:", err);
+      }
+    }
+
+    image.src = imageUrl;
+    shareButton.hidden = !canShare;
+    if (!canShare) {
+      modal.querySelector(".pc-image-save-tip").textContent = "이미지를 길게 눌러 사진에 저장하세요.";
+    }
+    function onShareError(err) {
+      if (err && err.name === "AbortError") return;
+      console.error("이미지 공유 실패:", err);
+      errorMessage.textContent = "공유할 수 없습니다. 이미지를 길게 눌러 사진에 저장하세요.";
+      errorMessage.hidden = false;
+    }
+    shareButton.addEventListener("click", function () {
+      try {
+        navigator.share(shareData).catch(onShareError);
+      } catch (err) {
+        onShareError(err);
+      }
+    });
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") closeImageSavePreview();
+    }
+    closeImageSavePreview = function () {
+      document.removeEventListener("keydown", onKeyDown);
+      modal.remove();
+      URL.revokeObjectURL(imageUrl);
+      closeImageSavePreview = null;
+      if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
+    };
+    closeButton.addEventListener("click", closeImageSavePreview);
+    document.addEventListener("keydown", onKeyDown);
+    document.body.appendChild(modal);
+    closeButton.focus();
+  }
+
+  function canvasToPngBlob(canvas, dataUrl) {
+    return new Promise(function (resolve, reject) {
+      if (typeof canvas.toBlob === "function") {
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob);
+          else reject(new Error("이미지 파일을 생성하지 못했습니다."));
+        }, "image/png");
+        return;
+      }
+      var binary = atob(dataUrl.split(",")[1]);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      resolve(new Blob([bytes], { type: "image/png" }));
+    });
+  }
+
+  function saveLandscapeImage(canvas, filename) {
+    var dataUrl = canvas.toDataURL("image/png");
+    if (!dataUrl || dataUrl === "data:," || dataUrl.indexOf("data:image/png;base64,") !== 0) {
+      throw new Error("이미지 데이터를 생성하지 못했습니다.");
+    }
+
+    var androidBridge = window.Android;
+    if ((!androidBridge || typeof androidBridge.downloadImage !== "function") && window.parent && window.parent !== window) {
+      try {
+        androidBridge = window.parent.Android;
+      } catch (err) {
+        if (err.name !== "SecurityError") throw err;
+      }
+    }
+    if (androidBridge && typeof androidBridge.downloadImage === "function") {
+      androidBridge.downloadImage(dataUrl, filename);
+      return Promise.resolve();
+    }
+
+    var handlers = window.webkit && window.webkit.messageHandlers;
+    var iosHandler = handlers && (handlers.downloadImage || handlers.saveImage);
+    if (iosHandler && typeof iosHandler.postMessage === "function") {
+      iosHandler.postMessage({ base64Data: dataUrl, dataUrl: dataUrl, fileName: filename, filename: filename });
+      return Promise.resolve();
+    }
+
+    var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(navigator.userAgent || "");
+    if (isIOS || isAndroid) {
+      return canvasToPngBlob(canvas, dataUrl).then(function (blob) {
+        if (isIOS) {
+          showImageSavePreview(blob, filename);
+        } else {
+          var blobUrl = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.download = filename;
+          link.href = blobUrl;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 30000);
+        }
+      });
+    }
+
+    var link = document.createElement("a");
+    link.download = filename;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return Promise.resolve();
+  }
+
   function exportA4LandscapeImage(ctx) {
     var stamp = getTodayStamp();
     var safeRegion = String(ctx.regionLabel || "분양가").replace(/\s+/g, "_");
@@ -1334,12 +1478,7 @@
     return captureSurroundingMapDataUrl(ctx, mapSize.width, mapSize.height).then(function (mapDataUrl) {
       var html = buildLandscapeHtml(ctx, mapDataUrl);
       return renderOffscreenToCanvas(html, 1400, PNG_CAPTURE_SCALE).then(function (canvas) {
-        var link = document.createElement("a");
-        link.download = "리얼랭커스_분양가분석_" + safeRegion + "_" + stamp.fileStamp + ".png";
-        link.href = canvas.toDataURL("image/png");
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+        return saveLandscapeImage(canvas, "리얼랭커스_분양가분석_" + safeRegion + "_" + stamp.fileStamp + ".png");
       });
     });
   }

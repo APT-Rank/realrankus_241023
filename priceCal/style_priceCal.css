@@ -756,6 +756,80 @@ textarea {
   background-color: #0f172a;
 }
 
+.pc-image-save-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.pc-image-save-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.pc-image-save-tip,
+.pc-image-save-error {
+  margin: 0;
+  color: #1e293b;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.pc-image-save-error {
+  color: #b91c1c;
+}
+
+.pc-image-save-preview {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.pc-image-save-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pc-image-save-actions button {
+  height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: calc(0.81rem - var(--pc-font-reduction, 0px));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pc-image-save-share {
+  flex: 1;
+  border: none !important;
+  background: #e43b46;
+  color: #ffffff;
+}
+
+.pc-image-save-close {
+  width: 84px;
+  background: #f8fafc;
+  color: #334155;
+}
+
 .pc-seg-group {
   position: relative;
   display: inline-grid;
