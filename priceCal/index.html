@@ -70,12 +70,12 @@
     <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
     <script src="../js/distance.js" type="text/javascript"></script>
     <script src="./nearby_findings.js" type="text/javascript"></script>
-    <script src="./priceCal_core.js?v=20261205_5" type="text/javascript"></script>
-    <script src="./priceCal_report.js?v=20261205_17" type="text/javascript"></script>
+    <script src="./priceCal_core.js?v=20261205_6" type="text/javascript"></script>
+    <script src="./priceCal_report.js?v=20261205_18" type="text/javascript"></script>
     <script src="./priceCal_search.js?v=20261205_2" type="text/javascript"></script>
 
     <link href="../css/style_common.css" rel="stylesheet" />
-    <link href="./style_priceCal.css?v=20261205_7" rel="stylesheet" />
+    <link href="./style_priceCal.css?v=20261205_8" rel="stylesheet" />
 
     <script type="text/javascript">
       var UserAgent = navigator.userAgent;
@@ -112,6 +112,22 @@
           <button type="button" class="pc-manual-btn" data-bs-toggle="modal" data-bs-target="#manualModal" onclick="openManualModal()">
             <i class="fa-regular fa-circle-question"></i> 사용 매뉴얼
           </button>
+          <div class="pc-header-capture-wrap">
+            <button type="button" id="btnCapturePng" class="pc-circle-export-btn" onclick="exportLandscapeCapture(this)" title="A4 가로 사이즈 이미지 캡쳐 (PNG)">
+              <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
+              <span class="btn_progress_wrap">
+                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+                <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
+              </span>
+            </button>
+            <button type="button" id="btnExportPdf" class="pc-circle-export-btn pdf-btn" onclick="exportPortraitReportPdf(this)" title="A4 세로 사이즈 상세 분석 리포트 (PDF)" style="display: none;" hidden>
+              <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
+              <span class="btn_progress_wrap">
+                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+                <span class="volume-capture-status">PDF 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
+              </span>
+            </button>
+          </div>
           <button class="pc-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight" aria-label="메뉴">
             <i class="fa-solid fa-ellipsis"></i>
           </button>
@@ -153,22 +169,6 @@
             <div class="pc-seg-group" role="group" aria-label="평균 방식">
               <button type="button" class="pc-seg-btn active" id="btnAvgSimple" onclick="setAvgMode('simple')">단순평균</button>
               <button type="button" class="pc-seg-btn" id="btnAvgWeighted" onclick="setAvgMode('weighted')">유사도 가중</button>
-            </div>
-            <div class="pc-report-btns">
-              <button type="button" id="btnCapturePng" class="pc-circle-export-btn" onclick="exportLandscapeCapture(this)" title="A4 가로 사이즈 이미지 캡쳐 (PNG)">
-                <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
-                <span class="btn_progress_wrap">
-                  <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-                  <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
-                </span>
-              </button>
-              <button type="button" id="btnExportPdf" class="pc-circle-export-btn pdf-btn" onclick="exportPortraitReportPdf(this)" title="A4 세로 사이즈 상세 분석 리포트 (PDF)" style="display: none;" hidden>
-                <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
-                <span class="btn_progress_wrap">
-                  <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-                  <span class="volume-capture-status">PDF 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
-                </span>
-              </button>
             </div>
           </div>
         </div>
@@ -837,7 +837,7 @@
         initOrUpdateMap(state.lat, state.lng);
 
         // 주변 단지 초고속 로딩 (RTDB complex_info 우선 + 정적 JSON 폴백)
-        showLoading("주변 단지 100개를 빠르게 탐색하고 있어요...");
+        showLoading("주변 단지 정보 불러오는 중...");
         Core.loadNearbyComplexes({
           subRegionCode: state.selectedSubRegion,
           lat: state.lat,

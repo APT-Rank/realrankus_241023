@@ -802,7 +802,7 @@
     }
 
     var regionsToQuery = getTargetRegionsForQuery(subRegionCode, 6);
-    onProgress("주변 단지 데이터를 빠르게 불러오는 중... (" + regionsToQuery[0].name + ")");
+    onProgress("주변 단지 정보 불러오는 중...");
 
     // 1차 RTDB 위도 범위 병렬 쿼리 (±0.022° ≈ ±2.4km)
     var runRtdbPass = function (deltaLat) {
@@ -825,7 +825,7 @@
     };
 
     var runStaticFallback = function () {
-      onProgress("정적 데이터에서 주변 단지를 불러오는 중...");
+      onProgress("주변 단지 정보 불러오는 중...");
       var promises = regionsToQuery.map(function (r) {
         return fetchStaticRegionJson(r.code);
       });
@@ -850,7 +850,7 @@
         return { source: "rtdb", items: top1.slice() };
       }
       // 반경 내 후보가 적으면 ±0.06° (약 ±6.6km)로 2차 확장
-      onProgress("주변 탐색 반경을 넓혀 단지를 찾는 중...");
+      onProgress("주변 단지 정보 불러오는 중...");
       return runRtdbPass(0.06).then(function (pass2) {
         var top2 = dedupeAndSortByDistance(pass2.merged, lat, lng, limit);
         if (top2.length > 0) {

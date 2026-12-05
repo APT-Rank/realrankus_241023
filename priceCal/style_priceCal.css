@@ -644,6 +644,24 @@ textarea {
   gap: 6px;
 }
 
+.pc-header-capture-wrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.pc-header-capture-wrap .pc-circle-export-btn {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+}
+
+.pc-header-capture-wrap .pc-circle-export-btn.is-capturing {
+  z-index: 25;
+}
+
 .pc-report-btns {
   display: inline-flex;
   align-items: center;
@@ -2180,11 +2198,15 @@ body.pc-mobile .pc-m-capture-wrap {
   flex-shrink: 0;
 }
 
-body.pc-mobile .pc-m-capture-wrap .pc-circle-export-btn.is-capturing {
+body.pc-mobile .pc-m-capture-wrap .pc-circle-export-btn {
   position: absolute;
   right: 0;
   top: 0;
-  z-index: 1;
+  z-index: 2;
+}
+
+body.pc-mobile .pc-m-capture-wrap .pc-circle-export-btn.is-capturing {
+  z-index: 25;
 }
 
 body.pc-mobile .pc-main {

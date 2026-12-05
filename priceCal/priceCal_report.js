@@ -554,8 +554,8 @@
         "<div class='pcr-comparison-name'>" + row.slotNo + ". " + escapeReportText(apt["아파트명"] || "단지명 없음") + "</div>" +
         "<div class='pcr-comparison-meta'>" +
           (year > 0 ? year + "년 준공" : "준공년도 -") + "<br>" +
-          (households > 0 ? Math.round(households).toLocaleString() + "세대" : "세대수 -") + " · " + (isFinite(distance) && distance >= 0 ? escapeReportText(ctx.Core.formatDistance(distance)) : "거리 -") + "<br>" +
-          (size > 0 ? size + "평" : "평형 -") + " · 유사도 " + (isFinite(similarity) ? similarity + "점" : "-") +
+          (households > 0 ? Math.round(households).toLocaleString() + "세대" : "세대수 -") + ", " + (isFinite(distance) && distance >= 0 ? escapeReportText(ctx.Core.formatDistance(distance)) : "거리 -") + "<br>" +
+          (size > 0 ? size + "평" : "평형 -") + ", 유사도 " + (isFinite(similarity) ? similarity + "점" : "-") +
         "</div>" +
         "<div class='pcr-comparison-price'>" + Math.round(price).toLocaleString() + "만원/평</div>" +
         "<div class='pcr-comparison-bar'><span style='width:" + Math.max(0, Math.min(100, price / maxPrice * 100)).toFixed(1) + "%'></span></div>" +
@@ -605,7 +605,7 @@
     return (
       buildCommonStyles() +
       "<div class='pcr-shell' style='width:1400px;min-height:990px;'>" +
-        "<div class='pcr-topbar'>" + stamp.dotDate.substr(0, 12) + " 주변 입지 환경 및 적정 분양가 분석 | 리얼랭커스</div>" +
+        "<div class='pcr-topbar'>주변 입지 환경 및 적정 분양가 분석 | 리얼랭커스</div>" +
         "<div class='pcr-wrap'>" +
           "<div class='pcr-main-card'>" +
             "<div class='pcr-navy-bar'>" +
@@ -618,7 +618,7 @@
               // 우측 열
               "<div class='pcr-right'>" +
                 "<div class='pcr-comparison'>" +
-                  "<div class='pcr-comparison-head'><div class='pcr-chart-title'>비교 아파트 단지 및 적정 평단가</div><div class='pcr-comparison-note'>유효 " + rows.length + "개 단지 · 보정 후 기준 / 막대는 표본 내 상대 크기</div></div>" +
+                  "<div class='pcr-comparison-head'><div class='pcr-chart-title'>비교 아파트 단지 및 적정 평단가</div><div class='pcr-comparison-note'>유효 " + rows.length + "개 단지, 보정 후 기준 / 막대는 표본 내 상대 크기</div></div>" +
                   comparisonCards +
                   "<div class='pcr-comparison-reason'><strong>기준 적정 분양가 산출 근거</strong><br>" +
                     "• <strong>거시 환경</strong>: 기준시점(" + st.startYear + "년 " + Number(st.startMonth) + "월) 대비 주택상승률 " + st.housingRatio.toFixed(2) + "%, CPI " + st.cpiRatio.toFixed(2) + "%, 임의가중치 " + st.addonRatio.toFixed(2) + "% (총 " + rSign + st.finalRatio.toFixed(2) + "%) 반영<br>" +
@@ -650,7 +650,7 @@
                   "</div>" +
                 "</div>" +
                 "<div class='pcr-info-card pcr-area-card'>" +
-                  "<div class='pcr-area-head'><div class='pcr-chart-title'>평형별 추천 평단가</div><div class='pcr-area-note'>" + (agg.validCount > 0 ? "동일 평단가 적용: @" + Math.round(avgPy).toLocaleString() + "만원/평 · 아래 금액은 평형별 예상 총액" : "유효 비교단지 없음") + "</div></div>" +
+                  "<div class='pcr-area-head'><div class='pcr-chart-title'>평형별 추천 평단가</div><div class='pcr-area-note'>" + (agg.validCount > 0 ? "동일 평단가 적용: @" + Math.round(avgPy).toLocaleString() + "만원/평 / 아래 금액은 평형별 예상 총액" : "유효 비교단지 없음") + "</div></div>" +
                   "<div class='pcr-mini-grid'>" +
                     "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>소형 (12평 / 17평)</div><div class='pcr-mini-val'>" + fmtPy(12) + " / " + fmtPy(17) + "</div></div>" +
                     "<div class='pcr-mini-cell'><div class='pcr-mini-lbl'>중소형 (24평 / 27평)</div><div class='pcr-mini-val'>" + fmtPy(24) + " / " + fmtPy(27) + "</div></div>" +
