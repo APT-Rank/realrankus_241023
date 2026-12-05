@@ -878,22 +878,22 @@
             "<div class='pc-m-fbox final'><strong>적정 평단가</strong><span>비교단지 평균 산출</span></div>" +
           "</div>" +
           "<div class='pc-m-diagram'>" +
-            "<div style='font-size:0.74rem;font-weight:700;color:#162235;margin-bottom:6px;'>화면 구성 한눈에 보기</div>" +
-            "<div style='background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;padding:7px 10px;margin-bottom:8px;font-size:0.74rem;'>" +
+            "<div style='font-size:calc(0.74rem - var(--pc-font-reduction, 0px));font-weight:700;color:#162235;margin-bottom:6px;'>화면 구성 한눈에 보기</div>" +
+            "<div style='background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;padding:7px 10px;margin-bottom:8px;font-size:calc(0.74rem - var(--pc-font-reduction, 0px));'>" +
               "<strong>상단 고정 요약 바:</strong> [시/도, 시/군/구] / <strong>추천 평단가</strong> / 목표 평형 예상 분양가 / 최저~최고 범위 / <strong>12~60평 예상가 스트립 + 맞춤 평형</strong>" +
             "</div>" +
             "<div class='pc-m-ui-mock'>" +
               "<div class='pc-m-mock-box'>" +
-                "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:0.68rem;'>1</span> 사업지 위치 지도</div>" +
+                "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:calc(0.68rem - var(--pc-font-reduction, 0px));'>1</span> 사업지 위치 지도</div>" +
                 "<div style='color:#475569;'>• 주소/단지명 검색 및 빨간 핀 이동<br>• 지도 상단 <strong>재계산 버튼</strong>으로 주변 100개 단지 탐색<br>• 파란 캡슐(선택) / 회색 캡슐(후보) 클릭해 추가, 제거</div>" +
               "</div>" +
               "<div style='display:flex;flex-direction:column;gap:8px;'>" +
                 "<div class='pc-m-mock-box'>" +
-                  "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:0.68rem;'>2</span> 단지 조건, 시장 환경, 건물 감가</div>" +
+                  "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:calc(0.68rem - var(--pc-font-reduction, 0px));'>2</span> 단지 조건, 시장 환경, 건물 감가</div>" +
                   "<div style='color:#475569;'>목표 세대수, 재건축 제외, 기준시점, 주택가격상승률, CPI, 임의가중치, HUG/직접 감가 설정</div>" +
                 "</div>" +
                 "<div class='pc-m-mock-box'>" +
-                  "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:0.68rem;'>3</span> 비교 단지 설정 (최대 6개) + <span class='pc-step-num' style='width:18px;height:18px;font-size:0.68rem;'>4</span> 평단가 분포</div>" +
+                  "<div class='pc-m-mock-title'><span class='pc-step-num' style='width:18px;height:18px;font-size:calc(0.68rem - var(--pc-font-reduction, 0px));'>3</span> 비교 단지 설정 (최대 6개) + <span class='pc-step-num' style='width:18px;height:18px;font-size:calc(0.68rem - var(--pc-font-reduction, 0px));'>4</span> 평단가 분포</div>" +
                   "<div style='color:#475569;'>리얼랭커스 RANK, 유사도, 체크박스 일시 제외, 단계별 계산 근거(i 툴팁), 최저~최고 분포 차트</div>" +
                 "</div>" +
               "</div>" +
@@ -961,7 +961,7 @@
             "<li><strong>리얼랭커스 RANK 뱃지</strong>: 카드 좌측의 <code>RANK S+/S/A/B/C</code>는 리얼랭커스 종합 입지 가치 등급입니다. 분양 예정지와 입지 급지가 비슷한 단지를 고를수록 정확도가 높아집니다.</li>" +
             "<li><strong>체크박스 일시 제외</strong>: 특정 비교단지가 지나치게 높거나 낮아 평균을 흔들 때, 단지를 지우지 않고 좌측 체크박스만 해제해 즉시 제외한 결과를 비교해 볼 수 있습니다.</li>" +
             "<li><strong>단계별 계산 근거 (i 툴팁)</strong>: 각 카드의 <code>기준매매가 &gt; 신축환산 &gt; 상승반영</code> 옆 <code>i</code> 아이콘에 마우스를 올리면 해당 금액이 나온 근거 문장을 바로 확인할 수 있습니다.</li>" +
-            "<li><strong>단순평균 vs 유사도 가중</strong>: 상단 요약 바에서 전환할 수 있습니다. <strong>단순평균</strong>은 선택 단지를 동일 비중으로 평균하고, <strong>유사도 가중</strong>은 거리, 신축, 세대수 유사도가 높은 단지에 더 큰 비중을 둡니다.</li>" +
+            "<li><strong>단순평균 vs 유사도 가중</strong>: 상단 요약 바에서 전환할 수 있습니다. 모바일에서는 요약 카드의 <strong>평균 방식 · 맞춤 평형</strong>을 펼쳐 설정합니다. <strong>단순평균</strong>은 선택 단지를 동일 비중으로 평균하고, <strong>유사도 가중</strong>은 거리, 신축, 세대수 유사도가 높은 단지에 더 큰 비중을 둡니다.</li>" +
             "<li><strong>평형별 분양가 스트립 &amp; 분포 차트</strong>: 상단 12~60평 카드를 클릭하면 해당 평형이 목표 평형으로 강조되며, 하단 4번 분포 그래프로 표본 간 편차(최저~최고)를 한눈에 점검할 수 있습니다.</li>" +
           "</ul>" +
           "<div class='pc-m-callout'>" +

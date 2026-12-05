@@ -72,14 +72,14 @@ textarea {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: 1.15rem;
+  font-size: calc(1.15rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .pc-brand-badge {
-  font-size: 0.68rem;
+  font-size: calc(0.68rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
@@ -89,7 +89,7 @@ textarea {
 }
 
 .pc-brand-sub {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 400;
   color: #cbd5e1;
 }
@@ -110,7 +110,7 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -132,7 +132,7 @@ textarea {
   border: 1px solid rgba(251, 191, 36, 0.75);
   background: rgba(251, 191, 36, 0.16);
   color: #fde68a;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -170,7 +170,7 @@ textarea {
   z-index: 3020;
   background: #f59e0b;
   color: #0f172a;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   padding: 6px 16px;
   border-radius: 999px;
@@ -206,7 +206,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: #fde68a;
   margin-bottom: 3px;
@@ -218,7 +218,7 @@ textarea {
   border-radius: 50%;
   background: #f59e0b;
   color: #0f172a;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -227,7 +227,7 @@ textarea {
 }
 
 .pc-guide-callout-desc {
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
   line-height: 1.45;
   color: #e2e8f0;
 }
@@ -239,7 +239,7 @@ textarea {
 
 .pc-manual-body {
   padding: 18px 22px;
-  font-size: 0.86rem;
+  font-size: calc(0.86rem - var(--pc-font-reduction, 0px));
   line-height: 1.65;
   color: var(--pc-text);
   font-family: inherit;
@@ -254,7 +254,7 @@ textarea {
   padding: 1px 6px;
   border-radius: 3px;
   font-weight: 700;
-  font-size: 0.92em;
+  font-size: calc(0.92em - var(--pc-relative-reduction-08, 0px));
 }
 
 .pc-m-sec {
@@ -273,7 +273,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1rem;
+  font-size: calc(1rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
   margin: 0 0 10px;
@@ -309,12 +309,12 @@ textarea {
 
 .pc-m-fbox strong {
   display: block;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-m-fbox span {
   display: block;
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   margin-top: 2px;
 }
@@ -325,14 +325,14 @@ textarea {
 
 .pc-m-farrow {
   color: var(--pc-text-muted);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
 }
 
 .pc-m-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
   margin-top: 8px;
 }
 
@@ -366,7 +366,7 @@ textarea {
   border-left: 3px solid var(--pc-navy);
   padding: 10px 12px;
   border-radius: 0 4px 4px 0;
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   margin-top: 10px;
 }
@@ -383,7 +383,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
   gap: 8px;
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-m-mock-box {
@@ -412,7 +412,7 @@ textarea {
 }
 
 .pc-source-badge {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
@@ -424,7 +424,7 @@ textarea {
   background: transparent;
   border: none;
   color: #ffffff;
-  font-size: 1.35rem;
+  font-size: calc(1.35rem - var(--pc-font-reduction, 0px));
   cursor: pointer;
   padding: 6px 10px;
   border-radius: 8px;
@@ -499,14 +499,14 @@ textarea {
 }
 
 .pc-spy-py {
-  font-size: 0.68rem;
+  font-size: calc(0.68rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-text-sub);
   line-height: 1.2;
 }
 
 .pc-spy-eok {
-  font-size: 0.88rem;
+  font-size: calc(0.88rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
   line-height: 1.25;
@@ -525,7 +525,7 @@ textarea {
   border: 1px solid var(--pc-border-strong);
   border-radius: var(--pc-radius-sm);
   padding: 4px 9px;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem - var(--pc-font-reduction, 0px));
   white-space: nowrap;
 }
 
@@ -536,7 +536,7 @@ textarea {
   border: 1px solid var(--pc-border-strong);
   border-radius: 4px;
   text-align: right;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   background: #ffffff;
 }
@@ -544,7 +544,7 @@ textarea {
 .pc-spy-custom-val {
   font-weight: 800;
   color: var(--pc-accent);
-  font-size: 0.86rem;
+  font-size: calc(0.86rem - var(--pc-font-reduction, 0px));
   margin-left: 2px;
 }
 
@@ -557,7 +557,7 @@ textarea {
 
 .pc-sticky-region .pc-select {
   height: 45px;
-  font-size: 1.15rem;
+  font-size: calc(1.15rem - var(--pc-font-reduction, 0px));
   padding: 0 28px 0 14px;
 }
 
@@ -568,7 +568,7 @@ textarea {
   border-radius: var(--pc-radius-sm);
   background: #ffffff;
   color: var(--pc-text);
-  font-size: 0.92rem;
+  font-size: calc(0.92rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   outline: none;
   text-overflow: ellipsis;
@@ -599,14 +599,14 @@ textarea {
 }
 
 .pc-metric-label {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   color: var(--pc-text-sub);
   margin-bottom: 2px;
 }
 
 .pc-metric-value {
-  font-size: 1.25rem;
+  font-size: calc(1.25rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
   letter-spacing: -0.02em;
@@ -617,7 +617,7 @@ textarea {
 }
 
 .pc-metric-sub {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-muted);
 }
 
@@ -701,7 +701,7 @@ textarea {
 }
 
 .pc-circle-export-btn .volume-capture-status {
-  font-size: 12px;
+  font-size: calc(12px - var(--pc-font-reduction, 0px));
   font-weight: 600;
   color: #ffffff;
   white-space: nowrap;
@@ -793,7 +793,7 @@ textarea {
   border: none;
   background: transparent;
   padding: 5px 12px;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   color: var(--pc-text-sub);
   border-radius: 999px;
@@ -832,7 +832,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1rem;
+  font-size: calc(1rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   margin: 0;
@@ -844,7 +844,7 @@ textarea {
   border-radius: 50%;
   background: var(--pc-navy);
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -853,7 +853,7 @@ textarea {
 }
 
 .pc-card-desc {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
 }
 
@@ -887,7 +887,7 @@ textarea {
   border-radius: 6px;
   height: 28px;
   padding: 0 9px;
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -902,7 +902,7 @@ textarea {
 }
 
 .pc-header-summary {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   background: #f1f5f9;
@@ -930,7 +930,7 @@ textarea {
 }
 
 .pc-inline-lbl {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-text-sub);
   white-space: nowrap;
@@ -961,7 +961,7 @@ textarea {
 .pc-cm-row .pc-select {
   flex: 1;
   height: 30px;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   padding: 0 8px;
   min-width: 0;
 }
@@ -970,14 +970,14 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   white-space: nowrap;
 }
 
 .pc-cm-val-wrap .pc-input-inline {
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
   padding: 0 4px;
   letter-spacing: -0.02em;
 }
@@ -989,7 +989,7 @@ textarea {
 }
 
 .pc-formula-mini {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-muted);
   font-weight: 500;
 }
@@ -1007,7 +1007,7 @@ textarea {
 }
 
 .pc-field-label {
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-text);
   display: flex;
@@ -1017,7 +1017,7 @@ textarea {
 }
 
 .pc-field-hint {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   font-weight: 400;
   color: var(--pc-text-muted);
 }
@@ -1035,7 +1035,7 @@ textarea {
   color: var(--pc-text-sub);
   border-radius: 999px;
   padding: 4px 11px;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
@@ -1058,7 +1058,7 @@ textarea {
   padding: 0 8px;
   border: 1px solid var(--pc-border-strong);
   border-radius: 6px;
-  font-size: 0.84rem;
+  font-size: calc(0.84rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   text-align: right;
   color: var(--pc-text);
@@ -1074,7 +1074,7 @@ textarea {
   border: 1px dashed var(--pc-border-strong);
   border-radius: var(--pc-radius-sm);
   padding: 10px 12px;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   line-height: 1.5;
 }
@@ -1110,7 +1110,7 @@ textarea {
 }
 
 .pc-sub-title {
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   display: flex;
@@ -1128,7 +1128,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
   cursor: pointer;
   padding: 3px 6px;
   border-radius: 6px;
@@ -1151,7 +1151,7 @@ textarea {
 .pc-radio-val {
   font-weight: 700;
   color: var(--pc-navy);
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-slider-row {
@@ -1174,7 +1174,7 @@ textarea {
 .pc-date-selects .pc-select {
   flex: 1;
   height: 32px;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   padding: 0 8px;
 }
 
@@ -1192,13 +1192,13 @@ textarea {
 }
 
 .pc-rate-formula {
-  font-size: 0.8rem;
+  font-size: calc(0.8rem - var(--pc-font-reduction, 0px));
   color: #7f1d1d;
   font-weight: 500;
 }
 
 .pc-rate-total {
-  font-size: 1.2rem;
+  font-size: calc(1.2rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-accent);
 }
@@ -1217,7 +1217,7 @@ textarea {
   border: 1px solid var(--pc-border-strong);
   background: #ffffff;
   color: var(--pc-text-sub);
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1243,7 +1243,7 @@ textarea {
   border: 1px solid var(--pc-border-strong);
   border-radius: var(--pc-radius);
   padding: 12px 14px;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
   z-index: 1200;
@@ -1261,7 +1261,7 @@ textarea {
   padding-bottom: 6px;
   border-bottom: 1px solid #f1f5f9;
   color: var(--pc-navy);
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
 }
 
@@ -1269,7 +1269,7 @@ textarea {
   border: none;
   background: transparent;
   color: var(--pc-text-muted);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem - var(--pc-font-reduction, 0px));
   cursor: pointer;
   padding: 1px 5px;
   border-radius: 4px;
@@ -1293,7 +1293,7 @@ textarea {
   padding: 4px 5px;
   border-radius: 4px;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
 }
 
 /* ================= Main 2-Column Workspace ================= */
@@ -1349,7 +1349,7 @@ textarea {
   border: none;
   background: rgba(241, 245, 249, 0.94);
   color: #475569;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -1407,7 +1407,7 @@ textarea {
   padding: 0 12px;
   border: 1px solid var(--pc-border-strong);
   border-radius: var(--pc-radius-sm);
-  font-size: 0.84rem;
+  font-size: calc(0.84rem - var(--pc-font-reduction, 0px));
   outline: none;
 }
 
@@ -1423,7 +1423,7 @@ textarea {
   z-index: 430;
   background: #fff;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-search-results[hidden] {
@@ -1483,7 +1483,7 @@ textarea {
 
 .pc-search-result span {
   color: var(--pc-text-sub);
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   margin-top: 2px;
 }
 
@@ -1492,7 +1492,7 @@ textarea {
   padding: 0 14px;
   border-radius: var(--pc-radius-sm);
   border: 1px solid transparent;
-  font-size: 0.82rem;
+  font-size: calc(0.82rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -1551,7 +1551,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   flex-wrap: wrap;
 }
@@ -1623,7 +1623,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   cursor: pointer;
@@ -1635,7 +1635,7 @@ textarea {
 }
 
 .pc-score-pill {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1656,7 +1656,7 @@ textarea {
 
 .pc-slot-selects .pc-select {
   height: 32px;
-  font-size: 0.8em;
+  font-size: calc(0.8em - var(--pc-relative-reduction-20, 0px));
   padding: 0 22px 0 8px;
   width: 100%;
   min-width: 0;
@@ -1673,7 +1673,7 @@ textarea {
 }
 
 .pc-badge {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 5px;
@@ -1699,12 +1699,12 @@ textarea {
   background: #f3f3f3;
   border-radius: 4px;
   padding: 4px 6px;
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-step-arrow {
   color: var(--pc-text-muted);
-  font-size: 0.85rem;
+  font-size: calc(0.85rem - var(--pc-font-reduction, 0px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1718,7 +1718,7 @@ textarea {
 }
 
 .pc-calc-step-lbl {
-  font-size: 0.68rem;
+  font-size: calc(0.68rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-sub);
   display: inline-flex;
   align-items: center;
@@ -1735,7 +1735,7 @@ textarea {
   border-radius: 50%;
   background: #cbd5e1;
   color: #ffffff;
-  font-size: 0.6rem;
+  font-size: calc(0.6rem - var(--pc-font-reduction, 0px));
   font-style: normal;
   font-weight: 700;
   cursor: help;
@@ -1756,7 +1756,7 @@ textarea {
   max-width: 230px;
   background: rgba(15, 23, 42, 0.94);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   font-weight: 500;
   line-height: 1.4;
   padding: 6px 9px;
@@ -1788,7 +1788,7 @@ textarea {
 
 .pc-calc-step-val {
   font-weight: 800;
-  font-size: 0.84rem;
+  font-size: calc(0.84rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text);
   margin-top: 2px;
 }
@@ -1802,13 +1802,13 @@ textarea {
 }
 
 .pc-slot-result-lbl {
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   color: var(--pc-text-sub);
 }
 
 .pc-slot-result-val {
-  font-size: 1rem;
+  font-size: calc(1rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
 }
@@ -1818,7 +1818,7 @@ textarea {
   color: #92400e;
   border-radius: 6px;
   padding: 7px 9px;
-  font-size: 0.74rem;
+  font-size: calc(0.74rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1853,14 +1853,14 @@ textarea {
 }
 
 .pc-py-card-title {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-text-sub);
   margin-bottom: 4px;
 }
 
 .pc-py-card-eok {
-  font-size: 1.2rem;
+  font-size: calc(1.2rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
 }
@@ -1870,7 +1870,7 @@ textarea {
 }
 
 .pc-py-card-won {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-muted);
   margin-top: 2px;
 }
@@ -1888,7 +1888,7 @@ textarea {
 }
 
 .pc-custom-py-result {
-  font-size: 1.1rem;
+  font-size: calc(1.1rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
 }
@@ -1916,12 +1916,12 @@ textarea {
 
 .pc-range-pill span {
   display: block;
-  font-size: 0.7rem;
+  font-size: calc(0.7rem - var(--pc-font-reduction, 0px));
   color: var(--pc-text-muted);
 }
 
 .pc-range-pill strong {
-  font-size: 0.92rem;
+  font-size: calc(0.92rem - var(--pc-font-reduction, 0px));
   color: var(--pc-navy);
 }
 
@@ -1936,7 +1936,7 @@ textarea {
   grid-template-columns: minmax(115px, 25%) minmax(0, 1fr) 78px;
   align-items: center;
   gap: 8px;
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-bar-name {
@@ -1983,7 +1983,7 @@ textarea {
 }
 
 .pc-loading-text {
-  font-size: 0.9rem;
+  font-size: calc(0.9rem - var(--pc-font-reduction, 0px));
   font-weight: 600;
   text-align: center;
 }
@@ -2033,13 +2033,35 @@ textarea {
 }
 
 /* ================= Mobile Specific (index_m.html) ================= */
+body.pc-mobile {
+  --pc-font-reduction: 2px;
+  /* em-sized text already inherits part of its parent's reduction. */
+  --pc-relative-reduction-08: 0.16px;
+  --pc-relative-reduction-20: 0.4px;
+  font-size: calc(1rem - var(--pc-font-reduction));
+}
+
 body.pc-mobile .pc-header-inner {
   height: 48px;
   padding: 0 12px;
 }
 
 body.pc-mobile .pc-brand {
-  font-size: 0.96rem;
+  font-size: calc(0.96rem - var(--pc-font-reduction, 0px));
+}
+
+body.pc-mobile .pc-m-capture-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+body.pc-mobile .pc-m-capture-wrap .pc-circle-export-btn.is-capturing {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 1;
 }
 
 body.pc-mobile .pc-main {
@@ -2057,7 +2079,7 @@ body.pc-mobile .pc-card-header {
 }
 
 body.pc-mobile .pc-card-title {
-  font-size: 0.88rem;
+  font-size: calc(0.88rem - var(--pc-font-reduction, 0px));
 }
 
 .pc-m-top-card {
@@ -2078,6 +2100,32 @@ body.pc-mobile .pc-card-title {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.pc-m-summary-settings > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--pc-text-sub);
+  font-size: calc(0.78rem - var(--pc-font-reduction, 0px));
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pc-m-summary-settings > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pc-m-summary-settings[open] > summary i {
+  transform: rotate(180deg);
+}
+
+.pc-m-summary-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 9px;
 }
 
 body.pc-mobile .pc-circle-export-btn {
@@ -2125,7 +2173,7 @@ body.pc-mobile .pc-circle-export-btn.is-capturing {
 }
 
 .pc-m-spy-py {
-  font-size: 0.68rem;
+  font-size: calc(0.68rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-text-sub);
   line-height: 1.2;
@@ -2136,7 +2184,7 @@ body.pc-mobile .pc-circle-export-btn.is-capturing {
 }
 
 .pc-m-spy-eok {
-  font-size: 0.84rem;
+  font-size: calc(0.84rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-navy);
   margin-top: 2px;
@@ -2167,13 +2215,13 @@ body.pc-mobile .pc-map-box {
 }
 
 body.pc-mobile .pc-map-float-cta {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   padding: 6px 11px;
   top: 8px;
 }
 
 .pc-m-summary-pill {
-  font-size: 0.72rem;
+  font-size: calc(0.72rem - var(--pc-font-reduction, 0px));
   font-weight: 700;
   color: var(--pc-navy);
   background: #f1f5f9;
@@ -2182,7 +2230,7 @@ body.pc-mobile .pc-map-float-cta {
 }
 
 .pc-m-rate-pill {
-  font-size: 0.76rem;
+  font-size: calc(0.76rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: var(--pc-accent);
   background: var(--pc-accent-soft);
@@ -2226,12 +2274,12 @@ body.pc-mobile .pc-sticky-bar {
 }
 
 .pc-m-float-lbl {
-  font-size: 0.65rem;
+  font-size: calc(0.65rem - var(--pc-font-reduction, 0px));
   color: #cbd5e1;
 }
 
 .pc-m-float-val {
-  font-size: 1rem;
+  font-size: calc(1rem - var(--pc-font-reduction, 0px));
   font-weight: 800;
   color: #ffffff;
 }

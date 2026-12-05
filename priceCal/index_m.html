@@ -70,13 +70,13 @@
     <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
     <script src="../js/distance.js" type="text/javascript"></script>
     <script src="./nearby_findings.js" type="text/javascript"></script>
-    <script src="./priceCal_core.js?v=20261204_8" type="text/javascript"></script>
+    <script src="./priceCal_core.js?v=20261205_4" type="text/javascript"></script>
     <script src="./priceCal_report.js?v=20261204_15" type="text/javascript"></script>
     <script src="./priceCal_search.js?v=20261205_2" type="text/javascript"></script>
     <script src="../js/i18n.js?v=20260607"></script>
 
     <link href="../css/style_common.css" rel="stylesheet" />
-    <link href="./style_priceCal.css?v=20261205_2" rel="stylesheet" />
+    <link href="./style_priceCal.css?v=20261205_4" rel="stylesheet" />
   </head>
 
   <body class="pc-mobile">
@@ -92,6 +92,15 @@
           <span>분양가 GENERATOR</span>
         </div>
         <div class="pc-header-right">
+          <div class="pc-m-capture-wrap">
+            <button type="button" class="pc-circle-export-btn" id="btnCapturePngM" onclick="exportLandscapeCapture(this)" title="A4 가로 요약 이미지 캡쳐 (PNG)" aria-label="요약 이미지 캡쳐">
+              <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
+              <span class="btn_progress_wrap">
+                <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+                <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
+              </span>
+            </button>
+          </div>
           <button type="button" class="pc-manual-btn" data-bs-toggle="modal" data-bs-target="#manualModal" onclick="openManualModal()">
             <i class="fa-regular fa-circle-question"></i> 매뉴얼
           </button>
@@ -110,39 +119,34 @@
           <select id="gungu_m" class="pc-select" onchange="onGunguChange()" aria-label="시군구 선택"></select>
         </div>
 
-        <div class="pc-m-action-row">
-          <div class="pc-seg-group">
-            <button type="button" class="pc-seg-btn active" id="btnAvgSimple" onclick="setAvgMode('simple')">단순평균</button>
-            <button type="button" class="pc-seg-btn" id="btnAvgWeighted" onclick="setAvgMode('weighted')">유사도 가중</button>
-          </div>
-          <div class="pc-report-btns">
-            <button type="button" class="pc-circle-export-btn" id="btnCapturePngM" onclick="exportLandscapeCapture(this)" title="A4 가로 요약 이미지 캡쳐 (PNG)">
-              <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
-              <span class="btn_progress_wrap">
-                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-                <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
-              </span>
-            </button>
-            <button type="button" class="pc-circle-export-btn pdf-btn" id="btnExportPdfM" onclick="exportPortraitReportPdf(this)" title="A4 세로 상세 분석 PDF 리포트" style="display: none;" hidden>
-              <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
-              <span class="btn_progress_wrap">
-                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-                <span class="volume-capture-status">PDF 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
-              </span>
-            </button>
-          </div>
-        </div>
-
         <div class="pc-m-spy-strip" id="mobilePyStrip"></div>
 
-        <div class="pc-m-custom-row">
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <strong style="font-size: 0.78rem; color: var(--pc-text-sub);">맞춤 평형</strong>
-            <input type="number" id="customPyInput" class="pc-input-inline" style="width: 56px; height: 26px; font-size: 0.78rem;" min="5" max="120" step="1" value="34" oninput="renderCustomPyeongPrice()" />
-            <span style="font-size: 0.76rem; color: var(--pc-text-sub);">평</span>
+        <details class="pc-m-summary-settings">
+          <summary>평균 방식 · 맞춤 평형 <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="pc-m-summary-settings-body">
+            <div class="pc-m-action-row">
+              <div class="pc-seg-group">
+                <button type="button" class="pc-seg-btn active" id="btnAvgSimple" onclick="setAvgMode('simple')">단순평균</button>
+                <button type="button" class="pc-seg-btn" id="btnAvgWeighted" onclick="setAvgMode('weighted')">유사도 가중</button>
+              </div>
+              <button type="button" class="pc-circle-export-btn pdf-btn" id="btnExportPdfM" onclick="exportPortraitReportPdf(this)" title="A4 세로 상세 분석 PDF 리포트" style="display: none;" hidden>
+                <span class="btn_icon_wrap"><i class="fa-solid fa-file-pdf"></i></span>
+                <span class="btn_progress_wrap">
+                  <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+                  <span class="volume-capture-status">PDF 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
+                </span>
+              </button>
+            </div>
+            <div class="pc-m-custom-row">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong style="font-size: calc(0.78rem - 2px); color: var(--pc-text-sub);">맞춤 평형</strong>
+                <input type="number" id="customPyInput" class="pc-input-inline" style="width: 56px; height: 26px; font-size: calc(0.78rem - 2px);" min="5" max="120" step="1" value="34" oninput="renderCustomPyeongPrice()" />
+                <span style="font-size: calc(0.76rem - 2px); color: var(--pc-text-sub);">평</span>
+              </div>
+              <div id="customPyResult" class="pc-custom-py-result" style="font-size: calc(0.96rem - 2px);">--</div>
+            </div>
           </div>
-          <div id="customPyResult" class="pc-custom-py-result" style="font-size: 0.96rem;">--</div>
-        </div>
+        </details>
       </section>
 
       <!-- ① 사업지 위치 및 주변 단지 지도 -->
@@ -150,8 +154,8 @@
         <div class="pc-card-header">
           <h2 class="pc-card-title"><span class="pc-step-num">1</span> 사업지 위치 및 주변 단지 지도</h2>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <span id="candidateCountBadge" style="font-size: 0.7rem; font-weight: 500; color: var(--pc-text-muted);">총 0개 단지</span>
-            <button type="button" class="pc-btn pc-btn-outline" style="height: 26px; padding: 0 8px; font-size: 0.72rem;" onclick="toggleMobileMap()">
+            <span id="candidateCountBadge" style="font-size: calc(0.7rem - 2px); font-weight: 500; color: var(--pc-text-muted);">총 0개 단지</span>
+            <button type="button" class="pc-btn pc-btn-outline" style="height: 26px; padding: 0 8px; font-size: calc(0.72rem - 2px);" onclick="toggleMobileMap()">
               <span id="mapToggleText">접기</span>
             </button>
           </div>
@@ -197,7 +201,7 @@
               </div>
             </div>
 
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; margin: 0;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: calc(0.78rem - 2px); font-weight: 600; margin: 0;">
               <input type="checkbox" id="chkExcludeRecon" checked onchange="onTargetCriteriaChanged(true)" />
               재건축 예정 단지 자동선정 제외
             </label>
@@ -219,7 +223,7 @@
                 <select id="baseMonth" class="pc-select" onchange="onBaseDateSelectChange()"></select>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
-                <select id="housingPrice_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onHousingOptionChange()">
+                <select id="housingPrice_sel" class="pc-select" style="height: 32px; font-size: calc(0.8rem - 2px);" onchange="onHousingOptionChange()">
                   <option value="Housing_KO_region" id="housing_ko_region_name" selected>선택 지역</option>
                   <option value="Housing_KO">Korea</option>
                   <option value="Housing_OECD">OECD</option>
@@ -233,7 +237,7 @@
             <div class="pc-sub-panel">
               <div class="pc-sub-title">인플레이션률 (CPI) &amp; 임의가중치</div>
               <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
-                <select id="CPI_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onCpiOptionChange()">
+                <select id="CPI_sel" class="pc-select" style="height: 32px; font-size: calc(0.8rem - 2px);" onchange="onCpiOptionChange()">
                   <option value="CPI_KO" selected>Korea</option>
                   <option value="CPI_OECD">OECD</option>
                   <option value="CPI_US">US</option>
@@ -242,7 +246,7 @@
                 <div><input type="number" id="CPI_custom_m" class="pc-input-inline" style="width: 64px;" min="-15" max="15" step="0.1" value="0.00" oninput="onCustomCpiInput(this.value)" readonly />%</div>
               </div>
               <div class="pc-slider-row">
-                <span style="font-size: 0.74rem; white-space: nowrap;">가중치</span>
+                <span style="font-size: calc(0.74rem - 2px); white-space: nowrap;">가중치</span>
                 <input type="range" id="addonSlider" class="pc-slider" min="-15" max="15" step="0.5" value="0" oninput="onAddonChange(this.value)" />
                 <span class="pc-cm-val-wrap">
                   <input type="number" id="addon_KO_m" class="pc-input-inline" style="width: 64px; height: 24px;" min="-15" max="15" step="0.1" value="0.00" oninput="onAddonChange(this.value)" />%
@@ -260,13 +264,13 @@
                       <span>HUG 연차별 신축 환산 계수</span>
                       <button type="button" class="pc-hug-close-btn" onclick="toggleHugPopover(event)" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
                     </div>
-                    <div style="font-size:0.72rem;">비교단지의 기준시점 연차에 따라 신축 가치로 보정하는 계수입니다.</div>
+                    <div style="font-size: calc(0.72rem - 2px);">비교단지의 기준시점 연차에 따라 신축 가치로 보정하는 계수입니다.</div>
                     <div id="hugGrid" class="pc-hug-grid"></div>
                   </div>
                 </span>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 82px; gap: 6px; align-items: center;">
-                <select id="DEP_sel" class="pc-select" style="height: 32px; font-size: 0.8rem;" onchange="onDepOptionChange(this.value)">
+                <select id="DEP_sel" class="pc-select" style="height: 32px; font-size: calc(0.8rem - 2px);" onchange="onDepOptionChange(this.value)">
                   <option value="DEP_default" selected>HUG 기본값</option>
                   <option value="DEP_CUSTOM">직접설정</option>
                 </select>
@@ -283,7 +287,7 @@
       <section class="pc-card" id="cardMobileSlots">
         <div class="pc-card-header">
           <h2 class="pc-card-title"><span class="pc-step-num">3</span> 비교 단지 설정 (최대 4개)</h2>
-          <button type="button" class="pc-btn pc-btn-outline pc-btn-pill" style="height: 26px; padding: 0 11px; font-size: 0.72rem;" onclick="applySmartAutoSelect()">
+          <button type="button" class="pc-btn pc-btn-outline pc-btn-pill" style="height: 26px; padding: 0 11px; font-size: calc(0.72rem - 2px);" onclick="applySmartAutoSelect()">
             <i class="fa-solid fa-rotate-left"></i> 초기화
           </button>
         </div>
@@ -313,7 +317,7 @@
         <span class="pc-m-float-lbl">추천 평단가 (<span id="floatValidCnt">0</span>개)</span>
         <span>
           <span id="floatPyVal" class="pc-m-float-val accent">--</span>
-          <span id="floatErrorMargin" style="font-size:0.74rem;font-weight:600;color:#cbd5e1;margin-left:4px;"></span>
+          <span id="floatErrorMargin" style="font-size: calc(0.74rem - 2px);font-weight:600;color:#cbd5e1;margin-left:4px;"></span>
         </span>
       </div>
       <div class="pc-m-float-item" style="text-align: right;">
@@ -327,7 +331,7 @@
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable pc-manual-dialog">
         <div class="modal-content" style="border-radius: 4px;">
           <div class="modal-header" style="background: var(--pc-navy); color: #ffffff; padding: 12px 16px;">
-            <h5 class="modal-title" id="manualModalLabel" style="font-size: 0.95rem; font-weight: 700;">
+            <h5 class="modal-title" id="manualModalLabel" style="font-size: calc(0.95rem - 2px); font-weight: 700;">
               <i class="fa-solid fa-book-open" style="margin-right: 6px;"></i>분양가 GENERATOR 사용 매뉴얼
             </h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1234,7 +1238,7 @@
             icon: {
               content:
                 "<div style='display:flex;flex-direction:column;align-items:center;transform:translate(-50%, calc(-100% + 9px));pointer-events:none;'>" +
-                  "<div style='position:relative;z-index:1;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1.2;padding:3px 10px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2px solid #fff;letter-spacing:-0.01em;'>사업지 위치</div>" +
+                  "<div style='position:relative;z-index:1;background:#dc2626;color:#fff;font-size: calc(12px - 2px);font-weight:800;line-height:1.2;padding:3px 10px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2px solid #fff;letter-spacing:-0.01em;'>사업지 위치</div>" +
                   "<div style='position:relative;z-index:2;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #dc2626;margin-top:-3px;margin-bottom:3px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.22));'></div>" +
                   "<div style='width:18px;height:18px;border-radius:50%;background:#dc2626;border:3px solid #fff;box-shadow:0 0 0 4px rgba(220,38,38,0.28);'></div>" +
                 "</div>",
@@ -1280,8 +1284,8 @@
             if (shortName.length > 5) shortName = shortName.substr(0, 5) + "…";
 
             var iconHtml = slotNum
-              ? "<div style='background:#2563eb;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;border:2px solid #fff;white-space:nowrap;'>" + slotNum + ". " + shortName + "</div>"
-              : "<div style='background:rgba(100,116,139,0.88);color:#fff;font-size:9px;font-weight:500;padding:1px 5px;border-radius:999px;border:1px solid #fff;white-space:nowrap;'>" + shortName + "</div>";
+              ? "<div style='background:#2563eb;color:#fff;font-size: calc(10px - 2px);font-weight:700;padding:2px 6px;border-radius:999px;border:2px solid #fff;white-space:nowrap;'>" + slotNum + ". " + shortName + "</div>"
+              : "<div style='background:rgba(100,116,139,0.88);color:#fff;font-size: calc(9px - 2px);font-weight:500;padding:1px 5px;border-radius:999px;border:1px solid #fff;white-space:nowrap;'>" + shortName + "</div>";
 
             var marker = new naver.maps.Marker({
               position: new naver.maps.LatLng(Number(apt["Y"]), Number(apt["X"])),
@@ -1296,11 +1300,11 @@
             naver.maps.Event.addListener(marker, "click", function () {
               var isSelected = !!selectedMap[code];
               var btnHtml = isSelected
-                ? "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;'>제거</button>"
-                : "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-size:11px;font-weight:700;'>비교단지 추가</button>";
+                ? "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#ef4444;color:#fff;font-size: calc(11px - 2px);font-weight:700;'>제거</button>"
+                : "<button onclick=\"toggleComplexFromMap('" + code + "')\" style='margin-top:5px;width:100%;padding:4px 6px;border:none;border-radius:5px;background:#2563eb;color:#fff;font-size: calc(11px - 2px);font-weight:700;'>비교단지 추가</button>";
 
               var iwContent =
-                "<div style='padding:8px 10px;min-width:165px;font-size:11px;'>" +
+                "<div style='padding:8px 10px;min-width:165px;font-size: calc(11px - 2px);'>" +
                   "<div style='font-weight:800;'>" + apt["아파트명"] + "</div>" +
                   "<div style='color:#475569;'>" + Core.formatDistance(apt._distanceKm) + " / " + apt._buildYear + "년 / " + apt._households + "세대</div>" +
                   "<div style='color:#2563eb;font-weight:700;'>유사도 " + apt._matchScore + "점</div>" +
