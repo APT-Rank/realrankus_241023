@@ -750,7 +750,230 @@ table.data-table tbody tr:hover {
   .grid-2, .grid-3, .grid-12 { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 720px) {
-  .kpi-grid { grid-template-columns: 1fr; }
-  .topbar-inner, .filter-bar-inner, .main-wrap { padding-left: 14px; padding-right: 14px; }
+@media (max-width: 768px) {
+  html, body {
+    font-size: 13px;
+  }
+
+  .topbar-inner {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-links {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .nav-links::-webkit-scrollbar,
+  .date-presets::-webkit-scrollbar,
+  .tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-pill {
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .filter-bar-inner {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .date-presets {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .preset-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .date-range-inputs {
+    width: 100%;
+    gap: 6px;
+  }
+
+  #serviceFilter {
+    width: 100%;
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .date-input {
+    flex: 1 1 118px;
+    min-width: 0;
+    height: 34px;
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+
+  .btn-primary-sm, .btn-secondary-sm {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .status-meta {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+
+  .main-wrap {
+    padding: 12px 12px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  .insight-strip {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .insight-chip {
+    width: 100%;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  .tabs-bar {
+    gap: 6px;
+    margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
+    border-radius: 10px;
+  }
+
+  /* 모바일 2열 고밀도 KPI 카드 */
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+
+  .kpi-card {
+    padding: 12px 12px 11px;
+    border-radius: 11px;
+  }
+
+  .kpi-label {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+
+  .kpi-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .kpi-value {
+    font-size: 20px;
+    margin-bottom: 5px;
+  }
+
+  .kpi-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .panel-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .panel-title {
+    font-size: 14px;
+  }
+
+  .panel-desc {
+    font-size: 11.5px;
+  }
+
+  .chart-box {
+    height: 255px;
+  }
+
+  .chart-box.tall {
+    height: 300px;
+  }
+
+  .chart-box.short {
+    height: 220px;
+  }
+
+  .table-controls {
+    width: 100%;
+  }
+
+  .search-input, .select-input {
+    flex: 1 1 140px;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+
+  .table-scroll {
+    -webkit-overflow-scrolling: touch;
+    max-height: 380px;
+  }
+
+  table.data-table {
+    font-size: 12px;
+  }
+
+  table.data-table thead th,
+  table.data-table tbody td {
+    padding: 7px 8px;
+    white-space: nowrap;
+  }
+
+  .bar-inline {
+    display: none;
+  }
+
+  .custom-modal {
+    padding: 16px;
+  }
+
+  #toastBox {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
 }

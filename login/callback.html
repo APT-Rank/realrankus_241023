@@ -42,6 +42,17 @@
 					naverLogin.reprompt();
 					return;
 				}				
+				if (localStorage.getItem('rr_admin_naver_return') === '1') {
+					localStorage.removeItem('rr_admin_naver_return');
+					try {
+						sessionStorage.setItem('rr_admin_naver_cred', JSON.stringify({
+							id: naverLogin.user.getId(),
+							email: naverLogin.user.getEmail() || ''
+						}));
+					} catch (e) {}
+					window.location.replace("../admin/index.html");
+					return;
+				}
 				pageName = localStorage.getItem('pageName')
 				var redirect = setLogoutDest(pageName)
 				//var redirect = "http://127.0.0.1:5500"
@@ -54,6 +65,17 @@
 					opener = window.opener;
 				} else {
 					opener = window.open('', 'opener');
+				}
+				if (localStorage.getItem('rr_admin_naver_return') === '1') {
+					localStorage.removeItem('rr_admin_naver_return');
+					try {
+						sessionStorage.setItem('rr_admin_naver_cred', JSON.stringify({
+							id: naverLogin.user.getId(),
+							email: naverLogin.user.getEmail() || ''
+						}));
+					} catch (e) {}
+					window.location.replace("../admin/index.html");
+					return;
 				}
 				pageName = localStorage.getItem('pageName')
 				replace_dest = setLogoutDest(pageName)

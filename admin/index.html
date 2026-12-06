@@ -2,183 +2,471 @@
 <html lang="ko">
 
 <head>
-  <title>리얼랭커스 ADMIN</title>
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=yes, minimal-ui, viewport-fit=cover">
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>리얼랭커스 ADMIN 로그인</title>
 
-  <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;200;300;400;500;600;700;800;900&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-    integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg=="
-    crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
   <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
+  <link rel="apple-touch-icon" href="https://www.realrankus.com/realrankus-summay-192x192.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-    integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-  <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js"
-    integrity="sha256-VazP97ZCwtekAsvgPBSUwPFKdrwD3unUfSGVYrahUqU=" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
-
-  <script src="./js/admin_auth.js" type="text/javascript"></script>
-
-  <link href="../css/style_common.css" rel="stylesheet" />
-  <link href="./css/style_admin.css" rel="stylesheet" />
-
-
-  <script type="text/javascript">
-    var UserAgent = navigator.userAgent;
-    var scr_width = screen.width
-    var scr_height = screen.height
-  </script>
-
-</head>
-<style>
-</style>
-
-<body ontouchstart="">
-  <!-- 타이틀 영역 -->
-  <div id="titleBar_theme">
-    <div></div>
-    <div id="title" onClick='window.location.reload()'>리얼랭커스<span id="themeLogo">ADMIN</div>
-    <div id="title_blank"></div>
-    <div id="help"></div>
-    <div></div>
-  </div>
-
-  <div id="container">
-    <div></div>
-
-    <div id="login_centerBox">
-      <div id="login_box">
-        <div class="row mb-3">
-          <label for="inputEmail" class="col-sm-2 col-form-label">Email</label>
-          <div class="col-sm-10">
-            <input type="email" class="form-control" id="inputEmail">
-          </div>
-        </div>
-        <div class="row mb-3">
-          <label for="inputPassword" class="col-sm-2 col-form-label">Password</label>
-          <div class="col-sm-10">
-            <input type="password" class="form-control" id="inputPassword">
-          </div>
-        </div>
-        <button type="button" class="btn btn-danger" onclick="checkLogin()">로그인</button>
-      </div>
-    </div>
-
-
-    <div></div>
-  </div>
-  <div id="footer_area">
-    <div></div>
-    <div style="height: 5px; background: #162235;"></div>
-    <div></div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p"
-    crossorigin="anonymous"></script>
-
+  <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-firestore-compat.js"></script>
+  <script src="./js/admin_auth.js"></script>
 
-</body>
-
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
-    authDomain: "aptrank-cc61b.firebaseapp.com",
-    databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
-    projectId: "aptrank-cc61b",
-    storageBucket: "aptrank-cc61b.appspot.com",
-    messagingSenderId: "987401326011",
-    appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
-    measurementId: "G-LSBHV7N1ND"
-  };
-
-  // Initialize Firebase
-  firebase.initializeApp(firebaseConfig);
-
-  var today = new Date()
-  var today_year = today.getFullYear();
-  var today_month = dateReturn((today.getMonth() + 1))
-  var today_day = dateReturn(today.getDate());
-  var today_num = Number("" + today_year + today_month + today_day)
-  var today_str = today_year + "-" + today_month + "-" + today_day
-  var yesterday = new Date(today.setDate(today.getDate() - 1))
-  var yesterday_start = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate())
-
-  function dateReturn(n) {
-    return n < 10 ? "0" + n : n
-  }
-
-  $(document).ready(function () {
-    $('#container').css({ 'grid-template-columns': '1fr 1800px 1fr' })
-  });
-
-  function email_validate(email) {
-    email_regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/i;
-    if (!email_regex.test(email)) {
-      return false;
-    } else {
-      return true;
+  <style>
+    :root {
+      --bg: #090e1a;
+      --surface: #111827;
+      --surface-2: #182235;
+      --border: #24324a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #06b6d4;
+      --indigo: #6366f1;
+      --naver: #03c75a;
+      --rose: #f43f5e;
+      --emerald: #10b981;
     }
-  }
 
-  function checkLogin() {
-    var id = $('#inputEmail').val()
-    var pw = $('#inputPassword').val()
+    * { box-sizing: border-box; }
 
-    if (email_validate(id)) {
-      if (pw == '' || pw == null || pw == undefined) {
-        alert("비밀번호를 확인해 주세요")
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 0%, rgba(6, 182, 212, 0.14), transparent 45%),
+                  radial-gradient(circle at 80% 100%, rgba(99, 102, 241, 0.14), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+
+    .status-box {
+      display: none;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .status-box.info {
+      display: block;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: #67e8f9;
+    }
+
+    .status-box.error {
+      display: block;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .status-box.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .btn-naver {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      background: var(--naver);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: filter 0.15s, transform 0.1s;
+    }
+
+    .btn-naver:hover { filter: brightness(1.06); }
+    .btn-naver:active { transform: scale(0.99); }
+
+    .naver-n {
+      font-weight: 900;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .btn-quick-session {
+      display: none;
+      width: 100%;
+      height: 46px;
+      margin-top: 10px;
+      border: 1px solid rgba(6, 182, 212, 0.5);
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0 16px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-email {
+      width: 100%;
+      height: 44px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-email:hover {
+      background: #22304a;
+    }
+
+    .helper-row {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #67e8f9;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-card">
+    <div class="brand-row">
+      <span class="badge">PRIVATE ADMIN</span>
+    </div>
+    <h1 class="title">리얼랭커스 관제센터</h1>
+    <p class="subtitle">관리자 계정(네이버 또는 이메일)으로 로그인하면 PC·모바일 대시보드로 바로 입장합니다.</p>
+
+    <div id="statusBox" class="status-box"></div>
+
+    <!-- 네이버 로그인 (비밀번호 없이 OAuth로 바로 인증) -->
+    <div id="naverIdLogin" style="display: none;"></div>
+    <button type="button" class="btn-naver" id="btnNaverAdmin">
+      <span class="naver-n">N</span>
+      <span>네이버로 관리자 로그인</span>
+    </button>
+
+    <!-- 기존 네이버 세션 감지 시 1탭 입장 버튼 -->
+    <button type="button" class="btn-quick-session" id="btnQuickSession">
+      <i class="fa-solid fa-bolt"></i>
+      <span>기존 네이버 로그인 세션으로 바로 입장</span>
+    </button>
+
+    <div class="divider">또는 이메일 · 비밀번호 로그인</div>
+
+    <div class="field">
+      <label for="inputEmail">관리자 이메일</label>
+      <input type="email" id="inputEmail" placeholder="aptranking@gmail.com" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="inputPassword">비밀번호</label>
+      <input type="password" id="inputPassword" placeholder="비밀번호 입력" autocomplete="current-password" />
+    </div>
+    <button type="button" class="btn-email" id="btnEmailLogin">이메일로 로그인</button>
+
+    <div class="helper-row">
+      <span>비밀번호가 기억나지 않나요?</span>
+      <button type="button" class="link-btn" id="btnResetPw">재설정 메일 보내기</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var firebaseConfig = {
+        apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+        authDomain: "aptrank-cc61b.firebaseapp.com",
+        databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+        projectId: "aptrank-cc61b",
+        storageBucket: "aptrank-cc61b.appspot.com",
+        messagingSenderId: "987401326011",
+        appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
+        measurementId: "G-LSBHV7N1ND"
+      };
+
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
       }
-      else {
-        //유효한 이동임
-        startLogin(id, pw)
+
+      var NAVER_CLIENT_KEY = "QCL0Cjpsn2RIarmMDeKA";
+      var statusBox = document.getElementById("statusBox");
+      var emailInput = document.getElementById("inputEmail");
+      var pwInput = document.getElementById("inputPassword");
+
+      if (typeof auth_id !== "undefined" && auth_id) {
+        emailInput.value = auth_id;
       }
-    }
-    else {
-      alert("이메일 주소를 확인해 주세요")
-    }
-  }
 
-  $('#inputPassword').on('keydown', function (e) {
-    if (e.key === 'Enter') checkLogin();
-  });
+      function showStatus(type, msg) {
+        statusBox.className = "status-box " + type;
+        statusBox.textContent = msg;
+      }
 
-  firebase.auth().onAuthStateChanged(function (user) {
-    if (user && user.email === auth_id && user.uid === auth_uid) {
-      location.replace("./dashboard.html");
-    }
-  });
-
-  function startLogin(id, pw) {
-    firebase.auth().signInWithEmailAndPassword(id, pw.toString())
-      .then((userCredential) => {
-        // Signed in
-        var user = userCredential.user;
-        if (id === auth_id && user.uid === auth_uid) {
-          location.replace("./dashboard.html")
+      function verifyAndRedirect(user) {
+        if (!user) return false;
+        if (user.uid === auth_uid && (!auth_id || user.email === auth_id)) {
+          showStatus("success", "관리자 인증 완료! 대시보드로 이동합니다...");
+          window.location.replace("./dashboard.html");
+          return true;
         }
-        else {
-          alert("권한이 없는 사용자 입니다")
+        firebase.auth().signOut();
+        showStatus("error", "관리자 권한이 없는 계정입니다. (" + (user.email || user.uid) + ")");
+        return false;
+      }
+
+      function signInWithCred(email, pw) {
+        showStatus("info", "관리자 권한을 확인하는 중...");
+        return firebase.auth().signInWithEmailAndPassword(email, String(pw))
+          .then(function (cred) {
+            verifyAndRedirect(cred.user);
+          })
+          .catch(function (err) {
+            // 네이버 이메일과 관리자 이메일이 다를 수 있으므로 auth_id로 1회 폴백 시도
+            if (typeof auth_id !== "undefined" && email !== auth_id) {
+              return firebase.auth().signInWithEmailAndPassword(auth_id, String(pw))
+                .then(function (cred2) {
+                  verifyAndRedirect(cred2.user);
+                })
+                .catch(function () {
+                  showStatus("error", "로그인에 실패했습니다. 네이버 로그인을 이용하거나 비밀번호 재설정 메일을 받아 주세요. (" + (err.code || "") + ")");
+                });
+            }
+            showStatus("error", "로그인 정보를 확인해 주세요. 비밀번호를 모르시면 상단 '네이버로 관리자 로그인'을 이용하세요.");
+          });
+      }
+
+      // 1) 이미 Firebase Auth에 관리자로 로그인되어 있으면 즉시 입장
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (user && user.uid === auth_uid) {
+          window.location.replace("./dashboard.html");
         }
-        // ...
-      })
-      .catch((error) => {
-        var errorCode = error.code;
-        var errorMessage = error.message;
-        alert("로그인 정보 확인 후 다시 시도해 주세요")
       });
-  }
-</script>
+
+      // 2) 네이버 OAuth 콜백(login/callback.html)에서 돌아온 경우 자동 인증
+      try {
+        var rawCallback = sessionStorage.getItem("rr_admin_naver_cred");
+        if (rawCallback) {
+          sessionStorage.removeItem("rr_admin_naver_cred");
+          var parsed = JSON.parse(rawCallback);
+          if (parsed && parsed.id) {
+            signInWithCred(parsed.email || auth_id, parsed.id);
+          }
+        }
+      } catch (e) {}
+
+      // 3) 기존 메인 사이트의 네이버 세션(nLOG) 감지 -> 1탭 빠른 입장 제공
+      var cachedNaverId = null;
+      var cachedEmail = typeof auth_id !== "undefined" ? auth_id : "";
+      try {
+        var nLogStr = localStorage.getItem("nLOG");
+        if (nLogStr) {
+          var nLogObj = JSON.parse(nLogStr);
+          if (nLogObj && nLogObj.value && (!nLogObj.expire || Date.now() < nLogObj.expire)) {
+            cachedNaverId = String(nLogObj.value);
+          }
+        }
+        var profStr = localStorage.getItem("profile");
+        if (profStr) {
+          var profObj = JSON.parse(profStr);
+          if (profObj && profObj.email) cachedEmail = profObj.email;
+        }
+      } catch (e) {}
+
+      if (cachedNaverId) {
+        var quickBtn = document.getElementById("btnQuickSession");
+        quickBtn.style.display = "flex";
+        quickBtn.addEventListener("click", function () {
+          signInWithCred(cachedEmail || auth_id, cachedNaverId);
+        });
+      }
+
+      // 4) 네이버 로그인 SDK 초기화
+      var naverLogin = null;
+      try {
+        naverLogin = new naver.LoginWithNaverId({
+          clientId: NAVER_CLIENT_KEY,
+          callbackUrl: "https://www.realrankus.com/login/callback.html",
+          isPopup: false,
+          loginButton: { color: "green", type: 3, height: 50 }
+        });
+        naverLogin.init();
+      } catch (e) {}
+
+      document.getElementById("btnNaverAdmin").addEventListener("click", function () {
+        if (cachedNaverId && location.hostname !== "www.realrankus.com") {
+          signInWithCred(cachedEmail || auth_id, cachedNaverId);
+          return;
+        }
+        localStorage.setItem("rr_admin_naver_return", "1");
+        var hiddenBtn = document.getElementById("naverIdLogin");
+        if (hiddenBtn && hiddenBtn.firstChild) {
+          hiddenBtn.firstChild.click();
+        } else {
+          showStatus("error", "네이버 로그인 SDK를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+        }
+      });
+
+      // 5) 이메일/비밀번호 로그인
+      function handleEmailLogin() {
+        var id = (emailInput.value || "").trim();
+        var pw = pwInput.value || "";
+        if (!id || id.indexOf("@") < 1) {
+          showStatus("error", "이메일 주소를 확인해 주세요.");
+          return;
+        }
+        if (!pw) {
+          showStatus("error", "비밀번호를 입력해 주세요.");
+          return;
+        }
+        signInWithCred(id, pw);
+      }
+
+      document.getElementById("btnEmailLogin").addEventListener("click", handleEmailLogin);
+      pwInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") handleEmailLogin();
+      });
+
+      // 6) 비밀번호 재설정 메일 발송
+      document.getElementById("btnResetPw").addEventListener("click", function () {
+        var targetEmail = (emailInput.value || "").trim() || (typeof auth_id !== "undefined" ? auth_id : "");
+        if (!targetEmail) {
+          showStatus("error", "재설정 메일을 받을 이메일 주소를 입력해 주세요.");
+          return;
+        }
+        showStatus("info", targetEmail + "로 비밀번호 재설정 메일을 보내는 중...");
+        firebase.auth().sendPasswordResetEmail(targetEmail)
+          .then(function () {
+            showStatus("success", targetEmail + "로 비밀번호 재설정 메일을 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.");
+          })
+          .catch(function (err) {
+            showStatus("error", "재설정 메일 발송 실패: " + (err.message || err.code));
+          });
+      });
+    })();
+  </script>
+</body>
 
 </html>

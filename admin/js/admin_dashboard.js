@@ -231,10 +231,9 @@
   // Auth Guard
   // =========================================================================
   firebase.auth().onAuthStateChanged((user) => {
-    const expectedId = typeof auth_id !== "undefined" ? auth_id : "";
     const expectedUid = typeof auth_uid !== "undefined" ? auth_uid : "";
 
-    if (!user || user.uid !== expectedUid || user.email !== expectedId) {
+    if (!user || user.uid !== expectedUid) {
       window.location.replace("./index.html");
       return;
     }
@@ -365,6 +364,9 @@
 
     window.addEventListener("resize", () => {
       resizeVisibleCharts();
+    });
+    window.addEventListener("orientationchange", () => {
+      setTimeout(resizeVisibleCharts, 250);
     });
   }
 
