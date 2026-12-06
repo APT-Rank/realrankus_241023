@@ -2078,13 +2078,13 @@ function ListUp(listData){
 }
 
 
-  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 + 토스트 안내 + 동기 mailto 호출)
+  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 + 안내 토스트)
   function contactByEmail(email) {
     email = email || 'aptranking@gmail.com';
-    var msg = "이메일 주소(" + email + ")가 복사되었습니다.";
+    var msg = "이메일 주소(" + email + ")가 복사되었습니다. 메일 앱에 붙여넣어 문의해 주세요.";
     var showEmailToast = function(text) {
       if (typeof toastr !== 'undefined' && typeof toastr.success === 'function') {
-        toastr.options = { closeButton: false, progressBar: false, positionClass: "toast-bottom-center", timeOut: 1800 };
+        toastr.options = { closeButton: false, progressBar: false, positionClass: "toast-bottom-center", timeOut: 2500 };
         toastr.success(text);
         return;
       }
@@ -2093,9 +2093,9 @@ function ListUp(listData){
       var toast = document.createElement('div');
       toast.id = 'bizEmailToast';
       toast.textContent = text;
-      toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:99999;background:#162235;color:#fff;padding:10px 18px;border-radius:6px;font-size:0.85rem;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,0.28);pointer-events:none;';
+      toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:99999;background:#162235;color:#fff;padding:10px 18px;border-radius:6px;font-size:0.84rem;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,0.28);pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;';
       document.body.appendChild(toast);
-      setTimeout(function() { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2000);
+      setTimeout(function() { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2500);
     };
     var fallbackCopy = function(text) {
       try {
@@ -2122,14 +2122,6 @@ function ListUp(listData){
       fallbackCopy(email);
       showEmailToast(msg);
     }
-    try {
-      var a = document.createElement('a');
-      a.href = 'mailto:' + email;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (e) {}
   }
 
 function showNotice(info){

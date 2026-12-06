@@ -643,10 +643,75 @@
     color: #133eb3;    
   }
   #subRegion_line1{
-    display:grid;
-    grid-template-columns: 1fr;
-    width: 100%;
-    margin-bottom: 0.7em;
+    display: none;
+  }
+  body.biz-has-mini-summary #map_area,
+  body.biz-has-mini-summary #contentBox {
+    top: 132px;
+  }
+  .biz-mini-summary-bar {
+    position: fixed;
+    top: 99px;
+    left: 0;
+    right: 0;
+    z-index: 450;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.97);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #CBD5E1;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+  }
+  .biz-mini-summary-bar.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .biz-mini-badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .biz-mini-dot {
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+  .biz-mini-grade {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .biz-mini-score {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #64748B;
+    font-variant-numeric: tabular-nums;
+  }
+  .biz-mini-metrics {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: right;
+    font-size: 0.72rem;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .biz-mini-metrics strong {
+    font-weight: 600;
   }
   #region_eval_table{
     display:grid;
@@ -1584,14 +1649,12 @@
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    background: rgba(255, 255, 255, 0.96);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    border: 1px solid #CBD5E1;
+    background: #162235;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 6px;
-    padding: 4px 4px 3px 4px;
+    padding: 4px 6px 3px 6px;
     box-sizing: border-box;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    box-shadow: rgba(0, 0, 0, 0.16) 0px 3px 6px, rgba(0, 0, 0, 0.23) 0px 3px 6px;
     opacity: 0;
     pointer-events: none;
     transform: translateY(14px);
@@ -1618,17 +1681,18 @@
     letter-spacing: -0.03em;
     white-space: nowrap;
     border-radius: 4px;
-    background: #F1F5F9;
-    color: #475569;
+    background: rgba(255, 255, 255, 0.10);
+    color: rgba(255, 255, 255, 0.90);
   }
   .biz-period-float .biz-period-btn.active {
-    background: #162235;
-    color: #FFFFFF;
+    background: #FFFFFF;
+    color: #162235;
+    font-weight: 700;
   }
   .biz-period-float-status {
     font-size: 0.58rem;
     font-weight: 500;
-    color: #64748B;
+    color: #F8FAFC;
     text-align: center;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -1666,7 +1730,7 @@
   }
   .biz-period-status {
     font-size: 0.74rem;
-    color: #64748B;
+    color: #bbbdc1;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }

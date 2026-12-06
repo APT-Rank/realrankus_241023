@@ -95,7 +95,7 @@
   <script src="./biz_capture.js?v=20261206_19"></script>
 
   <link href="../css/style_common.css?v=20261206_1" rel="stylesheet"/>
-  <link href="./style_biz_m.css?v=20261206_27" rel="stylesheet"/>
+  <link href="./style_biz_m.css?v=20261206_33" rel="stylesheet"/>
 </head>
 <style>
 </style>
@@ -238,6 +238,9 @@
           } catch(e) {}
         })();
       </script>
+
+      <!--스크롤 시 상단 고정 1줄 총평 미니 바-->
+      <div id="bizMiniSummaryBar" class="biz-mini-summary-bar" onclick="bizScrollToSummary()" data-html2canvas-ignore="true"></div>
 
       <!--시계열 기간 플로팅 바 (이전 버튼 좌측 상시 표시: 1줄 버튼 + 하단 기간 표시)-->
       <div id="bizPeriodFloat" class="biz-period-float" role="group" aria-label="시계열 조회 기간" data-html2canvas-ignore="true">
@@ -532,6 +535,30 @@
     }, 350, 'swing'
     );
     $("#bizPeriodFloat").removeClass("is-visible");
+    bizClearMiniSummary();
+  }
+
+  function bizSyncMiniSummaryVisibility() {
+    var bar = document.getElementById("bizMiniSummaryBar");
+    if (!bar) return;
+    if (!bar.innerHTML.trim() || selectedRegion === "Korea") {
+      bar.classList.remove("is-visible");
+      document.body.classList.remove("biz-has-mini-summary");
+      return;
+    }
+    bar.classList.add("is-visible");
+    document.body.classList.add("biz-has-mini-summary");
+  }
+  function bizClearMiniSummary() {
+    var bar = document.getElementById("bizMiniSummaryBar");
+    if (bar) {
+      bar.innerHTML = "";
+      bar.classList.remove("is-visible");
+    }
+    document.body.classList.remove("biz-has-mini-summary");
+  }
+  function bizScrollToSummary() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }  
 
   function openURL(url){    
@@ -1430,6 +1457,22 @@ function ListUp(listData){
                 eval_summary += "<li>" + "종합 결과 <span style='color:" + set_text_color(total_score[0][1]) + "'>'" + total_score[0][1] + "'</span>"
                 shareTextSum += "ㆍ" + "종합적 결과, " + region_name + "는 현재 진입하기에 '" + total_score[0][1] + "'" + "\n"
 
+                var miniBarEl = document.getElementById("bizMiniSummaryBar");
+                if (miniBarEl) {
+                  var miniScoreTxt = total_score[0][0] < 0 ? "(--.--)" : "(" + total_score[0][0].toFixed(2) + "점)";
+                  miniBarEl.innerHTML =
+                    "<div class='biz-mini-badge'>" +
+                      "<span class='biz-mini-dot' style='color:" + set_color(total_score[0][0], total_score[0][1]) + "'>●</span>" +
+                      "<span class='biz-mini-grade'>" + total_score[0][1] + "</span>" +
+                      "<span class='biz-mini-score'>" + miniScoreTxt + "</span>" +
+                    "</div>" +
+                    "<div class='biz-mini-metrics'>" +
+                      "매매 <strong style='color:" + set_text_color(sales_score[1][2]) + "'>" + sales_score[1][2] + "</strong>" +
+                      " · 거래 <strong style='color:" + set_text_color(deal_score[0][1]) + "'>" + deal_score[0][1] + "</strong>" +
+                      " · 공급 <strong style='color:" + set_text_color(supply_score[1]) + "'>" + supply_status + "</strong>" +
+                    "</div>";
+                }
+
                 addon_html += "<div id='region_summary'>" + eval_summary + "</div>"
               addon_html +="</div>"
             addon_html += "</div>"
@@ -2038,6 +2081,11 @@ function ListUp(listData){
   }
 
   $('#dataList').append(addon_html);
+  if (selectedRegion === 'Korea') {
+    bizClearMiniSummary();
+  } else {
+    bizSyncMiniSummaryVisibility();
+  }
   if (bizRankURL) bizLoadRank(bizRankURL, bizRegionRevision);
   if (bizRateURL) bizLoadPriceRate(bizRateURL, bizRegionRevision);
   if(selectedRegion != 'Korea'){
@@ -2072,13 +2120,13 @@ function ListUp(listData){
 }
 
 
-  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 + 토스트 안내 + 동기 mailto 호출)
+  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 + 안내 토스트)
   function contactByEmail(email) {
     email = email || 'aptranking@gmail.com';
-    var msg = "이메일 주소(" + email + ")가 복사되었습니다.";
+    var msg = "이메일 주소(" + email + ")가 복사되었습니다. 메일 앱에 붙여넣어 문의해 주세요.";
     var showEmailToast = function(text) {
       if (typeof toastr !== 'undefined' && typeof toastr.success === 'function') {
-        toastr.options = { closeButton: false, progressBar: false, positionClass: "toast-bottom-center", timeOut: 1800 };
+        toastr.options = { closeButton: false, progressBar: false, positionClass: "toast-bottom-center", timeOut: 2500 };
         toastr.success(text);
         return;
       }
@@ -2087,9 +2135,9 @@ function ListUp(listData){
       var toast = document.createElement('div');
       toast.id = 'bizEmailToast';
       toast.textContent = text;
-      toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:99999;background:#162235;color:#fff;padding:10px 18px;border-radius:6px;font-size:0.85rem;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,0.28);pointer-events:none;';
+      toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:99999;background:#162235;color:#fff;padding:10px 18px;border-radius:6px;font-size:0.84rem;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,0.28);pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;';
       document.body.appendChild(toast);
-      setTimeout(function() { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2000);
+      setTimeout(function() { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2500);
     };
     var fallbackCopy = function(text) {
       try {
@@ -2116,14 +2164,6 @@ function ListUp(listData){
       fallbackCopy(email);
       showEmailToast(msg);
     }
-    try {
-      var a = document.createElement('a');
-      a.href = 'mailto:' + email;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (e) {}
   }
 
 function showNotice(info){
