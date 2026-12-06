@@ -86,7 +86,7 @@
   <script src="./biz_capture.js?v=20261206_19"></script>
 
   <link href="../css/style_common.css?v=20261206_1" rel="stylesheet"/>
-  <link href="./style_biz.css?v=20261206_19" rel="stylesheet"/>
+  <link href="./style_biz.css?v=20261206_20" rel="stylesheet"/>
 
   <script type="text/javascript">
     var UserAgent = navigator.userAgent;
@@ -1367,10 +1367,10 @@ function ListUp(listData){
                   addon_html += "<div style='color:" + set_color(total_score[0][0], total_score[0][1]) +"; font-size: 2rem; line-height:1.3em'>●</div>"
                   addon_html += "<div style='line-height: 1em; font-weight: 600'>" + total_score[0][1] + "</div>"
                   if(total_score[0][0] < 0){
-                    addon_html += "<div style='font-size: 0.7em; font-weight: 600; color: #64748B'>(--.--)</div>"
+                    addon_html += "<div style='font-size: 0.8em; font-weight: 600'>(--.--)</div>"
                   }
                   else{
-                    addon_html += "<div style='font-size: 0.7em; font-weight: 600; color: #64748B'>(" + total_score[0][0].toFixed(2) + "점)</div>"
+                    addon_html += "<div style='font-size: 0.8em; font-weight: 600'>(" + total_score[0][0].toFixed(2) + "점)</div>"
                   }
                 addon_html += "</div>"
 
@@ -1867,20 +1867,29 @@ function ListUp(listData){
 
               addon_html += "<div class='graph'> <canvas id='supplyChart'></canvas></div>"
 
-              addon_html += "<div class = 'subRegion_supply_table2'>"
-                addon_html += "<div class='table_top'>1년 후</div>" + "<div class='table_top'>2년 후</div>" + "<div class='table_top'>3년 후</div>"// + "<div class='table_top'>4년 후</div>"
-                
-                supply_1y = Number(supply_volume[4] + supply_new_volume[4]).toLocaleString() + "세대"
-                supply_2y = Number(supply_volume[5] + supply_new_volume[5]).toLocaleString() + "세대"
-                supply_3y = Number(supply_volume[6] + supply_new_volume[6]).toLocaleString() + "세대"
-                //supply_4y = Number(supply_volume[4] + supply_new_volume[4]).toLocaleString() + "세대"
+              var supply_text = ["", "23년", "24년", "25년", "26년", "27년", "28년", "29년", ""]
+              addon_html += "<div class='subRegion_supply_table2 biz-ts-summary biz-ts-summary-3'>"
+                addon_html += "<div class='biz-ts-head'>1년 후 ('" + supply_text[5].replace("년", "") + ")</div>"
+                  + "<div class='biz-ts-head'>2년 후 ('" + supply_text[6].replace("년", "") + ")</div>"
+                  + "<div class='biz-ts-head'>3년 후 ('" + supply_text[7].replace("년", "") + ")</div>"
 
-                var supply_text = ["", "23년", "24년", "25년", "26년", "27년", "28년", "29년", ""]
+                var supply_1y_num = Number(supply_volume[4] + supply_new_volume[4]) || 0
+                var supply_2y_num = Number(supply_volume[5] + supply_new_volume[5]) || 0
+                var supply_3y_num = Number(supply_volume[6] + supply_new_volume[6]) || 0
+                var bizSupplyCellHtml = function(val) {
+                  var pct = (Number(supply_proper) > 0) ? Math.round((val / Number(supply_proper)) * 100) : 0;
+                  var cls = pct > 100 ? " biz-ts-risk" : "";
+                  return "<div class='biz-ts-cell'>"
+                    + "<div class='biz-ts-val" + cls + "'>" + Math.round(val).toLocaleString() + "세대</div>"
+                    + "<div class='biz-ts-sub'>적정 대비 " + pct + "%</div>"
+                    + "</div>";
+                };
+
                 var supply_array = [null, supply_volume[0], supply_volume[1], supply_volume[2], supply_volume[3], supply_volume[4], supply_volume[5], supply_volume[6], null]
                 var supply_new_array = [null, supply_new_volume[0], supply_new_volume[1], supply_new_volume[2], supply_new_volume[3], supply_new_volume[4], supply_new_volume[5], supply_new_volume[6], null]
                 var supply_10y = [supply_proper, supply_proper, supply_proper, supply_proper, supply_proper, supply_proper, supply_proper, supply_proper, supply_proper]
 
-                addon_html += "<div>" + supply_1y + "</div>" + "<div>" + supply_2y + "</div>" + "<div>" + supply_3y + "</div>" //+ "<div>" + supply_4y + "</div>"
+                addon_html += bizSupplyCellHtml(supply_1y_num) + bizSupplyCellHtml(supply_2y_num) + bizSupplyCellHtml(supply_3y_num)
               addon_html += "</div>"
             addon_html += "</div>"
 

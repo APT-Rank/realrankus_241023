@@ -1843,6 +1843,9 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
+  .biz-ts-summary.biz-ts-summary-3 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
   .biz-ts-head {
     background: #EDF2F7;
     color: #475569;
