@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: 분양가 리포트 모바일 이미지 캡처 저장 단위 테스트 신규 추가
+ */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

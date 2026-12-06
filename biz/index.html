@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+  - 2026-12-02: Chart.js 3.9.1 업그레이드 / 2026년 12월 데이터/업데이트 반영
+  - 2026-12-05: BIZ 지도 인터랙션 및 데이터 로딩 안정화 / BIZ 모바일 지도 지역 선택 복원 / BIZ SVG 지도 경계선 통일, 한강 표시, 포커스 디밍 및 3종 컬러 테마 추가
+  - 2026-12-06: BIZ 서울 지도 한강 물리 수로(폭 18) 반영 및 모바일 테마 선택기 제거 / 광역/전체 집계 지역 TOP 7 랭크 카드 및 404 요청 생략으로 이중 리플로우 방지 / BIZ 요약 텍스트 및 신호등 도트 색상을 활성 지도 팔레트와 동기화 / BIZ R2 시계열 조회, 1.5x 고해상도 A4 캡처(PC/모바일 통일) 및 UI 개선 / BIZ 공급물량 하단 적정 대비 비율·연도 표기 추가 및 카드 높이 통일
+-->
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -2072,19 +2078,58 @@ function ListUp(listData){
 }
 
 
-  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 안내 + mailto 링크 호출)
+  // 2026-10-23: 이메일 문의하기 핸들러 (클립보드 복사 + 토스트 안내 + 동기 mailto 호출)
   function contactByEmail(email) {
     email = email || 'aptranking@gmail.com';
-    if (typeof CopyToClipboard === 'function') {
-      CopyToClipboard(email, "이메일 주소(" + email + ")가 복사되었습니다.");
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(email);
-    }
-    setTimeout(function() {
+    var msg = "이메일 주소(" + email + ")가 복사되었습니다.";
+    var showEmailToast = function(text) {
+      if (typeof toastr !== 'undefined' && typeof toastr.success === 'function') {
+        toastr.options = { closeButton: false, progressBar: false, positionClass: "toast-bottom-center", timeOut: 1800 };
+        toastr.success(text);
+        return;
+      }
+      var old = document.getElementById('bizEmailToast');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var toast = document.createElement('div');
+      toast.id = 'bizEmailToast';
+      toast.textContent = text;
+      toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:99999;background:#162235;color:#fff;padding:10px 18px;border-radius:6px;font-size:0.85rem;font-weight:600;box-shadow:0 6px 18px rgba(15,23,42,0.28);pointer-events:none;';
+      document.body.appendChild(toast);
+      setTimeout(function() { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 2000);
+    };
+    var fallbackCopy = function(text) {
       try {
-        location.href = 'mailto:' + email;
+        var host = document.getElementById('exampleModal') || document.body;
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+        host.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        host.removeChild(ta);
       } catch (e) {}
-    }, 150);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(email).then(function() {
+        showEmailToast(msg);
+      }).catch(function() {
+        fallbackCopy(email);
+        showEmailToast(msg);
+      });
+    } else {
+      fallbackCopy(email);
+      showEmailToast(msg);
+    }
+    try {
+      var a = document.createElement('a');
+      a.href = 'mailto:' + email;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (e) {}
   }
 
 function showNotice(info){

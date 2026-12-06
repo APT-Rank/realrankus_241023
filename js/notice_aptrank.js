@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-02: 2026년 12월 데이터/업데이트 반영
+ */
 var notice_202612 = 
 "<div class='popupTitle' style='text-align: center; padding-bottom: 1em'> 2026년 12월 업데이트 안내 (2026-12-02)</div>"
 +"<ul>"

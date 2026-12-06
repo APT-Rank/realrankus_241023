@@ -1,3 +1,8 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: BIZ 지도 선택·터치·호버 제어 모듈 및 단위 테스트 신규 추가 / BIZ SVG 지도 경계선 통일, 한강 표시, 포커스 디밍 및 3종 컬러 테마 추가
+ * - 2026-12-06: BIZ 요약 텍스트 및 신호등 도트 색상을 활성 지도 팔레트와 동기화
+ */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

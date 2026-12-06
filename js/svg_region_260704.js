@@ -1,3 +1,8 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: BIZ SVG 지도 경계선 통일, 한강 표시, 포커스 디밍 및 3종 컬러 테마 추가
+ * - 2026-12-06: BIZ 서울 지도 한강 물리 수로(폭 18) 반영 및 모바일 테마 선택기 제거
+ */
 var svg_Korea = `
 <svg version='1.1' id='Layer_1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' x='0px' y='0px' viewBox='-30 0 550 950' style='enable-background:new 0 0 500 950;' xml:space='preserve'>
 <style type='text/css'>

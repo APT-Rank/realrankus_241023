@@ -1,3 +1,5 @@
+# [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+# - 2026-11-30: R2 단일 데이터 소스 업로드 로직 개선
 import os
 import sys
 import boto3

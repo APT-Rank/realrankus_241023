@@ -1,3 +1,9 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-04: 가격예측 모달 공용 CSS 분리 및 중복 스타일 제거
+ * - 2026-12-05: 가격예측 평형 매칭 정확도 개선 및 최근 실거래가 표시 추가
+ * - 2026-12-06: 가격예측 모달 부분 블러·명시적 조회권 차감·월간 무료 재열람 및 F12 우회 차단 적용 / 예측 모달 배지/근거 강조 텍스트 font-weight(600) 통일
+ */
 /* 2026-12-04: RealRankus Price Prediction Modal + Entry Banner Standalone CSS */
   /* 2026-12-02: 가격예측 상세 분석 모달 (2026-12-03: 부드러운 페이드/바텀시트 슬라이드업 애니메이션 적용) */
   .predModalOverlay {
@@ -366,7 +372,7 @@
 
   .predRankBadge strong {
     color: #ffffff;
-    font-weight: 800;
+    font-weight: 600;
   }
 
   .predAddrDivider {
@@ -846,7 +852,7 @@
 
   .predEvList li strong {
     color: #0f172a;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .predEvGuide {

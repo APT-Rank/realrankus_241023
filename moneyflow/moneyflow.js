@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-11-30: 모바일 초기 렌더링 전 시장 데이터 선조회/갱신 적용
+ */
 function get_direction(val){
   val_result = ""
 

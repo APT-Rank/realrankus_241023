@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-06: BIZ 페이지 및 data-i18n-skip 요소 플로팅 닫기 버튼 번역 제외 처리
+ */
 /**
  * @file i18n.js
  * @description 다국어 번역 런타임 로더.
@@ -245,7 +249,9 @@ function translateStaticHTML() {
 
   // 닫기 플로팅 버튼들
   var closeSearchFloat = $('#closeSearch_floating #clostText_floating');
-  if (closeSearchFloat.length) closeSearchFloat.text(t('ui.close_search', closeSearchFloat.text()));
+  if (closeSearchFloat.length && !closeSearchFloat.closest('[data-i18n-skip="true"]').length && (typeof pageName === 'undefined' || pageName !== 'aptrank_BIZ')) {
+    closeSearchFloat.text(t('ui.close_search', closeSearchFloat.text()));
+  }
   var closeRegSearchFloat = $('#closeRegionSearch_floating #clostText_floating');
   if (closeRegSearchFloat.length) closeRegSearchFloat.text(t('ui.close_search', closeRegSearchFloat.text()));
   var closeUniSearchFloat = $('#closeUnifiedSearch_floating #clostText_floating');

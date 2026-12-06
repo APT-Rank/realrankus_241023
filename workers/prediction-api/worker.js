@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-02: 가격예측 API Cloudflare Worker 보안 게이트웨이 신규 추가
+ */
 /**
  * RealRankus Price Prediction Security Gateway (Cloudflare Worker)
  * - Verifies Firebase Auth ID Token (RS256 JWT) using Google's official JWKS

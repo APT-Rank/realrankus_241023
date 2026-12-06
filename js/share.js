@@ -1,3 +1,8 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: BIZ 지도 인터랙션 및 데이터 로딩 안정화 / 가격예측 평형 매칭 정확도 개선 및 최근 실거래가 표시 추가
+ * - 2026-12-06: PC 웹 뷰포트 높이 가변 레이아웃 적용 및 하단 메뉴바 여백 유지
+ */
 (function () {
   var userAgent = navigator.userAgent.toLowerCase();
   var isIOS = /iphone|ipad|ipod/i.test(userAgent);

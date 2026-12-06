@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: 가격예측 평형 매칭 유틸리티 및 단위 테스트 신규 추가
+ */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { findMatch } = require("./js/price_prediction_area_match.js");

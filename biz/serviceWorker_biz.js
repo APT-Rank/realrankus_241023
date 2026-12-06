@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * - 2026-12-05: BIZ 지도 인터랙션 및 데이터 로딩 안정화
+ */
 const offlineCacheName = "realrankus-biz-offline-v1";
 const offlineFallbackPage = new URL("../offline.html", self.registration.scope).toString();
 
