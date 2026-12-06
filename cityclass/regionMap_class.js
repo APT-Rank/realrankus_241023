@@ -55,8 +55,9 @@ async function drawMap(region_data, sido_list, gungu_list){
     minZoom_limit = 7
   }
   else{
-    dw = $("#contentBox").width()
-    dh = $("#contentBox").height() - $("#option_area").height() - 8
+    var webMapSize = getCityClassWebMapSize();
+    dw = webMapSize.width
+    dh = webMapSize.height
     zoom_control = true
     zoom_level = 14
     minZoom_limit = 7
@@ -531,8 +532,45 @@ function mapTableModeChange(){
     $("#map_table_text").html("표 보기")    
 
     view_mode = "map"
+    resizeCityClassWebMap()
   }
 }
+
+function getCityClassWebMapSize() {
+  var $contentBox = $("#contentBox");
+  var $optionArea = $("#option_area");
+  var dw = Math.max(300, Math.floor($contentBox.innerWidth() || 1764));
+  var dh = Math.max(300, Math.floor(($contentBox.innerHeight() || 850) - ($optionArea.outerHeight(true) || 0)));
+  return { width: dw, height: dh };
+}
+
+var _ccWebMapResizeRaf = null;
+function resizeCityClassWebMap() {
+  if (typeof isMobile !== "undefined" && isMobile) return;
+  if (typeof defaultMap === "undefined" || !defaultMap || typeof defaultMap.setSize !== "function") return;
+  var size = getCityClassWebMapSize();
+  defaultMap.setSize(new naver.maps.Size(size.width, size.height));
+}
+
+function scheduleCityClassWebMapResize() {
+  if (typeof isMobile !== "undefined" && isMobile) return;
+  if (_ccWebMapResizeRaf) cancelAnimationFrame(_ccWebMapResizeRaf);
+  _ccWebMapResizeRaf = requestAnimationFrame(function () {
+    _ccWebMapResizeRaf = null;
+    resizeCityClassWebMap();
+  });
+}
+
+$(window).on("resize.ccWebMap", scheduleCityClassWebMapResize);
+
+$(function () {
+  if (typeof isMobile !== "undefined" && isMobile) return;
+  var contentBoxEl = document.getElementById("contentBox");
+  if (contentBoxEl && typeof ResizeObserver !== "undefined") {
+    var ro = new ResizeObserver(scheduleCityClassWebMapResize);
+    ro.observe(contentBoxEl);
+  }
+});
 
 var isCurrentLocationActive = false;
 var userCurrentLat = null;

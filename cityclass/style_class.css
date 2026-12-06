@@ -2579,3 +2579,77 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+
+  /* 2026-12-06: CityClass PC 웹 뷰포트 높이 기반 가변 레이아웃 (가로폭 유지, 모바일 index_m.html 미영향) */
+  html:has(body.cc-web) {
+    height: 100%;
+  }
+  body.cc-web {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 640px;
+    padding-top: 0;
+    padding-bottom: calc(3em + 20px);
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  @media (max-height: 639px) {
+    body.cc-web {
+      height: 640px;
+      overflow-y: auto;
+    }
+  }
+  body.cc-web #titleBar_theme {
+    flex: 0 0 50px;
+    height: 50px;
+    min-width: 1800px;
+  }
+  body.cc-web #container {
+    flex: 1 1 0%;
+    height: 0;
+    min-height: 0;
+    min-width: 1800px;
+    grid-template-rows: 100%;
+    padding-bottom: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  body.cc-web #centerBox {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: 100%;
+  }
+  body.cc-web #contentBox {
+    display: flex;
+    flex-direction: column;
+    top: 0;
+    margin-top: 10px;
+    height: calc(100% - 10px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.cc-web #option_area {
+    flex: 0 0 auto;
+  }
+  body.cc-web #table_area {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  body.cc-web #map_area {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  body.cc-web #map_table {
+    position: fixed;
+    top: unset;
+    bottom: calc(3em + 32px);
+    left: 90px;
+    z-index: 600;
+  }

@@ -1629,3 +1629,88 @@
       left: 50%;
     }    
   }
+
+  /* 2026-12-06: MoneyFlow PC 웹 뷰포트 높이 기반 가변 레이아웃 (가로폭 유지, 하단 #linkToAptrank_bottom 여백 20px 유지) */
+  html:has(body.mf-web) {
+    height: 100%;
+  }
+  body.mf-web {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 640px;
+    padding-top: 0;
+    padding-bottom: calc(3em + 20px);
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  @media (max-height: 639px) {
+    body.mf-web {
+      height: 640px;
+      overflow-y: auto;
+    }
+  }
+  body.mf-web #titleBar_theme {
+    flex: 0 0 50px;
+    height: 50px;
+    min-width: 1800px;
+  }
+  body.mf-web #container {
+    flex: 1 1 0%;
+    height: 0;
+    min-height: 0;
+    min-width: 1800px;
+    grid-template-rows: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  body.mf-web #centerBox {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: 100%;
+  }
+  body.mf-web #map_area {
+    display: flex;
+    flex-direction: column;
+    top: 0;
+    margin-top: 10px;
+    height: calc(100% - 10px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.mf-web #hourly_info {
+    flex: 0 0 auto;
+  }
+  body.mf-web #financials {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    overflow-y: auto;
+  }
+  body.mf-web #contentBox {
+    display: flex;
+    flex-direction: column;
+    top: 0;
+    margin-top: 10px;
+    height: calc(100% - 10px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.mf-web #shortcut {
+    flex: 0 0 auto;
+  }
+  body.mf-web #graph_area {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  body.mf-web .graph_mf {
+    height: clamp(360px, 46vh, 600px);
+  }
+  body.mf-web #footer_area {
+    display: none;
+  }

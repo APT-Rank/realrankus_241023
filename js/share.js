@@ -1422,10 +1422,10 @@ function setupBottomMenu(currentMenu) {
     heightMargin = 1030
   }
   if (currentMenu == "moneyflow") {
-    heightMargin = 1000
+    heightMargin = 0
   }
   if (currentMenu == "cityclass") {
-    heightMargin = 986
+    heightMargin = 0
   }
 
   if (!isMobile && (currentMenu == "aptrank_biz" || currentMenu == "aptrank_priceCal" || currentMenu == "moneyflow" || currentMenu == "cityclass")) {
