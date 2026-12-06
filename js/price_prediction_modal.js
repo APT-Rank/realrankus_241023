@@ -298,22 +298,28 @@
       "              <span class='lgDot is-pes'></span>조정장",
       "            </span>",
       "          </div>",
-      "          <div class='predChartCanvasWrap'><canvas id='predScenarioChart'></canvas></div>",
+      "          <div class='predChartCanvasWrap'>",
+      "            <canvas id='predScenarioChart'></canvas>",
+      "            <div id='predChartBlurMask' class='predChartBlurMask' style='display:none;' data-html2canvas-ignore='true'>",
+      "              <span class='predChartBlurPill'><i class='fa-solid fa-lock'></i> 예측 구간</span>",
+      "            </div>",
+      "          </div>",
       "        </div>",
-      "        <div id='predScenarioCards' class='predScenarioCards'></div>",
-      "        <div id='predEvidenceBox' class='predEvidenceBox'></div>",
-      "      </div>",
-      "    </div>",
-      "    <div id='predLockOverlay' class='predLockOverlay' style='display:none;' data-html2canvas-ignore='true'>",
-      "      <div class='predLockCard'>",
-      "        <div class='predLockIcon'><i class='fa-solid fa-lock'></i></div>",
-      "        <h6 class='predLockTitle'>보유한 가격예측 조회권을 모두 사용했습니다</h6>",
-      "        <p id='predLockDesc' class='predLockDesc'>카카오톡 이미지카드로 공유하고 지인이 확인하면 <strong>즉시 +3회</strong> 충전됩니다.</p>",
-      "        <div id='predLockTimerRow' class='predLockTimerRow'></div>",
-      "        <button type='button' id='predLockShareBtn' class='predLockKakaoBtn'>",
-      "          <i class='fa-solid fa-comment'></i> <span>카카오톡 이미지카드로 공유하고 +3회 받기</span>",
-      "        </button>",
-      "        <div id='predLockSubNote' class='predLockSubNote'>8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회</div>",
+      "        <div id='predCoreLockWrap' class='predCoreLockWrap'>",
+      "          <div id='predScenarioCards' class='predScenarioCards'></div>",
+      "          <div id='predEvidenceBox' class='predEvidenceBox'></div>",
+      "          <div id='predUnlockGate' class='predUnlockGate' style='display:none;' data-html2canvas-ignore='true'>",
+      "            <div class='predUnlockCard'>",
+      "              <h6 id='predUnlockTitle' class='predUnlockTitle'>가격예측 결과 확인하기</h6>",
+      "              <p id='predUnlockDesc' class='predUnlockDesc'></p>",
+      "              <div id='predUnlockTimerRow' class='predUnlockTimerRow' style='display:none;'></div>",
+      "              <button type='button' id='predUnlockActionBtn' class='predUnlockActionBtn'>",
+      "                <i class='fa-solid fa-unlock-keyhole'></i> <span>가격예측 보기</span>",
+      "              </button>",
+      "              <div id='predUnlockSubNote' class='predUnlockSubNote'></div>",
+      "            </div>",
+      "          </div>",
+      "        </div>",
       "      </div>",
       "    </div>",
       "    <button type='button' id='predShareFab' class='predShareFab' title='카카오톡 이미지카드 공유 (+3회 충전)' aria-label='카카오톡 이미지카드 공유' data-html2canvas-ignore='true'>",
@@ -353,10 +359,10 @@
         sharePricePredictionKakaoCard(shareFab);
       });
     }
-    var lockShareBtn = document.getElementById("predLockShareBtn");
-    if (lockShareBtn) {
-      lockShareBtn.addEventListener("click", function () {
-        sharePricePredictionKakaoCard(lockShareBtn);
+    var unlockActionBtn = document.getElementById("predUnlockActionBtn");
+    if (unlockActionBtn) {
+      unlockActionBtn.addEventListener("click", function () {
+        handleUnlockGateAction(unlockActionBtn);
       });
     }
     var ticketChip = document.getElementById("predTicketHeaderChip");
@@ -1308,33 +1314,165 @@
     });
   }
 
-  function setPredLockState(locked) {
-    var dialog = document.querySelector("#pricePredictionModal .predModalDialog");
-    var lockOv = document.getElementById("predLockOverlay");
-    predState.isLocked = !!locked;
-    if (dialog) dialog.classList.toggle("is-locked", !!locked);
-    if (!lockOv) return;
-    if (!locked) {
-      lockOv.style.display = "none";
+  function getPayloadDataVersion(payload) {
+    if (payload && payload.updated_ym) {
+      var u = String(payload.updated_ym).replace(/[^0-9]/g, "");
+      if (u.length >= 6) return u.slice(0, 6);
+    }
+    if (payload && Array.isArray(payload.dates) && payload.dates.length > 0) {
+      var lastD = String(payload.dates[payload.dates.length - 1] || "").replace(/[^0-9]/g, "");
+      if (lastD.length >= 6) return lastD.slice(0, 6);
+    }
+    if (window.PredTicketManager && typeof window.PredTicketManager.getCurrentDataVersion === "function") {
+      return window.PredTicketManager.getCurrentDataVersion();
+    }
+    return "";
+  }
+
+  function isCurrentAreaUnlocked() {
+    if (!window.PredTicketManager || !predState.payload) return true;
+    var activeType = getActiveTypeObj();
+    if (!activeType) return true;
+    return window.PredTicketManager.isUnlocked(
+      String(predState.payload.complex_code || ""),
+      activeType.pyung_type,
+      {
+        bypassFreeShare: Boolean(predState.isSharedView),
+        dataVersion: getPayloadDataVersion(predState.payload)
+      }
+    );
+  }
+
+  function syncChartBlurMaskPosition() {
+    var mask = document.getElementById("predChartBlurMask");
+    if (!mask) return;
+    if (!predState.isLocked) {
+      mask.style.display = "none";
       return;
     }
-    var timerRow = document.getElementById("predLockTimerRow");
-    var subNote = document.getElementById("predLockSubNote");
-    if (window.PredTicketManager) {
-      var st = window.PredTicketManager.getStatus();
-      if (timerRow) {
+    var splitX = (predModalChart && typeof predModalChart.$forecastSplitX === "number" && isFinite(predModalChart.$forecastSplitX))
+      ? Math.max(0, Math.round(predModalChart.$forecastSplitX))
+      : null;
+    if (splitX !== null) {
+      mask.style.left = splitX + "px";
+    } else {
+      mask.style.left = "52%";
+    }
+    mask.style.display = "flex";
+  }
+
+  function setPredLockState(locked, skipRerender) {
+    var dialog = document.querySelector("#pricePredictionModal .predModalDialog");
+    var gate = document.getElementById("predUnlockGate");
+    var capBtn = document.getElementById("predCaptureFab");
+    var prevLocked = !!predState.isLocked;
+    predState.isLocked = !!locked;
+    if (dialog) dialog.classList.toggle("is-core-locked", !!locked);
+    if (capBtn) capBtn.classList.toggle("is-disabled-locked", !!locked);
+    // 2026-12-06: 잠금 상태 전환 시 실제 예측 데이터 <-> 마스킹 더미 데이터 즉시 재렌더링 (F12 CSS 블러 제거 우회 차단)
+    if (!skipRerender && prevLocked !== predState.isLocked && predState.payload) {
+      renderRightPanel();
+    }
+    syncChartBlurMaskPosition();
+    if (!gate) return;
+    if (!locked) {
+      gate.style.display = "none";
+      return;
+    }
+
+    var titleEl = document.getElementById("predUnlockTitle");
+    var descEl = document.getElementById("predUnlockDesc");
+    var timerEl = document.getElementById("predUnlockTimerRow");
+    var actionBtn = document.getElementById("predUnlockActionBtn");
+    var subNote = document.getElementById("predUnlockSubNote");
+
+    var st = window.PredTicketManager ? window.PredTicketManager.getStatus() : { loggedIn: true, total: 3, baseMax: 3, totalMax: 6, nextRefillInMs: 0, dailyRewardTimes: 0, dailyRewardMax: 3 };
+    var mode = !st.loggedIn ? "login" : (st.total > 0 ? "unlock" : "exhausted");
+    gate.setAttribute("data-lock-mode", mode);
+    if (actionBtn) {
+      actionBtn.setAttribute("data-lock-mode", mode);
+      actionBtn.classList.toggle("is-kakao", mode === "exhausted");
+      actionBtn.disabled = false;
+    }
+
+    if (mode === "login") {
+      if (titleEl) titleEl.textContent = "로그인하고 가격예측 결과를 확인하세요";
+      if (descEl) descEl.innerHTML = "로그인 시 가격예측 조회권 <strong>기본 3회</strong>가 무료로 제공됩니다.";
+      if (timerEl) timerEl.style.display = "none";
+      if (actionBtn) actionBtn.innerHTML = "<i class='fa-solid fa-right-to-bracket'></i> <span>로그인하고 무료 3회 받기</span>";
+      if (subNote) subNote.textContent = "8시간마다 1회 자동 충전 (최대 3회), 확인한 평형은 다음 업데이트 전까지 무료 재열람";
+    } else if (mode === "unlock") {
+      var countLabel = st.total > st.baseMax ? (st.total + "/" + st.totalMax) : (st.total + "/" + st.baseMax);
+      if (titleEl) titleEl.textContent = "가격예측 결과 확인하기";
+      if (descEl) descEl.innerHTML = "보유 조회권 <strong>" + countLabel + "회</strong>, 확인 시 <strong>1회 차감</strong>됩니다.";
+      if (timerEl) {
+        if (st.nextRefillInMs > 0 && window.PredTicketManager) {
+          timerEl.innerHTML = "<i class='fa-regular fa-clock'></i> 다음 무료 충전까지 <strong>" + window.PredTicketManager.formatRemainDuration(st.nextRefillInMs) + "</strong>";
+          timerEl.style.display = "inline-flex";
+        } else {
+          timerEl.style.display = "none";
+        }
+      }
+      if (actionBtn) actionBtn.innerHTML = "<i class='fa-solid fa-unlock-keyhole'></i> <span>가격예측 보기 (1회 차감)</span>";
+      if (subNote) subNote.textContent = "한 번 확인한 평형은 다음 데이터 업데이트 전까지 추가 차감 없이 계속 볼 수 있습니다.";
+    } else {
+      if (titleEl) titleEl.textContent = "보유한 가격예측 조회권을 모두 사용했습니다";
+      if (descEl) descEl.innerHTML = "카카오톡 이미지카드로 공유하고 지인이 확인하면 <strong>즉시 +3회</strong> 충전됩니다.";
+      if (timerEl && window.PredTicketManager) {
         var remainTxt = st.nextRefillInMs > 0
           ? "다음 무료 충전까지 <strong>" + window.PredTicketManager.formatRemainDuration(st.nextRefillInMs) + "</strong>"
           : "8시간마다 1회 자동 충전";
-        timerRow.innerHTML = "<i class='fa-regular fa-clock'></i> " + remainTxt + " &nbsp;|&nbsp; 오늘 공유 충전 " + st.dailyRewardTimes + "/" + st.dailyRewardMax + "회";
+        timerEl.innerHTML = "<i class='fa-regular fa-clock'></i> " + remainTxt + " &nbsp;|&nbsp; 오늘 공유 충전 " + st.dailyRewardTimes + "/" + st.dailyRewardMax + "회";
+        timerEl.style.display = "inline-flex";
       }
-      if (subNote && st.dailyRewardTimes >= st.dailyRewardMax) {
-        subNote.textContent = "오늘의 공유 충전 한도(3명/+9회)를 모두 받았습니다. 다음 자동 충전을 기다려 주세요.";
-      } else if (subNote) {
-        subNote.textContent = "8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회";
+      if (actionBtn) actionBtn.innerHTML = "<i class='fa-solid fa-comment'></i> <span>카카오톡 이미지카드로 공유하고 +3회 받기</span>";
+      if (subNote) {
+        subNote.textContent = (st.dailyRewardTimes >= st.dailyRewardMax)
+          ? "오늘의 공유 충전 한도(3명/+9회)를 모두 받았습니다. 다음 자동 충전을 기다려 주세요."
+          : "8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회";
       }
     }
-    lockOv.style.display = "flex";
+    gate.style.display = "flex";
+  }
+
+  async function handleUnlockGateAction(btnEl) {
+    var mode = btnEl ? btnEl.getAttribute("data-lock-mode") : "unlock";
+    if (mode === "login") {
+      if (typeof showLogin === "function") showLogin();
+      return;
+    }
+    if (mode === "exhausted") {
+      sharePricePredictionKakaoCard(btnEl);
+      return;
+    }
+    if (!predState.payload || !window.PredTicketManager) {
+      setPredLockState(false);
+      return;
+    }
+    var activeType = getActiveTypeObj();
+    if (!activeType) return;
+    if (btnEl) btnEl.disabled = true;
+    try {
+      var res = await window.PredTicketManager.consumeForView(
+        String(predState.payload.complex_code || ""),
+        activeType.pyung_type,
+        {
+          bypassFreeShare: Boolean(predState.isSharedView),
+          dataVersion: getPayloadDataVersion(predState.payload)
+        }
+      );
+      if (res.allowed) {
+        setPredLockState(false);
+        renderAreaSelector();
+        if (res.reason === "consumed" && typeof toastr !== "undefined") {
+          toastr.info("조회권 1회가 사용되었습니다. (잔여 " + res.status.total + "회, 다음 업데이트 전까지 무료 재열람)");
+        }
+      } else {
+        setPredLockState(true);
+      }
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
   }
 
   function renderAreaSelector() {
@@ -1373,49 +1511,22 @@
     }
 
     var isUnlim = window.PredTicketManager ? window.PredTicketManager.isUnlimitedUser() : true;
+    var curVer = getPayloadDataVersion(predState.payload);
     var opts = types.map(function (t) {
       var sel = activeType && t.area_idx === activeType.area_idx ? " selected" : "";
-      var mark = (!isUnlim && window.PredTicketManager && window.PredTicketManager.isUnlockedToday(cpxCode, t.pyung_type)) ? " ✓" : "";
+      var mark = (!isUnlim && window.PredTicketManager && window.PredTicketManager.isUnlocked(cpxCode, t.pyung_type, { dataVersion: curVer })) ? " ✓" : "";
       return "<option value='" + t.area_idx + "'" + sel + ">" + t.pyung_type + mark + "</option>";
     }).join("");
     wrap.innerHTML = "<select id='predAreaSelect' class='predAreaSelect'>" + opts + "</select>";
-    document.getElementById("predAreaSelect").addEventListener("change", async function () {
-      var prevAreaIdx = predState.selectedAreaIdx;
+    document.getElementById("predAreaSelect").addEventListener("change", function () {
       var nextAreaIdx = Number(this.value);
-      var targetType = null;
-      for (var ti = 0; ti < types.length; ti++) {
-        if (types[ti].area_idx === nextAreaIdx) { targetType = types[ti]; break; }
-      }
-      var nextAreaKey = targetType ? targetType.pyung_type : String(nextAreaIdx);
-
-      if (window.PredTicketManager) {
-        var res = await window.PredTicketManager.consumeForView(cpxCode, nextAreaKey, {});
-        if (!res.allowed && res.reason === "login_required") {
-          this.value = String(prevAreaIdx);
-          if (typeof toastr !== "undefined") {
-            toastr.info("다른 평형 가격예측은 로그인 후 이용하실 수 있습니다. (로그인 시 기본 3회 무료)");
-          }
-          if (typeof showLogin === "function") showLogin();
-          return;
-        }
-        predState.selectedAreaIdx = nextAreaIdx;
-        renderAreaSelector();
-        renderLeftPanel();
-        renderRightPanel();
-        if (!res.allowed && res.reason === "exhausted") {
-          setPredLockState(true);
-        } else {
-          setPredLockState(false);
-          if (res.reason === "consumed" && typeof toastr !== "undefined") {
-            toastr.info("평형 변경으로 조회권 1회가 사용되었습니다. (잔여 " + res.status.total + "회)");
-          }
-        }
-        return;
-      }
-
       predState.selectedAreaIdx = nextAreaIdx;
+      var nextLocked = !isCurrentAreaUnlocked();
+      predState.isLocked = nextLocked;
+      renderAreaSelector();
       renderLeftPanel();
       renderRightPanel();
+      setPredLockState(nextLocked, true);
     });
   }
 
@@ -1470,21 +1581,31 @@
     }
 
     var unitSuffix = trade === "wolse" ? "만" : "억";
+    var isChartLocked = !!predState.isLocked;
     var curTarget, optTarget, pesTarget;
-    if (trade === "sales") {
-      curTarget = sc.sales.current.total_eok;
-      optTarget = sc.sales.optimistic.total_eok;
-      pesTarget = sc.sales.pessimistic.total_eok;
-    } else if (trade === "jeonse") {
-      curTarget = sc.jeonse.current.total_eok;
-      optTarget = sc.jeonse.optimistic.total_eok;
-      pesTarget = sc.jeonse.pessimistic.total_eok;
+    if (isChartLocked) {
+      // 2026-12-06: 잠금 상태에서는 실제 예측값을 차트/캔버스에 전혀 그리지 않고 과거가 기반 더미 곡선만 렌더 (F12 블러 제거 우회 차단)
+      var dummyBase = (lastActual !== null && isFinite(lastActual) && lastActual > 0) ? lastActual : (trade === "wolse" ? 100 : 10);
+      optTarget = Number((dummyBase * 1.12).toFixed(2));
+      curTarget = Number((dummyBase * 1.03).toFixed(2));
+      pesTarget = Number((dummyBase * 0.91).toFixed(2));
+      if (lastActual === null) lastActual = dummyBase;
     } else {
-      curTarget = sc.wolse.current.monthly_man;
-      optTarget = sc.wolse.optimistic.monthly_man;
-      pesTarget = sc.wolse.pessimistic.monthly_man;
+      if (trade === "sales") {
+        curTarget = sc.sales.current.total_eok;
+        optTarget = sc.sales.optimistic.total_eok;
+        pesTarget = sc.sales.pessimistic.total_eok;
+      } else if (trade === "jeonse") {
+        curTarget = sc.jeonse.current.total_eok;
+        optTarget = sc.jeonse.optimistic.total_eok;
+        pesTarget = sc.jeonse.pessimistic.total_eok;
+      } else {
+        curTarget = sc.wolse.current.monthly_man;
+        optTarget = sc.wolse.optimistic.monthly_man;
+        pesTarget = sc.wolse.pessimistic.monthly_man;
+      }
+      if (lastActual === null) lastActual = curTarget;
     }
-    if (lastActual === null) lastActual = curTarget;
 
     var fmtShortDate = function (raw) {
       if (!raw || raw === "-") return "";
@@ -1493,9 +1614,9 @@
       return String(raw);
     };
 
-    var curDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "current");
-    var optDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "optimistic");
-    var pesDateRaw = resolveScenarioTargetDate(predState.payload, typeObj, "pessimistic");
+    var curDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "current");
+    var optDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "optimistic");
+    var pesDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "pessimistic");
     var branchDates = [null, fmtShortDate(optDateRaw), fmtShortDate(curDateRaw), fmtShortDate(pesDateRaw)];
 
     // 2026-12-02: 시나리오별 서로 다른 도달 예상 시점을 X축 개별 종료 인덱스로 반영
@@ -1596,7 +1717,24 @@
     var span = Math.max(0.5, maxY - minY);
 
     var ctx = canvas.getContext("2d");
-    var pluginsList = typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [];
+    var predForecastBlurSyncPlugin = {
+      id: "predForecastBlurSync",
+      afterLayout: function (chart) {
+        if (chart && chart.scales && chart.scales.x) {
+          chart.$forecastSplitX = chart.scales.x.getPixelForValue(baseAnchorIdx);
+          if (chart === predModalChart) syncChartBlurMaskPosition();
+        }
+      },
+      afterDraw: function (chart) {
+        if (chart && chart.scales && chart.scales.x) {
+          chart.$forecastSplitX = chart.scales.x.getPixelForValue(baseAnchorIdx);
+          if (chart === predModalChart) syncChartBlurMaskPosition();
+        }
+      }
+    };
+    var pluginsList = typeof ChartDataLabels !== "undefined"
+      ? [ChartDataLabels, predForecastBlurSyncPlugin]
+      : [predForecastBlurSyncPlugin];
     var isMobChart = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
 
     predModalChart = new Chart(ctx, {
@@ -1700,6 +1838,9 @@
             backgroundColor: "rgba(15, 23, 42, 0.92)",
             padding: 8,
             cornerRadius: 6,
+            filter: function (tooltipItem) {
+              return !predState.isLocked || tooltipItem.datasetIndex === 0;
+            },
             callbacks: {
               label: function (c) {
                 var val = c.parsed && c.parsed.y;
@@ -1765,6 +1906,7 @@
             },
             formatter: function (v, c) {
               if (v === null || v === undefined) return "";
+              if (c.datasetIndex >= 1 && predState.isLocked) return "?.?" + unitSuffix;
               var priceStr = (trade === "wolse" ? Math.round(v) : Number(v).toFixed(1)) + unitSuffix;
               if (c.datasetIndex === 0) return priceStr;
               var dtStr = branchDates[c.datasetIndex] || "";
@@ -1810,6 +1952,41 @@
     var titleMap = { sales: "매매", jeonse: "전세", wolse: "월세" };
     document.getElementById("predChartHeading").textContent =
       titleMap[trade] + " 시세 추이 및 3대 시나리오 예측";
+
+    // 2026-12-06: 잠금 상태에서는 실제 예측 가격·도달시점·근거·지표를 DOM에 아예 삽입하지 않음 (F12 CSS 블러 제거 우회 차단)
+    if (predState.isLocked) {
+      var lockedCardsWrap = document.getElementById("predScenarioCards");
+      if (lockedCardsWrap) {
+        lockedCardsWrap.removeAttribute("role");
+        lockedCardsWrap.innerHTML = [
+          "<div class='predRecentDealCard'><span class='predScContent'><span class='predScLabel'>최근 거래</span><strong class='predScPrice'>-</strong><span class='predScSub'>열람 시 표시</span></span></div>",
+          "<div class='predScenarioCard is-cur is-selected'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>현재 적정가</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>",
+          "<div class='predScenarioCard is-opt'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>상승장 가정</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>",
+          "<div class='predScenarioCard is-pes'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>조정장 가정</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>"
+        ].join("");
+      }
+      var lockedEvBox = document.getElementById("predEvidenceBox");
+      if (lockedEvBox) {
+        lockedEvBox.innerHTML = [
+          "<div class='predEvHeader'><strong><i class='fa-solid fa-circle-info'></i> 가격예측 산출 이유</strong></div>",
+          "<ul class='predEvList'>",
+          "  <li>가격예측 보기 클릭 시 해당 평형의 시나리오별 산출 근거와 예상 도달 시점이 공개됩니다.</li>",
+          "  <li>입지/생활 점수(GLI), 지역 수급/전세(BIZ), 거시 금리 및 통화량 지표가 함께 제공됩니다.</li>",
+          "  <li>교차검증 시세 적합도 및 1년 백테스트 오차율 검증 결과를 확인할 수 있습니다.</li>",
+          "</ul>",
+          "<div class='predEvMetricsGrid'>",
+          "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>비공개</strong></div>",
+          "  <div class='predEvMetric'><span>입지/생활 점수 (GLI)</span><strong>비공개</strong></div>",
+          "  <div class='predEvMetric'><span>지역 수급/전세 (BIZ)</span><strong>비공개</strong></div>",
+          "  <div class='predEvMetric'><span>거시 금리 / 통화량</span><strong>비공개</strong></div>",
+          "  <div class='predEvMetric'><span>상승 동력 / 하방 방어</span><strong>비공개</strong></div>",
+          "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>비공개</strong></div>",
+          "</div>",
+          "<div class='predEvBadges'><span class='predEvR2'>시세 적합도(교차검증) --.-%</span><span class='predEvBt12'>1년 백테스트 --.-%</span></div>"
+        ].join("");
+      }
+      return;
+    }
 
     var fmtCardPrice = function (key) {
       if (trade === "sales") return sc.sales[key].total_eok.toFixed(2) + "억";
@@ -2192,26 +2369,10 @@
     predState.payload = payload;
     titleEl.textContent = (payload.complex_name || "") + " 가격예측 분석";
 
-    var activeTypeNow = getActiveTypeObj();
-    var activeAreaKey = activeTypeNow ? activeTypeNow.pyung_type : (areaLabel || String(areaIdx || 0));
-    var shouldLock = false;
+    // 2026-12-06: 모달 진입 시 조회권을 자동 차감하지 않고, 미열람 평형은 핵심 예측 영역만 블러 + '가격예측 보기' 버튼 표시
+    var shouldLock = !isCurrentAreaUnlocked();
+    predState.isLocked = shouldLock;
     if (window.PredTicketManager) {
-      var ticketRes = await window.PredTicketManager.consumeForView(
-        String(payload.complex_code || complexCode),
-        activeAreaKey,
-        { bypassFreeShare: Boolean(opts && opts.fromSharedLink) }
-      );
-      if (!ticketRes.allowed && ticketRes.reason === "login_required") {
-        closePricePredictionModal(false);
-        if (typeof toastr !== "undefined") {
-          toastr.info("가격예측은 로그인 후 이용하실 수 있습니다. (기본 3회 무료 제공)");
-        }
-        if (typeof showLogin === "function") showLogin();
-        return;
-      }
-      if (!ticketRes.allowed && ticketRes.reason === "exhausted") {
-        shouldLock = true;
-      }
       window.PredTicketManager.updateAllTicketBadges();
     }
 
@@ -2219,7 +2380,7 @@
     // 모바일에서는 360ms 슬라이드업 완료 후 3D iframe을 마운트해 프레임 드랍 방지
     renderLeftPanel(isMobileOpen ? 360 : 0);
     renderRightPanel();
-    setPredLockState(shouldLock);
+    setPredLockState(shouldLock, true);
     resetPredModalScroll();
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(function () {
@@ -2228,22 +2389,22 @@
     }
   };
 
-  // 2026-12-03: 지인 접속으로 조회권 +3회 충전 시 현재 잠금 화면 즉시 자동 해제
-  window.onPredTicketRecharged = async function () {
+  // 2026-12-06: 지인 접속(+3회 충전) 또는 로그인/타이머 갱신 시 잠금 게이트 UI 실시간 갱신 (자동 차감 없이 사용자 선택 존중)
+  window.onPredTicketRecharged = function () {
     var overlay = document.getElementById("pricePredictionModal");
-    if (!overlay || !overlay.classList.contains("is-open") || !predState.isLocked || !predState.payload) return;
-    var activeTypeNow = getActiveTypeObj();
-    if (!activeTypeNow || !window.PredTicketManager) return;
-    var res = await window.PredTicketManager.consumeForView(
-      String(predState.payload.complex_code || ""),
-      activeTypeNow.pyung_type,
-      {}
-    );
-    if (res.allowed) {
-      setPredLockState(false);
-      renderAreaSelector();
-    }
+    if (!overlay || !overlay.classList.contains("is-open") || !predState.payload) return;
+    setPredLockState(!isCurrentAreaUnlocked());
+    renderAreaSelector();
   };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("predTicketUpdated", function () {
+      var overlay = document.getElementById("pricePredictionModal");
+      if (!overlay || !overlay.classList.contains("is-open") || !predState.payload) return;
+      setPredLockState(!isCurrentAreaUnlocked());
+      renderAreaSelector();
+    });
+  }
 
   // 2026-12-03: 페이지 로드 유휴 시점에 BIZ/거시 데이터를 미리 캐싱해 첫 클릭 지연 제거
   if (typeof window !== "undefined") {
@@ -2348,6 +2509,12 @@
     captureOpts = captureOpts || {};
     var isShareBlobMode = !!captureOpts.returnShareBlob;
     if (!predState.payload) return null;
+    if (!isShareBlobMode && predState.isLocked) {
+      if (typeof toastr !== "undefined") {
+        toastr.info("먼저 '가격예측 보기'를 눌러 결과를 확인한 뒤 이미지를 저장해 주세요.");
+      }
+      return null;
+    }
     var typeObj = getActiveTypeObj();
     if (!typeObj) return null;
     if (!isShareBlobMode && btnEl && btnEl.getAttribute("data-capturing") === "true") return null;
@@ -2409,11 +2576,11 @@
       stageWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:1460px;background:#f8fafc;z-index:-1;pointer-events:none;";
 
       var cloneDialog = liveDialog.cloneNode(true);
-      cloneDialog.classList.remove("is-locked");
+      cloneDialog.classList.remove("is-locked", "is-core-locked");
       cloneDialog.classList.add("is-capture-clone");
 
       // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라/공유 플로팅 버튼, 미리보기/조회권/잠금 오버레이, 모바일 평형상세정보 토글)
-      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predLockOverlay", "#predDetailToggleBtn"].forEach(function (sel) {
+      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predUnlockGate", "#predChartBlurMask", "#predDetailToggleBtn"].forEach(function (sel) {
         var el = cloneDialog.querySelector(sel);
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
@@ -2998,7 +3165,7 @@
     if (!typeObj) return;
 
     var origLockHtml = "";
-    var isLockBtn = triggerBtn && triggerBtn.id === "predLockShareBtn";
+    var isLockBtn = triggerBtn && (triggerBtn.id === "predUnlockActionBtn" || triggerBtn.id === "predLockShareBtn");
     var setShareStatus = function (msg) {
       if (!triggerBtn) return;
       if (isLockBtn) {

@@ -40,6 +40,16 @@
     };
   }
 
+  function getCurrentDataVersion(versionHint) {
+    var hint = String(versionHint || "").replace(/[^0-9]/g, "");
+    if (hint.length >= 6) return hint.slice(0, 6);
+    if (typeof selectedMonth !== "undefined" && selectedMonth) {
+      var sm = String(selectedMonth).replace(/[^0-9]/g, "");
+      if (sm.length >= 6) return sm.slice(0, 6);
+    }
+    return getKstDateInfo().ym;
+  }
+
   function sanitizeFirebaseKey(raw) {
     return String(raw || "")
       .trim()
@@ -143,12 +153,14 @@
       ? Math.max(0, Math.floor(src.dailyRewardTimes))
       : 0;
 
-    // 당일(KST) 열람 이력만 유지 (Firebase 금지 문자 제거)
+    // 현재 데이터 업데이트 월(YYYYMM) 열람 이력 유지 (신규 월간 업데이트 전까지 추가 차감 없이 무료 재열람)
     var unlocked = {};
     var rawUnlocked = src.unlocked && typeof src.unlocked === "object" ? src.unlocked : {};
+    var activeVer = getCurrentDataVersion();
+    var verPrefix = "v" + activeVer + "_";
     var todayPrefix = kst.compact + "_";
     Object.keys(rawUnlocked).forEach(function (k) {
-      if (k.indexOf(todayPrefix) === 0) {
+      if (k.indexOf(verPrefix) === 0 || k.indexOf(todayPrefix) === 0) {
         unlocked[sanitizeFirebaseKey(k)] = rawUnlocked[k];
       }
     });
@@ -219,9 +231,9 @@
     };
   }
 
-  function makeUnlockKey(searchCode, areaKey, now) {
-    var kst = getKstDateInfo(now || getServerNow());
-    return sanitizeFirebaseKey(kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeTicketPyungKey(areaKey));
+  function makeUnlockKey(searchCode, areaKey, versionHint) {
+    var ver = getCurrentDataVersion(versionHint);
+    return sanitizeFirebaseKey("v" + ver + "_" + String(searchCode || "").trim() + "_" + normalizeTicketPyungKey(areaKey));
   }
 
   function isFreeShareMatch(searchCode, areaKey) {
@@ -232,12 +244,22 @@
     return normalizeAreaKey(freeShareGrant.areaKey) === normalizeAreaKey(areaKey);
   }
 
-  function isUnlockedToday(searchCode, areaKey) {
+  function isUnlocked(searchCode, areaKey, opts) {
+    opts = opts || {};
+    if (opts.bypassFreeShare || isFreeShareMatch(searchCode, areaKey)) return true;
     if (isUnlimitedUser()) return true;
-    if (isFreeShareMatch(searchCode, areaKey)) return true;
     var st = getStatus();
-    var key = makeUnlockKey(searchCode, areaKey);
-    return !!(st.unlocked && st.unlocked[key]);
+    if (!st.loggedIn) return false;
+    var key = makeUnlockKey(searchCode, areaKey, opts.dataVersion);
+    if (st.unlocked && st.unlocked[key]) return true;
+    // 이전 당일 키(YYYYMMDD_...) 호환
+    var kst = getKstDateInfo();
+    var legacyKey = sanitizeFirebaseKey(kst.compact + "_" + String(searchCode || "").trim() + "_" + normalizeTicketPyungKey(areaKey));
+    return !!(st.unlocked && st.unlocked[legacyKey]);
+  }
+
+  function isUnlockedToday(searchCode, areaKey, opts) {
+    return isUnlocked(searchCode, areaKey, opts);
   }
 
   function updateAllTicketBadges() {
@@ -365,7 +387,7 @@
     }
 
     var now = getServerNow();
-    var unlockKey = makeUnlockKey(searchCode, areaKey, now);
+    var unlockKey = makeUnlockKey(searchCode, areaKey, opts.dataVersion);
     var ref = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
 
     var txResult = { allowed: false, reason: "exhausted", wasFreeReview: false };
@@ -373,7 +395,7 @@
     return ref.transaction(function (current) {
       var st = computeRefilledState(current, now);
       if (st.unlocked && st.unlocked[unlockKey]) {
-        txResult = { allowed: true, reason: "already_unlocked_today", wasFreeReview: true };
+        txResult = { allowed: true, reason: "already_unlocked", wasFreeReview: true };
         return st;
       }
       var total = st.baseCount + st.bonusCount;
@@ -678,7 +700,9 @@
     SHARE_REWARD: SHARE_REWARD,
     DAILY_REWARD_MAX_TIMES: DAILY_REWARD_MAX_TIMES,
     getStatus: getStatus,
+    getCurrentDataVersion: getCurrentDataVersion,
     isUnlimitedUser: isUnlimitedUser,
+    isUnlocked: isUnlocked,
     isUnlockedToday: isUnlockedToday,
     isFreeShareMatch: isFreeShareMatch,
     setFreeShareGrant: function (grant) { freeShareGrant = grant; },
