@@ -12,6 +12,8 @@
   var REFILL_MS = 8 * 60 * 60 * 1000; // 8시간마다 1회 자동 충전
   var SHARE_REWARD = 3; // 지인 유입 1명당 +3회
   var DAILY_REWARD_MAX_TIMES = 3; // 1일 최대 3명 = +9회
+  var TALK_REWARD = 3; // 단지 랭커스톡 작성 시 +3회 (1일 1회, 미사용 소멸 없음, 최대 6회 상한)
+  var TALK_MIN_CHARS = 20; // 도배 방지 최소 글자 수 (공백/줄바꿈 제외)
   var ADMIN_EMAILS = ["anitooni82@naver.com", "anitooni@gmail.com"];
   var DEFAULT_SHARE_WORKER_URL = "https://realrankus-pred-share.anitooni.workers.dev";
   var FALLBACK_OG_IMAGE = "https://www.realrankus.com/thumbnail_5.jpg";
@@ -80,23 +82,19 @@
   }
 
   function getCurrentUid() {
+    // 2026-12-07: Firebase Auth 단일 진실 원천만 신뢰 (localStorage/더미 UID 폴백 원천 차단)
     try {
       if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) {
-        return firebase.auth().currentUser.uid;
+        var uid = String(firebase.auth().currentUser.uid).trim();
+        if (uid && uid !== "abcdefghijklmnopqrstuvwxyz" && uid !== "local_dev_tester") {
+          return uid;
+        }
       }
-    } catch (e) {}
-    if (typeof fb_uid !== "undefined" && fb_uid && fb_uid !== "local_dev_tester") {
-      return String(fb_uid);
-    }
-    try {
-      var p = JSON.parse(localStorage.getItem("profile") || "null");
-      if (p && p.uid) return String(p.uid);
     } catch (e) {}
     return "";
   }
 
   function isLoggedIn() {
-    if (typeof login_status !== "undefined" && login_status) return true;
     return !!getCurrentUid();
   }
 
@@ -157,6 +155,7 @@
     var dailyRewardTimes = src.dailyRewardDate === kst.dash && typeof src.dailyRewardTimes === "number"
       ? Math.max(0, Math.floor(src.dailyRewardTimes))
       : 0;
+    var talkRewardDate = src.talkRewardDate === kst.dash ? kst.dash : "";
 
     // 현재 데이터 업데이트 월(YYYYMM) 열람 이력 유지 (신규 월간 업데이트 전까지 추가 차감 없이 무료 재열람)
     var unlocked = {};
@@ -176,6 +175,7 @@
       lastRefillAt: lastRefillAt,
       dailyRewardDate: dailyRewardDate,
       dailyRewardTimes: dailyRewardTimes,
+      talkRewardDate: talkRewardDate,
       unlocked: unlocked,
     };
   }
@@ -215,10 +215,13 @@
         nextRefillInMs: 0,
         dailyRewardTimes: 0,
         dailyRewardMax: DAILY_REWARD_MAX_TIMES,
+        hasTalkRewardToday: false,
+        talkMinChars: TALK_MIN_CHARS,
         unlocked: {},
       };
     }
     var st = computeRefilledState(cachedTicket, now);
+    var kstNow = getKstDateInfo(now);
     var total = Math.min(TOTAL_MAX, st.baseCount + st.bonusCount);
     var nextRefillInMs = st.baseCount < BASE_MAX ? Math.max(0, st.lastRefillAt + REFILL_MS - now) : 0;
     return {
@@ -232,6 +235,8 @@
       nextRefillInMs: nextRefillInMs,
       dailyRewardTimes: st.dailyRewardTimes,
       dailyRewardMax: DAILY_REWARD_MAX_TIMES,
+      hasTalkRewardToday: st.talkRewardDate === kstNow.dash,
+      talkMinChars: TALK_MIN_CHARS,
       unlocked: st.unlocked,
     };
   }
@@ -374,21 +379,26 @@
     activeRef.on("value", activeListener);
   }
 
-  function consumeForView(searchCode, areaKey, opts) {
+  async function consumeForView(searchCode, areaKey, opts) {
     opts = opts || {};
     if (opts.bypassFreeShare || isFreeShareMatch(searchCode, areaKey)) {
-      return Promise.resolve({ allowed: true, wasFreeReview: true, status: getStatus() });
+      return { allowed: true, wasFreeReview: true, status: getStatus() };
     }
     if (isUnlimitedUser()) {
-      return Promise.resolve({ allowed: true, wasFreeReview: true, status: getStatus() });
-    }
-    if (!isLoggedIn()) {
-      return Promise.resolve({ allowed: false, reason: "login_required", status: getStatus() });
+      return { allowed: true, wasFreeReview: true, status: getStatus() };
     }
 
+    // 2026-12-07: 실제 Firebase Auth 세션 검증 완료 후 차감 수행
     var uid = getCurrentUid();
+    if (!uid && typeof window.ensureVerifiedAuth === "function") {
+      var authRes = await window.ensureVerifiedAuth();
+      if (authRes && authRes.ok && authRes.uid) {
+        uid = authRes.uid;
+        bindRealtimeListener();
+      }
+    }
     if (!uid || typeof firebase === "undefined" || !firebase.database) {
-      return Promise.resolve({ allowed: false, reason: "login_required", status: getStatus() });
+      return { allowed: false, reason: "login_required", status: getStatus() };
     }
 
     var now = getServerNow();
@@ -434,6 +444,72 @@
     }).catch(function (err) {
       console.warn("[PredTicketManager] consumeForView tx failed:", err);
       return { allowed: false, reason: "db_error", status: getStatus() };
+    });
+  }
+
+  // 2026-12-07: 단지 랭커스톡 원글 작성 시 당일 1회 +3회 지급 (미사용 소멸 없음, 최대 보유 6회 상한)
+  async function grantRankusTalkReward(commentText) {
+    var cleanText = String(commentText || "").replace(/\s+/g, "");
+    if (cleanText.length < TALK_MIN_CHARS) {
+      return { granted: false, reason: "too_short", minChars: TALK_MIN_CHARS, status: getStatus() };
+    }
+    if (isUnlimitedUser()) {
+      return { granted: false, reason: "unlimited", status: getStatus() };
+    }
+
+    var uid = getCurrentUid();
+    if (!uid && typeof window.ensureVerifiedAuth === "function") {
+      var authRes = await window.ensureVerifiedAuth();
+      if (authRes && authRes.ok && authRes.uid) {
+        uid = authRes.uid;
+        bindRealtimeListener();
+      }
+    }
+    if (!uid || typeof firebase === "undefined" || !firebase.database) {
+      return { granted: false, reason: "login_required", status: getStatus() };
+    }
+
+    var now = getServerNow();
+    var kst = getKstDateInfo(now);
+    var ref = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
+    var txOutcome = { granted: false, reason: "already_claimed_today", added: 0 };
+
+    return ref.transaction(function (current) {
+      var st = computeRefilledState(current, now);
+      if (st.talkRewardDate === kst.dash) {
+        txOutcome = { granted: false, reason: "already_claimed_today", added: 0 };
+        return st;
+      }
+      var curTotal = st.baseCount + st.bonusCount;
+      var room = Math.max(0, TOTAL_MAX - curTotal);
+      if (room <= 0) {
+        // 이미 6/6 가득 찬 경우 당일 1회 기회를 소모하지 않음
+        txOutcome = { granted: false, reason: "already_full", added: 0 };
+        return st;
+      }
+      var added = Math.min(room, TALK_REWARD);
+      st.bonusCount += added;
+      st.talkRewardDate = kst.dash;
+      txOutcome = { granted: true, reason: "granted", added: added };
+      return st;
+    }).then(function (res) {
+      if (res && res.snapshot) {
+        cachedTicket = computeRefilledState(res.snapshot.val(), now);
+        prevTotalCount = Math.min(TOTAL_MAX, cachedTicket.baseCount + cachedTicket.bonusCount);
+        updateAllTicketBadges();
+      }
+      if (txOutcome.granted && typeof window.onPredTicketRecharged === "function") {
+        window.onPredTicketRecharged(getStatus());
+      }
+      return {
+        granted: txOutcome.granted,
+        reason: txOutcome.reason,
+        added: txOutcome.added,
+        status: getStatus(),
+      };
+    }).catch(function (err) {
+      console.warn("[PredTicketManager] grantRankusTalkReward tx failed:", err);
+      return { granted: false, reason: "db_error", added: 0, status: getStatus() };
     });
   }
 
@@ -704,6 +780,8 @@
     REFILL_MS: REFILL_MS,
     SHARE_REWARD: SHARE_REWARD,
     DAILY_REWARD_MAX_TIMES: DAILY_REWARD_MAX_TIMES,
+    TALK_REWARD: TALK_REWARD,
+    TALK_MIN_CHARS: TALK_MIN_CHARS,
     getStatus: getStatus,
     getCurrentDataVersion: getCurrentDataVersion,
     isUnlimitedUser: isUnlimitedUser,
@@ -712,6 +790,7 @@
     isFreeShareMatch: isFreeShareMatch,
     setFreeShareGrant: function (grant) { freeShareGrant = grant; },
     consumeForView: consumeForView,
+    grantRankusTalkReward: grantRankusTalkReward,
     uploadShareCardToR2: uploadShareCardToR2,
     createShareRecord: createShareRecord,
     claimReferralOnVisit: claimReferralOnVisit,

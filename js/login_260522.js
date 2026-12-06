@@ -231,20 +231,24 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 		.then((userCredential) => {
 			var user = userCredential.user;
 			fb_uid = user.uid;
+			temp_uid = user.uid;
+			temp_email = user.email || email || "";
 
-			// 데이터베이스 'users_moved' 노드에 세부 프로필 및 상태 객체 동기화
-			firebase.database().ref('users_moved/' + fb_uid).set({
-				profile: user_profile_obj,
-				status: user_status_obj
-			});
-
-			// 신규 동기화된 정보를 로컬스토리지 profile 캐시에 다시 한번 업데이트
+			// 2026-12-07: 기존 회원 재로그인 시 pred_ticket/status를 덮어쓰지 않도록 .set() 대신 .update() 사용 + 저장 완료 후 리다이렉트
 			const userObjString = JSON.stringify(user_profile_obj);
 			window.localStorage.setItem("profile", userObjString);
 
-			// 화면 리다이렉트 이동
-			var redirect = setLogoutDest(pageName);
-			window.location.replace(redirect);
+			var userRef = firebase.database().ref('users_moved/' + fb_uid);
+			return userRef.child('status').get().then((stSnap) => {
+				var patch = { profile: user_profile_obj };
+				if (!stSnap.exists()) {
+					patch.status = user_status_obj;
+				}
+				return userRef.update(patch);
+			}).catch(() => userRef.update({ profile: user_profile_obj })).finally(() => {
+				var redirect = setLogoutDest(pageName);
+				window.location.replace(redirect);
+			});
 		})
 		.catch((error) => {
 			// 로그인 실패 시 (대부분 계정 미존재 상태) 신규 회원가입 절차 진행
@@ -254,19 +258,20 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 				.then((userCredential) => {
 					var user = userCredential.user;
 					fb_uid = user.uid;
-
-					// 신규 노드 생성 및 저장
-					firebase.database().ref('users_moved/' + fb_uid).set({
-						profile: user_profile_obj,
-						status: user_status_obj
-					});
+					temp_uid = user.uid;
+					temp_email = user.email || email || "";
 
 					const userObjString = JSON.stringify(user_profile_obj);
 					window.localStorage.setItem("profile", userObjString);
 
-					// 화면 리다이렉트 이동
-					var redirect = setLogoutDest(pageName);
-					window.location.replace(redirect);
+					// 신규 노드 생성 및 저장 완료 후 리다이렉트
+					return firebase.database().ref('users_moved/' + fb_uid).update({
+						profile: user_profile_obj,
+						status: user_status_obj
+					}).finally(() => {
+						var redirect = setLogoutDest(pageName);
+						window.location.replace(redirect);
+					});
 				})
 				.catch((error) => {
 					var errorCode = error.code;
@@ -492,26 +497,37 @@ function showLogin() {
  * 로그인 성공 후 Firebase 상에서 유저 차단 목록 여부 및 프로필 정보를 조회하여 설정하는 동기화 함수
  * @param {string} fb_uid - Firebase 고유 사용자 UID
  */
-function set_user_stat(fb_uid) {
-	//console.log("set_user_stat 호출 UID: ", fb_uid);
-	firebase.database().ref().child("users_moved").child(fb_uid).get().then((snapshot) => {
+function set_user_stat(uid) {
+	//console.log("set_user_stat 호출 UID: ", uid);
+	if (!uid || uid === "abcdefghijklmnopqrstuvwxyz") return;
+	fb_uid = uid;
+	temp_uid = uid;
+	firebase.database().ref().child("users_moved").child(uid).get().then((snapshot) => {
 		if (snapshot.exists()) {
-			var stat = snapshot.val();
-			var user_stat = stat['status'];
-			var user_obj = stat['profile'];
+			var stat = snapshot.val() || {};
+			var user_stat = stat['status'] || {};
+			var user_obj = stat['profile'] || {};
 
 			// 로컬스토리지 캐시 최신화
 			const userObjString = JSON.stringify(user_obj);
 			window.localStorage.setItem("profile", userObjString);
 
-			temp_uid = fb_uid;
-			var temp_email = user_obj['email'] || "";
-			var temp_email_sep = temp_email.includes("@") ? (temp_email.split("@"))[0] : temp_email;
+			// 2026-12-07: 전역 temp_email/user_email 섀도잉(var 중복 선언) 제거 -> abc@abc.com 잔존 버그 수정
+			var curAuthUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+			var resolvedEmail = (curAuthUser && curAuthUser.email) || user_obj['email'] || "";
+			if (resolvedEmail === "abc@abc.com") resolvedEmail = "";
+			fb_uid = uid;
+			temp_uid = uid;
+			temp_email = resolvedEmail;
+			user_email = resolvedEmail;
+			login_status = true;
+
+			var temp_email_sep = resolvedEmail.includes("@") ? (resolvedEmail.split("@"))[0] : resolvedEmail;
 
 			// 이메일 마스킹 처리
 			shown_email = temp_email_sep.length > 2
 				? temp_email_sep.substr(0, 1) + "*****" + temp_email_sep.substr(-1, 1)
-				: "*****";
+				: (temp_email_sep.length > 0 ? temp_email_sep.substr(0, 1) + "*****" : "*****");
 
 			var blocked = user_stat['blocked'];
 			var block_start = user_stat['block_start'];
@@ -522,6 +538,9 @@ function set_user_stat(fb_uid) {
 				setWriteBox();
 				read_comment();
 			}
+			if (window.PredTicketManager && typeof window.PredTicketManager.bindRealtimeListener === "function") {
+				window.PredTicketManager.bindRealtimeListener();
+			}
 		} else {
 			throw new Error("데이터베이스 노드에 해당 프로필 데이터가 누락되어 있습니다.");
 		}
@@ -530,6 +549,105 @@ function set_user_stat(fb_uid) {
 			console.warn("set_user_stat 동기화 처리 실패: ", error.message);
 		});
 }
+
+// ==========================================
+// [2026-12-07: Firebase Auth 단일 진실 원천 검증 헬퍼]
+// ==========================================
+var _pendingAuthVerifyPromise = null;
+
+function _syncVerifiedAuthGlobals(user) {
+	if (!user || !user.uid || user.uid === "abcdefghijklmnopqrstuvwxyz") return null;
+	var email = String(user.email || "").trim();
+	if (!email || email === "abc@abc.com") {
+		try {
+			var p = JSON.parse(window.localStorage.getItem("profile") || "null");
+			if (p && p.email && p.email !== "abc@abc.com") email = String(p.email).trim();
+		} catch (e) {}
+	}
+	fb_uid = user.uid;
+	temp_uid = user.uid;
+	user_email = email;
+	temp_email = email;
+	login_status = true;
+	if (!shown_email && email) {
+		var sep = email.includes("@") ? email.split("@")[0] : email;
+		shown_email = sep.length > 2 ? sep.substr(0, 1) + "*****" + sep.substr(-1, 1) : "*****";
+	}
+	return { ok: true, uid: user.uid, email: email, user: user };
+}
+
+/**
+ * 실제 Firebase Auth 로그인 세션을 보장 검증합니다.
+ * - 이미 currentUser가 준비된 경우 즉시(0ms) 반환
+ * - 페이지 초기 로딩 중 세션 복구가 진행 중이면 완료까지 대기 후 반환
+ * - 더미 폴백(abc@abc.com, abcdefghijklmnopqrstuvwxyz)을 절대 허용하지 않음
+ */
+window.ensureVerifiedAuth = function () {
+	if (typeof firebase === "undefined" || !firebase.auth) {
+		return Promise.resolve({ ok: false, reason: "firebase_unavailable" });
+	}
+	var direct = firebase.auth().currentUser;
+	if (direct && direct.uid && direct.uid !== "abcdefghijklmnopqrstuvwxyz") {
+		return Promise.resolve(_syncVerifiedAuthGlobals(direct));
+	}
+	if (_pendingAuthVerifyPromise) return _pendingAuthVerifyPromise;
+
+	_pendingAuthVerifyPromise = new Promise(function (resolve) {
+		var settled = false;
+		var finish = function (res) {
+			if (settled) return;
+			settled = true;
+			_pendingAuthVerifyPromise = null;
+			resolve(res);
+		};
+		var timer = setTimeout(function () {
+			finish({ ok: false, reason: "auth_timeout" });
+		}, 4500);
+
+		var unsub = null;
+		try {
+			unsub = firebase.auth().onAuthStateChanged(function (user) {
+				setTimeout(function () { if (unsub) unsub(); }, 0);
+				if (user && user.uid && user.uid !== "abcdefghijklmnopqrstuvwxyz") {
+					clearTimeout(timer);
+					finish(_syncVerifiedAuthGlobals(user));
+					return;
+				}
+				// 세션이 비어있지만 유효한 nLOG/profile 캐시가 있으면 1회 조용한 복구 시도
+				var nid = (typeof getItemWithExpireTime === "function") ? getItemWithExpireTime("nLOG") : null;
+				var profRaw = window.localStorage.getItem("profile");
+				var profObj = null;
+				try { profObj = profRaw ? JSON.parse(profRaw) : null; } catch (e) {}
+				var recoverEmail = (profObj && profObj.email && profObj.email !== "abc@abc.com")
+					? profObj.email
+					: (nid && nid[0] ? (nid[0] + "@realrankus.com") : "");
+				if (nid && nid[0] && recoverEmail) {
+					firebase.auth().signInWithEmailAndPassword(recoverEmail, String(nid[0]))
+						.then(function (cred) {
+							clearTimeout(timer);
+							if (cred && cred.user && cred.user.uid) {
+								set_user_stat(cred.user.uid);
+								finish(_syncVerifiedAuthGlobals(cred.user));
+							} else {
+								finish({ ok: false, reason: "unauthenticated" });
+							}
+						})
+						.catch(function () {
+							clearTimeout(timer);
+							finish({ ok: false, reason: "unauthenticated" });
+						});
+				} else {
+					clearTimeout(timer);
+					finish({ ok: false, reason: "unauthenticated" });
+				}
+			});
+		} catch (e) {
+			clearTimeout(timer);
+			finish({ ok: false, reason: "auth_error" });
+		}
+	});
+	return _pendingAuthVerifyPromise;
+};
 
 
 // ==========================================
@@ -642,6 +760,11 @@ function login_checker() {
 	} else {
 		// 2단계: 로컬 세션 정보가 아예 없는 경우 완전히 비로그인 처리하고 소셜 리다이렉트 콜백을 체크
 		login_status = false;
+	fb_uid = "";
+	temp_uid = "";
+	user_email = "";
+	temp_email = "";
+	shown_email = "";
 
 		// 네이버 인증 상태 결과 1순위 판단
 		naverLogin.getLoginStatus(function (status) {
@@ -719,6 +842,11 @@ function setLogoutStatus(needRedirect = false) {
 	localStorage.removeItem('profile');
 
 	login_status = false;
+	fb_uid = "";
+	temp_uid = "";
+	user_email = "";
+	temp_email = "";
+	shown_email = "";
 
 	// Firebase Auth 로그아웃 실행
 	firebase.auth().signOut().then(() => {

@@ -324,6 +324,9 @@
       "              <button type='button' id='predUnlockActionBtn' class='predUnlockActionBtn'>",
       "                <i class='fa-solid fa-unlock-keyhole'></i> <span>가격예측 보기</span>",
       "              </button>",
+      "              <button type='button' id='predUnlockTalkBtn' class='predUnlockTalkBtn' style='display:none;'>",
+      "                <i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +3회 받기</span>",
+      "              </button>",
       "              <div id='predUnlockSubNote' class='predUnlockSubNote'></div>",
       "            </div>",
       "          </div>",
@@ -371,6 +374,12 @@
     if (unlockActionBtn) {
       unlockActionBtn.addEventListener("click", function () {
         handleUnlockGateAction(unlockActionBtn);
+      });
+    }
+    var unlockTalkBtn = document.getElementById("predUnlockTalkBtn");
+    if (unlockTalkBtn) {
+      unlockTalkBtn.addEventListener("click", function () {
+        openRankusTalkFromPredModal();
       });
     }
     var ticketChip = document.getElementById("predTicketHeaderChip");
@@ -1392,15 +1401,32 @@
     var descEl = document.getElementById("predUnlockDesc");
     var timerEl = document.getElementById("predUnlockTimerRow");
     var actionBtn = document.getElementById("predUnlockActionBtn");
+    var talkBtn = document.getElementById("predUnlockTalkBtn");
     var subNote = document.getElementById("predUnlockSubNote");
 
-    var st = window.PredTicketManager ? window.PredTicketManager.getStatus() : { loggedIn: true, total: 3, baseMax: 3, totalMax: 6, nextRefillInMs: 0, dailyRewardTimes: 0, dailyRewardMax: 3 };
+    var st = window.PredTicketManager ? window.PredTicketManager.getStatus() : { loggedIn: true, total: 3, baseMax: 3, totalMax: 6, nextRefillInMs: 0, dailyRewardTimes: 0, dailyRewardMax: 3, hasTalkRewardToday: false };
     var mode = !st.loggedIn ? "login" : (st.total > 0 ? "unlock" : "exhausted");
     gate.setAttribute("data-lock-mode", mode);
     if (actionBtn) {
       actionBtn.setAttribute("data-lock-mode", mode);
       actionBtn.classList.toggle("is-kakao", mode === "exhausted");
       actionBtn.disabled = false;
+    }
+
+    var canOpenTalk = typeof write_comment_modal === "function" &&
+      !!document.getElementById("commentModifyModal") &&
+      typeof docRef !== "undefined" && !!docRef;
+    var showTalkBtn = canOpenTalk && st.loggedIn && !st.unlimited && !st.hasTalkRewardToday && st.total < st.totalMax;
+    if (talkBtn) {
+      if (showTalkBtn) {
+        talkBtn.style.display = "inline-flex";
+        talkBtn.classList.toggle("is-compact", mode === "unlock");
+        talkBtn.innerHTML = mode === "exhausted"
+          ? "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +3회 받기</span>"
+          : "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 작성하고 +3회 무료 적립 (1일 1회)</span>";
+      } else {
+        talkBtn.style.display = "none";
+      }
     }
 
     if (mode === "login") {
@@ -1441,6 +1467,33 @@
       }
     }
     gate.style.display = "flex";
+  }
+
+  // 2026-12-07: 가격예측 모달을 닫지 않고 상위에 랭커스톡 작성 모달을 직결 오픈 -> 작성 즉시 +3회 충전 후 게이트 자동 전환
+  async function openRankusTalkFromPredModal() {
+    if (typeof window.ensureVerifiedAuth === "function") {
+      var authRes = await window.ensureVerifiedAuth();
+      if (!authRes || !authRes.ok) {
+        if (typeof toastr !== "undefined") toastr.info("로그인 후 랭커스톡을 작성하실 수 있습니다.");
+        if (typeof showLogin === "function") showLogin();
+        return;
+      }
+    }
+    if (typeof write_comment_modal !== "function" || !document.getElementById("commentModifyModal")) {
+      if (typeof toastr !== "undefined") toastr.info("단지 상세 화면의 랭커스톡에서 작성해 주세요.");
+      return;
+    }
+    write_comment_modal();
+    var cModal = document.getElementById("commentModifyModal");
+    if (cModal) {
+      cModal.style.zIndex = "1120";
+      setTimeout(function () {
+        var backdrops = document.querySelectorAll(".modal-backdrop");
+        if (backdrops.length) {
+          backdrops[backdrops.length - 1].style.zIndex = "1115";
+        }
+      }, 30);
+    }
   }
 
   async function handleUnlockGateAction(btnEl) {

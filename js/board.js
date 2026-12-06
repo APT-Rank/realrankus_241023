@@ -1472,6 +1472,18 @@ function likeit(comment_id, user_id, like_num){
 function write_comment_modal(){
 	title_html = "<div>" + tSafe("ui.report.comment_write_title", "우리단지 랭커스톡 작성") + "</div>"
 
+	var talkRewardBannerHtml = "";
+	if (window.PredTicketManager && typeof window.PredTicketManager.getStatus === "function") {
+		var tSt = window.PredTicketManager.getStatus();
+		if (!tSt.unlimited) {
+			if (tSt.hasTalkRewardToday) {
+				talkRewardBannerHtml = "<div style='margin-top:8px;padding:7px 10px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-size:0.86em;font-weight:700;text-align:center;'><i class='fa-solid fa-circle-check' style='color:#16a34a;margin-right:4px;'></i>오늘 랭커스톡 가격예측 조회권(+3회) 적립 완료</div>";
+			} else {
+				talkRewardBannerHtml = "<div style='margin-top:8px;padding:7px 10px;border-radius:8px;background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);color:#ffffff;font-size:0.86em;font-weight:700;text-align:center;'><i class='fa-solid fa-ticket' style='color:#fde047;margin-right:5px;'></i>오늘 첫 랭커스톡(20자 이상) 작성 시 가격예측 조회권 +3회 지급! (최대 6회)</div>";
+			}
+		}
+	}
+
 	comment_html = "<div>"        
 	comment_html += "<div id='comment_write_notice'>"
 		comment_html +=
@@ -1483,7 +1495,7 @@ function write_comment_modal(){
 			<li>` + tSafe("ui.report.comment_notice_item2", "영리 목적의 게시글은 임의로 삭제됩니다.") + `</li>			
 		</ul>
 		</div>
-		`
+		` + talkRewardBannerHtml
 	comment_html += "</div>"
 	comment_html += "<hr>"
 	comment_html += "<div class='writing_id'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
@@ -1522,7 +1534,7 @@ function write_comment_modal(){
 	});
 }
 
-function write_comment(){
+async function write_comment(){
 	var docData = {}
 	now = new Date()
 	str_now = Number(now)
@@ -1539,10 +1551,33 @@ function write_comment(){
 	alert(tSafe("ui.report.comment_validation_length_1000", "최대 1000글자 까지 등록할 수 있어요!"))        
 	}
 	else{
+	// 2026-12-07: Firebase Auth 단일 진실 원천 검증 (abc@abc.com / 더미 UID 폴백 원천 차단)
+	var authEmail = "";
+	var authUid = "";
+	if (typeof window.ensureVerifiedAuth === "function") {
+		var authRes = await window.ensureVerifiedAuth();
+		if (authRes && authRes.ok && authRes.uid && authRes.email && authRes.email !== "abc@abc.com") {
+			authUid = authRes.uid;
+			authEmail = authRes.email;
+		}
+	} else if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+		var cu = firebase.auth().currentUser;
+		if (cu.uid && cu.uid !== "abcdefghijklmnopqrstuvwxyz" && cu.email && cu.email !== "abc@abc.com") {
+			authUid = cu.uid;
+			authEmail = cu.email;
+		}
+	}
+	if (!authUid || !authEmail) {
+		alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
+		closeModal('commentModifyModal');
+		if (typeof showLogin === "function") showLogin();
+		return;
+	}
+
 	docData = {
 		["comment_" + str_now]: {
-			email: temp_email,
-			uid: temp_uid,
+			email: authEmail,
+			uid: authUid,
 			comment: written_comment,
 			written: now,
 			likeit : 0,
@@ -1553,9 +1588,9 @@ function write_comment(){
 	};
 	docRef.get().then((doc) => {
 		if (doc.exists) {
-			addData(docData)
+			addData(docData, written_comment)
 		} else {
-			setData(docData)
+			setData(docData, written_comment)
 		}
 		closeModal('commentModifyModal')
 		$('#comment_input').val("")
@@ -1565,26 +1600,42 @@ function write_comment(){
 	}
 }
 
-function addData(doc){
+function handleTalkTicketRewardAfterPost(writtenText) {
+	if (!window.PredTicketManager || typeof window.PredTicketManager.grantRankusTalkReward !== "function") return;
+	window.PredTicketManager.grantRankusTalkReward(writtenText).then(function (r) {
+		if (!r || typeof toastr === "undefined") return;
+		if (r.granted && r.added > 0) {
+			toastr.success("랭커스톡 등록 완료! 가격예측 조회권 +" + r.added + "회가 지급되었습니다. (보유 " + r.status.total + "회)");
+		} else if (r.reason === "too_short" && r.status && !r.status.hasTalkRewardToday && !r.status.unlimited) {
+			toastr.info("랭커스톡이 등록되었습니다. (공백 제외 " + (r.minChars || 20) + "자 이상 작성 시 가격예측 조회권 +3회 지급)");
+		} else if (r.reason === "already_full") {
+			toastr.info("랭커스톡이 등록되었습니다. (보유 조회권이 최대 6회로 가득 차 있습니다)");
+		}
+	}).catch(function () {});
+}
+
+function addData(doc, writtenText){
 	console.log("ADD DATA: " , docRef)
 	docRef.update(doc)
 	.then((docRef) => {
 		//console.log("Document written with ID: ", docRef);
 		sendTelegram_message(doc)
 		read_comment("top")
+		handleTalkTicketRewardAfterPost(writtenText)
 	})
 	.catch((error) => {
 		console.error("Error adding document: ", error);
 	});
 }
 
-function setData(doc){
+function setData(doc, writtenText){
 	console.log("SET DATA: " , docRef)
 	docRef.set(doc)
 	.then((docRef) => {
 		//console.log("Document written with ID: ", docRef);
 		sendTelegram_message(doc)
 		read_comment("top")
+		handleTalkTicketRewardAfterPost(writtenText)
 	})
 	.catch((error) => {
 		console.error("Error adding document: ", error);
@@ -1644,7 +1695,7 @@ function reply_modal(comment_id){
 	});
 }
 
-function reply_comment(comment_id){
+async function reply_comment(comment_id){
 	var docData = {}
 	now = new Date()
 	str_now = Number(now)
@@ -1660,9 +1711,30 @@ function reply_comment(comment_id){
 		alert(tSafe("ui.report.comment_validation_length_500", "최대 500글자 까지 등록할 수 있어요!"))        
 		}
 	else{
+		var authEmail = "";
+		var authUid = "";
+		if (typeof window.ensureVerifiedAuth === "function") {
+			var authRes = await window.ensureVerifiedAuth();
+			if (authRes && authRes.ok && authRes.uid && authRes.email && authRes.email !== "abc@abc.com") {
+				authUid = authRes.uid;
+				authEmail = authRes.email;
+			}
+		} else if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+			var cu = firebase.auth().currentUser;
+			if (cu.uid && cu.uid !== "abcdefghijklmnopqrstuvwxyz" && cu.email && cu.email !== "abc@abc.com") {
+				authUid = cu.uid;
+				authEmail = cu.email;
+			}
+		}
+		if (!authUid || !authEmail) {
+			alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
+			$("#commentModifyModal").modal("hide");
+			if (typeof showLogin === "function") showLogin();
+			return;
+		}
 		docData = {            
-			email: temp_email,
-			uid: temp_uid,
+			email: authEmail,
+			uid: authUid,
 			comment: written_comment,
 			written: now,
 			likeit : 0,
