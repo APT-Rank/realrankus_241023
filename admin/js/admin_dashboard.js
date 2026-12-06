@@ -1,0 +1,1913 @@
+(function () {
+  "use strict";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+    authDomain: "aptrank-cc61b.firebaseapp.com",
+    databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+    projectId: "aptrank-cc61b",
+    storageBucket: "aptrank-cc61b.appspot.com",
+    messagingSenderId: "987401326011",
+    appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
+    measurementId: "G-LSBHV7N1ND",
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.database();
+
+  // =========================================================================
+  // Global State & Caches
+  // =========================================================================
+  const state = {
+    startDate: "",
+    endDate: "",
+    dates: [],
+    prevDates: [],
+    activeTab: "overview",
+    selectedService: "ALL",
+    charts: {},
+    cache: {
+      usersLoaded: false,
+      users: {},
+      predSharesLoaded: false,
+      predShares: {},
+      likesLoaded: false,
+      complexLikes: {},
+      complexMetaLoaded: false,
+      complexMeta: {},
+      legacyVisitsLoaded: false,
+      legacyVisits: null, // { complexCode: { 'YYYY-MM-DD': count } }
+      dailyConnection: {}, // date -> snapshot val
+      adminMetrics: {}, // date -> snapshot val
+    },
+    computed: {
+      regions: [],
+      complexes: [],
+      viralComplexes: [],
+      services: [],
+    },
+  };
+
+  const EXCLUDED_SERVICES = new Set([
+    "mbti",
+    "play",
+    "summary",
+    "aptrankBIZ_DS",
+    "aptrankBIZ_DS_PriceCal",
+    "aptrankBIZ_KT",
+    "aptrankBIZ_KT_PriceCal",
+  ]);
+
+  const MENU_LABELS = {
+    aptrank: "종합 랭킹(메인)",
+    aptrank_PRICE: "시세/가격",
+    aptrank_THEME: "테마",
+    aptrank_BIZ: "BIZ",
+    aptrank_NEWS: "뉴스",
+    aptrank_OP: "오피스텔",
+    MoneyFlow: "머니플로우",
+    cityclass: "시티클래스",
+    aptrank_PriceCal: "가격계산기",
+    realplanner: "리얼플래너",
+    complex3d: "단지 3D",
+    floorplan3d: "평면도 3D",
+    radarMap: "레이더맵",
+    realReport: "리얼리포트",
+    Guider: "가이더 (Guider)",
+    en: "영문판 (EN)",
+  };
+
+  const ENV_LABELS = {
+    pc_web: "PC 웹",
+    mobile_web: "모바일 웹",
+    app_android: "자체 앱 (Android)",
+    app_ios: "자체 앱 (iOS)",
+    inapp_kakao: "카카오톡 인앱",
+    inapp_naver: "네이버 인앱",
+    inapp_insta: "인스타/페북 인앱",
+    inapp_other: "기타 인앱",
+  };
+
+  const CHANNEL_LABELS = {
+    pred_card: "가격예측 카드 공유",
+    kakao: "카카오톡 공유",
+    native_share: "모바일 네이티브 공유",
+    url_copy: "URL 복사",
+    fallback_dialog: "공유 팝업 열기",
+  };
+
+  // =========================================================================
+  // Utility Helpers
+  // =========================================================================
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function formatDate(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function parseDateStr(str) {
+    const parts = str.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function addDays(dateStr, delta) {
+    const d = parseDateStr(dateStr);
+    d.setDate(d.getDate() + delta);
+    return formatDate(d);
+  }
+
+  function getDateRangeArray(startStr, endStr) {
+    const res = [];
+    let cur = parseDateStr(startStr);
+    const end = parseDateStr(endStr);
+    let guard = 0;
+    while (cur <= end && guard < 180) {
+      res.push(formatDate(cur));
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    return res;
+  }
+
+  function tsToDateStr(ts) {
+    if (!ts) return null;
+    const n = Number(ts);
+    if (!isFinite(n) || n <= 0) return null;
+    const d = new Date(n);
+    return formatDate(d);
+  }
+
+  function fmtNum(v) {
+    const n = Number(v) || 0;
+    return n.toLocaleString("ko-KR");
+  }
+
+  function fmtPct(v, digits) {
+    const n = Number(v) || 0;
+    return n.toFixed(digits !== undefined ? digits : 1) + "%";
+  }
+
+  function calcDelta(cur, prev) {
+    const c = Number(cur) || 0;
+    const p = Number(prev) || 0;
+    if (p === 0 && c === 0) return { pct: 0, dir: "flat", text: "0.0%" };
+    if (p === 0) return { pct: 100, dir: "up", text: "NEW" };
+    const pct = ((c - p) / p) * 100;
+    const dir = pct > 0.5 ? "up" : pct < -0.5 ? "down" : "flat";
+    const sign = pct > 0 ? "+" : "";
+    return { pct, dir, text: sign + pct.toFixed(1) + "%" };
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    const box = document.getElementById("toastBox");
+    if (!box) return;
+    const el = document.createElement("div");
+    el.className = "toast-item";
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s";
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function setStatus(text) {
+    const el = document.getElementById("loadStatusText");
+    if (el) el.textContent = text;
+  }
+
+  function getOrCreateChart(id) {
+    const dom = document.getElementById(id);
+    if (!dom) return null;
+    if (!state.charts[id]) {
+      state.charts[id] = echarts.init(dom, null, { renderer: "canvas" });
+    }
+    return state.charts[id];
+  }
+
+  function resizeVisibleCharts() {
+    Object.keys(state.charts).forEach((id) => {
+      const ch = state.charts[id];
+      if (ch && !ch.isDisposed()) {
+        try { ch.resize(); } catch (e) {}
+      }
+    });
+  }
+
+  function exportCsv(filename, headers, rows) {
+    const esc = (val) => {
+      const s = String(val == null ? "" : val).replace(/"/g, '""');
+      return '"' + s + '"';
+    };
+    const lines = [headers.map(esc).join(",")].concat(
+      rows.map((r) => r.map(esc).join(","))
+    );
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // =========================================================================
+  // Auth Guard
+  // =========================================================================
+  firebase.auth().onAuthStateChanged((user) => {
+    const expectedId = typeof auth_id !== "undefined" ? auth_id : "";
+    const expectedUid = typeof auth_uid !== "undefined" ? auth_uid : "";
+
+    if (!user || user.uid !== expectedUid || user.email !== expectedId) {
+      window.location.replace("./index.html");
+      return;
+    }
+
+    document.getElementById("adminEmailBadge").textContent = user.email;
+    document.getElementById("authGate").style.display = "none";
+    document.getElementById("dashboardApp").style.display = "block";
+    initDashboard();
+  });
+
+  // =========================================================================
+  // Initialization & Event Wiring
+  // =========================================================================
+  function initDashboard() {
+    bindUIEvents();
+    populateSecurityRulesSnippet();
+    applyPreset("7d");
+  }
+
+  function bindUIEvents() {
+    // Date presets
+    document.querySelectorAll("#datePresets .preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#datePresets .preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        applyPreset(btn.dataset.range);
+      });
+    });
+
+    document.getElementById("btnApplyRange").addEventListener("click", () => {
+      const s = document.getElementById("startDate").value;
+      const e = document.getElementById("endDate").value;
+      if (!s || !e || s > e) {
+        showToast("올바른 시작일과 종료일을 선택해 주세요.");
+        return;
+      }
+      document.querySelectorAll("#datePresets .preset-btn").forEach((b) => b.classList.remove("active"));
+      loadRangeData(s, e, false);
+    });
+
+    document.getElementById("btnRefreshAll").addEventListener("click", () => {
+      // Clear date caches so fresh data is pulled
+      state.cache.dailyConnection = {};
+      state.cache.adminMetrics = {};
+      state.cache.predSharesLoaded = false;
+      state.cache.usersLoaded = false;
+      state.cache.complexMetaLoaded = false;
+      loadRangeData(state.startDate, state.endDate, true);
+    });
+
+    // Tabs
+    document.querySelectorAll("#viewTabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        state.activeTab = tab;
+        document.querySelectorAll("#viewTabs .tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        const target = document.getElementById("tab-" + tab);
+        if (target) target.classList.add("active");
+        setTimeout(resizeVisibleCharts, 40);
+      });
+    });
+
+    // Logout
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      firebase.auth().signOut().then(() => {
+        window.location.replace("./index.html");
+      });
+    });
+
+    // Security Rules Modal
+    const modal = document.getElementById("securityModal");
+    document.getElementById("btnSecurityGuide").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btnCloseSecurityModal").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (ev) => {
+      if (ev.target === modal) modal.classList.remove("open");
+    });
+    document.getElementById("btnCopyRules").addEventListener("click", () => {
+      const txt = document.getElementById("rtdbRulesSnippet").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("RTDB 보안 규칙이 클립보드에 복사되었습니다."));
+    });
+
+    // Table filters
+    document.getElementById("serviceFilter").addEventListener("change", (ev) => {
+      state.selectedService = ev.target.value || "ALL";
+      renderAll();
+    });
+    document.getElementById("regionSearchInput").addEventListener("input", renderRegionTable);
+    document.getElementById("complexSearchInput").addEventListener("input", renderComplexTable);
+    document.getElementById("complexSortSelect").addEventListener("change", renderComplexTable);
+
+    // CSV exports
+    document.getElementById("btnExportServicesCsv").addEventListener("click", () => {
+      const rows = state.computed.services.map((s, i) => [
+        i + 1, s.label, s.key, s.pv, s.sharePct.toFixed(1) + "%", s.dailyAvg, s.prevPv, s.delta.text, s.shares, s.inapp, s.errors
+      ]);
+      exportCsv(`realrankus_all_services_${state.startDate}_${state.endDate}.csv`,
+        ["순위", "서비스명", "키", "기간접속(PV)", "비중", "일평균", "이전기간접속", "증감률", "공유수", "인앱진입", "에러수"], rows);
+    });
+
+    document.getElementById("btnExportRegionCsv").addEventListener("click", () => {
+      const rows = state.computed.regions.map((r, i) => [
+        i + 1, r.name, r.aptrank, r.price, r.total, r.prevTotal, r.delta.text
+      ]);
+      exportCsv(`realrankus_regions_${state.startDate}_${state.endDate}.csv`,
+        ["순위", "지역", "종합(aptrank)", "시세(PRICE)", "합계", "이전기간합계", "증감률"], rows);
+    });
+
+    document.getElementById("btnExportViralComplexCsv").addEventListener("click", () => {
+      const rows = state.computed.viralComplexes.map((c, i) => [
+        i + 1, c.aptName, c.areaLabel, c.shares, c.visitors, c.ratio.toFixed(2)
+      ]);
+      exportCsv(`realrankus_viral_complexes_${state.startDate}_${state.endDate}.csv`,
+        ["순위", "단지명", "평형", "공유수", "지인유입", "공유당유입"], rows);
+    });
+
+    document.getElementById("btnExportComplexCsv").addEventListener("click", () => {
+      const rows = state.computed.complexes.map((c, i) => [
+        i + 1, c.name, c.code, c.region, c.views, c.prevViews, c.delta.text, c.shares, c.visitors, c.likes
+      ]);
+      exportCsv(`realrankus_complex_demand_${state.startDate}_${state.endDate}.csv`,
+        ["순위", "단지명", "코드", "지역", "기간조회수", "이전기간조회수", "증감률", "공유수", "지인유입", "누적좋아요"], rows);
+    });
+
+    // On-demand legacy visit scan
+    document.getElementById("btnScanLegacyVisits").addEventListener("click", scanLegacyVisits);
+
+    window.addEventListener("resize", () => {
+      resizeVisibleCharts();
+    });
+  }
+
+  function applyPreset(preset) {
+    const todayStr = formatDate(new Date());
+    let startStr = todayStr;
+    let endStr = todayStr;
+
+    if (preset === "yesterday") {
+      startStr = addDays(todayStr, -1);
+      endStr = startStr;
+    } else if (preset === "7d") {
+      startStr = addDays(todayStr, -6);
+    } else if (preset === "14d") {
+      startStr = addDays(todayStr, -13);
+    } else if (preset === "30d") {
+      startStr = addDays(todayStr, -29);
+    }
+
+    document.getElementById("startDate").value = startStr;
+    document.getElementById("endDate").value = endStr;
+    loadRangeData(startStr, endStr, false);
+  }
+
+  // =========================================================================
+  // Data Fetching Layer
+  // =========================================================================
+  async function fetchDateNodes(dates) {
+    const dcPromises = dates.map(async (d) => {
+      if (state.cache.dailyConnection[d] !== undefined) return;
+      try {
+        const snap = await db.ref("DailyConnection/" + d).once("value");
+        state.cache.dailyConnection[d] = snap.val() || null;
+      } catch (e) {
+        state.cache.dailyConnection[d] = null;
+      }
+    });
+
+    const amPromises = dates.map(async (d) => {
+      if (state.cache.adminMetrics[d] !== undefined) return;
+      try {
+        const snap = await db.ref("AdminMetrics/daily/" + d).once("value");
+        state.cache.adminMetrics[d] = snap.val() || null;
+      } catch (e) {
+        state.cache.adminMetrics[d] = null;
+      }
+    });
+
+    await Promise.all([...dcPromises, ...amPromises]);
+  }
+
+  async function ensureStaticCollections() {
+    const tasks = [];
+
+    if (!state.cache.predSharesLoaded) {
+      tasks.push(
+        db.ref("pred_shares").once("value").then((snap) => {
+          state.cache.predShares = snap.val() || {};
+          state.cache.predSharesLoaded = true;
+        }).catch(() => {
+          state.cache.predShares = {};
+          state.cache.predSharesLoaded = true;
+        })
+      );
+    }
+
+    if (!state.cache.usersLoaded) {
+      tasks.push(
+        db.ref("users_moved").once("value").then((snap) => {
+          state.cache.users = snap.val() || {};
+          state.cache.usersLoaded = true;
+        }).catch(() => {
+          state.cache.users = {};
+          state.cache.usersLoaded = true;
+        })
+      );
+    }
+
+    if (!state.cache.complexMetaLoaded) {
+      tasks.push(
+        db.ref("AdminMetrics/complex_meta").once("value").then((snap) => {
+          state.cache.complexMeta = snap.val() || {};
+          state.cache.complexMetaLoaded = true;
+        }).catch(() => {
+          state.cache.complexMeta = {};
+          state.cache.complexMetaLoaded = true;
+        })
+      );
+    }
+
+    if (!state.cache.likesLoaded) {
+      tasks.push(
+        db.ref("realrankus_complex_like_total").once("value").then((snap) => {
+          state.cache.complexLikes = snap.val() || {};
+          state.cache.likesLoaded = true;
+        }).catch(() => {
+          state.cache.complexLikes = {};
+          state.cache.likesLoaded = true;
+        })
+      );
+    }
+
+    await Promise.all(tasks);
+  }
+
+  async function scanLegacyVisits() {
+    const btn = document.getElementById("btnScanLegacyVisits");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 레거시 스캔 중...';
+    setStatus("과거 realrankus_visit 스캔 중...");
+
+    try {
+      const snap = await db.ref("realrankus_visit").once("value");
+      const raw = snap.val() || {};
+      const parsed = {};
+      Object.keys(raw).forEach((k) => {
+        if (k.startsWith("complex_")) {
+          const code = k.slice(8);
+          parsed[code] = raw[k] || {};
+        }
+      });
+      state.cache.legacyVisits = parsed;
+      state.cache.legacyVisitsLoaded = true;
+      showToast(`레거시 단지 조회 데이터 ${fmtNum(Object.keys(parsed).length)}개 단지 병합 완료`);
+      document.getElementById("complexSourceNote").textContent =
+        "신규 날짜 역인덱스(AdminMetrics) + 과거 레거시(realrankus_visit) 병합 표시 중입니다.";
+      renderAll();
+    } catch (err) {
+      console.error(err);
+      showToast("레거시 조회수 스캔 중 오류가 발생했습니다.");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> 레거시 병합 완료';
+      setStatus("정상 동기화됨");
+    }
+  }
+
+  async function loadRangeData(startStr, endStr, forceToast) {
+    state.startDate = startStr;
+    state.endDate = endStr;
+    state.dates = getDateRangeArray(startStr, endStr);
+    const span = state.dates.length;
+    const prevEnd = addDays(startStr, -1);
+    const prevStart = addDays(prevEnd, -(span - 1));
+    state.prevDates = getDateRangeArray(prevStart, prevEnd);
+
+    setStatus(`${startStr} ~ ${endStr} 데이터 불러오는 중...`);
+    try {
+      await Promise.all([
+        fetchDateNodes([...state.dates, ...state.prevDates]),
+        ensureStaticCollections(),
+      ]);
+      renderAll();
+      setStatus(`조회 완료 (${span}일간)`);
+      document.getElementById("lastUpdatedAt").textContent =
+        "갱신 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
+      if (forceToast) showToast("최신 데이터로 새로고침했습니다.");
+    } catch (err) {
+      console.error(err);
+      setStatus("데이터 로드 오류");
+      showToast("일부 데이터를 불러오지 못했습니다.");
+    }
+  }
+
+  // =========================================================================
+  // Aggregation Engine
+  // =========================================================================
+  function aggregatePeriod(dates) {
+    const dateSet = new Set(dates);
+    const menuTotals = {};
+    const menuDaily = {}; // menu -> [val per date]
+    const totalPvByDate = dates.map(() => 0);
+    const regionMap = {}; // region -> { aptrank, price, total }
+    const envTotals = {};
+    const inappTotals = {};
+    const funnelTotals = {};
+    const shareChannelTotals = {};
+    const complexViewTotals = {};
+    const userDaily = {
+      signup: dates.map(() => 0),
+      login: dates.map(() => 0),
+    };
+    const zeroSearchTotals = {};
+    const errorTotals = {};
+    const serviceStats = {}; // serviceKey -> { pv, shares, inapp, errors, complex_views, login, signup }
+
+    let totalPv = 0;
+    let totalSignups = 0;
+    let totalLogins = 0;
+    let totalComplexViews = 0;
+    let totalPricePredRuns = 0;
+
+    dates.forEach((d, idx) => {
+      const dc = state.cache.dailyConnection[d] || {};
+      const am = state.cache.adminMetrics[d] || {};
+
+      // 1) DailyConnection menus + regions
+      Object.keys(dc).forEach((menu) => {
+        if (EXCLUDED_SERVICES.has(menu)) return;
+        const node = dc[menu];
+        const cnt = Number(node && node.DayCount) || 0;
+        if (!menuDaily[menu]) menuDaily[menu] = dates.map(() => 0);
+        menuDaily[menu][idx] += cnt;
+        menuTotals[menu] = (menuTotals[menu] || 0) + cnt;
+        totalPv += cnt;
+        totalPvByDate[idx] += cnt;
+
+        if (node && node.region && typeof node.region === "object") {
+          Object.keys(node.region).forEach((reg) => {
+            const rv = Number(node.region[reg]) || 0;
+            if (rv <= 0) return;
+            if (!regionMap[reg]) regionMap[reg] = { aptrank: 0, price: 0, total: 0 };
+            if (menu === "aptrank") regionMap[reg].aptrank += rv;
+            else if (menu === "aptrank_PRICE") regionMap[reg].price += rv;
+            regionMap[reg].total += rv;
+          });
+        }
+      });
+
+      // 2) AdminMetrics extra pages + per-service stats
+      if (am.pages) {
+        Object.keys(am.pages).forEach((pg) => {
+          if (EXCLUDED_SERVICES.has(pg)) return;
+          const cnt = Number(am.pages[pg]) || 0;
+          if (!dc[pg]) {
+            if (!menuDaily[pg]) menuDaily[pg] = dates.map(() => 0);
+            menuDaily[pg][idx] += cnt;
+            menuTotals[pg] = (menuTotals[pg] || 0) + cnt;
+            totalPv += cnt;
+            totalPvByDate[idx] += cnt;
+          }
+        });
+      }
+
+      if (am.service_stats) {
+        Object.keys(am.service_stats).forEach((svc) => {
+          if (EXCLUDED_SERVICES.has(svc)) return;
+          const st = am.service_stats[svc] || {};
+          if (!serviceStats[svc]) {
+            serviceStats[svc] = { pv: 0, shares: 0, inapp: 0, errors: 0, complex_views: 0, login: 0, signup: 0 };
+          }
+          serviceStats[svc].pv += Number(st.pv) || 0;
+          serviceStats[svc].shares += Number(st.shares) || 0;
+          serviceStats[svc].inapp += Number(st.inapp) || 0;
+          serviceStats[svc].errors += Number(st.errors) || 0;
+          serviceStats[svc].complex_views += Number(st.complex_views) || 0;
+          serviceStats[svc].login += Number(st.login) || 0;
+          serviceStats[svc].signup += Number(st.signup) || 0;
+        });
+      }
+
+      // 3) Environment
+      if (am.env) {
+        Object.keys(am.env).forEach((k) => {
+          envTotals[k] = (envTotals[k] || 0) + (Number(am.env[k]) || 0);
+        });
+      }
+
+      // 4) In-app escape
+      if (am.inapp) {
+        Object.keys(am.inapp).forEach((k) => {
+          inappTotals[k] = (inappTotals[k] || 0) + (Number(am.inapp[k]) || 0);
+        });
+      }
+
+      // 5) Funnel
+      if (am.funnel) {
+        Object.keys(am.funnel).forEach((k) => {
+          const v = Number(am.funnel[k]) || 0;
+          funnelTotals[k] = (funnelTotals[k] || 0) + v;
+        });
+        totalPricePredRuns += Number(am.funnel.price_pred_run) || 0;
+      }
+
+      // 6) Shares (non-pred + pred channels)
+      if (am.shares) {
+        Object.keys(am.shares).forEach((k) => {
+          shareChannelTotals[k] = (shareChannelTotals[k] || 0) + (Number(am.shares[k]) || 0);
+        });
+      }
+
+      // 7) Complex views (AdminMetrics fast reverse index)
+      if (am.complex_views) {
+        Object.keys(am.complex_views).forEach((code) => {
+          const v = Number(am.complex_views[code]) || 0;
+          complexViewTotals[code] = (complexViewTotals[code] || 0) + v;
+          totalComplexViews += v;
+        });
+      }
+
+      // 8) Users daily
+      if (am.users) {
+        const su = Number(am.users.signup) || 0;
+        const li = Number(am.users.login) || 0;
+        userDaily.signup[idx] = su;
+        userDaily.login[idx] = li;
+        totalSignups += su;
+        totalLogins += li;
+      }
+
+      // 9) Zero search
+      if (am.zero_search) {
+        Object.keys(am.zero_search).forEach((k) => {
+          zeroSearchTotals[k] = (zeroSearchTotals[k] || 0) + (Number(am.zero_search[k]) || 0);
+        });
+      }
+
+      // 10) Errors
+      if (am.errors) {
+        Object.keys(am.errors).forEach((k) => {
+          errorTotals[k] = (errorTotals[k] || 0) + (Number(am.errors[k]) || 0);
+        });
+      }
+    });
+
+    // Optional merge of legacy realrankus_visit if user scanned it
+    if (state.cache.legacyVisitsLoaded && state.cache.legacyVisits) {
+      const legacy = state.cache.legacyVisits;
+      Object.keys(legacy).forEach((code) => {
+        const dayObj = legacy[code];
+        let legacySum = 0;
+        dates.forEach((d) => {
+          if (dayObj[d]) legacySum += Number(dayObj[d]) || 0;
+        });
+        if (legacySum > 0) {
+          // Take max of reverse-index vs legacy so we never double-count
+          const prevVal = complexViewTotals[code] || 0;
+          if (legacySum > prevVal) {
+            totalComplexViews += (legacySum - prevVal);
+            complexViewTotals[code] = legacySum;
+          }
+        }
+      });
+    }
+
+    // pred_shares aggregation for this date range
+    const shareDailyCreated = dates.map(() => 0);
+    const shareDailyVisitors = dates.map(() => 0);
+    const dateIdxMap = {};
+    dates.forEach((d, i) => { dateIdxMap[d] = i; });
+
+    let predShareCount = 0;
+    let activePredShareCount = 0;
+    let predVisitorCount = 0;
+    const viralComplexMap = {};
+    const powerSharerMap = {};
+    const predSharesByComplex = {};
+
+    Object.keys(state.cache.predShares).forEach((sid) => {
+      const rec = state.cache.predShares[sid];
+      if (!rec) return;
+      const cDate = tsToDateStr(rec.createdAt);
+      const visitorsObj = rec.visitors || {};
+      const visitorIds = Object.keys(visitorsObj);
+
+      if (cDate && dateSet.has(cDate)) {
+        predShareCount++;
+        const di = dateIdxMap[cDate];
+        shareDailyCreated[di]++;
+
+        const vCount = visitorIds.length;
+        if (vCount > 0) activePredShareCount++;
+
+        const cCode = String(rec.searchCode || "");
+        const key = (cCode || rec.aptName || "unknown") + "::" + (rec.areaLabel || "");
+        if (!viralComplexMap[key]) {
+          viralComplexMap[key] = {
+            code: cCode,
+            aptName: rec.aptName || cCode || "(이름없음)",
+            areaLabel: rec.areaLabel || "-",
+            shares: 0,
+            visitors: 0,
+          };
+        }
+        viralComplexMap[key].shares++;
+        viralComplexMap[key].visitors += vCount;
+
+        if (cCode) {
+          if (!predSharesByComplex[cCode]) predSharesByComplex[cCode] = { shares: 0, visitors: 0, aptName: rec.aptName || "" };
+          predSharesByComplex[cCode].shares++;
+          predSharesByComplex[cCode].visitors += vCount;
+        }
+
+        if (rec.sharerUid) {
+          if (!powerSharerMap[rec.sharerUid]) {
+            powerSharerMap[rec.sharerUid] = { uid: rec.sharerUid, shares: 0, visitors: 0 };
+          }
+          powerSharerMap[rec.sharerUid].shares++;
+          powerSharerMap[rec.sharerUid].visitors += vCount;
+        }
+      }
+
+      // Count visitor clicks by visitor timestamp date
+      visitorIds.forEach((vid) => {
+        const vDate = tsToDateStr(visitorsObj[vid]);
+        if (vDate && dateSet.has(vDate)) {
+          predVisitorCount++;
+          shareDailyVisitors[dateIdxMap[vDate]]++;
+        }
+      });
+    });
+
+    // Combine pred_shares into share channels if not already tracked
+    if (predShareCount > 0 && !shareChannelTotals.pred_card) {
+      shareChannelTotals.pred_card = predShareCount;
+    }
+    const totalSharesAllChannels = Object.values(shareChannelTotals).reduce((a, b) => a + b, 0);
+
+    return {
+      totalPv,
+      totalPvByDate,
+      menuTotals,
+      menuDaily,
+      regionMap,
+      envTotals,
+      inappTotals,
+      funnelTotals,
+      shareChannelTotals,
+      totalSharesAllChannels,
+      predShareCount,
+      activePredShareCount,
+      predVisitorCount,
+      shareDailyCreated,
+      shareDailyVisitors,
+      viralComplexMap,
+      powerSharerMap,
+      predSharesByComplex,
+      complexViewTotals,
+      totalComplexViews,
+      totalPricePredRuns,
+      userDaily,
+      totalSignups,
+      totalLogins,
+      zeroSearchTotals,
+      errorTotals,
+      serviceStats,
+    };
+  }
+
+  // =========================================================================
+  // Master Render
+  // =========================================================================
+  function renderAll() {
+    const cur = aggregatePeriod(state.dates);
+    const prev = aggregatePeriod(state.prevDates);
+
+    renderInsights(cur, prev);
+    renderOverview(cur, prev);
+    renderTraffic(cur, prev);
+    renderViral(cur, prev);
+    renderComplexDemand(cur, prev);
+    renderUsers(cur, prev);
+    renderPainRadar(cur);
+    setTimeout(resizeVisibleCharts, 60);
+  }
+
+  // =========================================================================
+  // Auto Growth & Pain-Point Insights Strip
+  // =========================================================================
+  function renderInsights(cur, prev) {
+    const strip = document.getElementById("insightStrip");
+    const chips = [];
+
+    const pvDelta = calcDelta(cur.totalPv, prev.totalPv);
+    if (cur.totalPv > 0) {
+      const cls = pvDelta.dir === "up" ? "positive" : pvDelta.dir === "down" ? "warning" : "info";
+      chips.push({
+        cls,
+        icon: pvDelta.dir === "up" ? "fa-arrow-trend-up" : "fa-arrow-trend-down",
+        text: `전체 접속량 이전 동기간 대비 ${pvDelta.text} (${fmtNum(cur.totalPv)}회)`,
+      });
+    }
+
+    const kFactor = cur.predShareCount > 0 ? cur.predVisitorCount / cur.predShareCount : 0;
+    if (cur.predShareCount > 0) {
+      chips.push({
+        cls: kFactor >= 1 ? "positive" : "info",
+        icon: "fa-share-nodes",
+        text: `가격예측 바이럴 K-Factor ${kFactor.toFixed(2)} (공유 ${fmtNum(cur.predShareCount)}건 → 지인 유입 ${fmtNum(cur.predVisitorCount)}명)`,
+      });
+    }
+
+    const errSum = Object.values(cur.errorTotals).reduce((a, b) => a + b, 0);
+    if (errSum > 0) {
+      chips.push({
+        cls: "danger",
+        icon: "fa-triangle-exclamation",
+        text: `클라이언트/API 에러 ${fmtNum(errSum)}건 감지 — '6. 페인포인트 레이더' 확인 필요`,
+      });
+    }
+
+    const zeroSum = Object.values(cur.zeroSearchTotals).reduce((a, b) => a + b, 0);
+    if (zeroSum > 0) {
+      chips.push({
+        cls: "warning",
+        icon: "fa-magnifying-glass-minus",
+        text: `검색 실패(0건) ${fmtNum(zeroSum)}회 발생 — 누락 단지/동의어 보강 기회`,
+      });
+    }
+
+    if (!state.cache.legacyVisitsLoaded && cur.totalComplexViews === 0) {
+      chips.push({
+        cls: "info",
+        icon: "fa-circle-info",
+        text: "신규 트래커(AdminMetrics)는 배포 시점부터 자동 적재됩니다. 과거 단지 조회수는 '4. 단지별 조회'에서 레거시 스캔으로 확인하세요.",
+      });
+    }
+
+    strip.innerHTML = chips
+      .map(
+        (c) =>
+          `<div class="insight-chip ${c.cls}"><i class="fa-solid ${c.icon}"></i><span>${escapeHtml(c.text)}</span></div>`
+      )
+      .join("");
+  }
+
+  // =========================================================================
+  // TAB 1: Overview
+  // =========================================================================
+  function renderOverview(cur, prev) {
+    const selSvc = state.selectedService || "ALL";
+    const isFiltered = selSvc !== "ALL";
+    const span = Math.max(1, state.dates.length);
+
+    // Populate Service Filter dropdown while preserving selection
+    const allServiceKeys = new Set([
+      ...Object.keys(MENU_LABELS),
+      ...Object.keys(cur.menuTotals),
+      ...Object.keys(prev.menuTotals),
+      ...Object.keys(cur.serviceStats),
+    ]);
+    const svcRows = Array.from(allServiceKeys)
+      .map((key) => {
+        const pv = cur.menuTotals[key] || (cur.serviceStats[key] && cur.serviceStats[key].pv) || 0;
+        const prevPv = prev.menuTotals[key] || (prev.serviceStats[key] && prev.serviceStats[key].pv) || 0;
+        const st = cur.serviceStats[key] || {};
+        return {
+          key,
+          label: MENU_LABELS[key] || key,
+          pv,
+          prevPv,
+          dailyAvg: Math.round(pv / span),
+          delta: calcDelta(pv, prevPv),
+          shares: st.shares || 0,
+          inapp: st.inapp || 0,
+          errors: st.errors || 0,
+          sharePct: cur.totalPv > 0 ? (pv / cur.totalPv) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.pv - a.pv || a.label.localeCompare(b.label, "ko"));
+    state.computed.services = svcRows;
+
+    const filterEl = document.getElementById("serviceFilter");
+    if (filterEl) {
+      const optsHtml =
+        `<option value="ALL">🌐 전체 서비스 통합 (${svcRows.filter((s) => s.pv > 0).length}개 활성)</option>` +
+        svcRows
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)} (${fmtNum(s.pv)})</option>`
+          )
+          .join("");
+      filterEl.innerHTML = optsHtml;
+      filterEl.value = selSvc;
+    }
+
+    // Render All-Services Scorecard Table
+    const tbodySvc = document.getElementById("tbodyAllServices");
+    if (tbodySvc) {
+      tbodySvc.innerHTML = svcRows
+        .map((s, i) => {
+          let badge = `<span class="tag-badge cyan">정상</span>`;
+          if (s.errors > 0) badge = `<span class="tag-badge rose">에러 ${s.errors}</span>`;
+          else if (s.pv === 0) badge = `<span class="tag-badge" style="opacity:0.6;">대기</span>`;
+          else if (s.delta.pct >= 20) badge = `<span class="tag-badge emerald">급상승</span>`;
+          else if (s.delta.pct <= -20) badge = `<span class="tag-badge amber">하락주의</span>`;
+
+          const rowStyle = selSvc === s.key ? "cursor:pointer;background:rgba(6,182,212,0.14);" : "cursor:pointer;";
+          return `
+            <tr data-svc-key="${escapeHtml(s.key)}" style="${rowStyle}">
+              <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+              <td><strong>${escapeHtml(s.label)}</strong> <span style="color:var(--text-muted);font-size:11px;">(${escapeHtml(s.key)})</span></td>
+              <td class="right num"><strong>${fmtNum(s.pv)}</strong></td>
+              <td class="right num">${fmtPct(s.sharePct)}</td>
+              <td class="right num">${fmtNum(s.dailyAvg)}</td>
+              <td class="right"><span class="delta-badge ${s.delta.dir} num">${escapeHtml(s.delta.text)}</span></td>
+              <td class="right num">${fmtNum(s.shares)}</td>
+              <td class="right num">${fmtNum(s.inapp)}</td>
+              <td class="right num" style="${s.errors > 0 ? "color:#fb7185;font-weight:700;" : ""}">${fmtNum(s.errors)}</td>
+              <td>${badge}</td>
+            </tr>`;
+        })
+        .join("");
+
+      tbodySvc.querySelectorAll("tr[data-svc-key]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const k = tr.getAttribute("data-svc-key");
+          state.selectedService = state.selectedService === k ? "ALL" : k;
+          renderAll();
+        });
+      });
+    }
+
+    const totalUsers = Object.keys(state.cache.users).length;
+    const kFactor = cur.predShareCount > 0 ? cur.predVisitorCount / cur.predShareCount : 0;
+    const prevK = prev.predShareCount > 0 ? prev.predVisitorCount / prev.predShareCount : 0;
+
+    const dispPv = isFiltered ? (cur.menuTotals[selSvc] || 0) : cur.totalPv;
+    const dispPrevPv = isFiltered ? (prev.menuTotals[selSvc] || 0) : prev.totalPv;
+    const dispPvSeries = isFiltered
+      ? (cur.menuDaily[selSvc] || state.dates.map(() => 0))
+      : cur.totalPvByDate;
+    const svcTitlePrefix = isFiltered ? `[${MENU_LABELS[selSvc] || selSvc}] ` : "";
+
+    const kpis = [
+      {
+        label: svcTitlePrefix + "기간 총 접속 (PV)",
+        val: fmtNum(dispPv),
+        delta: calcDelta(dispPv, dispPrevPv),
+        sub: `일평균 ${fmtNum(Math.round(dispPv / span))}`,
+        icon: "fa-chart-simple",
+        color: "#06b6d4",
+      },
+      {
+        label: "누적 회원 / 기간 로그인",
+        val: fmtNum(totalUsers),
+        delta: calcDelta(cur.totalLogins, prev.totalLogins),
+        sub: `기간 신규 +${fmtNum(cur.totalSignups)} · 로그인 ${fmtNum(cur.totalLogins)}`,
+        icon: "fa-users",
+        color: "#6366f1",
+      },
+      {
+        label: "공유 생성 (전체 채널)",
+        val: fmtNum(cur.totalSharesAllChannels),
+        delta: calcDelta(cur.totalSharesAllChannels, prev.totalSharesAllChannels),
+        sub: `가격예측 카드 ${fmtNum(cur.predShareCount)}건`,
+        icon: "fa-share-from-square",
+        color: "#10b981",
+      },
+      {
+        label: "공유 지인 유입 (K-Factor)",
+        val: fmtNum(cur.predVisitorCount),
+        delta: calcDelta(kFactor, prevK),
+        sub: `K-Factor ${kFactor.toFixed(2)} (활성률 ${fmtPct(cur.predShareCount ? (cur.activePredShareCount / cur.predShareCount) * 100 : 0)})`,
+        icon: "fa-bolt",
+        color: "#f59e0b",
+      },
+      {
+        label: "단지 상세 조회수",
+        val: fmtNum(cur.totalComplexViews),
+        delta: calcDelta(cur.totalComplexViews, prev.totalComplexViews),
+        sub: `고유 단지 ${fmtNum(Object.keys(cur.complexViewTotals).length)}개`,
+        icon: "fa-building",
+        color: "#38bdf8",
+      },
+      {
+        label: "가격예측 실행",
+        val: fmtNum(cur.totalPricePredRuns),
+        delta: calcDelta(cur.totalPricePredRuns, prev.totalPricePredRuns),
+        sub: `예측 모달 오픈 ${fmtNum(cur.funnelTotals.price_pred_open || 0)}회`,
+        icon: "fa-wand-magic-sparkles",
+        color: "#8b5cf6",
+      },
+      {
+        label: "검색 실패 (Zero-Result)",
+        val: fmtNum(Object.values(cur.zeroSearchTotals).reduce((a, b) => a + b, 0)),
+        delta: calcDelta(
+          Object.values(cur.zeroSearchTotals).reduce((a, b) => a + b, 0),
+          Object.values(prev.zeroSearchTotals).reduce((a, b) => a + b, 0)
+        ),
+        sub: `고유 실패 키워드 ${fmtNum(Object.keys(cur.zeroSearchTotals).length)}종`,
+        icon: "fa-magnifying-glass-minus",
+        color: "#f59e0b",
+      },
+      {
+        label: "감지된 에러",
+        val: fmtNum(Object.values(cur.errorTotals).reduce((a, b) => a + b, 0)),
+        delta: calcDelta(
+          Object.values(cur.errorTotals).reduce((a, b) => a + b, 0),
+          Object.values(prev.errorTotals).reduce((a, b) => a + b, 0)
+        ),
+        sub: `유형 ${fmtNum(Object.keys(cur.errorTotals).length)}종`,
+        icon: "fa-bug",
+        color: "#f43f5e",
+      },
+    ];
+
+    document.getElementById("kpiGrid").innerHTML = kpis
+      .map(
+        (k) => `
+      <div class="kpi-card" style="--kpi-accent:${k.color};">
+        <div class="kpi-head">
+          <span class="kpi-label">${escapeHtml(k.label)}</span>
+          <span class="kpi-icon"><i class="fa-solid ${k.icon}"></i></span>
+        </div>
+        <div class="kpi-value num">${escapeHtml(k.val)}</div>
+        <div class="kpi-foot">
+          <span>${escapeHtml(k.sub)}</span>
+          <span class="delta-badge ${k.delta.dir} num">${escapeHtml(k.delta.text)}</span>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    // Chart: Overview Trend
+    const chTrend = getOrCreateChart("chartOverviewTrend");
+    if (chTrend) {
+      chTrend.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { textStyle: { color: "#94a3b8" }, top: 0 },
+        grid: { left: 52, right: 52, top: 38, bottom: 28 },
+        xAxis: {
+          type: "category",
+          data: state.dates.map((d) => d.slice(5)),
+          axisLabel: { color: "#94a3b8" },
+          axisLine: { lineStyle: { color: "#334666" } },
+        },
+        yAxis: [
+          {
+            type: "value",
+            name: "접속(PV)",
+            nameTextStyle: { color: "#94a3b8" },
+            axisLabel: { color: "#94a3b8" },
+            splitLine: { lineStyle: { color: "#1e2a40" } },
+          },
+          {
+            type: "value",
+            name: "공유/유입",
+            nameTextStyle: { color: "#94a3b8" },
+            axisLabel: { color: "#94a3b8" },
+            splitLine: { show: false },
+          },
+        ],
+        series: [
+          {
+            name: svcTitlePrefix + "접속량",
+            type: "bar",
+            yAxisIndex: 0,
+            data: dispPvSeries,
+            itemStyle: { color: "rgba(6, 182, 212, 0.55)", borderRadius: [4, 4, 0, 0] },
+          },
+          {
+            name: "예측 공유 생성",
+            type: "line",
+            yAxisIndex: 1,
+            smooth: true,
+            data: cur.shareDailyCreated,
+            itemStyle: { color: "#10b981" },
+            lineStyle: { width: 2.5 },
+          },
+          {
+            name: "공유 지인 유입",
+            type: "line",
+            yAxisIndex: 1,
+            smooth: true,
+            data: cur.shareDailyVisitors,
+            itemStyle: { color: "#f59e0b" },
+            lineStyle: { width: 2.5 },
+          },
+        ],
+      }, true);
+    }
+
+    // Chart: Overview Menu Share
+    const menuEntries = Object.entries(cur.menuTotals)
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+    const chMenu = getOrCreateChart("chartOverviewMenuShare");
+    if (chMenu) {
+      chMenu.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { type: "scroll", bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        series: [
+          {
+            type: "pie",
+            radius: ["44%", "72%"],
+            center: ["50%", "44%"],
+            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            label: { color: "#e2e8f0", fontSize: 11, formatter: "{b}\n{d}%" },
+            data: menuEntries.slice(0, 10).map(([k, v]) => ({
+              name: MENU_LABELS[k] || k,
+              value: v,
+            })),
+          },
+        ],
+      }, true);
+    }
+
+    // Overview Top 15 Regions
+    const regionsSorted = Object.entries(cur.regionMap)
+      .map(([name, o]) => ({ name, ...o }))
+      .sort((a, b) => b.total - a.total);
+    const regionSum = regionsSorted.reduce((s, r) => s + r.total, 0) || 1;
+    document.getElementById("tbodyOverviewTopRegion").innerHTML = regionsSorted.length
+      ? regionsSorted.slice(0, 15).map((r, i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td class="right num">${fmtNum(r.total)}</td>
+            <td class="right num">${fmtPct((r.total / regionSum) * 100)}</td>
+          </tr>`).join("")
+      : `<tr><td colspan="4" class="empty-note">선택 기간의 지역 접속 데이터가 없습니다.</td></tr>`;
+  }
+
+  // =========================================================================
+  // TAB 2: Traffic & Regions & Env
+  // =========================================================================
+  function renderTraffic(cur, prev) {
+    const chDaily = getOrCreateChart("chartTrafficMenuDaily");
+    const menusSorted = Object.entries(cur.menuTotals)
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k]) => k);
+
+    if (chDaily) {
+      chDaily.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { type: "scroll", top: 0, textStyle: { color: "#cbd5e1" } },
+        dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, textStyle: { color: "#94a3b8" } }],
+        grid: { left: 52, right: 24, top: 44, bottom: 48 },
+        xAxis: {
+          type: "category",
+          data: state.dates,
+          axisLabel: { color: "#94a3b8" },
+          axisLine: { lineStyle: { color: "#334666" } },
+        },
+        yAxis: {
+          type: "value",
+          axisLabel: { color: "#94a3b8" },
+          splitLine: { lineStyle: { color: "#1e2a40" } },
+        },
+        series: menusSorted.slice(0, 10).map((m) => ({
+          name: MENU_LABELS[m] || m,
+          type: "line",
+          smooth: true,
+          showSymbol: state.dates.length <= 14,
+          data: cur.menuDaily[m] || state.dates.map(() => 0),
+        })),
+      }, true);
+    }
+
+    // Regions table & chart
+    const regionRows = Object.keys(cur.regionMap)
+      .map((name) => {
+        const c = cur.regionMap[name];
+        const p = prev.regionMap[name] ? prev.regionMap[name].total : 0;
+        return {
+          name,
+          aptrank: c.aptrank,
+          price: c.price,
+          total: c.total,
+          prevTotal: p,
+          delta: calcDelta(c.total, p),
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+
+    state.computed.regions = regionRows;
+    renderRegionTable();
+
+    const chReg = getOrCreateChart("chartTrafficRegions");
+    const top20 = regionRows.slice(0, 20).reverse();
+    if (chReg) {
+      chReg.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        grid: { left: 110, right: 26, top: 10, bottom: 24 },
+        xAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        yAxis: {
+          type: "category",
+          data: top20.map((r) => r.name),
+          axisLabel: { color: "#e2e8f0", fontSize: 11.5 },
+        },
+        series: [
+          {
+            name: "종합(aptrank)",
+            type: "bar",
+            stack: "reg",
+            data: top20.map((r) => r.aptrank),
+            itemStyle: { color: "#06b6d4" },
+          },
+          {
+            name: "시세(PRICE)",
+            type: "bar",
+            stack: "reg",
+            data: top20.map((r) => r.price),
+            itemStyle: { color: "#6366f1", borderRadius: [0, 4, 4, 0] },
+          },
+        ],
+      }, true);
+    }
+
+    // Environment breakdown
+    const envEntries = Object.entries(cur.envTotals)
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const chEnv = getOrCreateChart("chartTrafficEnv");
+    if (chEnv) {
+      chEnv.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11.5 } },
+        series: [
+          {
+            type: "pie",
+            radius: ["45%", "72%"],
+            center: ["50%", "44%"],
+            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            label: { color: "#e2e8f0", fontSize: 11 },
+            data: envEntries.length
+              ? envEntries.map(([k, v]) => ({ name: ENV_LABELS[k] || k, value: v }))
+              : [{ name: "수집 대기 중 (트래커 배포 후 집계)", value: 1, itemStyle: { color: "#1e2a40" } }],
+          },
+        ],
+      }, true);
+    }
+
+    const envTotalSum = envEntries.reduce((s, [, v]) => s + v, 0) || 1;
+    document.getElementById("envBreakdownList").innerHTML = envEntries.length
+      ? `<table class="data-table"><thead><tr><th>접속 환경</th><th class="right">건수</th><th class="right">비중</th></tr></thead><tbody>` +
+        envEntries
+          .map(
+            ([k, v]) =>
+              `<tr><td>${escapeHtml(ENV_LABELS[k] || k)}</td><td class="right num">${fmtNum(v)}</td><td class="right num">${fmtPct((v / envTotalSum) * 100)}</td></tr>`
+          )
+          .join("") +
+        `</tbody></table>`
+      : `<div class="empty-note">신규 트래커(js/analytics_tracker.js)가 배포되면 PC/모바일/자체앱/인앱 브라우저 비중이 실시간으로 집계됩니다.</div>`;
+  }
+
+  function renderRegionTable() {
+    const q = (document.getElementById("regionSearchInput").value || "").trim().toLowerCase();
+    const list = state.computed.regions.filter((r) => !q || r.name.toLowerCase().includes(q));
+    document.getElementById("tbodyTrafficRegions").innerHTML = list.length
+      ? list
+          .slice(0, 120)
+          .map(
+            (r, i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td class="right num">${fmtNum(r.aptrank)}</td>
+            <td class="right num">${fmtNum(r.price)}</td>
+            <td class="right num"><strong>${fmtNum(r.total)}</strong></td>
+            <td class="right"><span class="delta-badge ${r.delta.dir} num">${escapeHtml(r.delta.text)}</span></td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" class="empty-note">검색 조건에 맞는 지역이 없습니다.</td></tr>`;
+  }
+
+  // =========================================================================
+  // TAB 3: Growth & Viral
+  // =========================================================================
+  function renderViral(cur, prev) {
+    const activeRate = cur.predShareCount > 0 ? (cur.activePredShareCount / cur.predShareCount) * 100 : 0;
+    const prevActiveRate = prev.predShareCount > 0 ? (prev.activePredShareCount / prev.predShareCount) * 100 : 0;
+    const kFactor = cur.predShareCount > 0 ? cur.predVisitorCount / cur.predShareCount : 0;
+    const prevK = prev.predShareCount > 0 ? prev.predVisitorCount / prev.predShareCount : 0;
+
+    const kpis = [
+      { label: "가격예측 공유 생성", val: fmtNum(cur.predShareCount), delta: calcDelta(cur.predShareCount, prev.predShareCount), sub: "pred_shares 기준", icon: "fa-paper-plane", color: "#06b6d4" },
+      { label: "활성 공유율 (1명+ 클릭)", val: fmtPct(activeRate), delta: calcDelta(activeRate, prevActiveRate), sub: `활성 ${fmtNum(cur.activePredShareCount)}건`, icon: "fa-fire", color: "#10b981" },
+      { label: "지인 유입 수 (고유 방문자)", val: fmtNum(cur.predVisitorCount), delta: calcDelta(cur.predVisitorCount, prev.predVisitorCount), sub: "비로그인 무료 열람 진입", icon: "fa-user-group", color: "#f59e0b" },
+      { label: "바이럴 계수 (K-Factor)", val: kFactor.toFixed(2), delta: calcDelta(kFactor, prevK), sub: "1.0 이상 시 자생 확산", icon: "fa-rocket", color: "#8b5cf6" },
+    ];
+
+    document.getElementById("viralKpiGrid").innerHTML = kpis
+      .map(
+        (k) => `
+      <div class="kpi-card" style="--kpi-accent:${k.color};">
+        <div class="kpi-head"><span class="kpi-label">${escapeHtml(k.label)}</span><span class="kpi-icon"><i class="fa-solid ${k.icon}"></i></span></div>
+        <div class="kpi-value num">${escapeHtml(k.val)}</div>
+        <div class="kpi-foot"><span>${escapeHtml(k.sub)}</span><span class="delta-badge ${k.delta.dir} num">${escapeHtml(k.delta.text)}</span></div>
+      </div>`
+      )
+      .join("");
+
+    // Funnel chart
+    const chFunnel = getOrCreateChart("chartViralFunnel");
+    if (chFunnel) {
+      chFunnel.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c}" },
+        series: [
+          {
+            type: "funnel",
+            left: "10%",
+            width: "80%",
+            top: 20,
+            bottom: 20,
+            sort: "none",
+            gap: 6,
+            label: { show: true, position: "inside", color: "#fff", fontWeight: 700, formatter: "{b} ({c})" },
+            data: [
+              { name: "1. 전체 공유 시도", value: Math.max(cur.totalSharesAllChannels, cur.predShareCount), itemStyle: { color: "#06b6d4" } },
+              { name: "2. 가격예측 공유 생성", value: cur.predShareCount, itemStyle: { color: "#6366f1" } },
+              { name: "3. 1명 이상 클릭된 공유", value: cur.activePredShareCount, itemStyle: { color: "#10b981" } },
+              { name: "4. 지인 유입(방문자)", value: cur.predVisitorCount, itemStyle: { color: "#f59e0b" } },
+            ],
+          },
+        ],
+      }, true);
+    }
+
+    // Daily viral chart
+    const chDaily = getOrCreateChart("chartViralDaily");
+    if (chDaily) {
+      const kSeries = state.dates.map((_, i) =>
+        cur.shareDailyCreated[i] > 0 ? Number((cur.shareDailyVisitors[i] / cur.shareDailyCreated[i]).toFixed(2)) : 0
+      );
+      chDaily.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { top: 0, textStyle: { color: "#94a3b8" } },
+        grid: { left: 46, right: 46, top: 38, bottom: 26 },
+        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#94a3b8" } },
+        yAxis: [
+          { type: "value", name: "건수", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+          { type: "value", name: "K", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { show: false } },
+        ],
+        series: [
+          { name: "공유 생성", type: "bar", data: cur.shareDailyCreated, itemStyle: { color: "#06b6d4", borderRadius: [3, 3, 0, 0] } },
+          { name: "지인 유입", type: "bar", data: cur.shareDailyVisitors, itemStyle: { color: "#10b981", borderRadius: [3, 3, 0, 0] } },
+          { name: "K-Factor", type: "line", yAxisIndex: 1, smooth: true, data: kSeries, itemStyle: { color: "#f59e0b" }, lineStyle: { width: 2.5 } },
+        ],
+      }, true);
+    }
+
+    // Viral complexes TOP 30
+    const vList = Object.values(cur.viralComplexMap)
+      .map((x) => ({ ...x, ratio: x.shares > 0 ? x.visitors / x.shares : 0 }))
+      .sort((a, b) => b.visitors - a.visitors || b.shares - a.shares);
+    state.computed.viralComplexes = vList;
+
+    document.getElementById("tbodyViralComplex").innerHTML = vList.length
+      ? vList
+          .slice(0, 30)
+          .map(
+            (c, i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(c.aptName)}</strong></td>
+            <td><span class="tag-badge cyan">${escapeHtml(c.areaLabel)}</span></td>
+            <td class="right num">${fmtNum(c.shares)}</td>
+            <td class="right num"><strong>${fmtNum(c.visitors)}</strong></td>
+            <td class="right num">${c.ratio.toFixed(2)}x</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" class="empty-note">선택 기간 내 가격예측 공유 기록이 없습니다.</td></tr>`;
+
+    // Share channels chart
+    const chChan = getOrCreateChart("chartShareChannels");
+    const chanEntries = Object.entries(cur.shareChannelTotals)
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]);
+    if (chChan) {
+      chChan.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { orient: "vertical", right: 10, top: "center", textStyle: { color: "#cbd5e1", fontSize: 11.5 } },
+        series: [
+          {
+            type: "pie",
+            radius: ["45%", "74%"],
+            center: ["34%", "50%"],
+            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            label: { show: false },
+            data: chanEntries.length
+              ? chanEntries.map(([k, v]) => ({ name: CHANNEL_LABELS[k] || k, value: v }))
+              : [{ name: "공유 데이터 없음", value: 1, itemStyle: { color: "#1e2a40" } }],
+          },
+        ],
+      }, true);
+    }
+
+    // Power sharers
+    const sharers = Object.values(cur.powerSharerMap)
+      .sort((a, b) => b.visitors - a.visitors || b.shares - a.shares)
+      .slice(0, 20);
+    document.getElementById("tbodyPowerSharers").innerHTML = sharers.length
+      ? sharers
+          .map((s, i) => {
+            const u = state.cache.users[s.uid] && state.cache.users[s.uid].profile;
+            const label = u ? `${u.user_nick_name || "-"} (${u.email || s.uid.slice(0, 8)})` : s.uid.slice(0, 12);
+            const eff = s.shares > 0 ? (s.visitors / s.shares).toFixed(2) + "x" : "0x";
+            return `
+              <tr>
+                <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+                <td>${escapeHtml(label)}</td>
+                <td class="right num">${fmtNum(s.shares)}</td>
+                <td class="right num"><strong>${fmtNum(s.visitors)}</strong></td>
+                <td class="right num">${eff}</td>
+              </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="5" class="empty-note">선택 기간 내 전파자 데이터가 없습니다.</td></tr>`;
+  }
+
+  // =========================================================================
+  // TAB 4: Complex Demand & 4-Quadrant
+  // =========================================================================
+  function renderComplexDemand(cur, prev) {
+    const allCodes = new Set([
+      ...Object.keys(cur.complexViewTotals),
+      ...Object.keys(cur.predSharesByComplex),
+    ]);
+
+    const rows = [];
+    allCodes.forEach((code) => {
+      const views = cur.complexViewTotals[code] || 0;
+      const prevViews = prev.complexViewTotals[code] || 0;
+      const shareObj = cur.predSharesByComplex[code] || { shares: 0, visitors: 0, aptName: "" };
+      const meta = state.cache.complexMeta[code] || {};
+      const likeNode = state.cache.complexLikes[code] || state.cache.complexLikes["complex_" + code];
+      const likes = typeof likeNode === "number" ? likeNode : Number(likeNode && (likeNode.like || likeNode.count)) || 0;
+
+      const name = meta.name || shareObj.aptName || `단지 #${code}`;
+      const region = [meta.sido, meta.gungu, meta.dong].filter(Boolean).join(" ") || "-";
+      const delta = calcDelta(views, prevViews);
+      const engagement = shareObj.shares + shareObj.visitors + Math.min(likes, 50);
+
+      rows.push({
+        code,
+        name,
+        region,
+        views,
+        prevViews,
+        delta,
+        shares: shareObj.shares,
+        visitors: shareObj.visitors,
+        likes,
+        engagement,
+      });
+    });
+
+    rows.sort((a, b) => b.views - a.views || b.shares - a.shares);
+    state.computed.complexes = rows;
+
+    // Also populate Overview Top 15 Hot Complexes
+    document.getElementById("tbodyOverviewTopComplex").innerHTML = rows.length
+      ? rows
+          .slice(0, 15)
+          .map(
+            (c, i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(c.name)}</strong> <span style="color:var(--text-muted);font-size:11px;">(${escapeHtml(c.code)})</span></td>
+            <td>${escapeHtml(c.region)}</td>
+            <td class="right num">${fmtNum(c.views)}</td>
+            <td class="right num">${fmtNum(c.shares)}</td>
+            <td class="right num">${fmtNum(c.visitors)}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" class="empty-note">조회/공유된 단지 데이터가 없습니다. (과거 데이터는 '4. 단지별 조회'에서 레거시 스캔 클릭)</td></tr>`;
+
+    renderComplexTable();
+
+    // 4-Quadrant Scatter Chart
+    const chQuad = getOrCreateChart("chartComplexQuadrant");
+    const scatterData = rows
+      .filter((r) => r.views > 0 || r.shares > 0)
+      .slice(0, 80)
+      .map((r) => ({
+        name: r.name,
+        value: [r.views, r.shares + r.visitors, r.likes, r.region],
+      }));
+
+    if (chQuad) {
+      chQuad.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          formatter: (p) => {
+            const v = p.data.value;
+            return `<strong>${escapeHtml(p.data.name)}</strong> (${escapeHtml(v[3])})<br/>조회수: ${fmtNum(v[0])}<br/>공유+유입: ${fmtNum(v[1])}<br/>누적 좋아요: ${fmtNum(v[2])}`;
+          },
+        },
+        grid: { left: 56, right: 32, top: 24, bottom: 42 },
+        xAxis: {
+          name: "기간 조회수",
+          nameLocation: "middle",
+          nameGap: 26,
+          nameTextStyle: { color: "#94a3b8" },
+          axisLabel: { color: "#94a3b8" },
+          splitLine: { lineStyle: { color: "#1e2a40" } },
+        },
+        yAxis: {
+          name: "공유 + 지인유입",
+          nameTextStyle: { color: "#94a3b8" },
+          axisLabel: { color: "#94a3b8" },
+          splitLine: { lineStyle: { color: "#1e2a40" } },
+        },
+        series: [
+          {
+            type: "scatter",
+            symbolSize: (val) => Math.max(10, Math.min(34, 10 + Math.sqrt(val[0] + val[1] * 5))),
+            itemStyle: {
+              color: (params) => {
+                const v = params.data.value;
+                if (v[1] >= 3) return "#10b981"; // hot viral
+                if (v[0] >= 20 && v[1] === 0) return "#f43f5e"; // high view, 0 share -> pain point!
+                return "#06b6d4";
+              },
+              opacity: 0.85,
+            },
+            data: scatterData,
+          },
+        ],
+      }, true);
+    }
+  }
+
+  function renderComplexTable() {
+    const q = (document.getElementById("complexSearchInput").value || "").trim().toLowerCase();
+    const sortBy = document.getElementById("complexSortSelect").value;
+    let list = state.computed.complexes.filter(
+      (c) =>
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.region.toLowerCase().includes(q)
+    );
+
+    list = [...list].sort((a, b) => {
+      if (sortBy === "shares") return b.shares - a.shares || b.views - a.views;
+      if (sortBy === "visitors") return b.visitors - a.visitors || b.shares - a.shares;
+      if (sortBy === "likes") return b.likes - a.likes;
+      if (sortBy === "delta") return b.delta.pct - a.delta.pct;
+      return b.views - a.views || b.shares - a.shares;
+    });
+
+    const maxViews = list.length ? Math.max(...list.map((x) => x.views), 1) : 1;
+    document.getElementById("tbodyComplexRanking").innerHTML = list.length
+      ? list
+          .slice(0, 100)
+          .map(
+            (c, i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(c.name)}</strong></td>
+            <td class="num" style="color:var(--text-muted);">${escapeHtml(c.code)}</td>
+            <td>${escapeHtml(c.region)}</td>
+            <td class="right num">
+              <strong>${fmtNum(c.views)}</strong>
+              <span class="bar-inline"><span class="bar-inline-fill" style="width:${Math.round((c.views / maxViews) * 100)}%"></span></span>
+            </td>
+            <td class="right"><span class="delta-badge ${c.delta.dir} num">${escapeHtml(c.delta.text)}</span></td>
+            <td class="right num">${fmtNum(c.shares)}</td>
+            <td class="right num">${fmtNum(c.visitors)}</td>
+            <td class="right num">${fmtNum(c.likes)}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="9" class="empty-note">표시할 단지 데이터가 없습니다.</td></tr>`;
+  }
+
+  // =========================================================================
+  // TAB 5: Users & Prediction Tickets
+  // =========================================================================
+  function renderUsers(cur, prev) {
+    const users = state.cache.users || {};
+    const uids = Object.keys(users);
+    const providerCounts = {};
+    const ageCounts = {};
+    let ticketHolders = 0;
+    let ticketDepleted = 0;
+    let ticketRewarded = 0;
+    let ticketHealthy = 0;
+
+    uids.forEach((uid) => {
+      const u = users[uid] || {};
+      const p = u.profile || {};
+      const prov = (p.provider || "기타").toLowerCase();
+      const provLabel = prov.includes("kakao")
+        ? "카카오"
+        : prov.includes("naver")
+        ? "네이버"
+        : prov.includes("apple")
+        ? "애플"
+        : prov || "기타";
+      providerCounts[provLabel] = (providerCounts[provLabel] || 0) + 1;
+
+      const age = p.age && p.age !== "정보 없음" ? String(p.age) : "미상";
+      ageCounts[age] = (ageCounts[age] || 0) + 1;
+
+      if (u.pred_ticket) {
+        ticketHolders++;
+        const t = u.pred_ticket;
+        const total = (Number(t.baseCount) || 0) + (Number(t.bonusCount) || 0);
+        const rewarded = (Number(t.dailyRewardTimes) || 0) > 0 || (Number(t.bonusCount) || 0) > 0;
+        if (rewarded) ticketRewarded++;
+        if (total <= 0) ticketDepleted++;
+        else ticketHealthy++;
+      }
+    });
+
+    const kpis = [
+      { label: "누적 전체 회원", val: fmtNum(uids.length), delta: { dir: "flat", text: "RTDB" }, sub: "users_moved 기준", icon: "fa-users", color: "#06b6d4" },
+      { label: "기간 신규 가입 (DNU)", val: fmtNum(cur.totalSignups), delta: calcDelta(cur.totalSignups, prev.totalSignups), sub: `기간 활성 로그인 ${fmtNum(cur.totalLogins)}`, icon: "fa-user-plus", color: "#10b981" },
+      { label: "가격예측 이용 유저", val: fmtNum(ticketHolders), delta: { dir: "flat", text: fmtPct(uids.length ? (ticketHolders / uids.length) * 100 : 0) }, sub: `잔여 0회(소진) ${fmtNum(ticketDepleted)}명`, icon: "fa-ticket", color: "#f59e0b" },
+      { label: "공유 리워드 획득 유저", val: fmtNum(ticketRewarded), delta: { dir: "up", text: fmtPct(ticketHolders ? (ticketRewarded / ticketHolders) * 100 : 0) }, sub: "티켓→공유 전환율", icon: "fa-gift", color: "#8b5cf6" },
+    ];
+
+    document.getElementById("userKpiGrid").innerHTML = kpis
+      .map(
+        (k) => `
+      <div class="kpi-card" style="--kpi-accent:${k.color};">
+        <div class="kpi-head"><span class="kpi-label">${escapeHtml(k.label)}</span><span class="kpi-icon"><i class="fa-solid ${k.icon}"></i></span></div>
+        <div class="kpi-value num">${escapeHtml(k.val)}</div>
+        <div class="kpi-foot"><span>${escapeHtml(k.sub)}</span><span class="delta-badge ${k.delta.dir} num">${escapeHtml(k.delta.text)}</span></div>
+      </div>`
+      )
+      .join("");
+
+    // Provider donut
+    const chProv = getOrCreateChart("chartUserProvider");
+    if (chProv) {
+      chProv.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        series: [
+          {
+            type: "pie",
+            radius: ["45%", "72%"],
+            center: ["50%", "42%"],
+            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            label: { color: "#e2e8f0", fontSize: 11 },
+            data: Object.entries(providerCounts).map(([name, value]) => ({ name, value })),
+          },
+        ],
+      }, true);
+    }
+
+    // Age bar
+    const chDemo = getOrCreateChart("chartUserDemo");
+    const ageEntries = Object.entries(ageCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (chDemo) {
+      chDemo.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        grid: { left: 44, right: 16, top: 14, bottom: 26 },
+        xAxis: { type: "category", data: ageEntries.map(([k]) => k), axisLabel: { color: "#94a3b8", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        series: [{ type: "bar", data: ageEntries.map(([, v]) => v), itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] } }],
+      }, true);
+    }
+
+    // Ticket donut
+    const chTicket = getOrCreateChart("chartUserTicket");
+    if (chTicket) {
+      chTicket.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        series: [
+          {
+            type: "pie",
+            radius: ["45%", "72%"],
+            center: ["50%", "42%"],
+            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            label: { color: "#e2e8f0", fontSize: 11 },
+            data: [
+              { name: "티켓 보유(여유)", value: ticketHealthy, itemStyle: { color: "#06b6d4" } },
+              { name: "티켓 소진(0회)", value: ticketDepleted, itemStyle: { color: "#f43f5e" } },
+              { name: "공유 리워드 획득", value: ticketRewarded, itemStyle: { color: "#10b981" } },
+            ],
+          },
+        ],
+      }, true);
+    }
+
+    // Daily Signups & Logins
+    const chUserDaily = getOrCreateChart("chartUserDaily");
+    if (chUserDaily) {
+      chUserDaily.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { top: 0, textStyle: { color: "#94a3b8" } },
+        grid: { left: 48, right: 24, top: 34, bottom: 26 },
+        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#94a3b8" } },
+        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        series: [
+          { name: "신규 가입(DNU)", type: "bar", data: cur.userDaily.signup, itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] } },
+          { name: "활성 로그인", type: "line", smooth: true, data: cur.userDaily.login, itemStyle: { color: "#6366f1" }, lineStyle: { width: 2.5 } },
+        ],
+      }, true);
+    }
+  }
+
+  // =========================================================================
+  // TAB 6: Pain Point Radar
+  // =========================================================================
+  function renderPainRadar(cur) {
+    const f = cur.funnelTotals;
+    const steps = [
+      { name: "1. 페이지 진입", value: Math.max(f.page_view || 0, cur.totalPv) },
+      { name: "2. 단지 상세 조회", value: Math.max(f.complex_detail || 0, cur.totalComplexViews) },
+      { name: "3. 가격예측 모달 오픈", value: f.price_pred_open || 0 },
+      { name: "4. 가격예측 실행", value: f.price_pred_run || 0 },
+      { name: "5. 로그인 완료", value: Math.max(f.login_success || 0, cur.totalLogins) },
+      { name: "6. 공유 실행", value: Math.max(f.share_click || 0, cur.totalSharesAllChannels) },
+    ];
+
+    const chFunnel = getOrCreateChart("chartPainFunnel");
+    if (chFunnel) {
+      chFunnel.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        grid: { left: 150, right: 56, top: 16, bottom: 24 },
+        xAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        yAxis: {
+          type: "category",
+          inverse: true,
+          data: steps.map((s) => s.name),
+          axisLabel: { color: "#f8fafc", fontWeight: 600 },
+        },
+        series: [
+          {
+            type: "bar",
+            data: steps.map((s, idx) => ({
+              value: s.value,
+              itemStyle: {
+                color: ["#06b6d4", "#38bdf8", "#6366f1", "#8b5cf6", "#10b981", "#f59e0b"][idx],
+                borderRadius: [0, 5, 5, 0],
+              },
+            })),
+            label: {
+              show: true,
+              position: "right",
+              color: "#e2e8f0",
+              formatter: (p) => {
+                const base = steps[0].value || 1;
+                const pct = ((p.value / base) * 100).toFixed(1);
+                return `${fmtNum(p.value)} (${pct}%)`;
+              },
+            },
+          },
+        ],
+      }, true);
+    }
+
+    // In-app browser escape
+    const ia = cur.inappTotals;
+    const chInApp = getOrCreateChart("chartPainInApp");
+    if (chInApp) {
+      const iaData = [
+        { name: "인앱 진입 감지", value: ia.detected || 0, color: "#f59e0b" },
+        { name: "안드로이드 앱/크롬 전환", value: ia.escape_android || 0, color: "#06b6d4" },
+        { name: "iOS 앱/사파리 전환", value: ia.escape_ios || 0, color: "#6366f1" },
+        { name: "크롬 폴백 실행", value: ia.fallback_chrome || 0, color: "#10b981" },
+      ];
+      chInApp.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        grid: { left: 48, right: 16, top: 20, bottom: 38 },
+        xAxis: { type: "category", data: iaData.map((d) => d.name), axisLabel: { color: "#cbd5e1", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        series: [
+          {
+            type: "bar",
+            barWidth: "46%",
+            data: iaData.map((d) => ({ value: d.value, itemStyle: { color: d.color, borderRadius: [4, 4, 0, 0] } })),
+          },
+        ],
+      }, true);
+    }
+
+    // Zero search table
+    const zeroList = Object.entries(cur.zeroSearchTotals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 30);
+    document.getElementById("tbodyZeroSearch").innerHTML = zeroList.length
+      ? zeroList
+          .map(
+            ([term, cnt], i) => `
+          <tr>
+            <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
+            <td><strong>${escapeHtml(term.replace(/_/g, " "))}</strong></td>
+            <td class="right num">${fmtNum(cnt)}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="3" class="empty-note">선택 기간 내 검색 결과 없음(0건) 기록이 없습니다.</td></tr>`;
+
+    // Error log table
+    const errList = Object.entries(cur.errorTotals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40);
+    document.getElementById("tbodyErrorLogs").innerHTML = errList.length
+      ? errList
+          .map(
+            ([msg, cnt]) => `
+          <tr>
+            <td style="word-break:break-all;"><span class="tag-badge rose">ERR</span> ${escapeHtml(msg.replace(/_/g, " "))}</td>
+            <td class="right num"><strong>${fmtNum(cnt)}</strong></td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="2" class="empty-note">선택 기간 내 기록된 클라이언트/API 에러가 없습니다.</td></tr>`;
+  }
+
+  // =========================================================================
+  // Security Rules Snippet
+  // =========================================================================
+  function populateSecurityRulesSnippet() {
+    const uid = typeof auth_uid !== "undefined" ? auth_uid : "YOUR_ADMIN_UID";
+    const snippet = `{
+  "rules": {
+    "AdminMetrics": {
+      ".read": "auth != null && auth.uid === '${uid}'",
+      "daily": {
+        "$date": {
+          "service_stats": {
+            "$service": {
+              "$metric": {
+                ".write": true,
+                ".validate": "newData.isNumber()"
+              }
+            }
+          },
+          "$category": {
+            "$key": {
+              ".write": true,
+              ".validate": "newData.isNumber()"
+            }
+          }
+        }
+      },
+      "complex_meta": {
+        "$code": {
+          ".write": true
+        }
+      }
+    }
+  }
+}`;
+    document.getElementById("rtdbRulesSnippet").textContent = snippet;
+  }
+})();

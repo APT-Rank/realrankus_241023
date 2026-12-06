@@ -402,6 +402,7 @@
     }
 
     var now = getServerNow();
+    if (window.RRAnalytics) window.RRAnalytics.trackFunnel("price_pred_open");
     var unlockKey = makeUnlockKey(searchCode, areaKey, opts.dataVersion);
     var ref = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
 
@@ -428,6 +429,7 @@
       }
       st.unlocked[unlockKey] = now;
       txResult = { allowed: true, reason: "consumed", wasFreeReview: false };
+      if (window.RRAnalytics) window.RRAnalytics.trackFunnel("price_pred_run");
       return st;
     }).then(function (res) {
       if (res && res.snapshot) {
@@ -612,6 +614,7 @@
     };
 
     if (typeof firebase !== "undefined" && firebase.database && uid) {
+      if (window.RRAnalytics) window.RRAnalytics.trackShare("pred_card");
       return firebase.database().ref("pred_shares/" + shareId).set(record).then(function () {
         return { shareId: shareId, shareUrl: shareUrl, record: record };
       }).catch(function () {

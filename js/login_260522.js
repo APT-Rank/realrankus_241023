@@ -239,6 +239,7 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 			window.localStorage.setItem("profile", userObjString);
 
 			var userRef = firebase.database().ref('users_moved/' + fb_uid);
+			if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('login', provider);
 			return userRef.child('status').get().then((stSnap) => {
 				var patch = { profile: user_profile_obj };
 				if (!stSnap.exists()) {
@@ -265,6 +266,7 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 					window.localStorage.setItem("profile", userObjString);
 
 					// 신규 노드 생성 및 저장 완료 후 리다이렉트
+					if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('signup', provider);
 					return firebase.database().ref('users_moved/' + fb_uid).update({
 						profile: user_profile_obj,
 						status: user_status_obj

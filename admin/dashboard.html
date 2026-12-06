@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>리얼랭커스 그로스 &amp; 페인포인트 관제센터 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261207_01" />
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <script src="./js/admin_auth.js"></script>
+</head>
+
+<body>
+  <!-- 관리자 인증 게이트 -->
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+    <div style="font-size: 12px; color: #64748b;">리얼랭커스 전용 관제 대시보드 (1인 전용)</div>
+  </div>
+
+  <div id="dashboardApp" style="display: none;">
+    <!-- 상단 네비게이션 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-badge">PRIVATE ADMIN</span>
+          <span class="brand-title">리얼랭커스 성장·페인포인트 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <nav class="nav-links">
+          <a href="./dashboard.html" class="nav-pill active"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
+          <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
+          <a href="./admin_db_up.html" class="nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
+          <button type="button" class="nav-pill" id="btnSecurityGuide"><i class="fa-solid fa-shield-halved"></i> 보안 규칙</button>
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 글로벌 날짜 & 새로고침 필터 바 -->
+    <section class="filter-bar">
+      <div class="filter-bar-inner">
+        <div class="date-presets" id="datePresets">
+          <button type="button" class="preset-btn" data-range="today">오늘</button>
+          <button type="button" class="preset-btn" data-range="yesterday">어제</button>
+          <button type="button" class="preset-btn active" data-range="7d">최근 7일</button>
+          <button type="button" class="preset-btn" data-range="14d">최근 14일</button>
+          <button type="button" class="preset-btn" data-range="30d">최근 30일</button>
+        </div>
+
+        <div class="date-range-inputs">
+          <select id="serviceFilter" class="select-input" title="특정 서비스만 집중 조회">
+            <option value="ALL">🌐 전체 서비스 통합</option>
+          </select>
+          <input type="date" id="startDate" class="date-input" />
+          <span style="color: var(--text-muted);">~</span>
+          <input type="date" id="endDate" class="date-input" />
+          <button type="button" class="btn-primary-sm" id="btnApplyRange">
+            <i class="fa-solid fa-magnifying-glass"></i> 조회
+          </button>
+          <button type="button" class="btn-secondary-sm" id="btnRefreshAll">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+
+        <div class="status-meta">
+          <span><span class="live-dot"></span><span id="loadStatusText">대기 중</span></span>
+          <span id="lastUpdatedAt" class="num">-</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 메인 대시보드 영역 -->
+    <main class="main-wrap">
+      <!-- 자동 인사이트 배너 -->
+      <div class="insight-strip" id="insightStrip"></div>
+
+      <!-- 6개 핵심 뷰 탭 -->
+      <div class="tabs-bar" id="viewTabs">
+        <button type="button" class="tab-btn active" data-tab="overview"><i class="fa-solid fa-gauge-high"></i> 1. 종합 브리핑</button>
+        <button type="button" class="tab-btn" data-tab="traffic"><i class="fa-solid fa-wave-square"></i> 2. 접속·지역·환경</button>
+        <button type="button" class="tab-btn" data-tab="viral"><i class="fa-solid fa-share-nodes"></i> 3. 공유·바이럴 확산</button>
+        <button type="button" class="tab-btn" data-tab="complex"><i class="fa-solid fa-building"></i> 4. 단지별 조회·관심</button>
+        <button type="button" class="tab-btn" data-tab="users"><i class="fa-solid fa-users"></i> 5. 사용자·예측권</button>
+        <button type="button" class="tab-btn" data-tab="pain"><i class="fa-solid fa-radar"></i> 6. 페인포인트 레이더</button>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: 종합 브리핑 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid" id="kpiGrid">
+          <!-- JS 렌더 -->
+        </div>
+
+        <div class="grid-12">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-chart-area" style="color:var(--accent-cyan);"></i> 일자별 총 접속량 vs 공유·바이럴 추이</h3>
+                <p class="panel-desc">DailyConnection 전체 접속 합계와 일자별 공유 생성·지인 유입 추이를 동시 비교합니다.</p>
+              </div>
+            </div>
+            <div id="chartOverviewTrend" class="chart-box"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-layer-group" style="color:var(--accent-indigo);"></i> 서비스 메뉴별 접속 비중</h3>
+                <p class="panel-desc">선택 기간 내 리얼랭커스 세부 기능별 사용 비중</p>
+              </div>
+            </div>
+            <div id="chartOverviewMenuShare" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title"><i class="fa-solid fa-table-cells" style="color:var(--accent-cyan);"></i> 전 서비스 통합 성적표 (All-Services Scorecard)</h3>
+              <p class="panel-desc">리얼랭커스 메인 · Price · MoneyFlow · CityClass · Theme · BIZ · PriceCal · RealPlanner · 3D · RadarMap · Report · Guider · EN 등 활성 서비스 비교 (행 클릭 시 필터 적용)</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn-secondary-sm" id="btnExportServicesCsv"><i class="fa-solid fa-download"></i> CSV</button>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height: 400px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>서비스명</th>
+                  <th class="right">기간 접속(PV)</th>
+                  <th class="right">전체 비중</th>
+                  <th class="right">일평균</th>
+                  <th class="right">이전 기간 대비</th>
+                  <th class="right">공유수</th>
+                  <th class="right">인앱 진입</th>
+                  <th class="right">에러수</th>
+                  <th>진단</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAllServices"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-fire" style="color:var(--accent-amber);"></i> 선택 기간 핫 단지 TOP 15</h3>
+                <p class="panel-desc">단지 조회수 + 공유/예측 바이럴이 집중된 핵심 관심 단지</p>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>단지명 (코드)</th>
+                    <th>지역</th>
+                    <th class="right">조회수</th>
+                    <th class="right">공유수</th>
+                    <th class="right">유입수</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyOverviewTopComplex"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-map-location-dot" style="color:var(--accent-emerald);"></i> 선택 기간 인기 지역 TOP 15</h3>
+                <p class="panel-desc">메인(aptrank) + 시세(PRICE) 기준 지역 조회 집중도</p>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>지역명</th>
+                    <th class="right">조회수</th>
+                    <th class="right">비중</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyOverviewTopRegion"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: 접속·지역·환경 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel" id="tab-traffic">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title"><i class="fa-solid fa-chart-line" style="color:var(--accent-cyan);"></i> 메뉴별 일자별 상세 접속 추이</h3>
+              <p class="panel-desc">범례를 클릭하여 특정 메뉴만 집중 비교할 수 있습니다. (하단 슬라이더로 구간 확대 가능)</p>
+            </div>
+          </div>
+          <div id="chartTrafficMenuDaily" class="chart-box tall"></div>
+        </div>
+
+        <div class="grid-12">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-earth-asia" style="color:var(--accent-emerald);"></i> 지역별 접속 상세 (TOP 30 차트 &amp; 전체 검색)</h3>
+                <p class="panel-desc">전 기간 대비 성장 지역을 파악해 지역 특화 콘텐츠/광고 타깃으로 활용하세요.</p>
+              </div>
+              <div class="table-controls">
+                <input type="text" id="regionSearchInput" class="search-input" placeholder="지역명 검색 (예: 강남, 분당)..." />
+                <button type="button" class="btn-secondary-sm" id="btnExportRegionCsv"><i class="fa-solid fa-download"></i> CSV</button>
+              </div>
+            </div>
+            <div id="chartTrafficRegions" class="chart-box"></div>
+            <div class="table-scroll" style="max-height: 320px; margin-top: 14px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>지역</th>
+                    <th class="right">종합(aptrank)</th>
+                    <th class="right">시세(PRICE)</th>
+                    <th class="right">합계</th>
+                    <th class="right">이전 기간 대비</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyTrafficRegions"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-mobile-screen-button" style="color:var(--accent-violet);"></i> 디바이스 · 인앱 브라우저 환경</h3>
+                <p class="panel-desc">신규 트래커(AdminMetrics)가 수집하는 OS/앱/인앱브라우저 분포</p>
+              </div>
+            </div>
+            <div id="chartTrafficEnv" class="chart-box"></div>
+            <div id="envBreakdownList" style="margin-top: 14px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: 공유·바이럴 확산 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel" id="tab-viral">
+        <div class="kpi-grid" id="viralKpiGrid"></div>
+
+
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-filter" style="color:var(--accent-emerald);"></i> 바이럴 확산 퍼널 (공유 → 지인 유입)</h3>
+                <p class="panel-desc">공유가 실제 외부 유입으로 얼마나 전환되는지 확인합니다.</p>
+              </div>
+            </div>
+            <div id="chartViralFunnel" class="chart-box"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-arrow-trend-up" style="color:var(--accent-cyan);"></i> 일자별 공유 생성 · 지인 유입 · K-Factor</h3>
+                <p class="panel-desc">K-Factor(공유 1건당 평균 지인 유입수)가 올라가는 날짜의 원인 단지를 추적하세요.</p>
+              </div>
+            </div>
+            <div id="chartViralDaily" class="chart-box"></div>
+          </div>
+        </div>
+
+
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-trophy" style="color:var(--accent-amber);"></i> 바이럴 효자 단지 TOP 30</h3>
+                <p class="panel-desc">공유 생성 및 지인 클릭이 가장 많이 발생한 단지 (숏폼/SNS 소재 1순위)</p>
+              </div>
+              <button type="button" class="btn-secondary-sm" id="btnExportViralComplexCsv"><i class="fa-solid fa-download"></i> CSV</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>단지명</th>
+                    <th>평형</th>
+                    <th class="right">공유수</th>
+                    <th class="right">지인 유입</th>
+                    <th class="right">유입/공유</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyViralComplex"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-bullhorn" style="color:var(--accent-indigo);"></i> 공유 채널 비중 &amp; 슈퍼 전파자 TOP 20</h3>
+                <p class="panel-desc">가격예측 카드 / 카카오톡 / 네이티브 / URL 복사 채널별 분포 및 핵심 전파 유저</p>
+              </div>
+            </div>
+            <div id="chartShareChannels" class="chart-box short"></div>
+            <div class="table-scroll" style="max-height: 240px; margin-top: 12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>전파자 (닉네임 / 이메일)</th>
+                    <th class="right">공유 건수</th>
+                    <th class="right">유입 지인수</th>
+                    <th class="right">효율</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyPowerSharers"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: 단지별 조회·관심 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel" id="tab-complex">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title"><i class="fa-solid fa-crosshairs" style="color:var(--accent-cyan);"></i> 단지 관심도 4사분면 매트릭스 (조회수 vs 공유·참여 전환)</h3>
+              <p class="panel-desc">오른쪽 아래(조회↑ 참여↓) = 공유 CTA/정보 보강 페인포인트 후보 · 오른쪽 위(조회↑ 참여↑) = 시장 핫이슈 단지</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn-secondary-sm" id="btnScanLegacyVisits" title="과거 realrankus_visit 전체 노드를 1회 스캔해 선택 기간의 과거 단지 조회수를 복원합니다.">
+                <i class="fa-solid fa-clock-rotate-left"></i> 과거 레거시 조회수 스캔
+              </button>
+              <button type="button" class="btn-secondary-sm" id="btnExportComplexCsv"><i class="fa-solid fa-download"></i> CSV</button>
+            </div>
+          </div>
+          <div id="chartComplexQuadrant" class="chart-box"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title"><i class="fa-solid fa-list-ol" style="color:var(--accent-emerald);"></i> 선택 기간 단지별 조회 현황 TOP 100</h3>
+              <p class="panel-desc" id="complexSourceNote">신규 날짜 역인덱스(AdminMetrics) 기준 즉시 조회됩니다. 과거 날짜는 위 '과거 레거시 조회수 스캔'을 눌러 병합하세요.</p>
+            </div>
+            <div class="table-controls">
+              <input type="text" id="complexSearchInput" class="search-input" placeholder="단지명 / 코드 / 지역 검색..." />
+              <select id="complexSortSelect" class="select-input">
+                <option value="views">조회수 순</option>
+                <option value="shares">공유수 순</option>
+                <option value="visitors">공유 유입순</option>
+                <option value="likes">누적 좋아요순</option>
+                <option value="delta">전 기간 대비 급상승순</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height: 520px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>단지명</th>
+                  <th>코드</th>
+                  <th>지역</th>
+                  <th class="right">기간 조회수</th>
+                  <th class="right">전 기간 대비</th>
+                  <th class="right">공유</th>
+                  <th class="right">지인 유입</th>
+                  <th class="right">누적 좋아요</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyComplexRanking"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 5: 사용자·예측권 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel" id="tab-users">
+        <div class="kpi-grid" id="userKpiGrid"></div>
+
+        <div class="grid-3">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-id-card" style="color:var(--accent-cyan);"></i> 로그인 수단(Provider) 분포</h3>
+                <p class="panel-desc">카카오 / 네이버 / 애플 / 기타 비율</p>
+              </div>
+            </div>
+            <div id="chartUserProvider" class="chart-box short"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-user-group" style="color:var(--accent-emerald);"></i> 연령대 · 성별 분포</h3>
+                <p class="panel-desc">회원 프로필 기준 타깃 유저층</p>
+              </div>
+            </div>
+            <div id="chartUserDemo" class="chart-box short"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-ticket" style="color:var(--accent-amber);"></i> 가격예측 티켓(`pred_ticket`) 상태</h3>
+                <p class="panel-desc">소진 유저 중 공유 리워드 전환 여부</p>
+              </div>
+            </div>
+            <div id="chartUserTicket" class="chart-box short"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title"><i class="fa-solid fa-user-plus" style="color:var(--accent-indigo);"></i> 일자별 신규 가입(DNU) &amp; 활성 로그인 추이</h3>
+              <p class="panel-desc">신규 트래커(AdminMetrics)가 로그인·가입 시점마다 자동 집계합니다.</p>
+            </div>
+          </div>
+          <div id="chartUserDaily" class="chart-box"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 6: 페인포인트 레이더 -->
+      <!-- ========================================================= -->
+      <section class="tab-panel" id="tab-pain">
+        <div class="grid-12">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-filter-circle-xmark" style="color:var(--accent-rose);"></i> 핵심 사용자 전환 퍼널 &amp; 단계별 이탈률</h3>
+                <p class="panel-desc">어느 단계에서 사용자가 가장 많이 이탈하는지 병목을 즉시 식별합니다.</p>
+              </div>
+            </div>
+            <div id="chartPainFunnel" class="chart-box"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--accent-amber);"></i> 인앱 브라우저 탈출 진단</h3>
+                <p class="panel-desc">카카오톡·네이버·인스타 인앱 진입 대비 외부 브라우저/앱 전환 현황</p>
+              </div>
+            </div>
+            <div id="chartPainInApp" class="chart-box"></div>
+          </div>
+        </div>
+
+
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-magnifying-glass-minus" style="color:var(--accent-amber);"></i> 검색 결과 없음 (Zero-Result Search) TOP 30</h3>
+                <p class="panel-desc">사용자가 찾았지만 결과가 0건이었던 키워드 → 데이터 보강 / 검색 동의어 개선 1순위</p>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>검색 키워드</th>
+                    <th class="right">실패 횟수</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyZeroSearch"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title"><i class="fa-solid fa-bug" style="color:var(--accent-rose);"></i> 클라이언트 · API 에러 로그</h3>
+                <p class="panel-desc">실제 사용자 환경에서 발생한 JS 런타임 오류 및 API 실패 요약</p>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>에러 유형 / 메시지</th>
+                    <th class="right">발생 건수</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyErrorLogs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Firebase RTDB 보안 규칙 안내 모달 -->
+  <div class="custom-modal-backdrop" id="securityModal">
+    <div class="custom-modal">
+      <div class="panel-head">
+        <div>
+          <h3 class="panel-title"><i class="fa-solid fa-shield-halved" style="color:var(--accent-emerald);"></i> 1인 전용 보안 규칙 (Firebase RTDB Rules)</h3>
+          <p class="panel-desc">Firebase Console → Realtime Database → 규칙 탭에 아래 규칙을 반영하면 관리자 UID 외에는 대시보드 집계 데이터를 읽을 수 없습니다.</p>
+        </div>
+        <button type="button" class="btn-secondary-sm" id="btnCloseSecurityModal">닫기</button>
+      </div>
+      <div class="code-block" id="rtdbRulesSnippet"></div>
+      <div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn-primary-sm" id="btnCopyRules"><i class="fa-solid fa-copy"></i> 규칙 복사</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox"></div>
+
+  <script src="./js/admin_dashboard.js?v=20261207_02"></script>
+</body>
+
+</html>

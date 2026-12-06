@@ -142,6 +142,17 @@ function aptSearch2(){
       //$('html').scrollTop(0)
     }
     $('#searchingBox').append("<div style='height: 3em'></div>");
+    if (window.RRAnalytics && $('#searchingBox .searchedListBox').length === 0) {
+      clearTimeout(window.__rrZeroSearchTimer);
+      var _zeroQuery = unifiedInput;
+      window.__rrZeroSearchTimer = setTimeout(function () {
+        if ($('#searchingBox .searchedListBox').length === 0) {
+          window.RRAnalytics.trackZeroSearch(_zeroQuery);
+        }
+      }, 1200);
+    } else {
+      clearTimeout(window.__rrZeroSearchTimer);
+    }
   }
 }
   
@@ -240,6 +251,17 @@ function unifiedAptSearch(){
         })
       }
     $('#searchingBox').append("<div style='height: 3em'></div>");
+    if (window.RRAnalytics && $('#searchingBox .searchedListBox').length === 0) {
+      clearTimeout(window.__rrZeroSearchTimer);
+      var _zeroQuery = unifiedInput;
+      window.__rrZeroSearchTimer = setTimeout(function () {
+        if ($('#searchingBox .searchedListBox').length === 0) {
+          window.RRAnalytics.trackZeroSearch(_zeroQuery);
+        }
+      }, 1200);
+    } else {
+      clearTimeout(window.__rrZeroSearchTimer);
+    }
 
   }
   else{      

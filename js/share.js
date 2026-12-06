@@ -24,6 +24,9 @@
   var isInApp = (isKakao || isNaver || isFB || isInstagram || isLine || isBand || isEverytime) && !isOurApp;
 
   if (isInApp) {
+    try {
+      sessionStorage.setItem("rr_inapp_event", location.search.indexOf('kakaofallback=1') > -1 || location.search.indexOf('inappfallback=1') > -1 ? "fallback_chrome" : (isIOS ? "escape_ios" : "escape_android"));
+    } catch (e) {}
     var targetUrl = window.location.href;
     var query = window.location.search || '';
 
@@ -837,6 +840,7 @@ function share_dict(share_dict) {
   this_text_all = share_dict['all_content']
 
   if (navigator.share) {
+    if (window.RRAnalytics) window.RRAnalytics.trackShare("native_share");
     navigator.share({
       title: this_titl,
       text: this_text_all,
@@ -846,6 +850,7 @@ function share_dict(share_dict) {
     })
       .catch(console.error);
   } else {
+    if (window.RRAnalytics) window.RRAnalytics.trackShare("fallback_dialog");
     // fallback
     shareDialog.classList.add('is-open');
   }
@@ -855,6 +860,7 @@ function share(shareTitle, shareText, shareURL) {
   shareText = shareText.replaceAll('<br>', '\n')
 
   if (navigator.share) {
+    if (window.RRAnalytics) window.RRAnalytics.trackShare("native_share");
     navigator.share({
       title: shareTitle,
       text: shareText,
@@ -864,12 +870,14 @@ function share(shareTitle, shareText, shareURL) {
     })
       .catch(console.error);
   } else {
+    if (window.RRAnalytics) window.RRAnalytics.trackShare("fallback_dialog");
     // fallback
     shareDialog.classList.add('is-open');
   }
 }
 
 function kakaoShare_dict(share_dict) {
+  if (window.RRAnalytics) window.RRAnalytics.trackShare("kakao");
   this_title = share_dict['title']
   this_text = share_dict['content']
   this_url = share_dict['url']
@@ -901,6 +909,7 @@ function kakaoShare_dict(share_dict) {
 }
 
 function kakaoShare(shareTitle, shareText, shareURL) {
+  if (window.RRAnalytics) window.RRAnalytics.trackShare("kakao");
   Kakao.Share.sendDefault({
     objectType: 'text',
     text: shareText,
@@ -2111,6 +2120,11 @@ function realrankus_visit(complex, sido, gungu, dong) {
   sido = sido.replaceAll(" ", "_")
   gungu = gungu.replaceAll(" ", "_")
   dong = dong.replaceAll(" ", "_")
+
+  if (window.RRAnalytics) {
+    var visitedName = (typeof aptName !== "undefined" && aptName) ? aptName : "";
+    window.RRAnalytics.trackComplexView(complex, visitedName, sido, gungu, dong);
+  }
 
   //DEFAULT DB
   firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
