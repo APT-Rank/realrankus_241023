@@ -157,6 +157,38 @@ function bizNormalizeMapSvg(container) {
       }
     }
   });
+
+  var svgEl = container.tagName && String(container.tagName).toLowerCase() === "svg"
+    ? container
+    : (typeof container.querySelector === "function" ? container.querySelector("svg") : null);
+  var inStage = Boolean(svgEl && typeof svgEl.closest === "function" && svgEl.closest(".biz-map-stage"));
+  if (svgEl && inStage) {
+    bizFitSvgViewBox(svgEl, 0);
+  }
+}
+
+function bizFitSvgViewBox(svgEl, attempt) {
+  if (!svgEl || typeof svgEl.getBBox !== "function") return;
+  if (svgEl.getAttribute && svgEl.getAttribute("data-biz-viewbox-fit") === "1") return;
+  try {
+    var bbox = svgEl.getBBox();
+    if (bbox && bbox.width > 10 && bbox.height > 10) {
+      var pad = Math.max(14, Math.max(bbox.width, bbox.height) * 0.035);
+      var vbX = (bbox.x - pad).toFixed(1);
+      var vbY = (bbox.y - pad).toFixed(1);
+      var vbW = (bbox.width + pad * 2).toFixed(1);
+      var vbH = (bbox.height + pad * 2).toFixed(1);
+      svgEl.setAttribute("viewBox", vbX + " " + vbY + " " + vbW + " " + vbH);
+      svgEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      svgEl.setAttribute("data-biz-viewbox-fit", "1");
+      return;
+    }
+  } catch (e) {}
+  if (attempt < 15 && typeof setTimeout === "function") {
+    setTimeout(function () {
+      bizFitSvgViewBox(svgEl, attempt + 1);
+    }, 80);
+  }
 }
 
 function isNodeAfter(referenceNode, targetNode) {
@@ -323,5 +355,52 @@ function bizMapHoverLeave() {
     if (remaining === 0) {
       svg.classList.remove("biz-map-has-hover");
     }
+  }
+}
+
+function bizHighlightMapRegion(regionId, active) {
+  if (!regionId || typeof document === "undefined") return;
+  var target = document.querySelector("#svg_map #" + regionId);
+  if (!target) return;
+  if (active) {
+    bizMapHoverEnter.call(target, { originalEvent: { pointerType: "mouse" } });
+  } else {
+    bizMapHoverLeave.call(target);
+  }
+}
+
+var bizKoreaSortState = { key: null, dir: "desc" };
+
+function bizSortKoreaTable(sortKey, headerEl) {
+  if (typeof document === "undefined") return;
+  var list = document.getElementById("dataList");
+  if (!list) return;
+  var rows = Array.prototype.slice.call(list.querySelectorAll(".region_info"));
+  if (!rows.length) return;
+
+  if (bizKoreaSortState.key === sortKey) {
+    bizKoreaSortState.dir = bizKoreaSortState.dir === "desc" ? "asc" : "desc";
+  } else {
+    bizKoreaSortState.key = sortKey;
+    bizKoreaSortState.dir = "desc";
+  }
+
+  var dirMul = bizKoreaSortState.dir === "asc" ? 1 : -1;
+  rows.sort(function (a, b) {
+    var va = parseFloat(a.getAttribute("data-sort-" + sortKey));
+    var vb = parseFloat(b.getAttribute("data-sort-" + sortKey));
+    if (Number.isNaN(va)) va = -Infinity;
+    if (Number.isNaN(vb)) vb = -Infinity;
+    return (va - vb) * dirMul;
+  });
+
+  rows.forEach(function (row) { list.appendChild(row); });
+
+  var headers = list.querySelectorAll("#table_index .biz-sortable");
+  for (var i = 0; i < headers.length; i++) {
+    headers[i].classList.remove("sort-asc", "sort-desc");
+  }
+  if (headerEl) {
+    headerEl.classList.add(bizKoreaSortState.dir === "asc" ? "sort-asc" : "sort-desc");
   }
 }
