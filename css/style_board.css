@@ -377,19 +377,19 @@
  * ============================================================================ */
 #commentListModal {
   z-index: 250000 !important;
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 #commentModifyModal {
   z-index: 250010 !important;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(15, 23, 42, 0.28);
 }
 
 #commentModal {
   z-index: 250020 !important;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(15, 23, 42, 0.28);
 }
 
 #commentListModal .modal-dialog {
@@ -1090,19 +1090,19 @@
 @media (max-width: 576px) {
   #commentListModal {
   z-index: 250000 !important;
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 #commentModifyModal {
   z-index: 250010 !important;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(15, 23, 42, 0.28);
 }
 
 #commentModal {
   z-index: 250020 !important;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(15, 23, 42, 0.28);
 }
 
 #commentListModal .modal-dialog {

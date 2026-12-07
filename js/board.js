@@ -2209,3 +2209,11 @@ function accuse_reply(parent_id, reply_id, user_email, user_id) {
 			$("#btnAccuseSubmit").prop("disabled", false).text(tSafe("ui.report.comment_accuse_btn", "신고"));
 		});
 }
+
+
+// 2026-12-07: 단일 백드롭(data-bs-backdrop="false") 사용 시 바깥 영역 클릭으로 모달 닫기
+$(document).on("click", "#commentListModal, #commentModifyModal, #commentModal", function (e) {
+	if (e.target === this) {
+		$(this).modal("hide");
+	}
+});
