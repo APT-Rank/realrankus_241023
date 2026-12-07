@@ -149,10 +149,8 @@ function isValidURL(url) {
 }
 
 function showCommentWindow(region_id, complex_id) {
-	$(".offcanvas").offcanvas("hide") //offcanvas
-	openModal('commentListModal')
-	$("#baseModal").css({"z-index":"850"})
-	$(".modal-backdrop").css({"width":"100%"})
+	try { $(".offcanvas").offcanvas("hide"); } catch (e) {}
+	openTalkModal("commentListModal");
 }
 
 function showBlogWindow(complex_id) {
@@ -1502,7 +1500,7 @@ function _rrToggleLike(targetId, fieldPath) {
 	if (!login_status || !temp_uid || temp_uid === "" || temp_uid === "abcdefghijklmnopqrstuvwxyz") {
 		showLogin();
 		$("#loginModalLabel>.popupTitle").html("로그인 후에 공감(좋아요)을 해 주세요!");
-		closeModal("commentListModal");
+		closeTalkModal("commentListModal");
 		openModal("loginModal");
 		$(".modal-backdrop").css({ width: "100%" });
 		return;
@@ -1626,14 +1624,14 @@ function write_comment_modal() {
 		"</div>";
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnTalkSubmit' class='btn_yes rr-btn-submit' onClick='write_comment()'>" + tSafe("ui.report.comment_submit", "등록") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(comment_html).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(comment_html).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
 
-	$("#commentModifyModal").modal("show");
+	openTalkModal("commentModifyModal");
 	setTimeout(function () { $("#comment_input").focus(); }, 180);
 	_rrBindCharCounter("#comment_input", "#writing_counter", 1000, showRewardGuide ? 20 : 0);
 }
@@ -1679,7 +1677,7 @@ async function write_comment() {
 		var auth = await _rrResolveVerifiedAuth();
 		if (!auth.uid || !auth.email) {
 			alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
-			closeModal("commentModifyModal");
+			closeTalkModal("commentModifyModal");
 			if (typeof showLogin === "function") showLogin();
 			return;
 		}
@@ -1706,7 +1704,7 @@ async function write_comment() {
 			await setData(docData, written_comment);
 		}
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_post");
-		closeModal("commentModifyModal");
+		closeTalkModal("commentModifyModal");
 		$("#comment_input").val("");
 	} catch (error) {
 		console.error("Error writing comment:", error);
@@ -1768,14 +1766,14 @@ function reply_modal(comment_id) {
 		"</div>";
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnReplySubmit' class='btn_yes rr-btn-submit' onClick='reply_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_submit", "등록") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(comment_html).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(comment_html).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
 
-	openModal("commentModifyModal");
+	openTalkModal("commentModifyModal");
 	setTimeout(function () { $("#comment_input").focus(); }, 180);
 	_rrBindCharCounter("#comment_input", "#writing_counter", 500, 0);
 }
@@ -1802,7 +1800,7 @@ async function reply_comment(comment_id) {
 		var auth = await _rrResolveVerifiedAuth();
 		if (!auth.uid || !auth.email) {
 			alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
-			$("#commentModifyModal").modal("hide");
+			closeTalkModal("commentModifyModal");
 			if (typeof showLogin === "function") showLogin();
 			return;
 		}
@@ -1824,7 +1822,7 @@ async function reply_comment(comment_id) {
 			[comment_id + ".reply.reply_" + str_now]: docData
 		});
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_reply");
-		$("#commentModifyModal").modal("hide");
+		closeTalkModal("commentModifyModal");
 		if (typeof sendTelegram_message === "function") sendTelegram_message(docData);
 		read_comment(comment_id);
 		$("#comment_input").val("");
@@ -1852,15 +1850,15 @@ function modify_reply_modal(parent_id, reply_id) {
 		"</div>";
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnModifySubmit' class='btn_yes rr-btn-submit' onClick='modify_reply_comment(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(modify_html).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(modify_html).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
 
 	$("#comment_modify_input").val(raw);
-	$("#commentModifyModal").modal("show");
+	openTalkModal("commentModifyModal");
 	setTimeout(function () { $("#comment_modify_input").focus(); }, 180);
 	_rrBindCharCounter("#comment_modify_input", "#modify_counter", 500, 0);
 }
@@ -1887,7 +1885,7 @@ function modify_reply_comment(parent_id, reply_id) {
 			[parent_id + ".reply." + reply_id + ".written"]: now
 		})
 		.then(function () {
-			$("#commentModifyModal").modal("hide");
+			closeTalkModal("commentModifyModal");
 			read_comment(reply_id);
 		})
 		.catch(function (error) {
@@ -1901,19 +1899,19 @@ function modify_reply_comment(parent_id, reply_id) {
 }
 
 function delete_reply_question(parent_id, reply_id) {
-	$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
-	$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+	$("#commentModal .rrTalkHeader, #commentModal .modal-header").hide();
+	$("#commentModal .rrTalkConfirmBody, #commentModal .modal-body")
 		.css({ "text-align": "center", height: "6.5em", display: "grid", "align-content": "center", "font-weight": "600", color: "#0f172a" })
 		.html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"));
 
 	var yesno_html =
-		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
+		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModal\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
 		"<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='delete_reply(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>";
 
-	$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+	$("#commentModal .rrTalkSubFooter, #commentModal .modal-footer")
 		.css({ display: "grid", "grid-template-columns": "1fr 1fr", "justify-items": "stretch", gap: "8px" })
 		.html(yesno_html);
-	$("#commentModal").modal("show");
+	openTalkModal("commentModal");
 }
 
 function delete_reply(parent_id, reply_id) {
@@ -1922,7 +1920,7 @@ function delete_reply(parent_id, reply_id) {
 			[parent_id + ".reply." + reply_id]: firebase.firestore.FieldValue.delete()
 		})
 		.then(function () {
-			$("#commentModal").modal("hide");
+			closeTalkModal("commentModal");
 			read_comment(parent_id);
 		})
 		.catch(function (error) {
@@ -1945,15 +1943,15 @@ function modify_comment_modal(comment_id, fallbackComment) {
 		"</div>";
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnModifySubmit' class='btn_yes rr-btn-submit' onClick='modify_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(modify_html).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(modify_html).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
 
 	$("#comment_modify_input").val(raw);
-	$("#commentModifyModal").modal("show");
+	openTalkModal("commentModifyModal");
 	setTimeout(function () { $("#comment_modify_input").focus(); }, 180);
 	_rrBindCharCounter("#comment_modify_input", "#modify_counter", 1000, 0);
 }
@@ -1980,7 +1978,7 @@ function modify_comment(comment_id) {
 			[comment_id + ".written"]: now
 		})
 		.then(function () {
-			$("#commentModifyModal").modal("hide");
+			closeTalkModal("commentModifyModal");
 			read_comment(comment_id);
 		})
 		.catch(function (error) {
@@ -1994,19 +1992,19 @@ function modify_comment(comment_id) {
 }
 
 function delete_comment_question(comment_id) {
-	$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
-	$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+	$("#commentModal .rrTalkHeader, #commentModal .modal-header").hide();
+	$("#commentModal .rrTalkConfirmBody, #commentModal .modal-body")
 		.css({ "text-align": "center", height: "6.5em", display: "grid", "align-content": "center", "font-weight": "600", color: "#0f172a" })
 		.html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"));
 
 	var yesno_html =
-		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
+		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModal\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
 		"<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='delete_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>";
 
-	$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+	$("#commentModal .rrTalkSubFooter, #commentModal .modal-footer")
 		.css({ display: "grid", "grid-template-columns": "1fr 1fr", "justify-items": "stretch", gap: "8px" })
 		.html(yesno_html);
-	$("#commentModal").modal("show");
+	openTalkModal("commentModal");
 }
 
 function delete_comment(comment_id) {
@@ -2015,7 +2013,7 @@ function delete_comment(comment_id) {
 			[comment_id]: firebase.firestore.FieldValue.delete()
 		})
 		.then(function () {
-			$("#commentModal").modal("hide");
+			closeTalkModal("commentModal");
 			read_comment("top");
 		})
 		.catch(function (error) {
@@ -2044,13 +2042,13 @@ function accuse_modal(comment_id, user_email, comment_index, user_id) {
 	var targetDesc = tSafe("ui.report.comment_report_target_desc", "{email}님의 랭커스톡을 신고합니다.").replace("{email}", _rrEscapeHtml(user_email));
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnAccuseSubmit' class='btn_yes rr-btn-submit' onClick='accuse_comment(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(user_email) + "\", " + comment_index + ", \"" + _rrEscapeHtml(user_id) + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
-	$("#commentModifyModal").modal("show");
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	openTalkModal("commentModifyModal");
 
 	$("input[name='accuse']").off("change").on("change", function () {
 		var isOther = $("input[name='accuse']:checked").val() === "기타";
@@ -2103,16 +2101,16 @@ function accuse_comment(comment_id, user_email, comment_index, user_id) {
 				firebase.database().ref("users_moved").child(user_id).child("status").child("accused").set(firebase.database.ServerValue.increment(1));
 			}
 			if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_report");
-			$("#commentModifyModal").modal("hide");
+			closeTalkModal("commentModifyModal");
 
-			$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
-			$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+			$("#commentModal .rrTalkHeader, #commentModal .modal-header").hide();
+			$("#commentModal .rrTalkConfirmBody, #commentModal .modal-body")
 				.css({ "text-align": "center", height: "7em", display: "grid", "align-content": "center" })
 				.html("<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", _rrEscapeHtml(user_email)) + "</div>");
-			$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+			$("#commentModal .rrTalkSubFooter, #commentModal .modal-footer")
 				.css({ display: "grid", "grid-template-columns": "1fr", "justify-items": "stretch" })
-				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
-			$("#commentModal").modal("show");
+				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='closeTalkModal(\"commentModal\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
+			openTalkModal("commentModal");
 		})
 		.catch(function (error) {
 			console.error("Error reporting comment:", error);
@@ -2129,13 +2127,13 @@ function accuse_reply_modal(parent_id, reply_id, user_email, user_id) {
 	var targetDesc = tSafe("ui.report.comment_report_reply_target_desc", "{email}님의 랭커스톡 댓글을 신고합니다.").replace("{email}", _rrEscapeHtml(user_email));
 
 	var yesno_html =
-		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='closeTalkModal(\"commentModifyModal\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
 		"<button type='button' id='btnAccuseSubmit' class='btn_yes rr-btn-submit' onClick='accuse_reply(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\", \"" + _rrEscapeHtml(user_email) + "\", \"" + _rrEscapeHtml(user_id) + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button>";
 
 	$("#commentModifyModalLabel").html(title_html);
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
-	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
-	$("#commentModifyModal").modal("show");
+	$("#commentModifyModal .rrTalkSubBody, #commentModifyModal .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
+	$("#commentModifyModal .rrTalkSubFooter, #commentModifyModal .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	openTalkModal("commentModifyModal");
 
 	$("input[name='accuse']").off("change").on("change", function () {
 		var isOther = $("input[name='accuse']:checked").val() === "기타";
@@ -2189,16 +2187,16 @@ function accuse_reply(parent_id, reply_id, user_email, user_id) {
 				firebase.database().ref("users_moved").child(user_id).child("status").child("accused").set(firebase.database.ServerValue.increment(1));
 			}
 			if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_report");
-			$("#commentModifyModal").modal("hide");
+			closeTalkModal("commentModifyModal");
 
-			$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
-			$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+			$("#commentModal .rrTalkHeader, #commentModal .modal-header").hide();
+			$("#commentModal .rrTalkConfirmBody, #commentModal .modal-body")
 				.css({ "text-align": "center", height: "7em", display: "grid", "align-content": "center" })
 				.html("<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", _rrEscapeHtml(user_email)) + "</div>");
-			$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+			$("#commentModal .rrTalkSubFooter, #commentModal .modal-footer")
 				.css({ display: "grid", "grid-template-columns": "1fr", "justify-items": "stretch" })
-				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
-			$("#commentModal").modal("show");
+				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='closeTalkModal(\"commentModal\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
+			openTalkModal("commentModal");
 		})
 		.catch(function (error) {
 			console.error("Error reporting reply:", error);
@@ -2211,9 +2209,67 @@ function accuse_reply(parent_id, reply_id, user_email, user_id) {
 }
 
 
-// 2026-12-07: 단일 백드롭(data-bs-backdrop="false") 사용 시 바깥 영역 클릭으로 모달 닫기
-$(document).on("click", "#commentListModal, #commentModifyModal, #commentModal", function (e) {
+// ============================================================================
+// 2026-12-07: Standalone RankusTalk Modal Engine (No Bootstrap Modal Dependency)
+// - 아래에서 위로 부드럽게 슬라이드업 / 닫을 때 슬라이드다운 (가격예측 모달과 동일 방식)
+// ============================================================================
+var _rrTalkCloseTimers = {};
+
+function openTalkModal(modalId) {
+	var el = document.getElementById(modalId);
+	if (!el) return;
+	// Fallback if a sub-page still uses Bootstrap .modal markup
+	if (el.classList.contains("modal") && !el.classList.contains("rrTalkOverlay")) {
+		$(el).modal("show");
+		return;
+	}
+	if (_rrTalkCloseTimers[modalId]) {
+		clearTimeout(_rrTalkCloseTimers[modalId]);
+		delete _rrTalkCloseTimers[modalId];
+	}
+	el.classList.add("is-open");
+	// Force layout reflow so CSS transition animates smoothly from bottom
+	void el.offsetWidth;
+	requestAnimationFrame(function () {
+		el.classList.add("is-visible");
+	});
+	document.body.classList.add("rr-talk-modal-open");
+}
+
+function closeTalkModal(modalId) {
+	var el = document.getElementById(modalId);
+	if (!el) return;
+	if (el.classList.contains("modal") && !el.classList.contains("rrTalkOverlay")) {
+		$(el).modal("hide");
+		return;
+	}
+	el.classList.remove("is-visible");
+	if (_rrTalkCloseTimers[modalId]) {
+		clearTimeout(_rrTalkCloseTimers[modalId]);
+	}
+	_rrTalkCloseTimers[modalId] = setTimeout(function () {
+		el.classList.remove("is-open");
+		delete _rrTalkCloseTimers[modalId];
+		if (!document.querySelector(".rrTalkOverlay.is-open")) {
+			document.body.classList.remove("rr-talk-modal-open");
+		}
+	}, 280);
+}
+
+$(document).on("click", ".rrTalkOverlay", function (e) {
 	if (e.target === this) {
-		$(this).modal("hide");
+		closeTalkModal(this.id);
+	}
+});
+
+$(document).on("keydown", function (e) {
+	if (e.key !== "Escape") return;
+	var openIds = ["commentModal", "commentModifyModal", "commentListModal"];
+	for (var i = 0; i < openIds.length; i++) {
+		var el = document.getElementById(openIds[i]);
+		if (el && el.classList.contains("is-open")) {
+			closeTalkModal(openIds[i]);
+			break;
+		}
 	}
 });
