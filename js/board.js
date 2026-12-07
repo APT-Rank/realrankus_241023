@@ -919,37 +919,174 @@ function setComplexLike(complexCode, aptName){
 	})
 }
 
-function setWriteBox(){
-	var writebox_html = ""
-	if(login_status){
-		if(blocked == 'true'){
-			writebox_html += "<div id='writeWrapper_none' onclick=''>"
-			writebox_html += "<div id='writing_id'></div>"
-			writebox_html += "<div id='comment_input_wrap_none'>" + tSafe("ui.report.comment_restricted", "신고에 의해 댓글 사용이 제한되었습니다") + "</div>"
-			writebox_html += "</div>"      
-		}
-		else{
-			writebox_html += "<div id='writeWrapper' onclick='write_comment_modal()'>"
-			writebox_html += "<div id='writing_id'></div>"
-			writebox_html += "<div id='comment_input_wrap_none'>" + tSafe("ui.report.comment_placeholder", "우리 단지 랭커스톡을 남겨보세요") + "</div>"
-			writebox_html += "</div>"
+
+/* ============================================================================
+ * [RealRankus 랭커스톡(댓글) 엔진 — 2026-12-07 전면 최적화 & 버그 수정]
+ * - XSS 차단(HTML 이스케이프) · 금지어 단일 정규식 최적화
+ * - 대댓글 작성자/권한/정렬 버그 수정 · 좋아요 문서 참조 통일 & 중복클릭 잠금
+ * - 댓글별 독립 공유/복사 맵 · 수정창 원본 텍스트 바인딩
+ * - 최신순/공감순 정렬 · 20개 단위 더보기 페이징 · 모던 클리어 화이트 카드 UI
+ * ============================================================================ */
+
+var _rrTalkState = {
+	items: [],          // normal + hidden(non-deleted) sorted items
+	normalCount: 0,
+	sortMode: "latest", // "latest" | "likes"
+	visibleCount: 20,
+	rawCommentMap: {},  // comment_id -> original raw text
+	rawReplyMap: {},    // parent_id + "__" + reply_id -> original raw text
+	shareMap: {},       // comment_id -> { title, kakaoText, copyText }
+	likedIds: {},       // comment_id / reply_id -> true
+	likeInFlight: {},   // id -> true
+	submitInFlight: false,
+	restrictRegex: null,
+	restrictBuilt: false
+};
+
+function _rrEscapeHtml(str) {
+	return String(str == null ? "" : str)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+function _rrMaskEmail(email) {
+	var raw = String(email || "").trim();
+	if (!raw) return "익명";
+	var local = raw.split("@")[0] || raw;
+	if (local.length <= 2) return local.charAt(0) + "***";
+	return local.charAt(0) + "***" + local.charAt(local.length - 1);
+}
+
+function _rrAvatarInitial(email) {
+	var raw = String(email || "R").trim();
+	var ch = (raw.split("@")[0] || "R").charAt(0).toUpperCase();
+	return ch || "R";
+}
+
+function _rrAvatarColor(seed) {
+	var palette = ["#0284c7", "#4f46e5", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0f766e", "#2563eb"];
+	var s = String(seed || "");
+	var hash = 0;
+	for (var i = 0; i < s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+	return palette[Math.abs(hash) % palette.length];
+}
+
+function _rrFormatRelativeTime(dateObj) {
+	if (!dateObj || isNaN(dateObj.getTime())) return "";
+	var diffSec = Math.floor((Date.now() - dateObj.getTime()) / 1000);
+	if (diffSec < 60) return "방금 전";
+	if (diffSec < 3600) return Math.floor(diffSec / 60) + "분 전";
+	if (diffSec < 86400) return Math.floor(diffSec / 3600) + "시간 전";
+	if (diffSec < 86400 * 7) return Math.floor(diffSec / 86400) + "일 전";
+	return dateObj.getFullYear() + "." + (dateObj.getMonth() + 1) + "." + dateObj.getDate();
+}
+
+function _rrToDate(val) {
+	if (!val) return new Date(0);
+	if (typeof val.toDate === "function") return val.toDate();
+	if (val instanceof Date) return val;
+	var d = new Date(val);
+	return isNaN(d.getTime()) ? new Date(0) : d;
+}
+
+function _rrMaskRestrictWords(escapedText) {
+	if (!_rrTalkState.restrictBuilt) {
+		_rrTalkState.restrictBuilt = true;
+		if (typeof restrict_words !== "undefined" && Array.isArray(restrict_words) && restrict_words.length > 0) {
+			var parts = [];
+			for (var i = 0; i < restrict_words.length; i++) {
+				var w = String(restrict_words[i] || "").trim();
+				if (w) parts.push(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+			}
+			if (parts.length > 0) {
+				try {
+					_rrTalkState.restrictRegex = new RegExp(parts.join("|"), "g");
+				} catch (e) {
+					_rrTalkState.restrictRegex = null;
+				}
+			}
 		}
 	}
-	else{
-		writebox_html += "<div id='writeWrapper' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>"
-		writebox_html += "<div id='writing_id'></div>"
-		writebox_html += "<div id='comment_input_wrap_none'>" + tSafe("ui.report.comment_login_required", "로그인 후 댓글을 작성할 수 있어요") + "</div>"
-		writebox_html += "</div>"
+	if (_rrTalkState.restrictRegex) {
+		return escapedText.replace(_rrTalkState.restrictRegex, "***");
+	}
+	return escapedText;
+}
+
+function _rrFormatSafeCommentHtml(rawText) {
+	var safe = _rrEscapeHtml(rawText);
+	safe = _rrMaskRestrictWords(safe);
+	safe = safe.replace(/\r?\n/g, "<br>");
+	if (typeof linkifyHtml === "function") {
+		try {
+			safe = linkifyHtml(safe, {
+				defaultProtocol: "https",
+				target: "_blank",
+				attributes: { rel: "noopener noreferrer" }
+			});
+		} catch (e) {}
+	}
+	return safe;
+}
+
+function _rrIsMine(ownerUid, ownerEmail) {
+	if (!login_status) return false;
+	if (temp_uid && temp_uid !== "abcdefghijklmnopqrstuvwxyz" && ownerUid && temp_uid === ownerUid) {
+		return true;
+	}
+	if (temp_email && temp_email !== "abc@abc.com" && ownerEmail && temp_email === ownerEmail) {
+		return true;
+	}
+	return false;
+}
+
+function _rrIsBlocked() {
+	return blocked === "true" || blocked === true;
+}
+
+function setWriteBox() {
+	var writebox_html = "";
+	var isBlocked = _rrIsBlocked();
+	var rewardHint = "";
+	if (window.PredTicketManager && typeof window.PredTicketManager.getStatus === "function") {
+		var st = window.PredTicketManager.getStatus();
+		if (!st.unlimited && !st.hasTalkRewardToday) {
+			rewardHint = "<span class='rr-write-reward-pill'><i class='fa-solid fa-ticket'></i> +3회</span>";
+		}
 	}
 
-	$("#writeBox").html(writebox_html)	
-	$("#writing_id").html("<div>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>")	
+	if (login_status) {
+		if (isBlocked) {
+			writebox_html += "<div id='writeWrapper_none' class='rr-write-bar is-disabled'>";
+			writebox_html += "<div id='writing_id' class='rr-write-meta'></div>";
+			writebox_html += "<div id='comment_input_wrap_none' class='rr-write-pill is-disabled'><i class='fa-solid fa-ban'></i><span>" + tSafe("ui.report.comment_restricted", "신고에 의해 댓글 사용이 제한되었습니다") + "</span></div>";
+			writebox_html += "</div>";
+		} else {
+			writebox_html += "<div id='writeWrapper' class='rr-write-bar' onclick='write_comment_modal()'>";
+			writebox_html += "<div id='writing_id' class='rr-write-meta'></div>";
+			writebox_html += "<div id='comment_input_wrap_none' class='rr-write-pill'><i class='fa-solid fa-pen-to-square'></i><span class='rr-write-placeholder'>" + tSafe("ui.report.comment_placeholder", "우리 단지 랭커스톡을 남겨보세요") + "</span>" + rewardHint + "</div>";
+			writebox_html += "</div>";
+		}
+	} else {
+		writebox_html += "<div id='writeWrapper' class='rr-write-bar' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>";
+		writebox_html += "<div id='writing_id' class='rr-write-meta'></div>";
+		writebox_html += "<div id='comment_input_wrap_none' class='rr-write-pill'><i class='fa-solid fa-lock'></i><span class='rr-write-placeholder'>" + tSafe("ui.report.comment_login_required", "로그인 후 댓글을 작성할 수 있어요") + "</span></div>";
+		writebox_html += "</div>";
+	}
+
+	$("#writeBox").html(writebox_html);
+	if (shown_email) {
+		$("#writing_id").html("<span><i class='fa-solid fa-user-pen'></i> " + _rrEscapeHtml(shown_email) + "</span>");
+	}
 }
 
 default_comment = [
 	tSafe("ui.report.default_comment_1", "단지에 대해 어떻게 생각하시나요?"),
-	tSafe("ui.report.default_comment_2", "단지의 장점은 무엇인가요?"),	
-	tSafe("ui.report.default_comment_3", "단지에 살면서 가장 만족스러운 점은 무엇인가요?"),	
+	tSafe("ui.report.default_comment_2", "단지의 장점은 무엇인가요?"),
+	tSafe("ui.report.default_comment_3", "단지에 살면서 가장 만족스러운 점은 무엇인가요?"),
 	tSafe("ui.report.default_comment_4", "아파트 주변의 교통 편의성은 어떤가요?"),
 	tSafe("ui.report.default_comment_5", "주변 교육 환경에 대해 어떻게 생각하시나요?"),
 	tSafe("ui.report.default_comment_6", "단지의 커뮤니티 시설은 만족스러운가요?"),
@@ -959,599 +1096,555 @@ default_comment = [
 	tSafe("ui.report.default_comment_10", "아파트의 가격 대비 가치에 대해 어떻게 생각하시나요?"),
 	tSafe("ui.report.default_comment_11", "단지의 자연 환경은 어떤가요?"),
 	tSafe("ui.report.default_comment_12", "아파트의 주차 시설은 만족스러운가요?"),
-	tSafe("ui.report.default_comment_13", "단지의 소음 수준은 어떤가요?"),	
-	tSafe("ui.report.default_comment_14", "단지의 편의 시설은 만족스러운가요?"),		
+	tSafe("ui.report.default_comment_13", "단지의 소음 수준은 어떤가요?"),
+	tSafe("ui.report.default_comment_14", "단지의 편의 시설은 만족스러운가요?"),
 	tSafe("ui.report.default_comment_15", "단지의 위치는 생활에 편리한가요?"),
 	tSafe("ui.report.default_comment_16", "아파트의 디자인과 건축 품질에 대해 어떻게 생각하시나요?")
-]
+];
 
 function retryOnce(promiseFunc, delay = 300) {
-    return promiseFunc().catch(err => {
-        console.warn("첫 번째 시도 실패. 재시도 중...", err);
-        return new Promise((resolve, reject) => {
-            setTimeout(() => {
-                promiseFunc().then(resolve).catch(reject);
-            }, delay);
-        });
-    });
+	return promiseFunc().catch(err => {
+		console.warn("첫 번째 시도 실패. 재시도 중...", err);
+		return new Promise((resolve, reject) => {
+			setTimeout(() => {
+				promiseFunc().then(resolve).catch(reject);
+			}, delay);
+		});
+	});
 }
 
+function setTalkSortMode(mode) {
+	if (mode !== "latest" && mode !== "likes") return;
+	_rrTalkState.sortMode = mode;
+	_rrTalkState.visibleCount = 20;
+	_rrRenderTalkList();
+}
 
-function read_comment(scroll_pos){
-	if (!docRef || typeof docRef.get !== 'function') {
+function loadMoreTalkComments() {
+	_rrTalkState.visibleCount += 20;
+	_rrRenderTalkList();
+}
+
+function shareTalkComment(commentId, mode) {
+	var info = _rrTalkState.shareMap[commentId];
+	if (!info) return;
+	if (mode === "kakao") {
+		if (typeof kakaoShare === "function") {
+			kakaoShare(info.title, info.kakaoText, shareURL);
+		}
+		if (window.RRAnalytics) window.RRAnalytics.trackShare("talk_kakao");
+	} else {
+		if (typeof CopyToClipboard === "function") {
+			CopyToClipboard(info.copyText, typeof popMsg !== "undefined" ? popMsg : "복사되었습니다.");
+		}
+		if (window.RRAnalytics) window.RRAnalytics.trackShare("talk_copy");
+	}
+}
+
+function _rrRenderTalkHeader() {
+	var cnt = _rrTalkState.normalCount;
+	var latestActive = _rrTalkState.sortMode === "latest" ? " is-active" : "";
+	var likesActive = _rrTalkState.sortMode === "likes" ? " is-active" : "";
+	var titleHtml =
+		"<div class='rr-talk-header-wrap'>" +
+			"<div class='rr-talk-header-left'>" +
+				"<span class='rr-talk-badge'>TALK</span>" +
+				"<span class='rr-talk-title-text'>" + _rrEscapeHtml(detail_complex || "우리 단지") + " 랭커스톡</span>" +
+				"<span class='rr-talk-count-pill'>" + cnt + "</span>" +
+			"</div>" +
+			(cnt > 1
+				? "<div class='rr-talk-sort-group'>" +
+					"<button type='button' class='rr-talk-sort-btn" + latestActive + "' onclick='setTalkSortMode(\"latest\")'>최신순</button>" +
+					"<button type='button' class='rr-talk-sort-btn" + likesActive + "' onclick='setTalkSortMode(\"likes\")'>공감순</button>" +
+				  "</div>"
+				: "") +
+		"</div>";
+	$("#comment_title").html(titleHtml);
+}
+
+function _rrBuildEmptyTalkHtml() {
+	var btnHtml = login_status
+		? "<button type='button' id='btn_no_comment' class='rr-empty-cta' onClick='write_comment_modal()'><i class='fa-solid fa-pen'></i> " + tSafe("ui.report.comment_write_first", "첫 번째 랭커스톡 쓰기") + "</button>"
+		: "<button type='button' id='btn_no_comment' class='rr-empty-cta' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'><i class='fa-solid fa-right-to-bracket'></i> " + tSafe("ui.report.comment_login_write", "로그인 하고 랭커스톡 쓰기") + "</button>";
+
+	return (
+		"<div id='no_comment' class='rr-talk-empty'>" +
+			"<div class='rr-talk-empty-icon'><i class='fa-regular fa-comments'></i></div>" +
+			"<div class='rr-talk-empty-title'>" + tSafe("ui.report.comment_be_first", "첫 번째 랭커스톡의 주인공이 되어주세요!") + "</div>" +
+			"<div class='rr-talk-empty-sub'>거주 경험, 교통·학군·커뮤니티 이야기를 이웃과 나눠보세요.</div>" +
+			btnHtml +
+		"</div>"
+	);
+}
+
+function _rrRenderTalkList(scroll_pos) {
+	_rrRenderTalkHeader();
+
+	var isBlocked = _rrIsBlocked();
+	var comment_html = "<div class='card-body' id='blog_list_area'></div>";
+	var items = _rrTalkState.items.slice();
+
+	if (items.length === 0) {
+		comment_html += _rrBuildEmptyTalkHtml();
+	} else {
+		if (_rrTalkState.sortMode === "likes") {
+			items.sort(function (a, b) {
+				var la = Number(a[1].likeit) || 0;
+				var lb = Number(b[1].likeit) || 0;
+				if (lb !== la) return lb - la;
+				return _rrToDate(b[1].written) - _rrToDate(a[1].written);
+			});
+		} else {
+			items.sort(function (a, b) {
+				return _rrToDate(b[1].written) - _rrToDate(a[1].written);
+			});
+		}
+
+		var visibleItems = items.slice(0, _rrTalkState.visibleCount);
+		var index = 0;
+
+		visibleItems.forEach(function (doc) {
+			var comment_id = doc[0];
+			var data = doc[1] || {};
+			var showhide = data.show;
+
+			if (showhide !== "normal") {
+				var restriction_text =
+					showhide === "accused"
+						? tSafe("ui.report.comment_hidden_accused", "신고에 의해 가리기 처리된 글입니다.")
+						: tSafe("ui.report.comment_hidden_restricted", "부적절한 표현으로 가리기 처리된 글입니다.");
+				comment_html +=
+					"<div class='comment_wapper rr-comment-hidden'>" +
+						"<div class='rr-hidden-msg'><i class='fa-regular fa-eye-slash'></i> " + restriction_text + "</div>" +
+					"</div>";
+				index += 1;
+				return;
+			}
+
+			var ownerEmail = data.email || "";
+			var ownerUid = data.uid || "";
+			var maskedEmail = _rrMaskEmail(ownerEmail);
+			var writtenDate = _rrToDate(data.written);
+			var relTime = _rrFormatRelativeTime(writtenDate);
+			var rawText = String(data.comment || "");
+			var safeHtml = _rrFormatSafeCommentHtml(rawText);
+			var likeCount = Number(data.likeit) || 0;
+			var isLiked = Boolean(_rrTalkState.likedIds[comment_id]);
+			var isMine = _rrIsMine(ownerUid, ownerEmail);
+
+			_rrTalkState.rawCommentMap[comment_id] = rawText;
+
+			var shareTitle = (detail_complex || "우리 단지") + "의 랭커스톡 | 입지분석은 리얼랭커스";
+			_rrTalkState.shareMap[comment_id] = {
+				title: shareTitle,
+				kakaoText: shareTitle + "\n\n" + rawText,
+				copyText: shareTitle + "\n\n" + rawText + "\n\n" + (typeof shareURL !== "undefined" ? shareURL : location.href)
+			};
+
+			comment_html += "<div class='comment_wapper' data-cid='" + _rrEscapeHtml(comment_id) + "'>";
+
+			// Header line
+			comment_html += "<div class='comment_line1'>";
+			comment_html +=
+				"<div class='rr-author-box'>" +
+					"<span class='rr-avatar' style='background:" + _rrAvatarColor(ownerUid || ownerEmail) + ";'>" + _rrEscapeHtml(_rrAvatarInitial(ownerEmail)) + "</span>" +
+					"<span class='rr-author-name'>" + _rrEscapeHtml(maskedEmail) + "</span>" +
+					(isMine ? "<span class='rr-mine-badge'>내 글</span>" : "") +
+					"<span class='rr-time-ago'>" + _rrEscapeHtml(relTime) + "</span>" +
+				"</div>";
+			comment_html +=
+				"<button type='button' class='rr-report-btn' onClick='accuse_modal(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(maskedEmail) + "\", " + index + ", \"" + _rrEscapeHtml(ownerUid) + "\")'>" +
+					"<i class='fa-regular fa-flag'></i> " + tSafe("ui.report.comment_report_abuse", "신고") +
+				"</button>";
+			comment_html += "</div>";
+
+			// Body line
+			comment_html += "<div class='comment_line2'>";
+			comment_html += "<div class='comment_content' id='comment_content_" + index + "'>" + safeHtml + "</div>";
+			comment_html += "</div>";
+
+			// Action bar
+			comment_html += "<div class='comment_line3'>";
+			comment_html +=
+				"<div class='rr-actions-left'>" +
+					"<button type='button' class='comment_options rr-like-btn" + (isLiked ? " is-liked" : "") + "' id='like_" + _rrEscapeHtml(comment_id) + "' onClick='likeit(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(ownerUid) + "\")'>" +
+						"<i class='fa-" + (isLiked ? "solid" : "regular") + " fa-heart'></i>" +
+						"<span id='like_num_" + _rrEscapeHtml(comment_id) + "'>" + likeCount + "</span>" +
+					"</button>" +
+					(login_status
+						? (isBlocked
+							? "<span class='rr-action-chip is-disabled'><i class='fa-regular fa-comment-dots'></i> 답글 제한</span>"
+							: "<button type='button' class='rr-action-chip' onClick='reply_modal(\"" + _rrEscapeHtml(comment_id) + "\")'><i class='fa-regular fa-comment-dots'></i> 답글</button>")
+						: "<button type='button' class='rr-action-chip' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'><i class='fa-regular fa-comment-dots'></i> 답글</button>") +
+				"</div>";
+
+			comment_html += "<div class='rr-actions-right'>";
+			if (isMine) {
+				if (isBlocked) {
+					comment_html += "<span class='rr-text-btn is-disabled'>" + tSafe("ui.report.comment_edit", "수정") + "</span>";
+				} else {
+					comment_html += "<button type='button' class='rr-text-btn' onClick='modify_comment_modal(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
+				}
+				comment_html += "<button type='button' class='rr-text-btn is-danger' onClick='delete_comment_question(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_delete", "삭제") + "</button>";
+			}
+			comment_html += "<button type='button' class='rr-icon-btn' title='카카오톡 공유' onClick='shareTalkComment(\"" + _rrEscapeHtml(comment_id) + "\", \"kakao\")'><img src='./kakao_icon.png' alt='카카오' height='16'></button>";
+			comment_html += "<button type='button' class='rr-icon-btn' title='복사' onClick='shareTalkComment(\"" + _rrEscapeHtml(comment_id) + "\", \"copy\")'><i class='fa-regular fa-copy'></i></button>";
+			comment_html += "</div>";
+			comment_html += "</div>";
+
+			// Replies thread
+			var reply_list = data.reply;
+			if (reply_list && typeof reply_list === "object") {
+				var reply_array = Object.entries(reply_list).filter(function (r) {
+					return r[1] && r[1].show !== "deleted";
+				});
+				reply_array.sort(function (a, b) {
+					return _rrToDate(a[1].written) - _rrToDate(b[1].written);
+				});
+
+				if (reply_array.length > 0) {
+					comment_html += "<div class='comment_reply'>";
+					for (var k = 0; k < reply_array.length; k++) {
+						var replied_id = reply_array[k][0];
+						var rData = reply_array[k][1] || {};
+						var rShow = rData.show;
+
+						if (rShow !== "normal") {
+							var rRestText =
+								rShow === "accused"
+									? tSafe("ui.report.comment_hidden_accused", "신고에 의해 가리기 처리된 글입니다.")
+									: tSafe("ui.report.comment_hidden_restricted", "부적절한 표현으로 가리기 처리된 글입니다.");
+							comment_html +=
+								"<div class='rr-reply-card rr-comment-hidden'>" +
+									"<div class='rr-hidden-msg'><i class='fa-regular fa-eye-slash'></i> " + rRestText + "</div>" +
+								"</div>";
+							continue;
+						}
+
+						var rEmail = rData.email || "";
+						var rUid = rData.uid || "";
+						var rMasked = _rrMaskEmail(rEmail);
+						var rRelTime = _rrFormatRelativeTime(_rrToDate(rData.written));
+						var rRaw = String(rData.comment || "");
+						var rSafeHtml = _rrFormatSafeCommentHtml(rRaw);
+						var rLike = Number(rData.likeit) || 0;
+						var rLiked = Boolean(_rrTalkState.likedIds[replied_id]);
+						var rIsMine = _rrIsMine(rUid, rEmail);
+
+						_rrTalkState.rawReplyMap[comment_id + "__" + replied_id] = rRaw;
+
+						comment_html += "<div class='rr-reply-card'>";
+						comment_html += "<div class='comment_line1 rr-reply-head'>";
+						comment_html +=
+							"<div class='rr-author-box'>" +
+								"<span class='rr-avatar is-sm' style='background:" + _rrAvatarColor(rUid || rEmail) + ";'>" + _rrEscapeHtml(_rrAvatarInitial(rEmail)) + "</span>" +
+								"<span class='rr-author-name'>" + _rrEscapeHtml(rMasked) + "</span>" +
+								(rIsMine ? "<span class='rr-mine-badge'>내 답글</span>" : "") +
+								"<span class='rr-time-ago'>" + _rrEscapeHtml(rRelTime) + "</span>" +
+							"</div>";
+						comment_html +=
+							"<button type='button' class='rr-report-btn' onClick='accuse_reply_modal(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(replied_id) + "\", \"" + _rrEscapeHtml(rMasked) + "\", \"" + _rrEscapeHtml(rUid) + "\")'>" +
+								"<i class='fa-regular fa-flag'></i> " + tSafe("ui.report.comment_report_abuse", "신고") +
+							"</button>";
+						comment_html += "</div>";
+
+						comment_html += "<div class='rr-reply-body'><div class='comment_content' id='" + _rrEscapeHtml(comment_id + "__" + replied_id) + "'>" + rSafeHtml + "</div></div>";
+
+						comment_html += "<div class='rr-reply-actions'>";
+						comment_html +=
+							"<button type='button' class='comment_options rr-like-btn" + (rLiked ? " is-liked" : "") + "' id='like_" + _rrEscapeHtml(replied_id) + "' onClick='reply_likeit(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(replied_id) + "\", \"" + _rrEscapeHtml(rUid) + "\")'>" +
+								"<i class='fa-" + (rLiked ? "solid" : "regular") + " fa-heart'></i>" +
+								"<span id='like_num_" + _rrEscapeHtml(replied_id) + "'>" + rLike + "</span>" +
+							"</button>";
+						if (rIsMine) {
+							comment_html += "<div class='rr-actions-right'>";
+							if (isBlocked) {
+								comment_html += "<span class='rr-text-btn is-disabled'>" + tSafe("ui.report.comment_edit", "수정") + "</span>";
+							} else {
+								comment_html += "<button type='button' class='rr-text-btn' onClick='modify_reply_modal(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(replied_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
+							}
+							comment_html += "<button type='button' class='rr-text-btn is-danger' onClick='delete_reply_question(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(replied_id) + "\")'>" + tSafe("ui.report.comment_delete", "삭제") + "</button>";
+							comment_html += "</div>";
+						}
+						comment_html += "</div>";
+						comment_html += "</div>";
+					}
+					comment_html += "</div>";
+				}
+			}
+
+			comment_html += "</div>";
+			index += 1;
+		});
+
+		if (items.length > visibleItems.length) {
+			var remain = items.length - visibleItems.length;
+			comment_html +=
+				"<div class='rr-load-more-wrap'>" +
+					"<button type='button' class='rr-load-more-btn' onclick='loadMoreTalkComments()'>" +
+						"<i class='fa-solid fa-chevron-down'></i> 랭커스톡 더 보기 (" + remain + "개 남음)" +
+					"</button>" +
+				"</div>";
+		}
+	}
+
+	$("#comment_list").html(comment_html);
+	if (typeof non_blog_html !== "undefined") {
+		$("#blog_list_area").html(non_blog_html);
+	}
+
+	if (scroll_pos === "end") {
+		$("#comment_list").scrollTop($("#comment_list").prop("scrollHeight"));
+	} else if (scroll_pos === "top") {
+		$("#comment_list").scrollTop(0);
+	}
+}
+
+function _rrSyncUserLikedState() {
+	if (!login_status || !temp_uid || temp_uid === "abcdefghijklmnopqrstuvwxyz" || !selectedSubRegion) return;
+	comment_db
+		.collection("realrankus_comment")
+		.doc(selectedSubRegion)
+		.collection(temp_uid)
+		.where("like", "==", true)
+		.get()
+		.then(function (qs) {
+			var map = {};
+			qs.forEach(function (d) {
+				map[d.id] = true;
+				var $btn = $("#like_" + d.id);
+				if ($btn.length) {
+					$btn.addClass("is-liked");
+					$btn.find("i").removeClass("fa-regular").addClass("fa-solid");
+				}
+			});
+			_rrTalkState.likedIds = map;
+		})
+		.catch(function () {});
+}
+
+function read_comment(scroll_pos) {
+	if (!docRef || typeof docRef.get !== "function") {
 		console.warn("read_comment: docRef is not initialized or invalid. Skipping comment fetch.");
 		return;
 	}
-	var normal_comments = [];
-	var comment_html = ""
-	$("#comment_title").html(detail_complex + " 랭커스톡")
 
-	//리얼포스팅	
-	comment_html += "<div class='card-body' id='blog_list_area'></div>";
+	_rrTalkState.rawCommentMap = {};
+	_rrTalkState.rawReplyMap = {};
+	_rrTalkState.shareMap = {};
+	if (scroll_pos === "top" || !scroll_pos) {
+		_rrTalkState.visibleCount = 20;
+	}
 
-	retryOnce(() => docRef.get()).then((comment_list) => {
-		if (comment_list.exists) {
-			doc_list = Object.entries(comment_list.data())
-			comment_num = doc_list.length
-			localSearchText = shortRegionName( $("#sido option:selected").text() + " " + $("#gungu option:selected").text() );
-			if(comment_num == 0){
-				$('#comment_popTitle').html("<div><i class='fa-regular fa-comment'></i>&nbsp&nbsp" + tSafe('ui.report.comment_pop_title', '{count}개의 우리 단지 랭커스톡').replace('{count}', comment_num) + "</div>")
+	$("#comment_title").html("<div class='rr-talk-header-wrap'><span class='rr-talk-badge'>TALK</span><span class='rr-talk-title-text'>" + _rrEscapeHtml(detail_complex || "우리 단지") + " 랭커스톡</span></div>");
+
+	retryOnce(() => docRef.get())
+		.then(function (comment_list) {
+			var rawEntries = comment_list.exists && comment_list.data() ? Object.entries(comment_list.data()) : [];
+			var nonDeleted = rawEntries.filter(function (entry) {
+				return entry[1] && entry[1].show !== "deleted";
+			});
+			var normalOnly = nonDeleted.filter(function (entry) {
+				return entry[1].show === "normal";
+			});
+
+			normalOnly.sort(function (a, b) {
+				return _rrToDate(b[1].written) - _rrToDate(a[1].written);
+			});
+
+			_rrTalkState.items = nonDeleted;
+			_rrTalkState.normalCount = normalOnly.length;
+
+			if (typeof shortRegionName === "function") {
+				localSearchText = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text());
 			}
-			else{
-				$('#comment_popTitle').html("<div><i class='fa-solid fa-comment'></i>&nbsp&nbsp" + tSafe('ui.report.comment_pop_title', '{count}개의 우리 단지 랭커스톡').replace('{count}', comment_num) + "</div>")
-			}			
-			if(doc_list.length == 0){
-				clearInterval(window.commentSampleInterval);
-				window.commentSampleInterval = setInterval(() => {
-					let randomIndex = Math.floor(Math.random() * default_comment.length);
-					$('#comment_sample').html("<div>" + default_comment[randomIndex] + "</div>");
-				}, 3000);
 
-				if(login_status){
-					comment_html += "<div>"
-						comment_html += "<div id='no_comment' style='text-align:center'>" + tSafe("ui.report.comment_be_first", "첫 번째 랭커스톡의 주인공이 되어주세요!")
-						comment_html += "<br><button id='btn_no_comment' onClick='write_comment_modal()'>" + tSafe("ui.report.comment_write_first", "첫 번째 랭커스톡 쓰기") + "</button></div>"
-					comment_html += "</div>"
-				}
-				else{
-					comment_html += "<div>"
-						comment_html += "<div id='no_comment' style='text-align:center'>" + tSafe("ui.report.comment_be_first", "첫 번째 랭커스톡의 주인공이 되어주세요!")
-						comment_html += "<br><button id='btn_no_comment' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>" + tSafe("ui.report.comment_login_write", "로그인 하고 랭커스톡 쓰기") + "</button></div>"
-					comment_html += "</div>"
+			var popIcon = normalOnly.length === 0 ? "fa-regular" : "fa-solid";
+			$("#comment_popTitle").html(
+				"<div><i class='" + popIcon + " fa-comment'></i>&nbsp;&nbsp;" +
+				tSafe("ui.report.comment_pop_title", "{count}개의 우리 단지 랭커스톡").replace("{count}", normalOnly.length) +
+				"</div>"
+			);
+
+			// Sample ticker (safe against empty normalOnly -> never renders "undefined")
+			var limit_count = isMobile ? 28 : 35;
+			var samplePool = [];
+			for (var i = 0; i < Math.min(normalOnly.length, 10); i++) {
+				var txt = String(normalOnly[i][1].comment || "").replace(/\s+/g, " ").trim();
+				if (txt) {
+					samplePool.push(txt.length > limit_count ? txt.substring(0, limit_count) + "..." : txt);
 				}
 			}
-			else{
-				doc_list.sort((a, b) => {
-					return b[1]['written'].toDate() - a[1]['written'].toDate();
-				});
-				var index = 0
-
-				limit_count = 0
-				if(isMobile){
-					limit_count = 28
+			if (samplePool.length === 0) {
+				samplePool = default_comment.slice();
+			} else if (samplePool.length < 5) {
+				var needed = 5 - samplePool.length;
+				for (var j = 0; j < needed; j++) {
+					samplePool.push(default_comment[Math.floor(Math.random() * default_comment.length)]);
 				}
-				else{
-					limit_count = 35
-				}
-				
-				//doc_list의 [1]['show'] 값이 normal인 것 중 [1]['comment'] 최상단 10개를 배열에 저장				
-				for(var i = 0 ; i < doc_list.length ; i++){
-					if(doc_list[i][1]['show'] == 'normal'){												
-						//doc_list[i][1]['comment']에서 앞의 20글자만 잘라서 normal_comments 배열에 저장, 20글자가 넘어가는 경우 ... 추가
-						if(doc_list[i][1]['comment'].length > limit_count){
-							normal_comments.push(doc_list[i][1]['comment'].substring(0, limit_count) + "...");
-						}
-						else{
-							normal_comments.push(doc_list[i][1]['comment']);
-						}
-					}
-				}
-				$('#comment_sample').html("<div>" + normal_comments[0] + "</div>");
-
-				//normal_comments의 길이가 5 이하인 경우, default_comment에서 랜덤하게 추출하여 총 5개가 되도록 채우기
-				if(normal_comments.length < 5){
-					var needed = 5 - normal_comments.length
-					for(var j = 0 ; j < needed ; j++){
-						let randomIndex = Math.floor(Math.random() * default_comment.length);
-						normal_comments.push(default_comment[randomIndex]);
-					}
-				}
-
-				//다른 setInterval이 겹치지 않도록 기존의 것을 제거
-				clearInterval(window.commentSampleInterval);
-				window.commentSampleInterval = setInterval(() => {
-					let randomIndex = Math.floor(Math.random() * normal_comments.length);
-					$('#comment_sample').html("<div>" + normal_comments[randomIndex] + "</div>");
-				}, 5000);				
-
-				doc_list.forEach((doc) => {
-				showhide = doc[1]['show']
-				
-				if(showhide != 'normal'){
-					var restriction_text = ""
-					if(showhide == 'deleted'){
-					return
-					}
-					else if(showhide == 'accused'){
-					restriction_text = tSafe("ui.report.comment_hidden_accused", "신고에 의해 가리기 처리된 글입니다.")
-					}
-					else if(showhide == 'restricted_word'){
-					restriction_text = tSafe("ui.report.comment_hidden_restricted", "부적절한 표현으로 가리기 처리된 글입니다.")
-					}
-					comment_html += "<div class='comment_wapper'>"
-					comment_html += "<div class='comment_line2'>"
-						comment_html += "<div class='comment_content' style='text-align: center; color: #aaa'>" + restriction_text + "</div>"
-					comment_html += "</div>"
-					comment_html += "</div>"
-					return
-				}                
-				
-				comment_id = doc[0]
-				user_email_original = doc[1]['email']
-				user_email_original_sep = (user_email_original.split("@"))[0]
-				user_email = user_email_original_sep.substr(0, 1) + "***" + user_email_original_sep.substr(-1, 1)
-				reply_list = doc[1]['reply']
-				user_id = doc[1]['uid']                
-				
-				written_timestamp = doc[1]['written'].toDate()
-				written_date = written_timestamp.getFullYear() + "-" + (written_timestamp.getMonth()+1) + "-" + written_timestamp.getDate()
-				written_time = written_timestamp.getHours() + ":" + (dateReturn(written_timestamp.getMinutes()))
- 
-				comment_content_original = doc[1]['comment']
-				comment_content = comment_content_original.replaceAll("\n", "<br>")
- 
-				for(var p = 0 ; p < restrict_words.length; p++){
-					comment_content = comment_content.replaceAll(restrict_words[p], "***")
-				}
- 
-				//comment_content에서 URL을 인식하여 <a> 태그로 감싸기
-				comment_content = linkifyHtml(comment_content, {
-					defaultProtocol: 'https', // http:// 없이 썼을 때 붙일 프로토콜
-					target: '_blank'
-				});
- 
- 
-				comment_html += "<div class='comment_wapper'>"
-					comment_html += "<div class='comment_line1'>"
-					comment_html += "<div><i class='fa-solid fa-user-pen'></i>&nbsp;&nbsp;" + user_email + "</div>"
-					comment_html += "<div style='text-align:right'>" + written_date + ", " + written_time + "</div>"
-					comment_html += "<div style='text-align:right; color:#aaa' onClick='accuse_modal(\"" + comment_id + "\", \"" + user_email + "\", " + index + ", \"" + user_id + "\")'>" + tSafe("ui.report.comment_report_abuse", "[신고하기]") + "</div>"
-					comment_html += "</div>"
-
-					comment_html += "<div class='comment_line2'>"
-					comment_html += "<div class='comment_content' id='comment_content_" + index + "'>" + comment_content + "</div>"
-					comment_html += "</div>"
-
-					comment_html += "<div class='comment_line3'>"
-                    comment_html += "<div class='comment_options' id=\'like_" + comment_id + "\' onClick='likeit(\"" + comment_id + "\", \"" + user_id + "\", " + doc[1]['likeit'] + ")'>"
-                      comment_html += "<div><i class='fa-solid fa-heart'></i></div>"
-                      comment_html += "<div id=\'like_num_" + comment_id + "\'>" + doc[1]['likeit'] + "</div>"
-                    comment_html += "</div>"
-
-					share_comment_title = detail_complex + "의 랭커스톡 | 입지분석은 리얼랭커스"
-					share_comment_kakao_content = share_comment_title + "\n\n" + comment_content_original
-					share_comment_content = share_comment_title + "\n\n" + comment_content_original + "\n\n"+ shareURL
-
-					share_comment_dict = {
-						'title': share_comment_title,
-						'content': comment_content_original,
-						'url': shareURL,
-						'all_content' : share_comment_content
-					}
-					
-					if(temp_email == doc[1]['email']){
-						comment_html += "<div class='comment_addon_button'>"
-						comment_html += "<div></div>"						
-						if(blocked == 'true'){
-							comment_html += "<div class='btn_del' style='color:#ccc'>" + tSafe("ui.report.comment_edit", "수정") + "</div>"
-						}
-						else{
-							comment_html += "<div class='btn_del' onClick='modify_comment_modal(\"" + comment_id + "\", \""+ comment_content + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</div>"
-						}
-						comment_html += "<div class='btn_del' onClick='delete_comment_question(\"" + comment_id + "\")'>" + tSafe("ui.report.comment_delete", "삭제") + "</div>"
-						comment_html += "<div class='btn_del' onClick='kakaoShare(share_comment_title, share_comment_kakao_content, shareURL)'><img src = './kakao_icon.png' height='20px'></div>"
-						comment_html += "<div class='btn_del' onClick='CopyToClipboard(share_comment_content, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-						comment_html += "</div>"
-					}
-					else{
-						comment_html += "<div class='comment_addon_button'>"
-						comment_html += "<div></div>"
-						comment_html += "<div class='btn_del'></div>"
-						comment_html += "<div class='btn_del'></div>"
-						comment_html += "<div class='btn_del' onClick='kakaoShare(share_comment_title, share_comment_kakao_content, shareURL)'><img src = './kakao_icon.png' height='20px'></div>"
-						comment_html += "<div class='btn_del' onClick='CopyToClipboard(share_comment_content, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-						comment_html += "</div>"
-
-					}
-					comment_html += "</div>"
-
-					comment_html += "<div class='comment_reply'>"
-					if(reply_list != undefined){
-						reply_array = Object.entries(reply_list)
-						reply_array.sort()
-						for(var k = 0 ; k < reply_array.length ; k++){
-						reply_detail = Object.entries(reply_list)                  
-						replied_id = reply_array[k][0]
-						replied_showhide = reply_array[k][1]['show']                        
-
-						replied_content_original = reply_array[k][1]['comment']
-						replied_user_id = reply_array[k][1]['uid']
-						replied_comment = replied_content_original.replaceAll("\n", "<br>")
-						for(var p = 0 ; p < restrict_words.length; p++){
-							replied_comment = replied_comment.replaceAll(restrict_words[p], "***")
-						}
-
-						replied_email = reply_array[k][1]['email']
-						replied_timestamp = reply_array[k][1]['written'].toDate()
-						replied_date = replied_timestamp.getFullYear() + "년 " + (replied_timestamp.getMonth()+1) + "월 " + replied_timestamp.getDate() + "일"
-						replied_time = replied_timestamp.getHours() + ":" + (dateReturn(replied_timestamp.getMinutes()))
-						replied_likeit = reply_array[k][1]['likeit']
-
-						if(replied_showhide != 'normal'){
-							var restriction_text = ""
-							if(replied_showhide == 'deleted'){                            
-							}
-							else{
-							if(replied_showhide == 'accused'){
-								restriction_text = tSafe("ui.report.comment_hidden_accused", "신고에 의해 가리기 처리된 글입니다.")
-							}
-							else if(replied_showhide == 'restricted_word'){
-								restriction_text = tSafe("ui.report.comment_hidden_restricted", "부적절한 표현으로 가리기 처리된 글입니다.")
-							}
-							comment_html += "<div class='comment_reply_list'>"
-								comment_html += "<div class='blank_div'></div>"
-								comment_html += "<div>"
-								comment_html += "<div class='comment_line1' style='padding-right: 5px; padding-bottom: 0px; border-top: 1px solid #ddd'></div>"
-								comment_html += "<div class='comment_line2' style='padding-right: 0px; margin-right:0px; padding-top: 5px; padding-bottom: 5px'>"
-									comment_html += "<div class='comment_content' style='text-align: center; color: #aaa'>" + restriction_text + "</div>"
-								comment_html += "</div>"
-								comment_html += "</div>"
-							comment_html += "</div>"
-							}
-						}
-						else{
-							comment_html += "<div class='comment_reply_list'>"
-							comment_html += "<div class='blank_div'></div>"
-							comment_html += "<div>"
- 
-								comment_html += "<div class='comment_line1' style='padding-right: 5px; padding-bottom: 0px; border-top: 1px solid #ddd'>"
-								comment_html += "<div>by " + user_email + "</div>"
-								comment_html += "<div style='text-align:right'>" + replied_date + ", " + replied_time + "</div>"
-								comment_html += "<div style='text-align:right; color:#aaa' onClick='accuse_reply_modal(\"" + comment_id + "\", \"" + replied_id + "\", \"" + user_email + "\", \"" + replied_user_id + "\")'>" + tSafe("ui.report.comment_report_abuse", "[신고하기]") + "</div>"
-								comment_html += "</div>"
- 
-								comment_html += "<div class='comment_line2' style='padding-right: 0px; margin-right:0px; padding-top: 5px; padding-bottom: 5px'>"
-								comment_html += "<div class='comment_content' id=\'" + comment_id + "__" + replied_id + "\'>" + replied_comment + "</div>"
-								comment_html += "</div>"
- 
-								comment_html += "<div class='comment_line3' style='padding-right: 5px; padding-top: 0px'>"
-                                comment_html += "<div class='comment_options' id=\'like_" + replied_id + "\' onClick='reply_likeit(\"" + comment_id + "\" , \"" + replied_id + "\" , \"" + user_id + "\", " + replied_likeit + ")'>"
-                                  comment_html += "<div><i class='fa-solid fa-heart'></i></div>"
-                                  comment_html += "<div id=\'like_num_" + replied_id + "\'>" + replied_likeit + "</div>"
-                                comment_html += "</div>"
-								if(temp_email == doc[1]['email']){
-									comment_html += "<div class='comment_addon_button'>"
-									comment_html += "<div></div>"
-									if(blocked == 'true'){
-										comment_html += "<div><button class='btn_del' style='color:#aaa; background:#ccc'>" + tSafe("ui.report.comment_edit", "수정") + "</button></div>"
-									}
-									else{
-										comment_html += "<div><button class='btn_del' onClick='modify_reply_modal(\"" + comment_id + "\", \"" + replied_id + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button></div>"
-									}
-									comment_html += "<div><button class='btn_del' onClick='delete_reply_question(\"" + comment_id + "\", \"" + replied_id + "\")'>" + tSafe("ui.report.comment_delete", "삭제") + "</button></div>"
-									comment_html += "</div>"
-								}
-								comment_html += "</div>"
-
-							comment_html += "</div>"                          
-							comment_html += "</div>"
-						}
-						}
-					}
-					reply_guide_text = ""
-					if(login_status){
-						if(blocked == 'true'){
-							comment_html += "<div class='comment_reply_box_none'>"							
-						}
-						else{
-							comment_html += "<div class='comment_reply_box' onClick='reply_modal(\"" + comment_id + "\")'>"
-						}
-					}
-					else{
-						comment_html += "<div class='comment_reply_box' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>"						
-					}
-					
-						comment_html += "<div class='blank_div'></div>"
-						comment_html += "<div class='reply_user'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
-						comment_html += "<div class='reply_icon'><i class='fa-solid fa-turn-up'></i></div>"
-						comment_html += "<div class='comment_input_reply'>" + tSafe("ui.report.comment_reply_leave", "댓글 남기기") + "</div>"
-					comment_html += "</div>"
-					comment_html += "</div>"
-
-				comment_html += "</div>"
-
-				index += 1
-				})
 			}
-		}
-		else {
-			console.log("No comment")			
-			$('#comment_popTitle').html("<div><i class='fa-regular fa-comment'></i> " + tSafe('ui.report.comment_pop_title', '{count}개의 우리 단지 랭커스톡').replace('{count}', '0') + "</div>")		
-			
+
+			$("#comment_sample").html("<div>" + _rrEscapeHtml(samplePool[0]) + "</div>");
 			clearInterval(window.commentSampleInterval);
-			window.commentSampleInterval = setInterval(() => {
-				let randomIndex = Math.floor(Math.random() * default_comment.length);
-				$('#comment_sample').html("<div>" + default_comment[randomIndex] + "</div>");
+			window.commentSampleInterval = setInterval(function () {
+				var rIdx = Math.floor(Math.random() * samplePool.length);
+				$("#comment_sample").html("<div>" + _rrEscapeHtml(samplePool[rIdx]) + "</div>");
 			}, 5000);
 
-			if(login_status){
-				comment_html += "<div>"
-					comment_html += "<div id='no_comment' style='text-align:center'>" + tSafe("ui.report.comment_be_first", "첫 번째 랭커스톡의 주인공이 되어주세요!")
-					comment_html += "<br><button id='btn_no_comment' onClick='write_comment_modal()'>" + tSafe("ui.report.comment_write_first", "첫 번째 랭커스톡 작성하기") + "</button></div>"
-				comment_html += "</div>"
-			}
-			else{
-				comment_html += "<div>"
-					comment_html += "<div id='no_comment' style='text-align:center'>" + tSafe("ui.report.comment_be_first", "첫 번째 랭커스톡의 주인공이 되어주세요!")
-					comment_html += "<br><button id='btn_no_comment' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>" + tSafe("ui.report.comment_login_write", "로그인 하고 랭커스톡 쓰기") + "</button></div>"
-				comment_html += "</div>"
-			}
-		}
+			_rrRenderTalkList(scroll_pos);
+			_rrSyncUserLikedState();
+		})
+		.catch(function (error) {
+			console.log("Error getting document:", error);
+		});
 
-		$('#comment_list').html(comment_html)
-		$("#blog_list_area").html(non_blog_html)
-
-		comment_list_height = $('#comment_list').height()
-		var inHeight = window.innerHeight
-		var blog_list_height = $('#blog_list_area').height()
-		var write_box_height = $('#writeBox').height()		
-
-		/*
-		comment_db.collection("realrankus_comment").doc(selectedSubRegion).collection(temp_uid).where('like', '==', true).get().then((querySnapshot) => {
-            querySnapshot.forEach((doc) => {
-              like_status = doc.data()
-              if(like_status['like']){
-                $("#like_" + doc.id).css({'color' : '#E43B46'})
-              }              
-            })           
-          })
-			*/
-
-		if(!login_status){
-			$(".comment_input_reply").html(tSafe("ui.report.comment_login_required", "로그인 후 댓글을 작성할 수 있어요"))
-		}
-
-		if(blocked == 'true'){
-			$(".comment_input_reply").html(tSafe("ui.report.comment_restricted", "신고에 의해 댓글 사용이 제한되었습니다"))
-			$('.comment_input_reply').css('border', '1px solid #ddd')
-			$(".reply_user").css('color', '#bbb')
-			$(".reply_icon").css('color', '#bbb')            
-			$("#writing_id").css('color', '#bbb')
-			$("#comment_input_wrap_none").css('border', '1px solid #ddd')
-		}
-
-		//console.log(scroll_pos)
-		if(isMobile){
-			$('#no_comment').css({'height': (inHeight-blog_list_height-write_box_height-220)+'px', 'overflow-y' : 'auto'})
-			$('#comment_list').css({'height': (inHeight)+'px', 'overflow-y' : 'auto'})
-		}
-		else{
-			$('#no_comment').css({'height': (inHeight-160-50-blog_list_height-150)+'px', 'overflow-y' : 'auto'})
-			$('#comment_list').css({'height': (inHeight-160-50)+'px', 'overflow-y' : 'auto'})
-		}
-
-		if(isMobile){
-			$('.comment_reply_list').css({'grid-template-columns' : '0px 1fr'})
-		}
-
-		if(scroll_pos == 'end'){
-			$('#comment_list').scrollTop($('#comment_list').prop('scrollHeight'))
-		}
-		//else{
-		//	pos = $("#" + scroll_pos).offset().top
-		//	$('#comment_list').scrollTop($('#comment_list').prop(pos))
-		//}		
-	}).catch((error) => {
-		console.log("Error getting document:", error);
-	});
-
-	$("#commentWrapper").show()
-	complex_blog(detail_searchCode, detail_complex)
+	$("#commentWrapper").show();
+	if (typeof complex_blog === "function") {
+		complex_blog(detail_searchCode, detail_complex);
+	}
 }
 
-function likeit(comment_id, user_id, like_num){
-	if(!login_status || !temp_uid || temp_uid == "" || temp_uid == "abcdefghijklmnopqrstuvwxyz"){
-		showLogin()
-		$("#loginModalLabel>.popupTitle").html("로그인 후에 공감(좋아요)을 해 주세요!")		
-		closeModal("commentListModal")
-		openModal("loginModal")
-		$(".modal-backdrop").css({"width":"100%"})
-		return
+function _rrToggleLike(targetId, fieldPath) {
+	if (!login_status || !temp_uid || temp_uid === "" || temp_uid === "abcdefghijklmnopqrstuvwxyz") {
+		showLogin();
+		$("#loginModalLabel>.popupTitle").html("로그인 후에 공감(좋아요)을 해 주세요!");
+		closeModal("commentListModal");
+		openModal("loginModal");
+		$(".modal-backdrop").css({ width: "100%" });
+		return;
 	}
-	docRef2 = comment_db.collection("realrankus_comment").doc(selectedSubRegion)
-	docRef2.collection(temp_uid).doc(comment_id).get().then((field) => {        
-	  if(field.exists){
-		like = (field.data())['like']          
-		//console.log("LIKE: " + like)
-		if(like){
-		  docRef2.collection(temp_uid).doc(comment_id).set({
-			like: false,
-			dislike: false
-		  })
-		  docRef2.update({
-			[comment_id + ".likeit"]: firebase.firestore.FieldValue.increment(-1)
-		  })
-		  current_like_num = $('#like_num_' + comment_id).html()                        
-		  $('#like_num_' + comment_id).html(Number(current_like_num)-1)
-		  $('#like_' + comment_id).css({'color' : '#666'})
-		}
-		else{
-		  docRef2.collection(temp_uid).doc(comment_id).set({
-			like: true,
-			dislike: false
-		  })
-		  docRef2.update({
-			[comment_id + ".likeit"]: firebase.firestore.FieldValue.increment(1)
-		  })
-		  .then()
-		  current_like_num = $('#like_num_' + comment_id).html()                        
-		  $('#like_num_' + comment_id).html(Number(current_like_num)+1)
-		  $('#like_' + comment_id).css({'color' : '#E43B46'})
-		}
-	  }
-	  else{
-		docRef2.collection(temp_uid).doc(comment_id).set({
-		  like: true,
-		  dislike: false
-		})
-		docRef.update({
-		  [comment_id + ".likeit"]: firebase.firestore.FieldValue.increment(1)
-		})
-		current_like_num = $('#like_num_' + comment_id).html()                        
-		$('#like_num_' + comment_id).html(Number(current_like_num)+1)
-		$('#like_' + comment_id).css({'color' : '#E43B46'})
-	  }                                    
-	})
-  }
+	if (!docRef || _rrTalkState.likeInFlight[targetId]) return;
+	_rrTalkState.likeInFlight[targetId] = true;
 
-  function reply_likeit(comment_id, reply_id, user_id, like_num){
-	if(!login_status || !temp_uid || temp_uid == "" || temp_uid == "abcdefghijklmnopqrstuvwxyz"){
-		showLogin()
-		$("#loginModalLabel>.popupTitle").html("로그인 후에 공감(좋아요)을 해 주세요!")		
-		closeModal("commentListModal")
-		openModal("loginModal")
-		$(".modal-backdrop").css({"width":"100%"})
-		return
-	}
-	docRef2 = comment_db.collection("realrankus_comment").doc(selectedSubRegion)
-	docRef2.collection(temp_uid).doc(reply_id).get().then((field) => {        
-	  if(field.exists){
-		like = (field.data())['like']
-		//console.log("LIKE: " + like)
-		if(like){
-		  docRef2.collection(temp_uid).doc(reply_id).set({
-			like: false,
-			dislike: false
-		  })
-		  docRef2.update({
-			[comment_id + ".reply." + reply_id + ".likeit"]: firebase.firestore.FieldValue.increment(-1)
-		  })
-		  current_like_num = $('#like_num_' + reply_id).html()                        
-		  $('#like_num_' + reply_id).html(Number(current_like_num)-1)
-		  $('#like_' + reply_id).css({'color' : '#666'})
-		}
-		else{
-		  docRef2.collection(temp_uid).doc(reply_id).set({
-			like: true,
-			dislike: false
-		  })
-		  docRef2.update({
-			[comment_id + ".reply." + reply_id + ".likeit"]: firebase.firestore.FieldValue.increment(1)
-		  })
-		  .then()
-		  current_like_num = $('#like_num_' + reply_id).html()                        
-		  $('#like_num_' + reply_id).html(Number(current_like_num)+1)
-		  $('#like_' + reply_id).css({'color' : '#E43B46'})
-		}
-	  }
-	  else{
-		docRef2.collection(temp_uid).doc(reply_id).set({
-		  like: true,
-		  dislike: false
-		})
-		docRef.update({
-		  [comment_id + ".reply." + reply_id + ".likeit"]: firebase.firestore.FieldValue.increment(1)
-		})
-		current_like_num = $('#like_num_' + reply_id).html()                        
-		$('#like_num_' + reply_id).html(Number(current_like_num)+1)
-		$('#like_' + reply_id).css({'color' : '#E43B46'})
-	  }                                    
-	})
-  }   
+	var userLikeRef = comment_db
+		.collection("realrankus_comment")
+		.doc(selectedSubRegion)
+		.collection(temp_uid)
+		.doc(targetId);
 
-function write_comment_modal(){
-	title_html = "<div>" + tSafe("ui.report.comment_write_title", "우리단지 랭커스톡 작성") + "</div>"
+	var $btn = $("#like_" + targetId);
+	var $num = $("#like_num_" + targetId);
+
+	userLikeRef
+		.get()
+		.then(function (field) {
+			var wasLiked = field.exists && Boolean(field.data().like);
+			var nextLiked = !wasLiked;
+			var delta = nextLiked ? 1 : -1;
+
+			// Optimistic UI update
+			var curVal = Math.max(0, Number($num.text()) || 0);
+			var nextVal = Math.max(0, curVal + delta);
+			$num.text(nextVal);
+			if (nextLiked) {
+				$btn.addClass("is-liked");
+				$btn.find("i").removeClass("fa-regular").addClass("fa-solid");
+				_rrTalkState.likedIds[targetId] = true;
+			} else {
+				$btn.removeClass("is-liked");
+				$btn.find("i").removeClass("fa-solid").addClass("fa-regular");
+				delete _rrTalkState.likedIds[targetId];
+			}
+
+			return Promise.all([
+				userLikeRef.set({ like: nextLiked, dislike: false }),
+				docRef.update({ [fieldPath]: firebase.firestore.FieldValue.increment(delta) })
+			]).then(function () {
+				if (nextLiked && window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_like");
+			}).catch(function (err) {
+				// Rollback UI on failure
+				$num.text(curVal);
+				if (wasLiked) {
+					$btn.addClass("is-liked");
+					$btn.find("i").removeClass("fa-regular").addClass("fa-solid");
+					_rrTalkState.likedIds[targetId] = true;
+				} else {
+					$btn.removeClass("is-liked");
+					$btn.find("i").removeClass("fa-solid").addClass("fa-regular");
+					delete _rrTalkState.likedIds[targetId];
+				}
+				console.error("Like toggle failed:", err);
+			});
+		})
+		.finally(function () {
+			delete _rrTalkState.likeInFlight[targetId];
+		});
+}
+
+function likeit(comment_id, user_id, like_num) {
+	_rrToggleLike(comment_id, comment_id + ".likeit");
+}
+
+function reply_likeit(comment_id, reply_id, user_id, like_num) {
+	_rrToggleLike(reply_id, comment_id + ".reply." + reply_id + ".likeit");
+}
+
+function _rrBindCharCounter(inputSel, counterSel, maxLen, rewardMinChars) {
+	var $input = $(inputSel);
+	var $counter = $(counterSel);
+	$input.off(".rrcount").on("input.rrcount keyup.rrcount paste.rrcount change.rrcount", function () {
+		var val = $(this).val() || "";
+		var len = val.length;
+		var nonSpaceLen = val.replace(/\s/g, "").length;
+		var lenHtml = len > maxLen ? "<span style='color:#e11d48;font-weight:700;'>" + len + "</span>" : "<span>" + len + "</span>";
+		var extra = "";
+		if (rewardMinChars && rewardMinChars > 0) {
+			if (nonSpaceLen >= rewardMinChars) {
+				extra = " <span class='rr-reward-ok'><i class='fa-solid fa-check'></i> 조회권 리워드 조건 충족</span>";
+			} else {
+				extra = " <span class='rr-reward-wait'>(공백제외 " + nonSpaceLen + "/" + rewardMinChars + "자)</span>";
+			}
+		}
+		$counter.html(lenHtml + " / " + maxLen + extra);
+	});
+}
+
+function write_comment_modal() {
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>TALK</span> " + tSafe("ui.report.comment_write_title", "우리단지 랭커스톡 작성") + "</div>";
 
 	var talkRewardBannerHtml = "";
+	var showRewardGuide = false;
 	if (window.PredTicketManager && typeof window.PredTicketManager.getStatus === "function") {
 		var tSt = window.PredTicketManager.getStatus();
 		if (!tSt.unlimited) {
 			if (tSt.hasTalkRewardToday) {
-				talkRewardBannerHtml = "<div style='margin-top:8px;padding:7px 10px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-size:0.86em;font-weight:700;text-align:center;'><i class='fa-solid fa-circle-check' style='color:#16a34a;margin-right:4px;'></i>오늘 랭커스톡 가격예측 조회권(+3회) 적립 완료</div>";
+				talkRewardBannerHtml = "<div class='rr-reward-banner is-done'><i class='fa-solid fa-circle-check'></i> 오늘 랭커스톡 가격예측 조회권(+3회) 적립 완료</div>";
 			} else {
-				talkRewardBannerHtml = "<div style='margin-top:8px;padding:7px 10px;border-radius:8px;background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);color:#ffffff;font-size:0.86em;font-weight:700;text-align:center;'><i class='fa-solid fa-ticket' style='color:#fde047;margin-right:5px;'></i>오늘 첫 랭커스톡(20자 이상) 작성 시 가격예측 조회권 +3회 지급! (최대 6회)</div>";
+				showRewardGuide = true;
+				talkRewardBannerHtml = "<div class='rr-reward-banner is-active'><i class='fa-solid fa-ticket'></i> 오늘 첫 랭커스톡(20자 이상) 작성 시 가격예측 조회권 +3회 지급! (최대 6회)</div>";
 			}
 		}
 	}
 
-	comment_html = "<div>"        
-	comment_html += "<div id='comment_write_notice'>"
-		comment_html +=
-		`
-		<div style='font-size: 1.2em; color:#E43B46; font-weight:600; text-align:center'>` + tSafe("ui.report.comment_notice_header", "건강한 랭커스톡을 만들어주세요!") + `</div>
-		<div>
-		<ul class='write_notice'>
-			<li>` + tSafe("ui.report.comment_notice_item1", "다른 사람 비방, 불쾌감 유발, 욕설은 임의로 삭제됩니다.") + `</li>              
-			<li>` + tSafe("ui.report.comment_notice_item2", "영리 목적의 게시글은 임의로 삭제됩니다.") + `</li>			
-		</ul>
-		</div>
-		` + talkRewardBannerHtml
-	comment_html += "</div>"
-	comment_html += "<hr>"
-	comment_html += "<div class='writing_id'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
-	comment_html += "<div><textarea id='comment_input' rows=5 warp='on' resize='none'></textarea></div>"
-	comment_html += "<div id='writing_counter'>0/1000</div>"
-	comment_html += "</div>"
+	var comment_html =
+		"<div class='rr-form-wrap'>" +
+			talkRewardBannerHtml +
+			"<div id='comment_write_notice' class='rr-notice-card'>" +
+				"<div class='rr-notice-title'><i class='fa-solid fa-shield-heart'></i> " + tSafe("ui.report.comment_notice_header", "건강한 랭커스톡을 만들어주세요!") + "</div>" +
+				"<ul class='write_notice'>" +
+					"<li>" + tSafe("ui.report.comment_notice_item1", "다른 사람 비방, 불쾌감 유발, 욕설은 임의로 삭제됩니다.") + "</li>" +
+					"<li>" + tSafe("ui.report.comment_notice_item2", "영리 목적의 게시글은 임의로 삭제됩니다.") + "</li>" +
+				"</ul>" +
+			"</div>" +
+			"<div class='writing_id rr-writer-chip'><i class='fa-solid fa-user-pen'></i> " + _rrEscapeHtml(shown_email || "") + "</div>" +
+			"<textarea id='comment_input' class='rr-textarea' rows='5' wrap='soft' maxlength='1000' placeholder='단지의 장점, 교통, 학군, 실거주 후기 등을 자유롭게 남겨주세요.'></textarea>" +
+			"<div id='writing_counter' class='rr-counter'>0 / 1000</div>" +
+		"</div>";
 
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='write_comment()'>" + tSafe("ui.report.comment_submit", "등록") + "</button></div>"
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnTalkSubmit' class='btn_yes rr-btn-submit' onClick='write_comment()'>" + tSafe("ui.report.comment_submit", "등록") + "</button>";
 
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(comment_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').html(yesno_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').css({'grid-template-columns' : '1fr 1fr'});
-	$('#comment_input').focus()
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(comment_html).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
 
-	$('#commentModifyModal').modal("show")
-
-	var oldVal = ""
-	var writing_counter_html = ""
-	$("#comment_input").on("propertychange change keyup paste input", function() {
-		var currentVal = $(this).val();
-		if(currentVal == oldVal) {
-			return;
-		}      
-		oldVal = currentVal;
-		
-		if(currentVal.length > 1000){
-		writing_counter_html = "<span style=color:red>" + currentVal.length + "</span>"
-		}
-		else{
-		writing_counter_html = "<span>" + currentVal.length + "</span>"
-		}
-		$('#writing_counter').html(writing_counter_html + "/1000")
-	});
+	$("#commentModifyModal").modal("show");
+	setTimeout(function () { $("#comment_input").focus(); }, 180);
+	_rrBindCharCounter("#comment_input", "#writing_counter", 1000, showRewardGuide ? 20 : 0);
 }
 
-async function write_comment(){
-	var docData = {}
-	now = new Date()
-	str_now = Number(now)
-	written_comment = $('#comment_input').val()
-
-	written_checker = written_comment.replaceAll(" ", "")
-	written_checker = written_checker.replaceAll("\n", "")
-
-	if(written_checker === ''){
-	alert(tSafe("ui.report.comment_validation_empty", "랭커스톡 작성 후 등록해 주세요!"))
-	$('#comment_input').val("")
-	}
-	else if(written_comment.length > 1000){
-	alert(tSafe("ui.report.comment_validation_length_1000", "최대 1000글자 까지 등록할 수 있어요!"))        
-	}
-	else{
-	// 2026-12-07: Firebase Auth 단일 진실 원천 검증 (abc@abc.com / 더미 UID 폴백 원천 차단)
+async function _rrResolveVerifiedAuth() {
 	var authEmail = "";
 	var authUid = "";
 	if (typeof window.ensureVerifiedAuth === "function") {
@@ -1567,544 +1660,558 @@ async function write_comment(){
 			authEmail = cu.email;
 		}
 	}
-	if (!authUid || !authEmail) {
-		alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
-		closeModal('commentModifyModal');
-		if (typeof showLogin === "function") showLogin();
+	return { uid: authUid, email: authEmail };
+}
+
+async function write_comment() {
+	if (_rrTalkState.submitInFlight) return;
+	var written_comment = ($("#comment_input").val() || "").trim();
+	var written_checker = written_comment.replace(/\s/g, "");
+
+	if (written_checker === "") {
+		alert(tSafe("ui.report.comment_validation_empty", "랭커스톡 작성 후 등록해 주세요!"));
+		$("#comment_input").val("");
+		return;
+	}
+	if (written_comment.length > 1000) {
+		alert(tSafe("ui.report.comment_validation_length_1000", "최대 1000글자 까지 등록할 수 있어요!"));
 		return;
 	}
 
-	docData = {
-		["comment_" + str_now]: {
-			email: authEmail,
-			uid: authUid,
-			comment: written_comment,
-			written: now,
-			likeit : 0,
-			show: "normal",
-			complex_name: detail_complex,
-			complex_code: detail_searchCode
+	_rrTalkState.submitInFlight = true;
+	$("#btnTalkSubmit").prop("disabled", true).text("등록 중...");
+
+	try {
+		var auth = await _rrResolveVerifiedAuth();
+		if (!auth.uid || !auth.email) {
+			alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
+			closeModal("commentModifyModal");
+			if (typeof showLogin === "function") showLogin();
+			return;
 		}
-	};
-	docRef.get().then((doc) => {
-		if (doc.exists) {
-			addData(docData, written_comment)
+
+		var now = new Date();
+		var str_now = Number(now);
+		var docData = {
+			["comment_" + str_now]: {
+				email: auth.email,
+				uid: auth.uid,
+				comment: written_comment,
+				written: now,
+				likeit: 0,
+				show: "normal",
+				complex_name: detail_complex,
+				complex_code: detail_searchCode
+			}
+		};
+
+		var snap = await docRef.get();
+		if (snap.exists) {
+			await addData(docData, written_comment);
 		} else {
-			setData(docData, written_comment)
+			await setData(docData, written_comment);
 		}
-		closeModal('commentModifyModal')
-		$('#comment_input').val("")
-	}).catch((error) => {
-		console.log("Error getting document:", error);
-	});
+		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_post");
+		closeModal("commentModifyModal");
+		$("#comment_input").val("");
+	} catch (error) {
+		console.error("Error writing comment:", error);
+		alert("등록 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+	} finally {
+		_rrTalkState.submitInFlight = false;
+		$("#btnTalkSubmit").prop("disabled", false).text(tSafe("ui.report.comment_submit", "등록"));
 	}
 }
 
 function handleTalkTicketRewardAfterPost(writtenText) {
 	if (!window.PredTicketManager || typeof window.PredTicketManager.grantRankusTalkReward !== "function") return;
-	window.PredTicketManager.grantRankusTalkReward(writtenText).then(function (r) {
-		if (!r || typeof toastr === "undefined") return;
-		if (r.granted && r.added > 0) {
-			toastr.success("랭커스톡 등록 완료! 가격예측 조회권 +" + r.added + "회가 지급되었습니다. (보유 " + r.status.total + "회)");
-		} else if (r.reason === "too_short" && r.status && !r.status.hasTalkRewardToday && !r.status.unlimited) {
-			toastr.info("랭커스톡이 등록되었습니다. (공백 제외 " + (r.minChars || 20) + "자 이상 작성 시 가격예측 조회권 +3회 지급)");
-		} else if (r.reason === "already_full") {
-			toastr.info("랭커스톡이 등록되었습니다. (보유 조회권이 최대 6회로 가득 차 있습니다)");
-		}
-	}).catch(function () {});
-}
-
-function addData(doc, writtenText){
-	console.log("ADD DATA: " , docRef)
-	docRef.update(doc)
-	.then((docRef) => {
-		//console.log("Document written with ID: ", docRef);
-		sendTelegram_message(doc)
-		read_comment("top")
-		handleTalkTicketRewardAfterPost(writtenText)
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function setData(doc, writtenText){
-	console.log("SET DATA: " , docRef)
-	docRef.set(doc)
-	.then((docRef) => {
-		//console.log("Document written with ID: ", docRef);
-		sendTelegram_message(doc)
-		read_comment("top")
-		handleTalkTicketRewardAfterPost(writtenText)
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function reply_modal(comment_id){
-	title_html = "<div>" + tSafe("ui.report.comment_reply_title", "댓글 작성") + "</div>"
-
-	comment_html = "<div>"        
-	comment_html += "<div id='comment_write_notice'>"
-		comment_html +=
-		`
-		<div style='font-size: 1.2em; color:#E43B46; font-weight:600; text-align:center'>` + tSafe("ui.report.comment_notice_header", "건강한 랭커스톡을 만들어주세요!") + `</div>
-		<div>
-		<ul class='write_notice'>
-			<li>` + tSafe("ui.report.comment_notice_item1", "다른 사람 비방, 불쾌감 유발, 욕설은 임의로 삭제됩니다.") + `</li>              
-			<li>` + tSafe("ui.report.comment_notice_item2", "영리 목적의 게시글은 임의로 삭제됩니다.") + `</li>			
-		</ul>
-		</div>
-		`
-	comment_html += "</div>"
-	comment_html += "<hr>"
-	comment_html += "<div class='writing_id'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
-	comment_html += "<div><textarea id='comment_input' rows=5 warp='on' resize='none'></textarea></div>"
-	comment_html += "<div id='writing_counter'>0/500</div>"
-	comment_html += "</div>"
-
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='reply_comment(\"" + comment_id + "\")'>" + tSafe("ui.report.comment_submit", "등록") + "</button></div>"
-
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(comment_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})	
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').html(yesno_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').css({'grid-template-columns' : '1fr 1fr'});
-	$('#comment_input').focus()
-		
-	openModal('commentModifyModal')	
-
-	var oldVal = ""
-	var writing_counter_html = ""
-	$("#comment_input").on("propertychange change keyup paste input", function() {
-		var currentVal = $(this).val();
-		if(currentVal == oldVal) {
-			return;
-		}      
-		oldVal = currentVal;
-		
-		if(currentVal.length > 500){
-		writing_counter_html = "<span style=color:red>" + currentVal.length + "</span>"
-		}
-		else{
-		writing_counter_html = "<span>" + currentVal.length + "</span>"
-		}
-		$('#writing_counter').html(writing_counter_html + "/500")
-	});
-}
-
-async function reply_comment(comment_id){
-	var docData = {}
-	now = new Date()
-	str_now = Number(now)
-	written_comment = $('#comment_input').val()
-	written_checker = written_comment.replaceAll(" ", "")
-	written_checker = written_checker.replaceAll("\n", "")
-	
-	if(written_checker === ''){
-		alert(tSafe("ui.report.comment_validation_reply_empty", "댓글 작성 후 등록해 주세요!"))
-		$('#comment_input').val("")
-		}
-		else if(written_comment.length > 500){
-		alert(tSafe("ui.report.comment_validation_length_500", "최대 500글자 까지 등록할 수 있어요!"))        
-		}
-	else{
-		var authEmail = "";
-		var authUid = "";
-		if (typeof window.ensureVerifiedAuth === "function") {
-			var authRes = await window.ensureVerifiedAuth();
-			if (authRes && authRes.ok && authRes.uid && authRes.email && authRes.email !== "abc@abc.com") {
-				authUid = authRes.uid;
-				authEmail = authRes.email;
+	window.PredTicketManager.grantRankusTalkReward(writtenText)
+		.then(function (r) {
+			if (!r || typeof toastr === "undefined") return;
+			if (r.granted && r.added > 0) {
+				toastr.success("랭커스톡 등록 완료! 가격예측 조회권 +" + r.added + "회가 지급되었습니다. (보유 " + r.status.total + "회)");
+				setWriteBox();
+			} else if (r.reason === "too_short" && r.status && !r.status.hasTalkRewardToday && !r.status.unlimited) {
+				toastr.info("랭커스톡이 등록되었습니다. (공백 제외 " + (r.minChars || 20) + "자 이상 작성 시 가격예측 조회권 +3회 지급)");
+			} else if (r.reason === "already_full") {
+				toastr.info("랭커스톡이 등록되었습니다. (보유 조회권이 최대 6회로 가득 차 있습니다)");
 			}
-		} else if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
-			var cu = firebase.auth().currentUser;
-			if (cu.uid && cu.uid !== "abcdefghijklmnopqrstuvwxyz" && cu.email && cu.email !== "abc@abc.com") {
-				authUid = cu.uid;
-				authEmail = cu.email;
-			}
-		}
-		if (!authUid || !authEmail) {
+		})
+		.catch(function () {});
+}
+
+function addData(doc, writtenText) {
+	return docRef.update(doc).then(function () {
+		if (typeof sendTelegram_message === "function") sendTelegram_message(doc);
+		read_comment("top");
+		handleTalkTicketRewardAfterPost(writtenText);
+	});
+}
+
+function setData(doc, writtenText) {
+	return docRef.set(doc).then(function () {
+		if (typeof sendTelegram_message === "function") sendTelegram_message(doc);
+		read_comment("top");
+		handleTalkTicketRewardAfterPost(writtenText);
+	});
+}
+
+function reply_modal(comment_id) {
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>REPLY</span> " + tSafe("ui.report.comment_reply_title", "답글 작성") + "</div>";
+
+	var comment_html =
+		"<div class='rr-form-wrap'>" +
+			"<div id='comment_write_notice' class='rr-notice-card'>" +
+				"<div class='rr-notice-title'><i class='fa-solid fa-shield-heart'></i> " + tSafe("ui.report.comment_notice_header", "건강한 랭커스톡을 만들어주세요!") + "</div>" +
+				"<ul class='write_notice'>" +
+					"<li>" + tSafe("ui.report.comment_notice_item1", "다른 사람 비방, 불쾌감 유발, 욕설은 임의로 삭제됩니다.") + "</li>" +
+					"<li>" + tSafe("ui.report.comment_notice_item2", "영리 목적의 게시글은 임의로 삭제됩니다.") + "</li>" +
+				"</ul>" +
+			"</div>" +
+			"<div class='writing_id rr-writer-chip'><i class='fa-solid fa-user-pen'></i> " + _rrEscapeHtml(shown_email || "") + "</div>" +
+			"<textarea id='comment_input' class='rr-textarea' rows='4' wrap='soft' maxlength='500' placeholder='답글을 입력해 주세요.'></textarea>" +
+			"<div id='writing_counter' class='rr-counter'>0 / 500</div>" +
+		"</div>";
+
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnReplySubmit' class='btn_yes rr-btn-submit' onClick='reply_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_submit", "등록") + "</button>";
+
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(comment_html).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+
+	openModal("commentModifyModal");
+	setTimeout(function () { $("#comment_input").focus(); }, 180);
+	_rrBindCharCounter("#comment_input", "#writing_counter", 500, 0);
+}
+
+async function reply_comment(comment_id) {
+	if (_rrTalkState.submitInFlight) return;
+	var written_comment = ($("#comment_input").val() || "").trim();
+	var written_checker = written_comment.replace(/\s/g, "");
+
+	if (written_checker === "") {
+		alert(tSafe("ui.report.comment_validation_reply_empty", "댓글 작성 후 등록해 주세요!"));
+		$("#comment_input").val("");
+		return;
+	}
+	if (written_comment.length > 500) {
+		alert(tSafe("ui.report.comment_validation_length_500", "최대 500글자 까지 등록할 수 있어요!"));
+		return;
+	}
+
+	_rrTalkState.submitInFlight = true;
+	$("#btnReplySubmit").prop("disabled", true).text("등록 중...");
+
+	try {
+		var auth = await _rrResolveVerifiedAuth();
+		if (!auth.uid || !auth.email) {
 			alert("로그인 세션을 확인할 수 없습니다. 다시 로그인 후 작성해 주세요.");
 			$("#commentModifyModal").modal("hide");
 			if (typeof showLogin === "function") showLogin();
 			return;
 		}
-		docData = {            
-			email: authEmail,
-			uid: authUid,
+
+		var now = new Date();
+		var str_now = Number(now);
+		var docData = {
+			email: auth.email,
+			uid: auth.uid,
 			comment: written_comment,
 			written: now,
-			likeit : 0,
+			likeit: 0,
 			show: "normal",
 			complex_name: detail_complex,
 			complex_code: detail_searchCode
 		};
-		
-		docRef.update({
-			[comment_id + ".reply" + ".reply_" + str_now ] : docData,          
-		})
-		.then((docRef) => {
-			console.log("Document written with ID: ", docRef);
-			$("#commentModifyModal").modal("hide")
-			sendTelegram_message(docData)
-			read_comment(comment_id)
-			$('#comment_input').val("")
-		})
-		.catch((error) => {
-			console.error("Error adding document: ", error);
+
+		await docRef.update({
+			[comment_id + ".reply.reply_" + str_now]: docData
 		});
+		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_reply");
+		$("#commentModifyModal").modal("hide");
+		if (typeof sendTelegram_message === "function") sendTelegram_message(docData);
+		read_comment(comment_id);
+		$("#comment_input").val("");
+	} catch (error) {
+		console.error("Error adding reply:", error);
+		alert("답글 등록 중 오류가 발생했습니다.");
+	} finally {
+		_rrTalkState.submitInFlight = false;
+		$("#btnReplySubmit").prop("disabled", false).text(tSafe("ui.report.comment_submit", "등록"));
 	}
 }
 
-function modify_reply_modal(parent_id, reply_id){
-	comment = $("#" + parent_id + "__" + reply_id).html()
-	comment = comment.replaceAll("<br>", "\n")
-
-	title_html = "<div>" + tSafe("ui.report.comment_edit_reply_title", "우리동네 랭커스톡 댓글 수정") + "</div>" //"우리동네"를 지역변수로 수정
-
-	modify_html = "<div>"
-	modify_html += "<div class='writing_id'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
-	modify_html += "<div><textarea id='comment_modify_input' rows=5 warp='on' resize='none'></textarea></div>"
-	modify_html += "</div>"
-
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='modify_reply_comment(\"" + parent_id + "\", \"" + reply_id + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button></div>"
-
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(modify_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').html(yesno_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').css({'grid-template-columns' : '1fr 1fr'});
-
-	$('#comment_modify_input').val(comment)
-	$('#comment_modify_input').focus()
-
-	$('#commentModifyModal').modal("show")       
-}
-
-function modify_reply_comment(parent_id, reply_id){
-	updated_comment = $("#comment_modify_input").val()
-	now = new Date()
-	str_now = Number(now)
-
-	docRef.update({
-	[parent_id + ".reply." + reply_id + ".comment" ] : updated_comment,
-	[parent_id + ".reply." + reply_id + ".written" ] : now
-	})
-	.then((docRef) => {
-		console.log("Document written with ID: ", docRef);          
-		$("#commentModifyModal").modal("hide")
-		read_comment(reply_id)
-		$('#comment_input').val("")
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function delete_reply_question(parent_id, reply_id){
-	$('#commentModal > .modal-dialog > .modal-content> .modal-header').hide();
-	$('#commentModal > .modal-dialog > .modal-content> .modal-body').css({'text-align' : 'center', 'height' : '6em', 'display':'grid', 'align-content':'center'})
-	$('#commentModal > .modal-dialog > .modal-content> .modal-body').html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"))      
-
-	//yesno_html = "<div class='confirm_question'>"
-	yesno_html = "<div class='footer_button'><button class='btn_no' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>"
-	yesno_html += "<div class='footer_button'><button class='btn_yes' onClick='delete_reply(\"" + parent_id + "\", \"" + reply_id + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>"
-	//yesno_html += "</div>"
-
-	$('#commentModal > .modal-dialog > .modal-content> .modal-footer').html(yesno_html);
-	$('#commentModal > .modal-dialog > .modal-content> .modal-footer').css({'display':'grid', 'grid-template-columns' : '1fr 1fr', 'justify-items' :'center'})
-	$('#commentModal').modal("show");
-}
-
-function delete_reply(parent_id, reply_id){
-	var removeComment = docRef.update({
-	[parent_id + ".reply." + reply_id] : firebase.firestore.FieldValue.delete()
-	})
-	.then((docRef) => {
-	$('#commentModal').modal("hide");
-	read_comment(parent_id)
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function modify_comment_modal(comment_id, comment){
-	comment = comment.replaceAll("<br>", "\n")
-
-	title_html = "<div>" + tSafe("ui.report.comment_edit_title", "우리 단지 랭커스톡 수정") + "</div>" //"우리동네"를 지역변수로 수정
-
-	modify_html = "<div>"
-	modify_html += "<div class='writing_id'>_<i class='fa-solid fa-pen'></i>&nbsp;&nbsp;" + shown_email + "</div>"
-	modify_html += "<div><textarea id='comment_modify_input' rows=5 warp='on' resize='none'></textarea></div>"
-	modify_html += "</div>"
-
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='modify_comment(\"" + comment_id + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button></div>"
-
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(modify_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').html(yesno_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-footer').css({'grid-template-columns' : '1fr 1fr'});
-
-	$('#comment_modify_input').val(comment)
-	$('#comment_modify_input').focus()
-
-	$('#commentModifyModal').modal("show")      
-}
-
-function modify_comment(comment_id){
-	updated_comment = $("#comment_modify_input").val()
-	now = new Date()
-	str_now = Number(now)
-
-	docRef.update({
-	[comment_id + ".comment"] : updated_comment,
-	[comment_id + ".written"] : now
-	})
-	.then((docRef) => {
-		console.log("Document written with ID: ", docRef);          
-		$("#commentModifyModal").modal("hide")
-		read_comment(comment_id)
-		$('#comment_input').val("")
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function delete_comment_question(comment_id){
-	$('#commentModal > .modal-dialog > .modal-content> .modal-header').hide();
-	$('#commentModal > .modal-dialog > .modal-content> .modal-body').css({'text-align' : 'center', 'height' : '6em', 'display':'grid', 'align-content':'center'})
-	$('#commentModal > .modal-dialog > .modal-content> .modal-body').html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"))      
-
-	//yesno_html = "<div class='confirm_question'>"
-	yesno_html = "<div class='footer_button'><button class='btn_no' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>"
-	yesno_html += "<div class='footer_button'><button class='btn_yes' onClick='delete_comment(\"" + comment_id + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>"
-	//yesno_html += "</div>"
-
-	$('#commentModal > .modal-dialog > .modal-content> .modal-footer').html(yesno_html);
-	$('#commentModal > .modal-dialog > .modal-content> .modal-footer').css({'display':'grid', 'grid-template-columns' : '1fr 1fr', 'justify-items' :'center'})
-	$('#commentModal').modal("show");
-}
-
-function delete_comment(comment_id){
-	var removeComment = docRef.update({
-	[comment_id]: firebase.firestore.FieldValue.delete()
-	})
-	.then((docRef) => {
-	$('#commentModal').modal("hide");
-	read_comment("top")
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function accuse_modal(comment_id, user_email, comment_index, user_id){
-	title_html = "<div>" + tSafe("ui.report.comment_report_title", "랭커스톡 신고하기") + "</div>"
-
-	comment_html = "<div>"
-	comment_html += "<div class='writing_id'><i class='fa-solid fa-triangle-exclamation'></i>&nbsp;&nbsp;" + tSafe("ui.report.comment_report_target_desc", "{email}님의 랭커스톡을 신고합니다.").replace("{email}", user_email) + "</div>"
-	comment_html += `
-	<div id='accuse_selection'>
-		<div><input type="radio" class='form-check-input' id="accuse_01" name="accuse" value="욕설 / 비방" checked><label for="accuse_01">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_abuse", "욕설 / 비방") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_02" name="accuse" value="홍보성"><label for="accuse_02">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_promo", "홍보성") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_03" name="accuse" value="음란물 / 선정성"><label for="accuse_03">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_porn", "음란물 / 선정성") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_04" name="accuse" value="같은 내용 반복"><label for="accuse_04">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_spam", "같은 내용 반복") + `</label></div>
-		<div>
-		<input type="radio" class='form-check-input' id="accuse_05" name="accuse" value="기타"><label for="accuse_05">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_other", "기타") + `</label>
-		<div><textarea id='accuse_input' rows=3 warp='on' resize='none' disabled></textarea></div>
-		</div>          
-	</div>
-	`
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='accuse_comment(\"" + comment_id + "\", \"" + user_email + "\", " + comment_index + ", \"" + user_id + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button></div>"
-
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(comment_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})      
-	$('#commentModifyModal > .modal-dialog > .modal-content> .modal-footer').html(yesno_html);
-
-	$('#commentModifyModal').modal("show")
-
-	$("input[name='accuse']").change(function(){
-	if($("input[name='accuse']:checked").val() === "기타"){
-		$('#accuse_input').prop("disabled", false)
-		$('#accuse_input').focus()
+function modify_reply_modal(parent_id, reply_id) {
+	var raw = _rrTalkState.rawReplyMap[parent_id + "__" + reply_id];
+	if (raw === undefined) {
+		raw = ($("#" + parent_id + "__" + reply_id).text() || "").trim();
 	}
-	else{
-		$('#accuse_input').prop("disabled", true)
-	}
-	})
+
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>EDIT</span> " + tSafe("ui.report.comment_edit_reply_title", "답글 수정") + "</div>";
+	var modify_html =
+		"<div class='rr-form-wrap'>" +
+			"<div class='writing_id rr-writer-chip'><i class='fa-solid fa-user-pen'></i> " + _rrEscapeHtml(shown_email || "") + "</div>" +
+			"<textarea id='comment_modify_input' class='rr-textarea' rows='4' wrap='soft' maxlength='500'></textarea>" +
+			"<div id='modify_counter' class='rr-counter'>" + raw.length + " / 500</div>" +
+		"</div>";
+
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnModifySubmit' class='btn_yes rr-btn-submit' onClick='modify_reply_comment(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
+
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(modify_html).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+
+	$("#comment_modify_input").val(raw);
+	$("#commentModifyModal").modal("show");
+	setTimeout(function () { $("#comment_modify_input").focus(); }, 180);
+	_rrBindCharCounter("#comment_modify_input", "#modify_counter", 500, 0);
 }
 
-function accuse_comment(comment_id, user_email, comment_index, user_id){
-	var accuseRef = comment_db.collection("realrankus_comment").doc("accuse_list")
-	var current_region = shortRegionName( $("#sido option:selected").text() + " " + $("#gungu option:selected").text() );
-	var current_region_id = selectedSubRegion
-	var accuse_type = $("input[name='accuse']:checked").val()
-	var accuse_comment = $('#accuse_input').val()
-	
-	var accused_comment = $('#comment_content_'+comment_index).text()
-	//console.log(accused_comment)
+function modify_reply_comment(parent_id, reply_id) {
+	if (_rrTalkState.submitInFlight) return;
+	var updated_comment = ($("#comment_modify_input").val() || "").trim();
+	if (!updated_comment.replace(/\s/g, "")) {
+		alert(tSafe("ui.report.comment_validation_reply_empty", "댓글 작성 후 등록해 주세요!"));
+		return;
+	}
+	if (updated_comment.length > 500) {
+		alert(tSafe("ui.report.comment_validation_length_500", "최대 500글자 까지 등록할 수 있어요!"));
+		return;
+	}
 
-	written_checker = accuse_comment.replaceAll(" ", "")
-	written_checker = written_checker.replaceAll("\n", "")
-	
-	if(accuse_type === "기타" && written_checker === ''){
-	alert(tSafe("ui.report.comment_report_reason_other_placeholder", "기타 신고 이유를 작성해 주세요."))
-	$('#accuse_input').val("")
-	return
-	}      
+	_rrTalkState.submitInFlight = true;
+	$("#btnModifySubmit").prop("disabled", true).text("수정 중...");
 
-	now = new Date()
-	str_now = Number(now)
+	var now = new Date();
+	docRef
+		.update({
+			[parent_id + ".reply." + reply_id + ".comment"]: updated_comment,
+			[parent_id + ".reply." + reply_id + ".written"]: now
+		})
+		.then(function () {
+			$("#commentModifyModal").modal("hide");
+			read_comment(reply_id);
+		})
+		.catch(function (error) {
+			console.error("Error modifying reply:", error);
+			alert("수정 중 오류가 발생했습니다.");
+		})
+		.finally(function () {
+			_rrTalkState.submitInFlight = false;
+			$("#btnModifySubmit").prop("disabled", false).text(tSafe("ui.report.comment_edit", "수정"));
+		});
+}
 
-	accuseData = {
-		["accuse_" + str_now]: {              
+function delete_reply_question(parent_id, reply_id) {
+	$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
+	$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+		.css({ "text-align": "center", height: "6.5em", display: "grid", "align-content": "center", "font-weight": "600", color: "#0f172a" })
+		.html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"));
+
+	var yesno_html =
+		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
+		"<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='delete_reply(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>";
+
+	$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+		.css({ display: "grid", "grid-template-columns": "1fr 1fr", "justify-items": "stretch", gap: "8px" })
+		.html(yesno_html);
+	$("#commentModal").modal("show");
+}
+
+function delete_reply(parent_id, reply_id) {
+	docRef
+		.update({
+			[parent_id + ".reply." + reply_id]: firebase.firestore.FieldValue.delete()
+		})
+		.then(function () {
+			$("#commentModal").modal("hide");
+			read_comment(parent_id);
+		})
+		.catch(function (error) {
+			console.error("Error deleting reply:", error);
+		});
+}
+
+function modify_comment_modal(comment_id, fallbackComment) {
+	var raw = _rrTalkState.rawCommentMap[comment_id];
+	if (raw === undefined) {
+		raw = String(fallbackComment || "").replace(/<br\s*\/?>/gi, "\n");
+	}
+
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>EDIT</span> " + tSafe("ui.report.comment_edit_title", "우리 단지 랭커스톡 수정") + "</div>";
+	var modify_html =
+		"<div class='rr-form-wrap'>" +
+			"<div class='writing_id rr-writer-chip'><i class='fa-solid fa-user-pen'></i> " + _rrEscapeHtml(shown_email || "") + "</div>" +
+			"<textarea id='comment_modify_input' class='rr-textarea' rows='5' wrap='soft' maxlength='1000'></textarea>" +
+			"<div id='modify_counter' class='rr-counter'>" + raw.length + " / 1000</div>" +
+		"</div>";
+
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnModifySubmit' class='btn_yes rr-btn-submit' onClick='modify_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_edit", "수정") + "</button>";
+
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(modify_html).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+
+	$("#comment_modify_input").val(raw);
+	$("#commentModifyModal").modal("show");
+	setTimeout(function () { $("#comment_modify_input").focus(); }, 180);
+	_rrBindCharCounter("#comment_modify_input", "#modify_counter", 1000, 0);
+}
+
+function modify_comment(comment_id) {
+	if (_rrTalkState.submitInFlight) return;
+	var updated_comment = ($("#comment_modify_input").val() || "").trim();
+	if (!updated_comment.replace(/\s/g, "")) {
+		alert(tSafe("ui.report.comment_validation_empty", "랭커스톡 작성 후 등록해 주세요!"));
+		return;
+	}
+	if (updated_comment.length > 1000) {
+		alert(tSafe("ui.report.comment_validation_length_1000", "최대 1000글자 까지 등록할 수 있어요!"));
+		return;
+	}
+
+	_rrTalkState.submitInFlight = true;
+	$("#btnModifySubmit").prop("disabled", true).text("수정 중...");
+
+	var now = new Date();
+	docRef
+		.update({
+			[comment_id + ".comment"]: updated_comment,
+			[comment_id + ".written"]: now
+		})
+		.then(function () {
+			$("#commentModifyModal").modal("hide");
+			read_comment(comment_id);
+		})
+		.catch(function (error) {
+			console.error("Error modifying comment:", error);
+			alert("수정 중 오류가 발생했습니다.");
+		})
+		.finally(function () {
+			_rrTalkState.submitInFlight = false;
+			$("#btnModifySubmit").prop("disabled", false).text(tSafe("ui.report.comment_edit", "수정"));
+		});
+}
+
+function delete_comment_question(comment_id) {
+	$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
+	$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+		.css({ "text-align": "center", height: "6.5em", display: "grid", "align-content": "center", "font-weight": "600", color: "#0f172a" })
+		.html(tSafe("ui.report.comment_delete_confirm", "정말 삭제할까요?"));
+
+	var yesno_html =
+		"<div class='footer_button'><button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_no", "아니요") + "</button></div>" +
+		"<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='delete_comment(\"" + _rrEscapeHtml(comment_id) + "\")'>" + tSafe("ui.report.comment_yes", "예") + "</button></div>";
+
+	$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+		.css({ display: "grid", "grid-template-columns": "1fr 1fr", "justify-items": "stretch", gap: "8px" })
+		.html(yesno_html);
+	$("#commentModal").modal("show");
+}
+
+function delete_comment(comment_id) {
+	docRef
+		.update({
+			[comment_id]: firebase.firestore.FieldValue.delete()
+		})
+		.then(function () {
+			$("#commentModal").modal("hide");
+			read_comment("top");
+		})
+		.catch(function (error) {
+			console.error("Error deleting comment:", error);
+		});
+}
+
+function _rrBuildAccuseFormHtml(targetDesc) {
+	return (
+		"<div class='rr-form-wrap'>" +
+			"<div class='writing_id rr-accuse-target'><i class='fa-solid fa-triangle-exclamation'></i> " + targetDesc + "</div>" +
+			"<div id='accuse_selection' class='rr-accuse-list'>" +
+				"<label class='rr-accuse-option'><input type='radio' class='form-check-input' id='accuse_01' name='accuse' value='욕설 / 비방' checked><span>" + tSafe("ui.report.comment_report_reason_abuse", "욕설 / 비방") + "</span></label>" +
+				"<label class='rr-accuse-option'><input type='radio' class='form-check-input' id='accuse_02' name='accuse' value='홍보성'><span>" + tSafe("ui.report.comment_report_reason_promo", "홍보성") + "</span></label>" +
+				"<label class='rr-accuse-option'><input type='radio' class='form-check-input' id='accuse_03' name='accuse' value='음란물 / 선정성'><span>" + tSafe("ui.report.comment_report_reason_porn", "음란물 / 선정성") + "</span></label>" +
+				"<label class='rr-accuse-option'><input type='radio' class='form-check-input' id='accuse_04' name='accuse' value='같은 내용 반복'><span>" + tSafe("ui.report.comment_report_reason_spam", "같은 내용 반복") + "</span></label>" +
+				"<label class='rr-accuse-option'><input type='radio' class='form-check-input' id='accuse_05' name='accuse' value='기타'><span>" + tSafe("ui.report.comment_report_reason_other", "기타") + "</span></label>" +
+				"<textarea id='accuse_input' class='rr-textarea' rows='3' wrap='soft' placeholder='기타 신고 사유를 입력해 주세요.' disabled></textarea>" +
+			"</div>" +
+		"</div>"
+	);
+}
+
+function accuse_modal(comment_id, user_email, comment_index, user_id) {
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>REPORT</span> " + tSafe("ui.report.comment_report_title", "랭커스톡 신고하기") + "</div>";
+	var targetDesc = tSafe("ui.report.comment_report_target_desc", "{email}님의 랭커스톡을 신고합니다.").replace("{email}", _rrEscapeHtml(user_email));
+
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnAccuseSubmit' class='btn_yes rr-btn-submit' onClick='accuse_comment(\"" + _rrEscapeHtml(comment_id) + "\", \"" + _rrEscapeHtml(user_email) + "\", " + comment_index + ", \"" + _rrEscapeHtml(user_id) + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button>";
+
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal").modal("show");
+
+	$("input[name='accuse']").off("change").on("change", function () {
+		var isOther = $("input[name='accuse']:checked").val() === "기타";
+		$("#accuse_input").prop("disabled", !isOther);
+		if (isOther) $("#accuse_input").focus();
+	});
+}
+
+function accuse_comment(comment_id, user_email, comment_index, user_id) {
+	if (_rrTalkState.submitInFlight) return;
+	var accuseRef = comment_db.collection("realrankus_comment").doc("accuse_list");
+	var current_region = typeof shortRegionName === "function" ? shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text()) : "";
+	var current_region_id = selectedSubRegion;
+	var accuse_type = $("input[name='accuse']:checked").val();
+	var accuse_reason = ($("#accuse_input").val() || "").trim();
+	var accused_content = _rrTalkState.rawCommentMap[comment_id] || $("#comment_content_" + comment_index).text();
+
+	if (accuse_type === "기타" && !accuse_reason.replace(/\s/g, "")) {
+		alert(tSafe("ui.report.comment_report_reason_other_placeholder", "기타 신고 이유를 작성해 주세요."));
+		$("#accuse_input").val("");
+		return;
+	}
+
+	_rrTalkState.submitInFlight = true;
+	$("#btnAccuseSubmit").prop("disabled", true).text("접수 중...");
+
+	var now = new Date();
+	var str_now = Number(now);
+	var accuseData = {
+		["accuse_" + str_now]: {
 			comment_id: comment_id,
-			accuser_email : temp_email,
-			accuser_uid : temp_uid,
-			accused_email: user_email,
-			accused_uid: user_id,
-			region_name : current_region,
-			region_id : current_region_id,              
-			accuse_type : accuse_type,              
-			accuse_reason : accuse_comment,
-			written: now,
-			accused_content: accused_comment,
-			in_progress: true
-		}
-	};
-
-	accuseRef.update(accuseData)
-	.then((accuseRef) => {
-		console.log("Document written with ID: ", accuseRef);
-
-		firebase.database().ref('users_moved').child(user_id).child('status').child('accused')
-		.set(firebase.database.ServerValue.increment(1))
-
-		$('#commentModifyModal').modal("hide")
-
-		$('#commentModal > .modal-dialog > .modal-content> .modal-header').hide();
-		$('#commentModal > .modal-dialog > .modal-content> .modal-body').css({'text-align' : 'center', 'height' : '6em', 'display':'grid', 'align-content':'center'})
-		meg_html = "<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", user_email) + "</div>"
-		$('#commentModal > .modal-dialog > .modal-content> .modal-body').html(meg_html)
-
-		//yesno_html = "<div class='confirm_question'>"
-		confirm_html = "<div class='footer_button'><button class='btn_yes' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>"        
-		//yesno_html += "</div>"
-
-		$('#commentModal > .modal-dialog > .modal-content> .modal-footer').css({'grid-template-columns' : '1fr', 'justify-items' :'center'})
-		$('#commentModal > .modal-dialog > .modal-content> .modal-footer').html(confirm_html);
-		$('#commentModal').modal("show");
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
-	});
-}
-
-function accuse_reply_modal(parent_id, reply_id, user_email, user_id){
-	title_html = "<div>" + tSafe("ui.report.comment_report_reply_title", "랭커스톡 댓글 신고하기") + "</div>"
-
-	comment_html = "<div>"
-	comment_html += "<div class='writing_id'><i class='fa-solid fa-triangle-exclamation'></i>&nbsp;&nbsp;" + tSafe("ui.report.comment_report_reply_target_desc", "{email}님의 랭커스톡 댓글을 신고합니다.").replace("{email}", user_email) + "</div>"
-	comment_html += `
-	<div id='accuse_selection'>
-		<div><input type="radio" class='form-check-input' id="accuse_01" name="accuse" value="욕설 / 비방" checked><label for="accuse_01">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_abuse", "욕설 / 비방") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_02" name="accuse" value="홍보성"><label for="accuse_02">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_promo", "홍보성") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_03" name="accuse" value="음란물 / 선정성"><label for="accuse_03">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_porn", "음란물 / 선정성") + `</label></div>
-		<div><input type="radio" class='form-check-input' id="accuse_04" name="accuse" value="같은 내용 반복"><label for="accuse_04">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_spam", "같은 내용 반복") + `</label></div>
-		<div>
-		<input type="radio" class='form-check-input' id="accuse_05" name="accuse" value="기타"><label for="accuse_05">&nbsp;&nbsp;` + tSafe("ui.report.comment_report_reason_other", "기타") + `</label>
-		<div><textarea id='accuse_input' rows=3 warp='on' resize='none' disabled></textarea></div>
-		</div>          
-	</div>
-	`
-	yesno_html = "<div><button class='btn_no' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button></div>"
-	yesno_html += "<div><button class='btn_yes' onClick='accuse_reply(\"" + parent_id + "\", \"" + reply_id + "\", \"" + user_email + "\", \"" + user_id + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button></div>"
-
-	$('#commentModifyModalLabel').html(title_html);
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').html(comment_html)
-	$('#commentModifyModal > .modal-dialog > .modal-content > .modal-body').css({'background' : '#efefef'})      
-	$('#commentModifyModal > .modal-dialog > .modal-content> .modal-footer').html(yesno_html);
-
-	$('#commentModifyModal').modal("show")
-
-	$("input[name='accuse']").change(function(){
-	if($("input[name='accuse']:checked").val() === "기타"){
-		$('#accuse_input').prop("disabled", false)
-		$('#accuse_input').focus()
-	}
-	else{
-		$('#accuse_input').prop("disabled", true)
-	}
-	})
-}
-
-function accuse_reply(parent_id, reply_id, user_email, user_id){
-	var accuseRef = comment_db.collection("realrankus_comment").doc("accuse_list")
-	var current_region = selectedRegion //Region id로 수정
-	var current_region_id = selectedSubRegion //Region id로 수정
-	var accuse_type = $("input[name='accuse']:checked").val()
-	var accuse_comment = $('#accuse_input').val()      
-	var accused_comment = $("#" + parent_id + "__" + reply_id).text()
-
-	written_checker = accuse_comment.replaceAll(" ", "")
-	written_checker = written_checker.replaceAll("\n", "")
-	
-	if(accuse_type === "기타" && written_checker === ''){
-	alert(tSafe("ui.report.comment_report_reason_other_placeholder", "기타 신고 이유를 작성해 주세요."))
-	$('#accuse_input').val("")
-	return
-	}      
-
-	now = new Date()
-	str_now = Number(now)
-
-	accuseData = {
-		["accuse_" + str_now]: {              
-			comment_id: parent_id,
-			reply_id : reply_id,
-			accuser_email : temp_email,
+			accuser_email: temp_email,
 			accuser_uid: temp_uid,
 			accused_email: user_email,
 			accused_uid: user_id,
-			region_name : current_region,
-			region_id : current_region_id,              
-			accuse_type : accuse_type,              
-			accuse_reason : accuse_comment,
+			region_name: current_region,
+			region_id: current_region_id,
+			accuse_type: accuse_type,
+			accuse_reason: accuse_reason,
 			written: now,
-			accused_content: accused_comment,
+			accused_content: accused_content,
 			in_progress: true
 		}
 	};
 
-	accuseRef.update(accuseData)
-	.then((accuseRef) => {
-		console.log("Document written with ID: ", accuseRef);
-		$('#commentModifyModal').modal("hide")
+	accuseRef
+		.set(accuseData, { merge: true })
+		.then(function () {
+			if (user_id) {
+				firebase.database().ref("users_moved").child(user_id).child("status").child("accused").set(firebase.database.ServerValue.increment(1));
+			}
+			if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_report");
+			$("#commentModifyModal").modal("hide");
 
-		$('#commentModal > .modal-dialog > .modal-content> .modal-header').hide();
-		$('#commentModal > .modal-dialog > .modal-content> .modal-body').css({'text-align' : 'center', 'height' : '6em', 'display':'grid', 'align-content':'center'})
-		meg_html = "<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", user_email) + "</div>"
-		$('#commentModal > .modal-dialog > .modal-content> .modal-body').html(meg_html)
+			$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
+			$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+				.css({ "text-align": "center", height: "7em", display: "grid", "align-content": "center" })
+				.html("<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", _rrEscapeHtml(user_email)) + "</div>");
+			$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+				.css({ display: "grid", "grid-template-columns": "1fr", "justify-items": "stretch" })
+				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
+			$("#commentModal").modal("show");
+		})
+		.catch(function (error) {
+			console.error("Error reporting comment:", error);
+			alert("신고 접수 중 오류가 발생했습니다.");
+		})
+		.finally(function () {
+			_rrTalkState.submitInFlight = false;
+			$("#btnAccuseSubmit").prop("disabled", false).text(tSafe("ui.report.comment_accuse_btn", "신고"));
+		});
+}
 
-		//yesno_html = "<div class='confirm_question'>"
-		confirm_html = "<div class='footer_button'><button class='btn_yes' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>"        
-		//yesno_html += "</div>"
+function accuse_reply_modal(parent_id, reply_id, user_email, user_id) {
+	var title_html = "<div class='rr-submodal-title'><span class='rr-talk-badge'>REPORT</span> " + tSafe("ui.report.comment_report_reply_title", "랭커스톡 답글 신고하기") + "</div>";
+	var targetDesc = tSafe("ui.report.comment_report_reply_target_desc", "{email}님의 랭커스톡 댓글을 신고합니다.").replace("{email}", _rrEscapeHtml(user_email));
 
-		$('#commentModal > .modal-dialog > .modal-content> .modal-footer').css({'grid-template-columns' : '1fr', 'justify-items' :'center'})
-		$('#commentModal > .modal-dialog > .modal-content> .modal-footer').html(confirm_html);
-		$('#commentModal').modal("show");
-	})
-	.catch((error) => {
-		console.error("Error adding document: ", error);
+	var yesno_html =
+		"<button type='button' class='btn_no rr-btn-cancel' onClick='$(\"#commentModifyModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_cancel", "취소") + "</button>" +
+		"<button type='button' id='btnAccuseSubmit' class='btn_yes rr-btn-submit' onClick='accuse_reply(\"" + _rrEscapeHtml(parent_id) + "\", \"" + _rrEscapeHtml(reply_id) + "\", \"" + _rrEscapeHtml(user_email) + "\", \"" + _rrEscapeHtml(user_id) + "\")'>" + tSafe("ui.report.comment_accuse_btn", "신고") + "</button>";
+
+	$("#commentModifyModalLabel").html(title_html);
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-body").html(_rrBuildAccuseFormHtml(targetDesc)).css({ background: "#ffffff" });
+	$("#commentModifyModal > .modal-dialog > .modal-content > .modal-footer").html(yesno_html).css({ "grid-template-columns": "1fr 1fr" });
+	$("#commentModifyModal").modal("show");
+
+	$("input[name='accuse']").off("change").on("change", function () {
+		var isOther = $("input[name='accuse']:checked").val() === "기타";
+		$("#accuse_input").prop("disabled", !isOther);
+		if (isOther) $("#accuse_input").focus();
 	});
+}
+
+function accuse_reply(parent_id, reply_id, user_email, user_id) {
+	if (_rrTalkState.submitInFlight) return;
+	var accuseRef = comment_db.collection("realrankus_comment").doc("accuse_list");
+	var current_region = typeof selectedRegion !== "undefined" ? selectedRegion : "";
+	var current_region_id = selectedSubRegion;
+	var accuse_type = $("input[name='accuse']:checked").val();
+	var accuse_reason = ($("#accuse_input").val() || "").trim();
+	var accused_content = _rrTalkState.rawReplyMap[parent_id + "__" + reply_id] || $("#" + parent_id + "__" + reply_id).text();
+
+	if (accuse_type === "기타" && !accuse_reason.replace(/\s/g, "")) {
+		alert(tSafe("ui.report.comment_report_reason_other_placeholder", "기타 신고 이유를 작성해 주세요."));
+		$("#accuse_input").val("");
+		return;
+	}
+
+	_rrTalkState.submitInFlight = true;
+	$("#btnAccuseSubmit").prop("disabled", true).text("접수 중...");
+
+	var now = new Date();
+	var str_now = Number(now);
+	var accuseData = {
+		["accuse_" + str_now]: {
+			comment_id: parent_id,
+			reply_id: reply_id,
+			accuser_email: temp_email,
+			accuser_uid: temp_uid,
+			accused_email: user_email,
+			accused_uid: user_id,
+			region_name: current_region,
+			region_id: current_region_id,
+			accuse_type: accuse_type,
+			accuse_reason: accuse_reason,
+			written: now,
+			accused_content: accused_content,
+			in_progress: true
+		}
+	};
+
+	accuseRef
+		.set(accuseData, { merge: true })
+		.then(function () {
+			if (user_id) {
+				firebase.database().ref("users_moved").child(user_id).child("status").child("accused").set(firebase.database.ServerValue.increment(1));
+			}
+			if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_report");
+			$("#commentModifyModal").modal("hide");
+
+			$("#commentModal > .modal-dialog > .modal-content > .modal-header").hide();
+			$("#commentModal > .modal-dialog > .modal-content > .modal-body")
+				.css({ "text-align": "center", height: "7em", display: "grid", "align-content": "center" })
+				.html("<div>" + tSafe("ui.report.comment_report_success", "{email}님의 랭커스톡이 신고되었습니다. <br> 운영정책 위배 여부 확인 후, 조치 예정입니다.").replace("{email}", _rrEscapeHtml(user_email)) + "</div>");
+			$("#commentModal > .modal-dialog > .modal-content > .modal-footer")
+				.css({ display: "grid", "grid-template-columns": "1fr", "justify-items": "stretch" })
+				.html("<div class='footer_button'><button type='button' class='btn_yes rr-btn-submit' onClick='$(\"#commentModal\").modal(\"hide\")'>" + tSafe("ui.report.comment_report_confirm", "확인") + "</button></div>");
+			$("#commentModal").modal("show");
+		})
+		.catch(function (error) {
+			console.error("Error reporting reply:", error);
+			alert("신고 접수 중 오류가 발생했습니다.");
+		})
+		.finally(function () {
+			_rrTalkState.submitInFlight = false;
+			$("#btnAccuseSubmit").prop("disabled", false).text(tSafe("ui.report.comment_accuse_btn", "신고"));
+		});
 }
