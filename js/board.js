@@ -1181,7 +1181,7 @@ function _rrRenderTalkList(scroll_pos) {
 	_rrRenderTalkHeader();
 
 	var isBlocked = _rrIsBlocked();
-	var comment_html = "<div class='card-body' id='blog_list_area'></div>";
+	var comment_html = "";
 	var items = _rrTalkState.items.slice();
 
 	if (items.length === 0) {
@@ -1389,9 +1389,6 @@ function _rrRenderTalkList(scroll_pos) {
 	}
 
 	$("#comment_list").html(comment_html);
-	if (typeof non_blog_html !== "undefined") {
-		$("#blog_list_area").html(non_blog_html);
-	}
 
 	if (scroll_pos === "end") {
 		$("#comment_list").scrollTop($("#comment_list").prop("scrollHeight"));
@@ -1499,9 +1496,6 @@ function read_comment(scroll_pos) {
 		});
 
 	$("#commentWrapper").show();
-	if (typeof complex_blog === "function") {
-		complex_blog(detail_searchCode, detail_complex);
-	}
 }
 
 function _rrToggleLike(targetId, fieldPath) {
