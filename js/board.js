@@ -514,7 +514,7 @@ function complex_like_updown(category, complex_id, aptName){
 		toastr.success("인증 오류가 발생했어요. 재로그인 부탁드립니다!");
 		return
 	}
-	if(detail_loading){
+	if(detail_loading || !_rrComplexLikeReady){
 		toastr.options = {
 			closeButton: false,
 			progressBar: false,
@@ -753,168 +753,74 @@ function background_update(current_region_id, complex_id){
 	})
 }
 
-function setComplexLike(complexCode, aptName){
-	var current_region_id = selectedSubRegion
-	//var current_region_id = "test_region"
+var _rrComplexLikeReady = false;
+var _rrComplexLikeRequest = 0;
 
-	var has_valid_user = (login_status && temp_uid && temp_uid !== "" && temp_uid !== "abcdefghijklmnopqrstuvwxyz");
-	var complex_like_db = null;
-	if (has_valid_user) {
-		complex_like_db = comment_db.collection("realrankus_complex_like").doc(current_region_id).collection(complexCode).doc(temp_uid);
+function setComplexLike(complexCode, aptName) {
+	var request = ++_rrComplexLikeRequest;
+	var region = selectedSubRegion;
+	var hasUser = login_status && temp_uid && temp_uid !== "abcdefghijklmnopqrstuvwxyz";
+	var totalRef = firebase.database().ref().child("realrankus_complex_like_total").child(region).child("complex_" + complexCode);
+	var userRef = hasUser ? comment_db.collection("realrankus_complex_like").doc(region).collection(complexCode).doc(temp_uid) : null;
+	var $card = $("#complex_like_num_living_" + complexCode).closest(".card");
+	_rrComplexLikeReady = false;
+	detail_loading = true;
+	$card.find(".rr-like-error").remove();
+	["living", "trans", "infra", "edu"].forEach(function (category) {
+		$("#complex_like_num_" + category + "_" + complexCode).text("...");
+	});
+
+	function current() {
+		return request === _rrComplexLikeRequest && region === selectedSubRegion && $card.length && $card[0].isConnected;
 	}
 
-	//complex_like_db.get().then((querySnapshot) => {
-	firebase.database().ref().child("realrankus_complex_like_total").child(current_region_id).child("complex_" + complexCode).get().then((snapshot) => {
-		if(snapshot.exists()){
-			like_status = snapshot.val()
-			//console.log("LIKE_STATUS : " + like_status)
-			var living_count = like_status['Living']
-			var trans_count = like_status['Trans']
-			var infra_count = like_status['Infra']
-			var edu_count = like_status['Edu']
-			if(living_count > 0){
-				$("#complex_like_living_" + complexCode).css({'color' : '#E43B46'})
-			}
-			if(trans_count > 0){
-				$("#complex_like_trans_" + complexCode).css({'color' : '#E43B46'})
-			}
-			if(infra_count > 0){
-				$("#complex_like_infra_" + complexCode).css({'color' : '#E43B46'})
-			}
-			if(edu_count > 0){
-				$("#complex_like_edu_" + complexCode).css({'color' : '#E43B46'})
-			}
-
-			if(living_count == '' || living_count == undefined){
-				$("#complex_like_num_living_" + complexCode).html("0")
-			}
-			else{
-				$("#complex_like_num_living_" + complexCode).html(living_count)
-			}
-
-			if(trans_count == '' || trans_count == undefined){
-				$("#complex_like_num_trans_" + complexCode).html("0")
-			}
-			else{
-				$("#complex_like_num_trans_" + complexCode).html(trans_count)
-			}
-
-			if(infra_count == '' || infra_count == undefined){
-				$("#complex_like_num_infra_" + complexCode).html("0")
-			}
-			else{
-				$("#complex_like_num_infra_" + complexCode).html(infra_count)
-			}
-
-			if(edu_count == '' || edu_count == undefined){
-				$("#complex_like_num_edu_" + complexCode).html("0")
-			}
-			else{
-				$("#complex_like_num_edu_" + complexCode).html(edu_count)
-			}
-
-			if (!has_valid_user) {
-				detail_loading = false;
-				return;
-			}
-
-			complex_like_db.get()
-			.then((like_list) => {
-				if(like_list.exists){
-					var living_like = Number( (like_list.data())['Living'] )
-					var trans_like = Number( (like_list.data())['Trans'] )
-					var infra_like = Number( (like_list.data())['Infra'] )
-					var edu_like = Number( (like_list.data())['Edu'] )					
-
-					if(living_like == 1){
-						$("#complex_like_living_" + complexCode + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-					}
-					if(trans_like == 1){
-						$("#complex_like_trans_" + complexCode + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-					}
-					if(infra_like == 1){
-						$("#complex_like_infra_" + complexCode + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-					}
-					if(edu_like == 1){
-						$("#complex_like_edu_" + complexCode + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-					}
-				}
-				detail_loading = false
-			})
-			.catch((error) => {
-				console.log(error.message)
-			})
-		}
-		else{
-			firebase.database().ref('realrankus_complex_like_total/' + current_region_id + '/complex_' + complexCode).set({						
-				'Complex' : aptName,
-				'Complex_id' : complexCode,
-				'Living' : 0,
-				'Trans' : 0,
-				'Infra' : 0,
-				'Edu' : 0,
-				'blog' : ""
-			})
-			.then(() => {
-				if (!has_valid_user) {
-					detail_loading = false;
-					return;
-				}
-				complex_like_db.set({
-					'Complex' : aptName,
-					'Living' : 0,
-					'Trans' : 0,
-					'Infra' : 0,
-					'Edu' : 0
-				})
-				.then(() => {
-					detail_loading = false
-					setComplexLike(complexCode, aptName)
-				})				
-				.catch((error) => {
-					detail_loading = false
-					setComplexLike(complexCode, aptName)
-				})
-			})
-		}
-	})
-	.catch((error) => {
-		console.log(error.message)
-		
-		firebase.database().ref('realrankus_complex_like_total/' + current_region_id + '/complex_' + complexCode).set({						
-			'Complex' : aptName,
-			'Complex_id' : complexCode,
-			'Living' : 0,
-			'Trans' : 0,
-			'Infra' : 0,
-			'Edu' : 0,						
+	rrWithTimeout(totalRef.get(), "like totals")
+		.then(function (snapshot) {
+			if (!current()) return null;
+			if (snapshot.exists()) return snapshot.val();
+			if (!hasUser) return {};
+			return rrWithTimeout(totalRef.transaction(function (value) {
+				return value === null ? {
+					Complex: aptName, Complex_id: complexCode,
+					Living: 0, Trans: 0, Infra: 0, Edu: 0, blog: ""
+				} : value;
+			}, undefined, false), "like initialization").then(function (result) {
+				if (!result.committed) throw new Error("Like initialization was not committed");
+				return result.snapshot.val();
+			});
 		})
-		.then(() => {
-			if (!has_valid_user) {
-				detail_loading = false;
-				return;
-			}
-			complex_like_db.set({
-				'Complex' : aptName,
-				'Living' : 0,
-				'Trans' : 0,
-				'Infra' : 0,
-				'Edu' : 0
-			})
-			.then(() => {
-				detail_loading = false
-				setComplexLike(complexCode, aptName)
-			})				
-			.catch((error) => {
-				detail_loading = false
-				setComplexLike(complexCode, aptName)
-			})
+		.then(function (totals) {
+			if (!current()) return null;
+			[["living", "Living"], ["trans", "Trans"], ["infra", "Infra"], ["edu", "Edu"]].forEach(function (entry) {
+				var count = totals[entry[1]] == null ? 0 : totals[entry[1]];
+				$("#complex_like_num_" + entry[0] + "_" + complexCode).text(count);
+				$("#complex_like_" + entry[0] + "_" + complexCode).css({ color: count > 0 ? "#E43B46" : "#999" });
+			});
+			return userRef ? rrWithTimeout(userRef.get(), "user likes") : null;
 		})
-		.catch((error) => {
-			detail_loading = false
-			setComplexLike(complexCode, aptName)			
+		.then(function (userSnapshot) {
+			if (!current()) return;
+			var likes = userSnapshot && userSnapshot.exists ? userSnapshot.data() : {};
+			[["living", "Living"], ["trans", "Trans"], ["infra", "Infra"], ["edu", "Edu"]].forEach(function (entry) {
+				$("#complex_like_" + entry[0] + "_" + complexCode + " > .complex_like_thumb")
+					.html("<i class='fa-" + (Number(likes[entry[1]]) === 1 ? "solid" : "regular") + " fa-thumbs-up'></i>");
+			});
+			_rrComplexLikeReady = true;
+			detail_loading = false;
 		})
-	})
+		.catch(function (error) {
+			console.error("Complex likes load failed:", error);
+			if (!current()) return;
+			detail_loading = false;
+			["living", "trans", "infra", "edu"].forEach(function (category) {
+				$("#complex_like_num_" + category + "_" + complexCode).text("-");
+			});
+			$card.find(".complex_like").after($("<div class='rr-like-error'></div>").append(
+				$("<button type='button'></button>")
+					.text(window.LANG === "en" ? "Likes unavailable - retry" : "좋아요를 불러오지 못했어요 · 다시 시도")
+					.on("click", function () { setComplexLike(complexCode, aptName); })
+			));
+		});
 }
 
 
@@ -1418,6 +1324,8 @@ function _rrSyncUserLikedState() {
 		.catch(function () {});
 }
 
+var _rrCommentRequest = 0;
+
 function read_comment(scroll_pos) {
 	if (!docRef || typeof docRef.get !== "function") {
 		console.warn("read_comment: docRef is not initialized or invalid. Skipping comment fetch.");
@@ -1433,8 +1341,15 @@ function read_comment(scroll_pos) {
 
 	$("#comment_title").html("<div class='rr-talk-header-wrap'><span class='rr-talk-badge'>TALK</span><span class='rr-talk-title-text'>" + _rrEscapeHtml(detail_complex || "우리 단지") + " 랭커스톡</span></div>");
 
-	retryOnce(() => docRef.get())
+	var requestedRef = docRef;
+	var request = ++_rrCommentRequest;
+	function current() {
+		return request === _rrCommentRequest && requestedRef === docRef;
+	}
+
+	rrWithTimeout(retryOnce(() => requestedRef.get()), "comments")
 		.then(function (comment_list) {
+			if (!current()) return;
 			var rawEntries = comment_list.exists && comment_list.data() ? Object.entries(comment_list.data()) : [];
 			var nonDeleted = rawEntries.filter(function (entry) {
 				return entry[1] && entry[1].show !== "deleted";
@@ -1491,7 +1406,18 @@ function read_comment(scroll_pos) {
 			_rrSyncUserLikedState();
 		})
 		.catch(function (error) {
-			console.log("Error getting document:", error);
+			console.error("Comments load failed:", error);
+			if (!current()) return;
+			clearInterval(window.commentSampleInterval);
+			$("#comment_sample").text(window.LANG === "en" ? "Comments unavailable" : "랭커스톡을 불러오지 못했어요");
+			$("#comment_popTitle").empty().append(
+				$("<button type='button'></button>")
+					.text(window.LANG === "en" ? "Comments unavailable - retry" : "랭커스톡을 불러오지 못했어요 · 다시 시도")
+					.on("click", function (event) {
+						event.stopPropagation();
+						read_comment("top");
+					})
+			);
 		});
 
 	$("#commentWrapper").show();

@@ -115,7 +115,7 @@ function radarFormatOptionDate(dateStr) {
  * @description 2026-11-07: radarMap_backup.html의 방문자 수 집계 및 #complex_visit_info 갱신 로직 복원
  * - 전역 days_ago_num(최근 30일 기준값) 및 today_str 보장 (전역 today 객체 변형 방지)
  * - #sido/#gungu 셀렉트박스가 없는 단독 페이지(radarMap.html)에서도 법정동주소로부터 시도/시군구/읍면동을 안전 추출하여 realrankus_visit 호출
- * - 비로그인 환경의 서브 DB 쓰기 지연/거부 시에도 스피너가 무한 대기하지 않도록 읽기 전용 폴백 제공
+ * - 방문 표시 조회는 realrankus_visit에서 쓰기와 독립적으로 처리
  */
 function updateRadarComplexVisitInfo(searchCode, rawLawAddr, isEn) {
   if (!searchCode) return;
@@ -171,20 +171,6 @@ function updateRadarComplexVisitInfo(searchCode, rawLawAddr, isEn) {
   visitGungu = sanitizeKey(visitGungu) || visitSido;
   visitDong = sanitizeKey(visitDong) || visitGungu;
 
-  var renderVisitLabel = function (countVal) {
-    var $info = $("#complex_visit_info");
-    if (!$info.length) return;
-    if (!countVal || countVal <= 1) {
-      $info.html(isEn ? "This is the first visit!" : "첫 번째 방문이네요!");
-    } else {
-      var ordinalStr = isEn ? (function (n) {
-        var s = ["th", "st", "nd", "rd"], v = n % 100;
-        return n.toLocaleString() + (s[(v - 20) % 10] || s[v] || s[0]);
-      })(countVal) + " visit!" : countVal.toLocaleString() + "번째 방문이예요!";
-      $info.html(ordinalStr);
-    }
-  };
-
   if (typeof realrankus_visit === 'function') {
     try {
       realrankus_visit(codeStr, visitSido, visitGungu, visitDong);
@@ -193,35 +179,6 @@ function updateRadarComplexVisitInfo(searchCode, rawLawAddr, isEn) {
     }
   }
 
-  // 비로그인 권한 제한 또는 서브 DB 응답 지연으로 스피너가 남아있는 경우 기본 DB 읽기 전용 폴백 수행
-  setTimeout(function () {
-    var $info = $("#complex_visit_info");
-    if (!$info.length || !$info.find(".spinner-border").length) return;
-    if (typeof firebase === 'undefined' || !firebase.database) {
-      renderVisitLabel(1);
-      return;
-    }
-    firebase.database().ref().child("realrankus_visit").child("complex_" + codeStr).get()
-      .then(function (snapshot) {
-        if (!$("#complex_visit_info .spinner-border").length) return;
-        var visit_count = 0;
-        if (snapshot && snapshot.exists()) {
-          var visit_obj = snapshot.val() || {};
-          for (var dateKey in visit_obj) {
-            var compare_days = Number(String(dateKey).replace(/-/g, ""));
-            if (window.days_ago_num <= compare_days) {
-              visit_count += (Number(visit_obj[dateKey]) || 0);
-            }
-          }
-        }
-        renderVisitLabel(visit_count > 0 ? visit_count : 1);
-      })
-      .catch(function () {
-        if ($("#complex_visit_info .spinner-border").length) {
-          renderVisitLabel(1);
-        }
-      });
-  }, 900);
 }
 
 function radarMoveLatLng(center, distance, direction) {
@@ -1130,7 +1087,7 @@ function renderRadarModalView(aptData) {
 
     // 2026-11-07: 데스크톱 전용 2) 방문 및 좋아요 카드 (#visit_like_card)
     detailHtml += "<div class='card' id='visit_like_card'>";
-    detailHtml += "<div id='complex_visit_info'><div class='spinner-border spinner-border-sm' role='status'></div></div>";
+    detailHtml += "<div id='complex_visit_info' data-complex-code='" + searchCode + "'><div class='spinner-border spinner-border-sm' role='status'></div></div>";
     detailHtml += "<div class='card-body' style='padding-top: 5px; padding-bottom: 5px;'>";
     detailHtml += "<div class='complex_like'>";
 

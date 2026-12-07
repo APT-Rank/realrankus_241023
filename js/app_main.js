@@ -2159,7 +2159,7 @@ function showDetail(index) {
   }
   detailHtml += `
         <div class='card'>
-        <div id='complex_visit_info'><div class='spinner-border spinner-border-sm' role='status'></div></div>
+        <div id='complex_visit_info' data-complex-code='${searchCode}'><div class='spinner-border spinner-border-sm' role='status'></div></div>
         <div class='card-body' style='padding-top: 5px; padding-bottom: 5px;'>
         <div class='complex_like'>
       `;

@@ -2082,6 +2082,67 @@ function arrayChunk(arr, chunk) {
   return result;
 }
 
+function rrWithTimeout(promise, label, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var timer = setTimeout(function () {
+      reject(new Error(label + " timed out"));
+    }, timeoutMs || 8000);
+    Promise.resolve(promise).then(function (value) {
+      clearTimeout(timer);
+      resolve(value);
+    }, function (error) {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+function rrLoadComplexVisit(complex) {
+  var code = String(complex);
+  var nodes = document.querySelectorAll('[id="complex_visit_info"]');
+  Array.prototype.forEach.call(nodes, function (node) {
+    if (node.getAttribute("data-complex-code") !== code) return;
+    var request = {};
+    node.rrVisitRequest = request;
+    $(node).html("<div class='spinner-border spinner-border-sm' role='status'></div>");
+    function current() {
+      return node.isConnected && node.rrVisitRequest === request;
+    }
+    rrWithTimeout(firebase.database().ref().child("realrankus_visit").child("complex_" + code).get(), "visit")
+      .then(function (snapshot) {
+        if (!current()) return;
+        var count = 0;
+        var visits = snapshot.val() || {};
+        Object.keys(visits).forEach(function (date) {
+          if (days_ago_num <= Number(date.replace(/-/g, ""))) {
+            count += Number(visits[date]) || 0;
+          }
+        });
+        var english = window.LANG === "en";
+        var label;
+        if (!count) {
+          label = english ? "No visit records" : "방문 기록 없음";
+        } else if (count === 1) {
+          label = english ? "This is the first visit!" : "첫 번째 방문이네요!";
+        } else if (english) {
+          var suffixes = ["th", "st", "nd", "rd"], v = count % 100;
+          label = count.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + " visit!";
+        } else {
+          label = count.toLocaleString() + "번째 방문이예요!";
+        }
+        $(node).text(label);
+        $("#visit_complex_" + code).text(count.toLocaleString() + (english ? (count === 1 ? " visit" : " visits") : "명 방문"));
+      })
+      .catch(function (error) {
+        console.error("Visit count load failed:", error);
+        if (!current()) return;
+        $(node).empty().append($("<button type='button'></button>")
+          .text(window.LANG === "en" ? "Visits unavailable - retry" : "방문 정보를 불러오지 못했어요 · 다시 시도")
+          .on("click", function () { rrLoadComplexVisit(code); }));
+      });
+  });
+}
+
 function realrankus_visit(complex, sido, gungu, dong) {
   //firebase의 realrankus_visit에 접속해서 전역변수 'today_str'을 사용하여 db가 없으면 생성한다.
   //today_str하위에 complex, region, dong을 생성하고 해당하는 값을 1씩 증가시킨다.
@@ -2097,322 +2158,95 @@ function realrankus_visit(complex, sido, gungu, dong) {
     window.RRAnalytics.trackComplexView(complex, visitedName, sido, gungu, dong);
   }
 
+  setTimeout(function () { rrLoadComplexVisit(complex); }, 0);
+
   //DEFAULT DB
-  firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
 
-  firebase.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        firebase.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        firebase.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  firebase.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
 
-  firebase.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        firebase.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        firebase.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  firebase.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
 
-  firebase.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        firebase.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        firebase.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  firebase.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
 
   //SUB01 DB
-  sub01_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub01_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub01_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub01_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
 
-  sub01_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub01_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub01_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub01_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
 
-  sub01_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub01_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub01_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub01_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
 
-  sub01_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub01_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub01_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub01_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
 
   //SUB02 DB
-  sub02_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub02_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub02_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub02_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
 
-  sub02_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub02_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub02_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub02_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
 
-  sub02_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub02_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub02_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub02_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
 
-  sub02_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub02_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub02_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub02_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
 
   //SUB03 DB
-  sub03_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub03_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub03_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub03_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
 
-  sub03_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub03_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub03_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub03_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
 
-  sub03_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub03_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub03_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub03_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
 
-  sub03_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub03_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub03_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub03_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
 
   //SUB04 DB
-  sub04_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub04_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub04_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub04_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
 
-  sub04_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub04_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub04_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub04_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
 
-  sub04_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub04_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub04_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub04_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
 
-  sub04_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub04_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub04_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub04_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
 
   //SUB05 DB
-  sub05_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub05_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub05_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
-  sub05_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub05_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub05_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub05_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
+  sub05_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
 
-  sub05_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub05_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub05_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub05_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
 
-  sub05_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub05_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub05_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub05_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
 
   //SUB06 DB
-  sub06_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub06_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(1)
-      }
-      else {
-        sub06_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
-    .then(function () {
-      setTimeout(function () {
-        firebase.database().ref().child("realrankus_visit").child("complex_" + complex).get()
-          .then((snapshot) => {
-            if (snapshot.exists()) {
-              visit_obj = snapshot.val()
-              visit_count = 0
-              for (var i in visit_obj) {
-                //날짜가 30일 이전의 날짜보다 큰 경우만 count
-                compare_days = Number(i.replaceAll("-", ""))
-                if (days_ago_num <= compare_days) {
-                  visit_count += visit_obj[i]
-                }
-              }
-              //var isEn = (window.LANG === 'en');
-              var visitSuffix = isEn ? " visits" : "명 방문";
-              if (visit_count == 1) {
-                $("#visit_complex_" + complex).html(visit_count.toLocaleString() + (isEn ? " visit" : "명 방문"))
-                $("#visit_complex_" + complex).animate({ opacity: '1', marginTop: '0px' }, 150);
-                $("#complex_visit_info").html(isEn ? "This is the first visit!" : "첫 번째 방문이네요!")
-              }
-              else {
-                $("#visit_complex_" + complex).html(visit_count.toLocaleString() + visitSuffix)
-                var ordinalStr = isEn ? (function(n){
-                  var s=["th","st","nd","rd"], v=n%100;
-                  return n + (s[(v-20)%10]||s[v]||s[0]);
-                })(visit_count) + " visit!" : visit_count.toLocaleString() + "번째 방문이예요!";
-                $("#complex_visit_info").html(ordinalStr)
-              }
-            }
-          })
-      }, 350)
-    })
+  sub06_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
 
-  sub06_db.database().ref("realrankus_visit/" + sido + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub06_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(1)
-      }
-      else {
-        sub06_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub06_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
 
-  sub06_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub06_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(1)
-      }
-      else {
-        sub06_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub06_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
 
-  sub06_db.database().ref("realrankus_visit/" + dong + "/" + today_str).once("value")
-    .then(function (snapshot) {
-      if (snapshot.val() === null) {
-        sub06_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(1)
-      }
-      else {
-        sub06_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(snapshot.val() + 1)
-      }
-    })
+  sub06_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
+    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
 }
