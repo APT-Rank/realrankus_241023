@@ -27,10 +27,8 @@
     padding-top: env(safe-area-inset-top);    
   }
 
-  @media (min-height: 1006px) {
-    body {
-      padding-bottom: calc(3em + 6px);
-    }
+  body {
+    padding-bottom: calc(3em + 6px);
   }
 
   #container{    

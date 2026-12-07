@@ -1430,42 +1430,9 @@ function setupBottomMenu(currentMenu) {
   }
   $("#linkToAptrank_bottom").scrollLeft(scrollLeft);
 
-  //PC 화면에서 innerHeight가 하단Bar를 수용할 수 없으면 표시하지 않음 (2024-01-09)
-
-  var heightMargin = 0
-  if (currentMenu == "aptrank_biz") {
-    heightMargin = 1005
-  }
-  if (currentMenu == "aptrank_priceCal") {
-    heightMargin = 1030
-  }
-  if (currentMenu == "moneyflow") {
-    heightMargin = 0
-  }
-  if (currentMenu == "cityclass") {
-    heightMargin = 0
-  }
-
-  if (!isMobile && (currentMenu == "aptrank_biz" || currentMenu == "aptrank_priceCal" || currentMenu == "moneyflow" || currentMenu == "cityclass")) {
-    if (window.innerHeight <= heightMargin) {
-      $("#linkToAptrank_bottom").css({ "display": "none" })
-    }
-    else {
-      $("#linkToAptrank_bottom").css({ "width": "100%", "z-index": "860" })
-    }
-    let delay = 150;
-    let timer = null;
-    $(window).on('resize', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        if (window.innerHeight > heightMargin) {
-          $("#linkToAptrank_bottom").css({ "display": "inline-block", "z-index": "860" })
-        }
-        if (window.innerHeight <= heightMargin) {
-          $("#linkToAptrank_bottom").css({ "display": "none" })
-        }
-      }, delay);
-    });
+  // PC 화면에서도 브라우저 높이에 관계없이 하단 Bar(#linkToAptrank_bottom / #bottom_memu_wrapper) 상시 고정 표시
+  if (!isMobile) {
+    $("#linkToAptrank_bottom").css({ "display": "inline-block", "width": "100%", "z-index": "860" });
   }
 }
 
