@@ -86,15 +86,48 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var IS_MOBILE_PBR = (window.innerWidth <= 768) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
   var MAX_ANISO = Math.min(8, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 4);
 
-  function configurePBRTex(canvas, isColor, repeatX, repeatY) {
+  function configurePBRTex(canvas, isColor, repeatX, repeatY, offsetX) {
     var tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     if (repeatX && repeatY) tex.repeat.set(repeatX, repeatY);
+    if (offsetX) tex.offset.x = offsetX;
     tex.anisotropy = MAX_ANISO;
     if (isColor) tex.encoding = THREE.sRGBEncoding;
     tex.needsUpdate = true;
     return tex;
+  }
+
+  // ExtrudeGeometry 기본 WorldUVGenerator(X/Y 축 투영)로 인한 대각선 벽면 텍스처 늘어짐/불균질 제거:
+  // 각 측면 삼각형의 실제 벽면 접선 방향(Arc-Length)을 u, 실제 층 높이(y - minY)를 v로 정규화
+  function normalizeExtrudeSideUVs(geom) {
+    if (!geom || !geom.attributes || !geom.attributes.position || !geom.attributes.normal || !geom.attributes.uv) return geom;
+    var pos = geom.attributes.position;
+    var norm = geom.attributes.normal;
+    var uv = geom.attributes.uv;
+    var count = pos.count;
+    var minY = Infinity;
+    for (var i = 0; i < count; i++) {
+      var py = pos.getY(i);
+      if (py < minY) minY = py;
+    }
+    if (!isFinite(minY)) minY = 0;
+    for (var ti = 0; ti + 2 < count; ti += 3) {
+      var nx = (norm.getX(ti) + norm.getX(ti + 1) + norm.getX(ti + 2)) / 3;
+      var ny = (norm.getY(ti) + norm.getY(ti + 1) + norm.getY(ti + 2)) / 3;
+      var nz = (norm.getZ(ti) + norm.getZ(ti + 1) + norm.getZ(ti + 2)) / 3;
+      if (Math.abs(ny) >= 0.72) continue;
+      var hLen = Math.hypot(nx, nz);
+      if (hLen < 1e-4) continue;
+      var tx = -nz / hLen;
+      var tz = nx / hLen;
+      for (var k = 0; k < 3; k++) {
+        var vi = ti + k;
+        uv.setXY(vi, pos.getX(vi) * tx + pos.getZ(vi) * tz, pos.getY(vi) - minY);
+      }
+    }
+    uv.needsUpdate = true;
+    return geom;
   }
 
   function createArchitecturalEnvMaps() {
@@ -219,13 +252,13 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       bCtx.fillRect(gx, gy, gw, gw);
     }
 
-    // 1x4 그리드 (가로 4베이 = 14.4m, 세로 1개층 = 2.85m -> 각 층 슬라이스 높이와 1:1 정밀 일치)
+    // 1x6 비대칭 그리드 (가로 6베이 = 21.6m, 세로 1개층 = 2.85m -> 오프셋 변형으로 층별 야간 불빛 분산)
     var rows = 1;
-    var cols = 4;
+    var cols = 6;
     var cellW = size / cols;
     var cellH = size / rows;
     var litPattern = [
-      [1, 0, 1, 0]
+      [1, 0, 1, 1, 0, 0]
     ];
     var warmPalettes = [
       ['#ffe5a8', '#f5b864'],
@@ -414,15 +447,16 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    var rx = 1 / 14.4;
+    var rx = 1 / 21.6;
     var ry = 1 / 2.85;
+    var variantOffsets = [0, 1 / 6, 2 / 6, 4 / 6];
     return {
-      mapDay: configurePBRTex(dayC, true, rx, ry),
-      mapSunset: configurePBRTex(sunsetC, true, rx, ry),
-      mapNight: configurePBRTex(nightC, true, rx, ry),
-      emissiveMapNight: configurePBRTex(emC, true, rx, ry),
-      bumpMap: configurePBRTex(bumpC, false, rx, ry),
-      roughnessMap: configurePBRTex(roughC, false, rx, ry)
+      mapDay: configurePBRTex(dayC, true, rx, ry, 0),
+      mapSunset: configurePBRTex(sunsetC, true, rx, ry, 0),
+      mapNightVariants: variantOffsets.map(function (ox) { return configurePBRTex(nightC, true, rx, ry, ox); }),
+      emissiveVariants: variantOffsets.map(function (ox) { return configurePBRTex(emC, true, rx, ry, ox); }),
+      bumpMap: configurePBRTex(bumpC, false, rx, ry, 0),
+      roughnessMap: configurePBRTex(roughC, false, rx, ry, 0)
     };
   }
 
@@ -2248,6 +2282,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       geom.rotateX(-Math.PI / 2);
       geom.translate(0, -skirtDepth, 0);
       var nonIdx = geom.index ? geom.toNonIndexed() : geom;
+      normalizeExtrudeSideUVs(nonIdx);
       var posAttr = nonIdx.attributes.position;
       var normAttr = nonIdx.attributes.normal;
       var uvAttr = nonIdx.attributes.uv;
@@ -3363,6 +3398,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     var height = getNeighborBuildingHeight(n);
     var geom = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
     geom.rotateX(-Math.PI / 2);
+    normalizeExtrudeSideUVs(geom);
     geom.computeBoundingBox();
 
     var mesh = new THREE.Mesh(geom, neighborMatPair);
@@ -3481,7 +3517,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     envMapIntensity: 0.55
   });
 
-  function makeAptSidePBRMat(tintColor) {
+  function makeAptSidePBRMat(tintColor, variantIdx) {
+    var vi = variantIdx || 0;
     return new THREE.MeshStandardMaterial({
       color: tintColor.clone(),
       map: aptFacadePBR.mapDay,
@@ -3492,7 +3529,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       metalness: 0.14,
       envMapIntensity: 1.15,
       emissive: new THREE.Color(0xffd699),
-      emissiveMap: aptFacadePBR.emissiveMapNight,
+      emissiveMap: aptFacadePBR.emissiveVariants[vi],
       emissiveIntensity: 0.0
     });
   }
@@ -3511,9 +3548,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     emissiveIntensity: 0.0
   });
   var aptSideBandMats = {
-    low: makeAptSidePBRMat(bandColors.low),
-    mid: makeAptSidePBRMat(bandColors.mid),
-    high: makeAptSidePBRMat(bandColors.high)
+    low: [0, 1, 2, 3].map(function (vi) { return makeAptSidePBRMat(bandColors.low, vi); }),
+    mid: [0, 1, 2, 3].map(function (vi) { return makeAptSidePBRMat(bandColors.mid, vi); }),
+    high: [0, 1, 2, 3].map(function (vi) { return makeAptSidePBRMat(bandColors.high, vi); })
   };
   var aptDimMat = new THREE.MeshStandardMaterial({
     color: 0xcbd5e1,
@@ -3587,21 +3624,25 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       else if (archEnvMaps.day) scene.environment = archEnvMaps.day.texture;
     }
 
-    var targetAptMap = phase === 'night' ? aptFacadePBR.mapNight : (phase === 'sunset' ? aptFacadePBR.mapSunset : aptFacadePBR.mapDay);
     var targetBaseMap = phase === 'night' ? stoneBasePBR.mapNight : (phase === 'sunset' ? stoneBasePBR.mapSunset : stoneBasePBR.mapDay);
     var aptEmissiveInt = phase === 'night' ? 1.35 : (phase === 'sunset' ? (0.14 + twilightT * 0.52) : 0.0);
     var baseEmissiveInt = phase === 'night' ? 1.15 : (phase === 'sunset' ? (0.18 + twilightT * 0.55) : 0.0);
     var aptEnvInt = phase === 'night' ? 0.65 : (phase === 'sunset' ? 1.25 : 1.15);
 
     ['low', 'mid', 'high'].forEach(function (k) {
-      var m = aptSideBandMats[k];
-      if (!m) return;
-      if (m.map !== targetAptMap) {
-        m.map = targetAptMap;
-        m.needsUpdate = true;
+      var list = aptSideBandMats[k];
+      if (!Array.isArray(list)) return;
+      for (var vi = 0; vi < list.length; vi++) {
+        var m = list[vi];
+        if (!m) continue;
+        var vMap = phase === 'night' ? aptFacadePBR.mapNightVariants[vi] : (phase === 'sunset' ? aptFacadePBR.mapSunset : aptFacadePBR.mapDay);
+        if (m.map !== vMap) {
+          m.map = vMap;
+          m.needsUpdate = true;
+        }
+        m.emissiveIntensity = aptEmissiveInt;
+        m.envMapIntensity = aptEnvInt;
       }
-      m.emissiveIntensity = aptEmissiveInt;
-      m.envMapIntensity = aptEnvInt;
     });
 
     if (aptSideBaseMat.map !== targetBaseMap) {
@@ -3656,7 +3697,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var complexMinX = 999999, complexMaxX = -999999, complexMinZ = 999999, complexMaxZ = -999999;
   var complexMaxHeight = 30;
 
-  buildings.forEach(function (b) {
+  buildings.forEach(function (b, bIdx) {
     if (!b.rings || !b.rings[0]) return;
     var baseShape = createShapeFromRing(b.rings[0]);
     if (!baseShape) return;
@@ -3728,6 +3769,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       dongTotalFloors[dongKey] = totalFloors;
       var auxGeom = new THREE.ExtrudeGeometry(baseShape, { depth: Math.max(2.5, bldgHeight), bevelEnabled: false });
       auxGeom.rotateX(-Math.PI / 2);
+      normalizeExtrudeSideUVs(auxGeom);
       var auxMesh = new THREE.Mesh(auxGeom, [aptTopRoofMat, auxBuildingMat]);
       auxMesh.castShadow = true;
       auxMesh.receiveShadow = true;
@@ -3847,6 +3889,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
             bevelThickness: 0.08
           });
           sGeom.rotateX(-Math.PI / 2);
+          normalizeExtrudeSideUVs(sGeom);
           lineGeomCache.push(sGeom);
           lineEdgesCache.push(new THREE.EdgesGeometry(sGeom, 26));
         }
@@ -3860,6 +3903,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           bevelThickness: 0.08
         });
         unslicedGeom.rotateX(-Math.PI / 2);
+        normalizeExtrudeSideUVs(unslicedGeom);
         lineGeomCache.push(unslicedGeom);
         lineEdgesCache.push(new THREE.EdgesGeometry(unslicedGeom, 26));
       }
@@ -3873,6 +3917,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         bevelThickness: 0.08
       });
       singleGeom.rotateX(-Math.PI / 2);
+      normalizeExtrudeSideUVs(singleGeom);
       lineGeomCache.push(singleGeom);
       lineEdgesCache.push(new THREE.EdgesGeometry(singleGeom, 26));
     }
@@ -3894,7 +3939,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       var isStoneBaseFloor = (totalFloors >= 4 && f <= 2);
       var isRoofFloor = (f === totalFloors);
       var floorTopMat = isRoofFloor ? aptTopRoofMat : aptTopSlabMat;
-      var floorSideMat = isStoneBaseFloor ? aptSideBaseMat : aptSideBandMats[band];
+      var floorVariantIdx = (f * 3 + (bIdx || 0) * 5) % 4;
+      var floorSideMat = isStoneBaseFloor ? aptSideBaseMat : aptSideBandMats[band][floorVariantIdx];
       var floorMatPair = [floorTopMat, floorSideMat];
 
       if (lines.length > 1 && buildingAxes && hasValidUnitSlices) {
@@ -3911,7 +3957,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           var lineNum = parseInt(lineObj.line, 10);
           var hoName = f + ('0' + lineNum).slice(-2) + '호';
           var unitTopMat = (f === lineMax) ? aptTopRoofMat : floorTopMat;
-          var unitDefaultMat = [unitTopMat, floorSideMat];
+          var unitVarIdx = (f * 3 + (bIdx || 0) * 5 + li * 2) % 4;
+          var unitSideMat = isStoneBaseFloor ? aptSideBaseMat : aptSideBandMats[band][unitVarIdx];
+          var unitDefaultMat = [unitTopMat, unitSideMat];
 
           var unitMesh = new THREE.Mesh(geom, unitDefaultMat);
           unitMesh.position.y = (f - 1) * floorHeight;
@@ -6860,15 +6908,21 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     setFloorColors: function (low, mid, high) {
       if (low) {
         bandColors.low.set(low);
-        if (aptSideBandMats && aptSideBandMats.low) aptSideBandMats.low.color.copy(bandColors.low);
+        if (aptSideBandMats && Array.isArray(aptSideBandMats.low)) {
+          aptSideBandMats.low.forEach(function (m) { m.color.copy(bandColors.low); });
+        }
       }
       if (mid) {
         bandColors.mid.set(mid);
-        if (aptSideBandMats && aptSideBandMats.mid) aptSideBandMats.mid.color.copy(bandColors.mid);
+        if (aptSideBandMats && Array.isArray(aptSideBandMats.mid)) {
+          aptSideBandMats.mid.forEach(function (m) { m.color.copy(bandColors.mid); });
+        }
       }
       if (high) {
         bandColors.high.set(high);
-        if (aptSideBandMats && aptSideBandMats.high) aptSideBandMats.high.color.copy(bandColors.high);
+        if (aptSideBandMats && Array.isArray(aptSideBandMats.high)) {
+          aptSideBandMats.high.forEach(function (m) { m.color.copy(bandColors.high); });
+        }
       }
       interactiveFloors.forEach(function (m) {
         var b = m.userData.band;

@@ -2255,8 +2255,7 @@
       align-items: center;
       justify-content: center;
       color: #fff;
-      transition: opacity 0.4s ease-out, visibility 0.4s ease-out;
-      padding: 24px;
+      transition: opacity 0.35s ease-out, visibility 0.35s ease-out;
       user-select: none;
     }
     #loading-overlay.fade-out {
@@ -2388,38 +2387,15 @@
   <script src="./js/three.min.js"></script>
   <script src="./js/OrbitControls.js"></script>
   <script src="./js/regions_map.js?v=20261111_0835"></script>
-  <script src="./js/complex_3d_view.js?v=20261207_1752"></script>
+  <script src="./js/complex_3d_view.js?v=20261207_2208"></script>
 </head>
 <body>
 
-  <!-- 3D 인터랙티브 감성 로딩 오버레이 -->
+  <!-- 단일 심리스 3D 로딩 오버레이 (모달 초기 로더와 100% 동일 레이아웃, 하단 상태 문구만 전환) -->
   <div id="loading-overlay">
-    <div class="loading-brand-badge">
-      <i class="fa-solid fa-cube"></i> REALRANKERS FLY 3D
-    </div>
-
-    <div class="loading-icon-box">
-      <div class="orbit-ring">
-        <i class="fa-solid fa-sun orbit-sun"></i>
-      </div>
-      <i class="fa-solid fa-building cube-pulse"></i>
-    </div>
-
-    <div class="loading-title" id="loading-title">3D 단지 모형 준비 중</div>
-    <div class="loading-sub" id="loading-status-text">건축물 및 층별 공간 데이터 동기화 중...</div>
-
-    <div class="loading-bar-wrap">
-      <div class="loading-bar-fill" id="loading-bar-fill"></div>
-    </div>
-    <div class="loading-meta-row">
-      <span id="loading-step-label">초기화 중</span>
-      <span id="loading-pct-text">15%</span>
-    </div>
-
-    <div class="loading-tip-card" id="loading-tip-box">
-      <i class="fa-solid fa-lightbulb"></i>
-      <span id="loading-tip-text">아파트 동이나 층을 터치하면 실제 세대 창밖 조망(POV) 모드로 전환됩니다.</span>
-    </div>
+    <div style="font-size: 34px; color: #E43B46; margin-bottom: 14px;"><i class="fa-solid fa-cube fa-beat-fade"></i></div>
+    <div style="font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 4px;" id="loading-title">3D 단지 모형 준비 중</div>
+    <div style="font-size: 12px; color: #94a3b8;" id="loading-status-text">입체 건물 및 실시간 일조 엔진 시작 중...</div>
   </div>
 
   <div id="complex3d_container"></div>
@@ -2942,82 +2918,29 @@
   </div>
 
   <script>
-    // 2026-11-10: 3D 인터랙티브 감성 로딩 매니저 (진행률 가상 가속 + 꿀팁 순환 + 부드러운 페이드아웃)
+    // 단일 심리스 3D 로딩 매니저 (상단 아이콘/타이틀 고정, 하단 상태 문구만 갱신 후 3D 화면으로 즉시 전환)
     var LoadingManager = {
-      pct: 15,
-      timer: null,
-      tipTimer: null,
-      tips: [
-        "아파트 동이나 층을 터치하면 실제 세대 창밖 조망(POV) 모드로 전환됩니다.",
-        "하단 시간 슬라이더로 아침부터 일몰까지 실시간 일조·그림자 변화를 관찰하세요.",
-        "나침반 다이얼을 터치하면 정남향, 정동향으로 카메라가 한 번에 정렬됩니다.",
-        "상세설정에서 춘추분, 하지, 동지 계절별 일조 각도를 직접 비교해보세요.",
-        "주요 학원가, 초·중·고, 지하철역 등 1km 반경 입지가 3D 공간에 함께 떠오릅니다."
-      ],
-      tipIdx: 0,
       start: function (aptName) {
         if (aptName) {
           var tEl = document.getElementById('loading-title');
-          if (tEl) tEl.textContent = aptName + " 3D 단지 모형 준비 중";
+          if (tEl) tEl.textContent = aptName + " 3D 준비 중";
         }
-        var self = this;
-        this.timer = setInterval(function () {
-          if (self.pct < 88) {
-            self.pct += Math.floor(Math.random() * 6) + 3;
-            if (self.pct > 88) self.pct = 88;
-            self.update(self.pct);
-          }
-        }, 140);
-
-        this.tipTimer = setInterval(function () {
-          self.nextTip();
-        }, 2500);
       },
       update: function (pct, statusText) {
-        this.pct = pct;
-        var fillEl = document.getElementById('loading-bar-fill');
-        var pctEl = document.getElementById('loading-pct-text');
         var statusEl = document.getElementById('loading-status-text');
-        var stepEl = document.getElementById('loading-step-label');
-        if (fillEl) fillEl.style.width = pct + '%';
-        if (pctEl) pctEl.textContent = pct + '%';
         if (statusText && statusEl) statusEl.textContent = statusText;
-        if (stepEl) {
-          if (pct < 35) stepEl.textContent = "데이터 동기화";
-          else if (pct < 65) stepEl.textContent = "3D 지오메트리 빌드";
-          else if (pct < 95) stepEl.textContent = "일조 궤적 및 조망 계산";
-          else stepEl.textContent = "완료";
-        }
-      },
-      nextTip: function () {
-        var tipBox = document.getElementById('loading-tip-box');
-        var tipText = document.getElementById('loading-tip-text');
-        if (!tipBox || !tipText) return;
-        var self = this;
-        tipBox.style.opacity = '0';
-        setTimeout(function () {
-          self.tipIdx = (self.tipIdx + 1) % self.tips.length;
-          tipText.textContent = self.tips[self.tipIdx];
-          tipBox.style.opacity = '1';
-        }, 220);
       },
       finish: function () {
-        clearInterval(this.timer);
-        clearInterval(this.tipTimer);
         this.update(100, "3D 단지 모형 준비 완료!");
         var overlay = document.getElementById('loading-overlay');
         if (overlay) {
+          overlay.classList.add('fade-out');
           setTimeout(function () {
-            overlay.classList.add('fade-out');
-            setTimeout(function () {
-              overlay.style.display = 'none';
-            }, 420);
-          }, 180);
+            overlay.style.display = 'none';
+          }, 360);
         }
       },
       fail: function () {
-        clearInterval(this.timer);
-        clearInterval(this.tipTimer);
         var overlay = document.getElementById('loading-overlay');
         if (overlay) {
           overlay.innerHTML =
