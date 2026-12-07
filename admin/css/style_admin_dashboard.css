@@ -30,12 +30,21 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+#dashboardApp {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .num {
@@ -219,6 +228,20 @@ html, body {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.date-pair,
+.date-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.date-tilde {
+  color: var(--text-muted);
+  font-size: 12px;
+  flex-shrink: 0;
 }
 
 .date-input {
@@ -295,9 +318,11 @@ html, body {
 
 /* Main Container */
 .main-wrap {
+  width: 100%;
   max-width: 1760px;
   margin: 0 auto;
   padding: 18px 24px 48px;
+  overflow-x: clip;
 }
 
 /* View Tabs */
@@ -366,6 +391,10 @@ html, body {
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-primary);
+  max-width: 100%;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .insight-chip.positive {
@@ -408,6 +437,8 @@ html, body {
   box-shadow: var(--shadow-card);
   position: relative;
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .kpi-card::before {
@@ -510,6 +541,14 @@ html, body {
   margin-bottom: 16px;
 }
 
+.grid-2 > *,
+.grid-3 > *,
+.grid-12 > *,
+.kpi-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .panel-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -517,6 +556,9 @@ html, body {
   padding: 18px 20px;
   box-shadow: var(--shadow-card);
   margin-bottom: 16px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .grid-2 .panel-card,
@@ -536,6 +578,11 @@ html, body {
   flex-wrap: wrap;
 }
 
+.panel-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .panel-title {
   font-size: 15px;
   font-weight: 700;
@@ -544,6 +591,8 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  word-break: keep-all;
 }
 
 .panel-desc {
@@ -561,7 +610,9 @@ html, body {
 
 .chart-box {
   width: 100%;
+  max-width: 100%;
   height: 330px;
+  overflow: hidden;
 }
 
 .chart-box.tall {
@@ -597,12 +648,15 @@ html, body {
 }
 
 .table-scroll {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   max-height: 460px;
   overflow-y: auto;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
+  -webkit-overflow-scrolling: touch;
 }
 
 table.data-table {
@@ -834,27 +888,46 @@ table.data-table tbody tr:hover {
 
   .date-range-inputs {
     width: 100%;
-    gap: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
   }
 
   #serviceFilter {
     width: 100%;
-    height: 36px;
+    height: 38px;
     font-size: 13px;
   }
 
+  .date-pair {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+
   .date-input {
-    flex: 1 1 118px;
+    width: 100%;
     min-width: 0;
-    height: 34px;
-    padding: 4px 7px;
+    height: 36px;
+    padding: 4px 6px;
     font-size: 12px;
   }
 
+  .date-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
   .btn-primary-sm, .btn-secondary-sm {
-    height: 34px;
-    padding: 0 11px;
-    font-size: 12px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    justify-content: center;
   }
 
   .status-meta {

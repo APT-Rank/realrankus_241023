@@ -189,6 +189,10 @@
     if (el) el.textContent = text;
   }
 
+  function isMobileViewport() {
+    return typeof window !== "undefined" && window.innerWidth <= 768;
+  }
+
   function getOrCreateChart(id) {
     const dom = document.getElementById(id);
     if (!dom) return null;
@@ -1074,11 +1078,13 @@
     // Chart: Overview Trend
     const chTrend = getOrCreateChart("chartOverviewTrend");
     if (chTrend) {
+      const mob = isMobileViewport();
       chTrend.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "axis" },
-        legend: { textStyle: { color: "#475569" }, top: 0 },
-        grid: { left: 52, right: 52, top: 38, bottom: 28 },
+        textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
+        tooltip: { trigger: "axis", confine: true },
+        legend: { textStyle: { color: "#475569", fontSize: mob ? 11 : 12 }, top: 0 },
+        grid: { left: mob ? 8 : 52, right: mob ? 8 : 52, top: mob ? 42 : 38, bottom: 26, containLabel: mob },
         xAxis: {
           type: "category",
           data: state.dates.map((d) => d.slice(5)),
@@ -1234,10 +1240,12 @@
     const chReg = getOrCreateChart("chartTrafficRegions");
     const top20 = regionRows.slice(0, 20).reverse();
     if (chReg) {
+      const mob = isMobileViewport();
       chReg.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-        grid: { left: 110, right: 26, top: 10, bottom: 24 },
+        textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
+        grid: { left: mob ? 8 : 110, right: mob ? 14 : 26, top: 10, bottom: 24, containLabel: mob },
         xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
@@ -1429,15 +1437,19 @@
       .filter(([, v]) => v > 0)
       .sort((a, b) => b[1] - a[1]);
     if (chChan) {
+      const mob = isMobileViewport();
       chChan.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { orient: "vertical", right: 10, top: "center", textStyle: { color: "#334155", fontSize: 11.5 } },
+        textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)", confine: true },
+        legend: mob
+          ? { orient: "horizontal", bottom: 0, textStyle: { color: "#334155", fontSize: 11 } }
+          : { orient: "vertical", right: 10, top: "center", textStyle: { color: "#334155", fontSize: 11.5 } },
         series: [
           {
             type: "pie",
             radius: ["45%", "74%"],
-            center: ["34%", "50%"],
+            center: mob ? ["50%", "42%"] : ["34%", "50%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { show: false },
             data: chanEntries.length
@@ -1779,10 +1791,12 @@
 
     const chFunnel = getOrCreateChart("chartPainFunnel");
     if (chFunnel) {
+      const mob = isMobileViewport();
       chFunnel.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-        grid: { left: 150, right: 56, top: 16, bottom: 24 },
+        textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
+        grid: { left: mob ? 8 : 150, right: mob ? 56 : 56, top: 16, bottom: 24, containLabel: mob },
         xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
