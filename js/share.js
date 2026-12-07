@@ -711,6 +711,10 @@ $(document).on('hide.bs.modal', '#appDownloadModal', function () {
 });
 
 window.addEventListener('popstate', (event) => {
+  // 2026-12-07: 독립 랭커스톡 모달(.rrTalkOverlay)이 열려있으면 최상위 Talk 모달만 닫고 하위 baseModal 등은 그대로 보존
+  if (typeof handleTalkModalPopState === 'function' && handleTalkModalPopState(event)) {
+    return;
+  }
   const predictionModal = document.getElementById('pricePredictionModal');
   if (predictionModal && predictionModal.classList.contains('is-open') &&
       event.state && event.state.modal && modalStack[modalStack.length - 1] === event.state.modal) {

@@ -1069,7 +1069,7 @@ function setWriteBox() {
 			writebox_html += "</div>";
 		}
 	} else {
-		writebox_html += "<div id='writeWrapper' class='rr-write-bar' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'>";
+		writebox_html += "<div id='writeWrapper' class='rr-write-bar' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='closeTalkModal(\"commentListModal\"); showLogin();'>";
 		writebox_html += "<div id='writing_id' class='rr-write-meta'></div>";
 		writebox_html += "<div id='comment_input_wrap_none' class='rr-write-pill'><i class='fa-solid fa-lock'></i><span class='rr-write-placeholder'>" + tSafe("ui.report.comment_login_required", "로그인 후 댓글을 작성할 수 있어요") + "</span></div>";
 		writebox_html += "</div>";
@@ -1163,7 +1163,7 @@ function _rrRenderTalkHeader() {
 function _rrBuildEmptyTalkHtml() {
 	var btnHtml = login_status
 		? "<button type='button' id='btn_no_comment' class='rr-empty-cta' onClick='write_comment_modal()'><i class='fa-solid fa-pen'></i> " + tSafe("ui.report.comment_write_first", "첫 번째 랭커스톡 쓰기") + "</button>"
-		: "<button type='button' id='btn_no_comment' class='rr-empty-cta' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'><i class='fa-solid fa-right-to-bracket'></i> " + tSafe("ui.report.comment_login_write", "로그인 하고 랭커스톡 쓰기") + "</button>";
+		: "<button type='button' id='btn_no_comment' class='rr-empty-cta' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='closeTalkModal(\"commentListModal\"); showLogin();'><i class='fa-solid fa-right-to-bracket'></i> " + tSafe("ui.report.comment_login_write", "로그인 하고 랭커스톡 쓰기") + "</button>";
 
 	return (
 		"<div id='no_comment' class='rr-talk-empty'>" +
@@ -1273,7 +1273,7 @@ function _rrRenderTalkList(scroll_pos) {
 						? (isBlocked
 							? "<span class='rr-action-chip is-disabled'><i class='fa-regular fa-comment-dots'></i> 답글 제한</span>"
 							: "<button type='button' class='rr-action-chip' onClick='reply_modal(\"" + _rrEscapeHtml(comment_id) + "\")'><i class='fa-regular fa-comment-dots'></i> 답글</button>")
-						: "<button type='button' class='rr-action-chip' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='showLogin()'><i class='fa-regular fa-comment-dots'></i> 답글</button>") +
+						: "<button type='button' class='rr-action-chip' data-bs-toggle='modal' data-bs-target='#loginModal' onclick='closeTalkModal(\"commentListModal\"); showLogin();'><i class='fa-regular fa-comment-dots'></i> 답글</button>") +
 				"</div>";
 
 			comment_html += "<div class='rr-actions-right'>";
@@ -2214,6 +2214,7 @@ function accuse_reply(parent_id, reply_id, user_email, user_id) {
 // - 아래에서 위로 부드럽게 슬라이드업 / 닫을 때 슬라이드다운 (가격예측 모달과 동일 방식)
 // ============================================================================
 var _rrTalkCloseTimers = {};
+var _rrTalkHistoryStack = []; // [{ id, token }]
 
 function openTalkModal(modalId) {
 	var el = document.getElementById(modalId);
@@ -2227,6 +2228,7 @@ function openTalkModal(modalId) {
 		clearTimeout(_rrTalkCloseTimers[modalId]);
 		delete _rrTalkCloseTimers[modalId];
 	}
+	var alreadyOpen = el.classList.contains("is-open");
 	el.classList.add("is-open");
 	// Force layout reflow so CSS transition animates smoothly from bottom
 	void el.offsetWidth;
@@ -2234,15 +2236,25 @@ function openTalkModal(modalId) {
 		el.classList.add("is-visible");
 	});
 	document.body.classList.add("rr-talk-modal-open");
+
+	// 브라우저/안드로이드 Back 버튼 지원용 히스토리 토큰 적재 (하위 baseModal 보존)
+	if (!alreadyOpen) {
+		var token = modalId + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+		_rrTalkHistoryStack.push({ id: modalId, token: token });
+		try {
+			history.pushState({ rrTalkModalId: modalId, rrTalkToken: token }, "", location.href);
+		} catch (e) {}
+	}
 }
 
-function closeTalkModal(modalId) {
+function closeTalkModal(modalId, fromPopState) {
 	var el = document.getElementById(modalId);
 	if (!el) return;
 	if (el.classList.contains("modal") && !el.classList.contains("rrTalkOverlay")) {
 		$(el).modal("hide");
 		return;
 	}
+	var wasOpen = el.classList.contains("is-open");
 	el.classList.remove("is-visible");
 	if (_rrTalkCloseTimers[modalId]) {
 		clearTimeout(_rrTalkCloseTimers[modalId]);
@@ -2254,7 +2266,53 @@ function closeTalkModal(modalId) {
 			document.body.classList.remove("rr-talk-modal-open");
 		}
 	}, 280);
+
+	// 스택에서 해당 모달 토큰 제거 및 UI 닫기 시 히스토리 1칸 복원
+	var matchedToken = null;
+	for (var i = _rrTalkHistoryStack.length - 1; i >= 0; i--) {
+		if (_rrTalkHistoryStack[i].id === modalId) {
+			matchedToken = _rrTalkHistoryStack[i].token;
+			_rrTalkHistoryStack.splice(i, 1);
+			break;
+		}
+	}
+	if (!fromPopState && wasOpen && matchedToken && history.state && history.state.rrTalkToken === matchedToken) {
+		try {
+			history.back();
+		} catch (e) {}
+	}
 }
+
+// share.js popstate 핸들러 최상단에서 호출됨 -> true 반환 시 하위 Bootstrap 모달(baseModal) 유지
+function handleTalkModalPopState(event) {
+	var order = ["commentModal", "commentModifyModal", "commentListModal"];
+	for (var i = 0; i < order.length; i++) {
+		var id = order[i];
+		var el = document.getElementById(id);
+		if (el && el.classList.contains("is-open")) {
+			// popstate 이동 후 현재 state가 이 모달 자신의 토큰이 아니면 닫기
+			var topEntry = null;
+			for (var j = _rrTalkHistoryStack.length - 1; j >= 0; j--) {
+				if (_rrTalkHistoryStack[j].id === id) {
+					topEntry = _rrTalkHistoryStack[j];
+					break;
+				}
+			}
+			if (!topEntry || !(event && event.state && event.state.rrTalkToken === topEntry.token)) {
+				closeTalkModal(id, true);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// 하위 Bootstrap 모달(#baseModal)의 FocusTrap이 독립 랭커스톡 입력창 포커스를 가로채지 않도록 차단
+document.addEventListener("focusin", function (e) {
+	if (e.target && typeof e.target.closest === "function" && e.target.closest(".rrTalkOverlay")) {
+		e.stopImmediatePropagation();
+	}
+}, true);
 
 $(document).on("click", ".rrTalkOverlay", function (e) {
 	if (e.target === this) {
