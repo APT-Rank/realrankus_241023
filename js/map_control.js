@@ -12,7 +12,112 @@ var level2_loc = []
 var complex_small_markers = []
 var complex_large_markers = []
 var complex_visit_count_cache = {}
+var complex_visit_fetched_at = {}
 var complex_visit_badge_animated = {}
+var complex_talk_count_cache = {}
+var _talkRegionFetchedAt = {}
+var _markerBadgePhase = "visit"
+var _markerBadgeRotatorTimer = null
+var VISIT_CACHE_TTL_MS = 30 * 60 * 1000 // 30분 (지도 줌/팬 시 RTDB 중복 과금 방지)
+var TALK_CACHE_TTL_MS = 60 * 60 * 1000  // 60분 (지역당 1회 읽기 후 로컬 캐시)
+
+function loadRegionTalkCounts(regionId) {
+  if (!regionId || typeof firebase === "undefined" || !firebase.database) return;
+  var now = Date.now();
+  if (_talkRegionFetchedAt[regionId] && (now - _talkRegionFetchedAt[regionId]) < TALK_CACHE_TTL_MS) {
+    return;
+  }
+  _talkRegionFetchedAt[regionId] = now;
+
+  var lsKey = "rr_talk_cnt_" + regionId;
+  try {
+    var raw = localStorage.getItem(lsKey);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.ts && (now - parsed.ts) < TALK_CACHE_TTL_MS && parsed.data) {
+        Object.keys(parsed.data).forEach(function (c) {
+          complex_talk_count_cache[c] = Number(parsed.data[c]) || 0;
+        });
+        refreshVisibleTalkBadges();
+        return;
+      }
+    }
+  } catch (e) {}
+
+  firebase.database().ref("realrankus_talk_count/" + regionId).once("value")
+    .then(function (snap) {
+      var data = snap.val() || {};
+      Object.keys(data).forEach(function (c) {
+        complex_talk_count_cache[c] = Number(data[c]) || 0;
+      });
+      try {
+        localStorage.setItem(lsKey, JSON.stringify({ ts: Date.now(), data: data }));
+      } catch (e) {}
+      refreshVisibleTalkBadges();
+    })
+    .catch(function () {});
+}
+
+function renderComplexMarkerBadge(visitKey, phaseOverride) {
+  var rawCode = String(visitKey || "").replace(/^complex_/, "");
+  var visitCount = complex_visit_count_cache[visitKey] || 0;
+  var talkCount = complex_talk_count_cache[rawCode] || 0;
+  var hasVisit = visitCount >= min_visit;
+  var hasTalk = talkCount > 0;
+  var $el = $("#visit_" + visitKey);
+  if (!$el.length) return;
+
+  if (!hasVisit && !hasTalk) {
+    $el.css({ opacity: 0 }).removeClass("is-talk-mode").empty();
+    return;
+  }
+
+  var phase = phaseOverride || _markerBadgePhase;
+  var showTalk = hasTalk && (!hasVisit || phase === "talk");
+  var nextHtml = showTalk
+    ? (talkCount.toLocaleString() + (isEn ? " Talks" : "개 Talk"))
+    : (visitCount.toLocaleString() + (isEn ? " visits" : "명 방문"));
+
+  $el.html(nextHtml);
+  if (showTalk) $el.addClass("is-talk-mode");
+  else $el.removeClass("is-talk-mode");
+
+  if (!complex_visit_badge_animated[visitKey]) {
+    $el.stop(true, true).animate({ opacity: "1", marginTop: "0px" }, 250);
+    complex_visit_badge_animated[visitKey] = true;
+  } else {
+    $el.css({ opacity: 1, marginTop: "0px" });
+  }
+}
+
+function refreshVisibleTalkBadges() {
+  Object.keys(complex_talk_count_cache).forEach(function (code) {
+    if (complex_talk_count_cache[code] > 0) {
+      renderComplexMarkerBadge("complex_" + code);
+    }
+  });
+  ensureMarkerBadgeRotator();
+}
+
+function ensureMarkerBadgeRotator() {
+  if (_markerBadgeRotatorTimer) return;
+  _markerBadgeRotatorTimer = setInterval(function () {
+    _markerBadgePhase = _markerBadgePhase === "visit" ? "talk" : "visit";
+    Object.keys(complex_talk_count_cache).forEach(function (code) {
+      var visitKey = "complex_" + code;
+      var hasTalk = (complex_talk_count_cache[code] || 0) > 0;
+      var hasVisit = (complex_visit_count_cache[visitKey] || 0) >= min_visit;
+      if (!hasTalk || !hasVisit) return;
+      var $el = $("#visit_" + visitKey);
+      if (!$el.length) return;
+      $el.addClass("is-fading");
+      setTimeout(function () {
+        renderComplexMarkerBadge(visitKey, _markerBadgePhase);
+        $el.removeClass("is-fading");
+      }, 150);
+    });
+  }, 4000);
+}
 
 var all_markers = []
 var defaultMapReady = false
@@ -918,13 +1023,28 @@ function showVisitInfo_test(visits) {
 
 function showVisitInfo(visits, visit_check_count) {
   loop_count = visits.length
+  if (visit_check_count == 0 && typeof selectedSubRegion !== "undefined" && selectedSubRegion) {
+    loadRegionTalkCounts(selectedSubRegion);
+    ensureMarkerBadgeRotator();
+  }
   if (visit_check_count == loop_count) {
     visit_check_count = 0
     return
   }
   else {
-    firebase.database().ref().child("realrankus_visit").child(visits[visit_check_count]).get()
+    var curVisitKey = visits[visit_check_count];
+    var nowTs = Date.now();
+    // 30분 TTL 캐시 히트 시 Firebase RTDB 읽기 생략 (과금 최소화)
+    if (complex_visit_fetched_at[curVisitKey] && (nowTs - complex_visit_fetched_at[curVisitKey]) < VISIT_CACHE_TTL_MS) {
+      renderComplexMarkerBadge(curVisitKey);
+      visit_check_count++;
+      showVisitInfo(visits, visit_check_count);
+      return;
+    }
+
+    firebase.database().ref().child("realrankus_visit").child(curVisitKey).get()
       .then((snapshot) => {
+        complex_visit_fetched_at[curVisitKey] = Date.now();
         if (snapshot.exists()) {
           visit_obj = snapshot.val()
           visit_count = 0
@@ -935,53 +1055,15 @@ function showVisitInfo(visits, visit_check_count) {
               visit_count += visit_obj[i]
             }
           }
-          //몇 명 이상 방문해야 보여지는지
           if (visit_count >= min_visit) {
-            complex_visit_count_cache[visits[visit_check_count]] = visit_count
-            visit_id = 'visit_' + visits[visit_check_count]
-            //visit_count = 99
-            $("#" + visit_id).html(visit_count.toLocaleString() + (isEn ? " visits" : "명 방문"))
-            if (!complex_visit_badge_animated[visits[visit_check_count]]) {
-              $("#" + visit_id).stop(true, true).animate({ opacity: '1', marginTop: '0px' }, 250)
-              complex_visit_badge_animated[visits[visit_check_count]] = true
-            } else {
-              $("#" + visit_id).css({ opacity: 1, marginTop: '0px' })
-            }
-
-            if (visit_count < 1000) {
-              if (isMobile && current_zoom == 15) {
-                $("#" + visit_id).css({ 'width': '53px', 'left': '1px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '60px' });
-              }
-            }
-            else if (visit_count >= 1000 && visit_count < 10000) {
-              if (isMobile && current_zoom == 15) {
-                $("#" + visit_id).css({ 'width': '70px', 'left': '-6px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '70px', 'left': '-3px' });
-              }
-            }
-            else {
-              if (isMobile && current_zoom == 15) {
-                $("#" + visit_id).css({ 'width': '80px', 'left': '-11px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '80px', 'left': '-8px' });
-              }
-            }
+            complex_visit_count_cache[curVisitKey] = visit_count
           } else {
-            var hidden_visit_code = visits[visit_check_count]
-            delete complex_visit_count_cache[hidden_visit_code]
-            $("#visit_" + hidden_visit_code).css({ opacity: 0 }).empty()
+            delete complex_visit_count_cache[curVisitKey]
           }
         } else {
-          var missing_visit_code = visits[visit_check_count]
-          delete complex_visit_count_cache[missing_visit_code]
-          $("#visit_" + missing_visit_code).css({ opacity: 0 }).empty()
+          delete complex_visit_count_cache[curVisitKey]
         }
+        renderComplexMarkerBadge(curVisitKey);
         visit_check_count++
         showVisitInfo(visits, visit_check_count)
       })

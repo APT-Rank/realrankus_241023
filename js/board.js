@@ -1449,6 +1449,7 @@ function read_comment(scroll_pos) {
 
 			_rrTalkState.items = nonDeleted;
 			_rrTalkState.normalCount = normalOnly.length;
+			_rrSyncMarkerTalkCount(typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "", typeof detail_searchCode !== "undefined" ? detail_searchCode : "", normalOnly.length);
 
 			if (typeof shortRegionName === "function") {
 				localSearchText = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text());
@@ -2208,6 +2209,34 @@ function accuse_reply(parent_id, reply_id, user_email, user_id) {
 		});
 }
 
+
+function _rrSyncMarkerTalkCount(regionId, complexCode, exactCount) {
+	if (!regionId || !complexCode) return;
+	var codeStr = String(complexCode);
+	var countNum = Math.max(0, Number(exactCount) || 0);
+	var prevCached = (typeof complex_talk_count_cache !== "undefined" && complex_talk_count_cache[codeStr] !== undefined)
+		? Number(complex_talk_count_cache[codeStr])
+		: null;
+
+	// 캐시 값과 다를 때만 RTDB에 1회 동기화 (불필요한 쓰기 0회)
+	if (prevCached !== countNum && typeof firebase !== "undefined" && firebase.database) {
+		firebase.database().ref("realrankus_talk_count/" + regionId + "/" + codeStr).set(countNum).catch(function () {});
+	}
+	if (typeof complex_talk_count_cache !== "undefined") {
+		complex_talk_count_cache[codeStr] = countNum;
+	}
+	try {
+		var lsKey = "rr_talk_cnt_" + regionId;
+		var raw = localStorage.getItem(lsKey);
+		var parsed = raw ? JSON.parse(raw) : { ts: Date.now(), data: {} };
+		parsed.data = parsed.data || {};
+		parsed.data[codeStr] = countNum;
+		localStorage.setItem(lsKey, JSON.stringify(parsed));
+	} catch (e) {}
+	if (typeof renderComplexMarkerBadge === "function") {
+		renderComplexMarkerBadge("complex_" + codeStr);
+	}
+}
 
 // ============================================================================
 // 2026-12-07: Standalone RankusTalk Modal Engine (No Bootstrap Modal Dependency)
