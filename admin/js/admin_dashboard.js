@@ -98,6 +98,60 @@
     fallback_dialog: "공유 팝업 열기",
   };
 
+  // Build Korean + English region label map from ../js/menu_select_box.js
+  const REGION_INFO_MAP = {};
+  (function buildRegionMap() {
+    const groups = [
+      ["", typeof inKorea !== "undefined" ? inKorea : null],
+      ["서울", typeof inSeoul !== "undefined" ? inSeoul : null],
+      ["부산", typeof inBusan !== "undefined" ? inBusan : null],
+      ["대구", typeof inDaegu !== "undefined" ? inDaegu : null],
+      ["인천", typeof inIncheon !== "undefined" ? inIncheon : null],
+      ["광주", typeof inGwangju !== "undefined" ? inGwangju : null],
+      ["울산", typeof inUlsan !== "undefined" ? inUlsan : null],
+      ["세종", typeof inSejong !== "undefined" ? inSejong : null],
+      ["경기", typeof inGyeonggi !== "undefined" ? inGyeonggi : null],
+      ["강원", typeof inNewGangwondo !== "undefined" ? inNewGangwondo : null],
+      ["충북", typeof inChungcheongbukdo !== "undefined" ? inChungcheongbukdo : null],
+      ["충남", typeof inChungcheongnamdo !== "undefined" ? inChungcheongnamdo : null],
+      ["전북", typeof inJeollabukdo !== "undefined" ? inJeollabukdo : null],
+      ["전남", typeof inJeollanamdo !== "undefined" ? inJeollanamdo : null],
+      ["경북", typeof inGyeongsangbukdo !== "undefined" ? inGyeongsangbukdo : null],
+      ["경남", typeof inGyeongsangnamdo !== "undefined" ? inGyeongsangnamdo : null],
+      ["제주", typeof inJejudo !== "undefined" ? inJejudo : null],
+    ];
+    groups.forEach(([sido, arr]) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach((item) => {
+        if (!Array.isArray(item) || item.length < 2) return;
+        const ko = sido ? `${sido} ${item[0]}` : String(item[0]);
+        const key = String(item[1]);
+        const enClean = key.replace(/^\d+_/, "").replace(/_/g, " ");
+        REGION_INFO_MAP[key] = { ko, en: enClean };
+      });
+    });
+  })();
+
+  function getRegionDisplay(rawKey) {
+    const info = REGION_INFO_MAP[rawKey];
+    if (info) return info;
+    const enClean = String(rawKey || "").replace(/^\d+_/, "").replace(/_/g, " ");
+    return { ko: "", en: enClean || String(rawKey || "") };
+  }
+
+  function formatRegionHtml(rawKey) {
+    const d = getRegionDisplay(rawKey);
+    if (d.ko) {
+      return `<strong>${escapeHtml(d.ko)}</strong> <span style="color:var(--text-muted);font-size:11px;">(${escapeHtml(d.en)})</span>`;
+    }
+    return `<strong>${escapeHtml(d.en)}</strong>`;
+  }
+
+  function formatRegionText(rawKey) {
+    const d = getRegionDisplay(rawKey);
+    return d.ko ? `${d.ko} (${d.en})` : d.en;
+  }
+
   // =========================================================================
   // Utility Helpers
   // =========================================================================
@@ -1083,27 +1137,42 @@
         backgroundColor: "transparent",
         textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
         tooltip: { trigger: "axis", confine: true },
-        legend: { textStyle: { color: "#475569", fontSize: mob ? 11 : 12 }, top: 0 },
-        grid: { left: mob ? 8 : 52, right: mob ? 8 : 52, top: mob ? 42 : 38, bottom: 26, containLabel: mob },
+        legend: {
+          textStyle: { color: "#475569", fontSize: mob ? 11 : 12 },
+          top: 0,
+          left: "center",
+          itemWidth: mob ? 14 : 22,
+          itemHeight: mob ? 9 : 12,
+          itemGap: mob ? 8 : 14,
+        },
+        grid: {
+          left: mob ? 8 : 52,
+          right: mob ? 8 : 52,
+          top: mob ? 68 : 44,
+          bottom: 24,
+          containLabel: mob,
+        },
         xAxis: {
           type: "category",
           data: state.dates.map((d) => d.slice(5)),
-          axisLabel: { color: "#475569" },
+          axisLabel: { color: "#475569", fontSize: mob ? 10.5 : 12 },
           axisLine: { lineStyle: { color: "#cbd5e1" } },
         },
         yAxis: [
           {
             type: "value",
-            name: "접속(PV)",
-            nameTextStyle: { color: "#475569" },
-            axisLabel: { color: "#475569" },
+            name: mob ? "PV" : "접속(PV)",
+            nameGap: mob ? 8 : 12,
+            nameTextStyle: { color: "#475569", fontSize: mob ? 10.5 : 12, align: "left" },
+            axisLabel: { color: "#475569", fontSize: mob ? 10.5 : 12 },
             splitLine: { lineStyle: { color: "#eef2f6" } },
           },
           {
             type: "value",
-            name: "공유/유입",
-            nameTextStyle: { color: "#475569" },
-            axisLabel: { color: "#475569" },
+            name: mob ? "공유" : "공유/유입",
+            nameGap: mob ? 8 : 12,
+            nameTextStyle: { color: "#475569", fontSize: mob ? 10.5 : 12, align: "right" },
+            axisLabel: { color: "#475569", fontSize: mob ? 10.5 : 12 },
             splitLine: { show: false },
           },
         ],
@@ -1173,7 +1242,7 @@
       ? regionsSorted.slice(0, 15).map((r, i) => `
           <tr>
             <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
-            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${formatRegionHtml(r.name)}</td>
             <td class="right num">${fmtNum(r.total)}</td>
             <td class="right num">${fmtPct((r.total / regionSum) * 100)}</td>
           </tr>`).join("")
@@ -1249,8 +1318,8 @@
         xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
-          data: top20.map((r) => r.name),
-          axisLabel: { color: "#1e293b", fontSize: 11.5 },
+          data: top20.map((r) => formatRegionText(r.name)),
+          axisLabel: { color: "#1e293b", fontSize: 11 },
         },
         series: [
           {
@@ -1311,7 +1380,11 @@
 
   function renderRegionTable() {
     const q = (document.getElementById("regionSearchInput").value || "").trim().toLowerCase();
-    const list = state.computed.regions.filter((r) => !q || r.name.toLowerCase().includes(q));
+    const list = state.computed.regions.filter((r) => {
+      if (!q) return true;
+      const disp = formatRegionText(r.name).toLowerCase();
+      return r.name.toLowerCase().includes(q) || disp.includes(q);
+    });
     document.getElementById("tbodyTrafficRegions").innerHTML = list.length
       ? list
           .slice(0, 120)
@@ -1319,7 +1392,7 @@
             (r, i) => `
           <tr>
             <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
-            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${formatRegionHtml(r.name)}</td>
             <td class="right num">${fmtNum(r.aptrank)}</td>
             <td class="right num">${fmtNum(r.price)}</td>
             <td class="right num"><strong>${fmtNum(r.total)}</strong></td>
