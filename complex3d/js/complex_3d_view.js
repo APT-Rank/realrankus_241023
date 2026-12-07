@@ -78,6 +78,576 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   container.style.touchAction = 'none';
   renderer.domElement.style.touchAction = 'none';
 
+  // =========================================================================
+  // ★ [고품질 PBR 건축 텍스처 & IBL 환경맵 엔진 (주간 · 노을 · 야간 연동)] ★
+  // - floorplan3d급 프로시저럴 PBR(Diffuse/Bump/Roughness/Emissive) 공유 머티리얼
+  // - 모바일 512px / 데스크톱 1024px 자동 분기, 포스트프로세싱 없이 고성능 유지
+  // =========================================================================
+  var IS_MOBILE_PBR = (window.innerWidth <= 768) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  var MAX_ANISO = Math.min(8, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 4);
+
+  function configurePBRTex(canvas, isColor, repeatX, repeatY) {
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    if (repeatX && repeatY) tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = MAX_ANISO;
+    if (isColor) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createArchitecturalEnvMaps() {
+    if (typeof THREE.PMREMGenerator !== 'function') return null;
+    try {
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+
+      function bakeEnv(stops, sunColor, sunX, sunY, sunR) {
+        var ec = document.createElement('canvas');
+        ec.width = 256;
+        ec.height = 128;
+        var ectx = ec.getContext('2d');
+        var g = ectx.createLinearGradient(0, 0, 0, 128);
+        for (var i = 0; i < stops.length; i++) {
+          g.addColorStop(stops[i][0], stops[i][1]);
+        }
+        ectx.fillStyle = g;
+        ectx.fillRect(0, 0, 256, 128);
+        if (sunColor) {
+          var sg = ectx.createRadialGradient(sunX, sunY, 1, sunX, sunY, sunR);
+          sg.addColorStop(0, sunColor);
+          sg.addColorStop(1, 'rgba(255,255,255,0)');
+          ectx.fillStyle = sg;
+          ectx.fillRect(0, 0, 256, 128);
+        }
+        var eqTex = new THREE.CanvasTexture(ec);
+        eqTex.mapping = THREE.EquirectangularReflectionMapping;
+        eqTex.encoding = THREE.sRGBEncoding;
+        var rt = pmrem.fromEquirectangular(eqTex);
+        eqTex.dispose();
+        return rt;
+      }
+
+      var envDayRT = bakeEnv([
+        [0.0, '#3b82f6'],
+        [0.35, '#93c5fd'],
+        [0.50, '#f1f5f9'],
+        [0.54, '#cbd5e1'],
+        [1.0, '#64748b']
+      ], 'rgba(255,250,235,0.95)', 180, 32, 42);
+
+      var envSunsetRT = bakeEnv([
+        [0.0, '#1e1b4b'],
+        [0.30, '#6d28d9'],
+        [0.47, '#fb923c'],
+        [0.52, '#fdba74'],
+        [0.62, '#78350f'],
+        [1.0, '#1e293b']
+      ], 'rgba(255,190,110,0.95)', 195, 58, 48);
+
+      var envNightRT = bakeEnv([
+        [0.0, '#020617'],
+        [0.42, '#0f172a'],
+        [0.52, '#1e293b'],
+        [0.65, '#0f172a'],
+        [1.0, '#020617']
+      ], 'rgba(147,197,253,0.45)', 70, 34, 34);
+
+      pmrem.dispose();
+      return {
+        day: envDayRT,
+        sunset: envSunsetRT,
+        night: envNightRT
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function createAptFacadePBR() {
+    var size = IS_MOBILE_PBR ? 512 : 1024;
+    var dayC = document.createElement('canvas');
+    var sunsetC = document.createElement('canvas');
+    var nightC = document.createElement('canvas');
+    var emC = document.createElement('canvas');
+    var bumpC = document.createElement('canvas');
+    var roughC = document.createElement('canvas');
+    dayC.width = sunsetC.width = nightC.width = emC.width = bumpC.width = roughC.width = size;
+    dayC.height = sunsetC.height = nightC.height = emC.height = bumpC.height = roughC.height = size;
+
+    var dCtx = dayC.getContext('2d');
+    var sCtx = sunsetC.getContext('2d');
+    var nCtx = nightC.getContext('2d');
+    var eCtx = emC.getContext('2d');
+    var bCtx = bumpC.getContext('2d');
+    var rCtx = roughC.getContext('2d');
+
+    // 1) 베이스 외벽 도장 / 스터코 (중립 밝은 톤 -> mat.color 틴트와 자연스럽게 결합)
+    dCtx.fillStyle = '#f1f3f6';
+    dCtx.fillRect(0, 0, size, size);
+    sCtx.fillStyle = '#f4ece3';
+    sCtx.fillRect(0, 0, size, size);
+    nCtx.fillStyle = '#8b95a8';
+    nCtx.fillRect(0, 0, size, size);
+    eCtx.fillStyle = '#000000';
+    eCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = 'rgb(168,168,168)';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = 'rgb(218,218,218)';
+    rCtx.fillRect(0, 0, size, size);
+
+    // 미세 콘크리트/스터코 입자 노이즈
+    var seed = 4219;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    var grainCount = IS_MOBILE_PBR ? 1800 : 4200;
+    for (var g = 0; g < grainCount; g++) {
+      var gx = rand() * size;
+      var gy = rand() * size;
+      var gw = 1 + rand() * 2.5;
+      var ga = 0.02 + rand() * 0.035;
+      var bright = rand() > 0.5 ? 255 : 140;
+      dCtx.fillStyle = 'rgba(' + bright + ',' + bright + ',' + bright + ',' + ga + ')';
+      dCtx.fillRect(gx, gy, gw, gw);
+      sCtx.fillStyle = 'rgba(' + bright + ',' + bright + ',' + bright + ',' + ga + ')';
+      sCtx.fillRect(gx, gy, gw, gw);
+      var bv = Math.floor(156 + rand() * 24);
+      bCtx.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+      bCtx.fillRect(gx, gy, gw, gw);
+    }
+
+    // 2x2 그리드 (가로 2베이 = 7.2m, 세로 2개층 = 5.7m)
+    var rows = 2;
+    var cols = 2;
+    var cellW = size / cols;
+    var cellH = size / rows;
+    var litPattern = [
+      [1, 0],
+      [0, 1]
+    ];
+    var warmPalettes = [
+      ['#ffe5a8', '#f5b864'],
+      ['#fff2cc', '#ffd180'],
+      ['#dbeafe', '#93c5fd'],
+      ['#ffdf9e', '#e8a856']
+    ];
+
+    for (var row = 0; row < rows; row++) {
+      var y0 = row * cellH;
+      var slabH = Math.round(cellH * 0.13);
+
+      // 층간 슬래브 띠 (상단 화이트/라이트그레이 몰딩 + 하단 미세 처마 그림자)
+      dCtx.fillStyle = '#e2e6ec';
+      dCtx.fillRect(0, y0, size, slabH);
+      dCtx.fillStyle = 'rgba(15,23,42,0.14)';
+      dCtx.fillRect(0, y0 + slabH, size, Math.max(2, Math.round(cellH * 0.018)));
+
+      sCtx.fillStyle = '#e6ddd4';
+      sCtx.fillRect(0, y0, size, slabH);
+      sCtx.fillStyle = 'rgba(67,20,7,0.18)';
+      sCtx.fillRect(0, y0 + slabH, size, Math.max(2, Math.round(cellH * 0.018)));
+
+      nCtx.fillStyle = '#6f7a8f';
+      nCtx.fillRect(0, y0, size, slabH);
+      nCtx.fillStyle = 'rgba(2,6,23,0.35)';
+      nCtx.fillRect(0, y0 + slabH, size, Math.max(2, Math.round(cellH * 0.018)));
+
+      bCtx.fillStyle = 'rgb(228,228,228)';
+      bCtx.fillRect(0, y0, size, slabH);
+      bCtx.fillStyle = 'rgb(112,112,112)';
+      bCtx.fillRect(0, y0 + slabH, size, Math.max(2, Math.round(cellH * 0.02)));
+
+      rCtx.fillStyle = 'rgb(192,192,192)';
+      rCtx.fillRect(0, y0, size, slabH);
+
+      for (var col = 0; col < cols; col++) {
+        var x0 = col * cellW;
+        // 세대 경계 수직 신축 줄눈
+        dCtx.fillStyle = 'rgba(30,41,59,0.12)';
+        dCtx.fillRect(x0, y0, Math.max(2, Math.round(size * 0.004)), cellH);
+        sCtx.fillStyle = 'rgba(30,41,59,0.14)';
+        sCtx.fillRect(x0, y0, Math.max(2, Math.round(size * 0.004)), cellH);
+        nCtx.fillStyle = 'rgba(2,6,23,0.30)';
+        nCtx.fillRect(x0, y0, Math.max(2, Math.round(size * 0.004)), cellH);
+        bCtx.fillStyle = 'rgb(100,100,100)';
+        bCtx.fillRect(x0, y0, Math.max(2, Math.round(size * 0.005)), cellH);
+
+        // 창호 개구부 (여백 포함)
+        var padX = Math.round(cellW * 0.11);
+        var winX = x0 + padX;
+        var winW = cellW - padX * 2;
+        var winY = y0 + slabH + Math.round(cellH * 0.07);
+        var winH = Math.round(cellH * 0.68);
+        var frameT = Math.max(3, Math.round(cellW * 0.022));
+
+        // 창틀 외곽 음영 + 알루미늄 섀시 프레임
+        dCtx.fillStyle = '#334155';
+        dCtx.fillRect(winX - frameT, winY - frameT, winW + frameT * 2, winH + frameT * 2);
+        sCtx.fillStyle = '#3b333a';
+        sCtx.fillRect(winX - frameT, winY - frameT, winW + frameT * 2, winH + frameT * 2);
+        nCtx.fillStyle = '#1e293b';
+        nCtx.fillRect(winX - frameT, winY - frameT, winW + frameT * 2, winH + frameT * 2);
+
+        bCtx.fillStyle = 'rgb(198,198,198)';
+        bCtx.fillRect(winX - frameT, winY - frameT, winW + frameT * 2, winH + frameT * 2);
+        rCtx.fillStyle = 'rgb(96,96,96)';
+        rCtx.fillRect(winX - frameT, winY - frameT, winW + frameT * 2, winH + frameT * 2);
+
+        // 1) 주간 유리창 (Low-E 하늘 반사 그라데이션 + 대각선 광택)
+        var dayGlass = dCtx.createLinearGradient(winX, winY, winX + winW * 0.3, winY + winH);
+        dayGlass.addColorStop(0.0, '#4a6b8c');
+        dayGlass.addColorStop(0.35, '#2c4663');
+        dayGlass.addColorStop(0.70, '#1e334a');
+        dayGlass.addColorStop(1.0, '#2a425c');
+        dCtx.fillStyle = dayGlass;
+        dCtx.fillRect(winX, winY, winW, winH);
+        // 대각선 유리 광택
+        dCtx.save();
+        dCtx.beginPath();
+        dCtx.rect(winX, winY, winW, winH);
+        dCtx.clip();
+        dCtx.fillStyle = 'rgba(224,242,254,0.16)';
+        dCtx.beginPath();
+        dCtx.moveTo(winX + winW * 0.08, winY);
+        dCtx.lineTo(winX + winW * 0.42, winY);
+        dCtx.lineTo(winX + winW * 0.14, winY + winH);
+        dCtx.lineTo(winX - winW * 0.12, winY + winH);
+        dCtx.closePath();
+        dCtx.fill();
+        dCtx.restore();
+
+        // 2) 노을 유리창 (따뜻한 오렌지-골드 석양 반사)
+        var sunGlass = sCtx.createLinearGradient(winX, winY, winX, winY + winH);
+        sunGlass.addColorStop(0.0, '#9a3412');
+        sunGlass.addColorStop(0.32, '#ea580c');
+        sunGlass.addColorStop(0.62, '#fb923c');
+        sunGlass.addColorStop(1.0, '#312e81');
+        sCtx.fillStyle = sunGlass;
+        sCtx.fillRect(winX, winY, winW, winH);
+
+        // 3) 야간 유리창 + 실내등 발광(emissiveMap)
+        var isLit = litPattern[row][col] === 1;
+        var pal = warmPalettes[(row * cols + col) % warmPalettes.length];
+        if (isLit) {
+          var litGrad = nCtx.createLinearGradient(winX, winY, winX, winY + winH);
+          litGrad.addColorStop(0.0, pal[0]);
+          litGrad.addColorStop(0.55, pal[1]);
+          litGrad.addColorStop(1.0, '#b47432');
+          nCtx.fillStyle = litGrad;
+          nCtx.fillRect(winX, winY, winW, winH);
+
+          var emGrad = eCtx.createLinearGradient(winX, winY, winX, winY + winH);
+          emGrad.addColorStop(0.0, pal[0]);
+          emGrad.addColorStop(0.60, pal[1]);
+          emGrad.addColorStop(1.0, '#9a5b24');
+          eCtx.fillStyle = emGrad;
+          eCtx.fillRect(winX, winY, winW, winH);
+
+          // 실내 커튼/블라인드 미세 음영
+          eCtx.fillStyle = 'rgba(0,0,0,0.22)';
+          eCtx.fillRect(winX, winY, winW * 0.14, winH);
+          eCtx.fillRect(winX + winW * 0.86, winY, winW * 0.14, winH);
+        } else {
+          var darkGlass = nCtx.createLinearGradient(winX, winY, winX, winY + winH);
+          darkGlass.addColorStop(0.0, '#131f38');
+          darkGlass.addColorStop(0.5, '#0b1324');
+          darkGlass.addColorStop(1.0, '#070d1a');
+          nCtx.fillStyle = darkGlass;
+          nCtx.fillRect(winX, winY, winW, winH);
+        }
+
+        // 유리 영역은 오목(bump 낮음) + 거울 반사(roughness 매우 낮음)
+        bCtx.fillStyle = 'rgb(72,72,72)';
+        bCtx.fillRect(winX, winY, winW, winH);
+        rCtx.fillStyle = 'rgb(24,24,24)';
+        rCtx.fillRect(winX, winY, winW, winH);
+
+        // 창호 내부 수직 멀리언 (3분할 발코니 창호)
+        var mullionW = Math.max(2, Math.round(winW * 0.028));
+        var m1 = Math.round(winX + winW * 0.33);
+        var m2 = Math.round(winX + winW * 0.67);
+        [m1, m2].forEach(function (mx) {
+          dCtx.fillStyle = '#334155';
+          dCtx.fillRect(mx, winY, mullionW, winH);
+          sCtx.fillStyle = '#3b333a';
+          sCtx.fillRect(mx, winY, mullionW, winH);
+          nCtx.fillStyle = '#1e293b';
+          nCtx.fillRect(mx, winY, mullionW, winH);
+          eCtx.fillStyle = '#000000';
+          eCtx.fillRect(mx, winY, mullionW, winH);
+          bCtx.fillStyle = 'rgb(185,185,185)';
+          bCtx.fillRect(mx, winY, mullionW, winH);
+          rCtx.fillStyle = 'rgb(95,95,95)';
+          rCtx.fillRect(mx, winY, mullionW, winH);
+        });
+
+        // 발코니 하단 강화유리 난간 + 수평 금속 핸드레일 (창문 하단 34%)
+        var railY = Math.round(winY + winH * 0.66);
+        var railH = Math.max(3, Math.round(winH * 0.045));
+        dCtx.fillStyle = 'rgba(203,213,225,0.22)';
+        dCtx.fillRect(winX, railY, winW, winY + winH - railY);
+        dCtx.fillStyle = '#475569';
+        dCtx.fillRect(winX, railY, winW, railH);
+        dCtx.fillStyle = '#94a3b8';
+        dCtx.fillRect(winX, railY, winW, Math.max(1, Math.round(railH * 0.35)));
+
+        sCtx.fillStyle = 'rgba(253,186,116,0.18)';
+        sCtx.fillRect(winX, railY, winW, winY + winH - railY);
+        sCtx.fillStyle = '#475569';
+        sCtx.fillRect(winX, railY, winW, railH);
+
+        nCtx.fillStyle = 'rgba(15,23,42,0.45)';
+        nCtx.fillRect(winX, railY, winW, winY + winH - railY);
+        nCtx.fillStyle = '#1e293b';
+        nCtx.fillRect(winX, railY, winW, railH);
+        eCtx.fillStyle = 'rgba(0,0,0,0.45)';
+        eCtx.fillRect(winX, railY, winW, winY + winH - railY);
+        eCtx.fillStyle = '#000000';
+        eCtx.fillRect(winX, railY, winW, railH);
+
+        bCtx.fillStyle = 'rgb(210,210,210)';
+        bCtx.fillRect(winX, railY, winW, railH);
+        rCtx.fillStyle = 'rgb(75,75,75)';
+        rCtx.fillRect(winX, railY, winW, railH);
+      }
+    }
+
+    var rx = 1 / 7.2;
+    var ry = 1 / 5.7;
+    return {
+      mapDay: configurePBRTex(dayC, true, rx, ry),
+      mapSunset: configurePBRTex(sunsetC, true, rx, ry),
+      mapNight: configurePBRTex(nightC, true, rx, ry),
+      emissiveMapNight: configurePBRTex(emC, true, rx, ry),
+      bumpMap: configurePBRTex(bumpC, false, rx, ry),
+      roughnessMap: configurePBRTex(roughC, false, rx, ry)
+    };
+  }
+
+  function createStoneBaseFacadePBR() {
+    var size = IS_MOBILE_PBR ? 512 : 512;
+    var dayC = document.createElement('canvas');
+    var sunsetC = document.createElement('canvas');
+    var nightC = document.createElement('canvas');
+    var emC = document.createElement('canvas');
+    var bumpC = document.createElement('canvas');
+    var roughC = document.createElement('canvas');
+    dayC.width = sunsetC.width = nightC.width = emC.width = bumpC.width = roughC.width = size;
+    dayC.height = sunsetC.height = nightC.height = emC.height = bumpC.height = roughC.height = size;
+
+    var dCtx = dayC.getContext('2d');
+    var sCtx = sunsetC.getContext('2d');
+    var nCtx = nightC.getContext('2d');
+    var eCtx = emC.getContext('2d');
+    var bCtx = bumpC.getContext('2d');
+    var rCtx = roughC.getContext('2d');
+
+    // 포천석/화강석 기단부 석재 패널 (4x3 석재 블록)
+    var seed = 8831;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    eCtx.fillStyle = '#000000';
+    eCtx.fillRect(0, 0, size, size);
+
+    var sRows = 4, sCols = 4;
+    var bw = size / sCols, bh = size / sRows;
+    for (var r = 0; r < sRows; r++) {
+      for (var c = 0; c < sCols; c++) {
+        var delta = Math.floor((rand() - 0.5) * 18);
+        var dBase = 138 + delta;
+        dCtx.fillStyle = 'rgb(' + (dBase + 4) + ',' + (dBase + 2) + ',' + dBase + ')';
+        dCtx.fillRect(c * bw, r * bh, bw, bh);
+
+        sCtx.fillStyle = 'rgb(' + (dBase + 16) + ',' + (dBase + 2) + ',' + (dBase - 8) + ')';
+        sCtx.fillRect(c * bw, r * bh, bw, bh);
+
+        var nBase = 62 + Math.floor(delta * 0.5);
+        nCtx.fillStyle = 'rgb(' + nBase + ',' + (nBase + 5) + ',' + (nBase + 14) + ')';
+        nCtx.fillRect(c * bw, r * bh, bw, bh);
+
+        bCtx.fillStyle = 'rgb(' + (175 + Math.floor(delta * 0.4)) + ',' + (175 + Math.floor(delta * 0.4)) + ',' + (175 + Math.floor(delta * 0.4)) + ')';
+        bCtx.fillRect(c * bw, r * bh, bw, bh);
+
+        rCtx.fillStyle = 'rgb(' + (185 + Math.floor(delta * 0.6)) + ',' + (185 + Math.floor(delta * 0.6)) + ',' + (185 + Math.floor(delta * 0.6)) + ')';
+        rCtx.fillRect(c * bw, r * bh, bw, bh);
+
+        // 석재 메지 줄눈
+        dCtx.strokeStyle = 'rgba(30,41,59,0.28)';
+        dCtx.lineWidth = 2;
+        dCtx.strokeRect(c * bw, r * bh, bw, bh);
+        sCtx.strokeStyle = 'rgba(30,41,59,0.32)';
+        sCtx.lineWidth = 2;
+        sCtx.strokeRect(c * bw, r * bh, bw, bh);
+        nCtx.strokeStyle = 'rgba(2,6,23,0.45)';
+        nCtx.lineWidth = 2;
+        nCtx.strokeRect(c * bw, r * bh, bw, bh);
+        bCtx.strokeStyle = 'rgb(85,85,85)';
+        bCtx.lineWidth = 2;
+        bCtx.strokeRect(c * bw, r * bh, bw, bh);
+      }
+    }
+
+    // 기단부 로비/저층 대형 유리창 (중앙 1베이)
+    var lx = Math.round(size * 0.22), lw = Math.round(size * 0.56);
+    var ly = Math.round(size * 0.24), lh = Math.round(size * 0.58);
+    dCtx.fillStyle = '#1e293b';
+    dCtx.fillRect(lx - 4, ly - 4, lw + 8, lh + 8);
+    dCtx.fillStyle = '#2b445f';
+    dCtx.fillRect(lx, ly, lw, lh);
+    sCtx.fillStyle = '#3b333a';
+    sCtx.fillRect(lx - 4, ly - 4, lw + 8, lh + 8);
+    sCtx.fillStyle = '#c2410c';
+    sCtx.fillRect(lx, ly, lw, lh);
+    nCtx.fillStyle = '#1e293b';
+    nCtx.fillRect(lx - 4, ly - 4, lw + 8, lh + 8);
+    nCtx.fillStyle = '#ffd996';
+    nCtx.fillRect(lx, ly, lw, lh);
+    eCtx.fillStyle = '#ffcf7d';
+    eCtx.fillRect(lx, ly, lw, lh);
+    bCtx.fillStyle = 'rgb(65,65,65)';
+    bCtx.fillRect(lx, ly, lw, lh);
+    rCtx.fillStyle = 'rgb(22,22,22)';
+    rCtx.fillRect(lx, ly, lw, lh);
+
+    // 로비 유리 멀리언
+    var mx = Math.round(lx + lw * 0.5);
+    [dCtx, sCtx, nCtx].forEach(function (c2) {
+      c2.fillStyle = '#1e293b';
+      c2.fillRect(mx - 2, ly, 4, lh);
+    });
+    eCtx.fillStyle = '#000000';
+    eCtx.fillRect(mx - 2, ly, 4, lh);
+
+    var rx = 1 / 4.2;
+    var ry = 1 / 3.0;
+    return {
+      mapDay: configurePBRTex(dayC, true, rx, ry),
+      mapSunset: configurePBRTex(sunsetC, true, rx, ry),
+      mapNight: configurePBRTex(nightC, true, rx, ry),
+      emissiveMapNight: configurePBRTex(emC, true, rx, ry),
+      bumpMap: configurePBRTex(bumpC, false, rx, ry),
+      roughnessMap: configurePBRTex(roughC, false, rx, ry)
+    };
+  }
+
+  function createRooftopPBR() {
+    var size = 512;
+    var diffC = document.createElement('canvas');
+    var bumpC = document.createElement('canvas');
+    var roughC = document.createElement('canvas');
+    diffC.width = bumpC.width = roughC.width = size;
+    diffC.height = bumpC.height = roughC.height = size;
+    var dCtx = diffC.getContext('2d');
+    var bCtx = bumpC.getContext('2d');
+    var rCtx = roughC.getContext('2d');
+
+    // 차분한 건축 콘크리트/방수 옥상 바닥
+    dCtx.fillStyle = '#cfd6de';
+    dCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = 'rgb(165,165,165)';
+    bCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = 'rgb(212,212,212)';
+    rCtx.fillRect(0, 0, size, size);
+
+    var seed = 3191;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    for (var i = 0; i < 1600; i++) {
+      var x = rand() * size, y = rand() * size, w = 1 + rand() * 3;
+      var v = Math.floor(195 + rand() * 25);
+      dCtx.fillStyle = 'rgba(' + v + ',' + (v + 3) + ',' + (v + 6) + ',0.25)';
+      dCtx.fillRect(x, y, w, w);
+      var bv = Math.floor(150 + rand() * 30);
+      bCtx.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+      bCtx.fillRect(x, y, w, w);
+    }
+    // 신축 줄눈 그리드
+    var step = size / 4;
+    dCtx.strokeStyle = 'rgba(71,85,105,0.22)';
+    dCtx.lineWidth = 2;
+    bCtx.strokeStyle = 'rgb(110,110,110)';
+    bCtx.lineWidth = 2;
+    for (var k = 0; k <= 4; k++) {
+      dCtx.beginPath(); dCtx.moveTo(k * step, 0); dCtx.lineTo(k * step, size); dCtx.stroke();
+      dCtx.beginPath(); dCtx.moveTo(0, k * step); dCtx.lineTo(size, k * step); dCtx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(k * step, 0); bCtx.lineTo(k * step, size); bCtx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(0, k * step); bCtx.lineTo(size, k * step); bCtx.stroke();
+    }
+
+    var rxy = 1 / 6.0;
+    return {
+      map: configurePBRTex(diffC, true, rxy, rxy),
+      bumpMap: configurePBRTex(bumpC, false, rxy, rxy),
+      roughnessMap: configurePBRTex(roughC, false, rxy, rxy)
+    };
+  }
+
+  function createNeighborFacadePBR() {
+    var size = 256;
+    var diffC = document.createElement('canvas');
+    var emC = document.createElement('canvas');
+    var bumpC = document.createElement('canvas');
+    diffC.width = emC.width = bumpC.width = size;
+    diffC.height = emC.height = bumpC.height = size;
+    var dCtx = diffC.getContext('2d');
+    var eCtx = emC.getContext('2d');
+    var bCtx = bumpC.getContext('2d');
+
+    dCtx.fillStyle = '#e8ecf2';
+    dCtx.fillRect(0, 0, size, size);
+    eCtx.fillStyle = '#000000';
+    eCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = 'rgb(175,175,175)';
+    bCtx.fillRect(0, 0, size, size);
+
+    var nRows = 4, nCols = 4;
+    var cw = size / nCols, ch = size / nRows;
+    var seed = 5527;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    for (var r = 0; r < nRows; r++) {
+      dCtx.fillStyle = 'rgba(100,116,139,0.16)';
+      dCtx.fillRect(0, r * ch, size, 4);
+      for (var c = 0; c < nCols; c++) {
+        var wx = c * cw + 8, wy = r * ch + 10, ww = cw - 16, wh = ch - 18;
+        dCtx.fillStyle = '#94a3b8';
+        dCtx.fillRect(wx, wy, ww, wh);
+        bCtx.fillStyle = 'rgb(105,105,105)';
+        bCtx.fillRect(wx, wy, ww, wh);
+        if (rand() < 0.32) {
+          eCtx.fillStyle = rand() > 0.3 ? '#ffd89b' : '#cbd5e1';
+          eCtx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+        }
+      }
+    }
+
+    var rx = 1 / 12.0, ry = 1 / 11.4;
+    return {
+      map: configurePBRTex(diffC, true, rx, ry),
+      emissiveMap: configurePBRTex(emC, true, rx, ry),
+      bumpMap: configurePBRTex(bumpC, false, rx, ry)
+    };
+  }
+
+  var archEnvMaps = createArchitecturalEnvMaps();
+  if (archEnvMaps && archEnvMaps.day) {
+    scene.environment = archEnvMaps.day.texture;
+  }
+  var aptFacadePBR = createAptFacadePBR();
+  var stoneBasePBR = createStoneBaseFacadePBR();
+  var rooftopPBR = createRooftopPBR();
+  var neighborFacadePBR = createNeighborFacadePBR();
+  var currentArchTimePhase = 'day';
+
   var controls = new THREE.OrbitControls(camera, renderer.domElement);
   window.debugControls = controls;
   controls.enableDamping = true;
@@ -626,7 +1196,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    // 야간 및 황혼/노을(태양 고도 15° 미만) 시 건물 와이어프레임(외곽선)을 차분한 밝은 회색(#94a3b8)으로, 주간 시 슬레이트(#1e293b)로 전환
+    // 야간 및 황혼/노을(태양 고도 15° 미만) 시 건물 외곽선 및 주간/노을/야간 PBR 파사드 텍스처 전환
     var altDegForWireframe = Math.round(Math.asin(Math.max(-1, Math.min(1, alt))) * 180 / Math.PI);
     var isTwilightOrNight = isNightMode || altDegForWireframe < 15;
     var wireframeHex = isTwilightOrNight ? 0x94a3b8 : 0x1e293b;
@@ -634,13 +1204,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     if (typeof celLineMat !== 'undefined' && celLineMat && celLineMat.color) {
       celLineMat.color.setHex(wireframeHex);
     }
-    if (typeof interactiveFloors !== 'undefined' && Array.isArray(interactiveFloors)) {
-      for (var wfIdx = 0; wfIdx < interactiveFloors.length; wfIdx++) {
-        var wfMesh = interactiveFloors[wfIdx];
-        if (wfMesh && wfMesh.userData && wfMesh.userData.edgeLine && wfMesh.userData.edgeLine.material) {
-          wfMesh.userData.edgeLine.material.color.setHex(wireframeHex);
-        }
-      }
+    if (typeof celLineFocusMat !== 'undefined' && celLineFocusMat && celLineFocusMat.color) {
+      celLineFocusMat.color.setHex(wireframeHex);
+    }
+    if (typeof celLineDimMat !== 'undefined' && celLineDimMat && celLineDimMat.color) {
+      celLineDimMat.color.setHex(wireframeHex);
+    }
+    if (typeof syncArchitecturalTimeTextures === 'function') {
+      syncArchitecturalTimeTextures(alt, isNightMode);
     }
 
     renderShinkaiSky(currentHour);
@@ -1153,6 +1724,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       if (am.userData && am.userData.edgeLine) {
         am.userData.edgeLine.position.y = gy;
       }
+    });
+    // 1-2. 3D 옥상 파라펫/옥탑 코어 지형 고도 반영
+    rooftopDetailMeshes.forEach(function (rm) {
+      if (rm.userData._origBaseY === undefined) rm.userData._origBaseY = rm.position.y;
+      var dongKey = rm.userData && rm.userData.dong;
+      var dc = dongKey && dongCenters[dongKey];
+      var gy = dc ? getTerrainY(dc.x, dc.z) : 0;
+      rm.position.y = rm.userData._origBaseY + gy;
     });
     scene.traverse(function (obj) {
       if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
@@ -2582,14 +3161,20 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     return step2;
   }
 
-  // --- 6. 주변 건물 (Neighbor Buildings): 부드러운 연회색 (Soft Light Grayscale) ---
-  // 메인 타겟 단지가 돋보이도록 주변 배경 아파트는 한층 더 화사하고 연한 그레이(#e5e7eb)로 렌더링
+  // --- 6. 주변 건물 (Neighbor Buildings): 건축 매스 PBR 파사드 ---
   var neighborMat = new THREE.MeshStandardMaterial({
     color: 0xe5e7eb,
-    roughness: 0.70,
-    metalness: 0.02,
+    map: neighborFacadePBR.map,
+    bumpMap: neighborFacadePBR.bumpMap,
+    bumpScale: 0.14,
+    emissive: new THREE.Color(0xffd28a),
+    emissiveMap: neighborFacadePBR.emissiveMap,
+    emissiveIntensity: 0.0,
+    roughness: 0.74,
+    metalness: 0.05,
+    envMapIntensity: 0.55,
     transparent: true,
-    opacity: 0.68
+    opacity: 0.78
   });
 
   var neighborLineMat = new THREE.LineBasicMaterial({
@@ -2714,10 +3299,16 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var constantScreenBillboards = [];
   var interactiveFloors = [];
   var auxBuildingMeshes = [];
+  var rooftopDetailMeshes = [];
   var auxBuildingMat = new THREE.MeshStandardMaterial({
     color: 0xe2e8f0,
-    roughness: 0.72,
-    metalness: 0.04
+    map: stoneBasePBR.mapDay,
+    bumpMap: stoneBasePBR.bumpMap,
+    bumpScale: 0.14,
+    roughnessMap: stoneBasePBR.roughnessMap,
+    roughness: 0.88,
+    metalness: 0.06,
+    envMapIntensity: 0.85
   });
   var dongMeshes = {};
   var dongCenters = {};
@@ -2749,12 +3340,203 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   // 층간 화이트 몰딩 슬래브 색상
   var slabColor = new THREE.Color(0xf8fafc);
 
-  // 셀 작화(Cel Outline) 펜선 기본 머티리얼 템플릿 (주간 슬레이트 / 황혼·야간 밝은 회색)
+  // 셀 작화(Cel Outline) 펜선 공유 머티리얼 (은은한 건축 음영선으로 PBR 파사드 강조)
   var celLineMat = new THREE.LineBasicMaterial({
     color: currentWireframeHex,
     transparent: true,
-    opacity: 0.55
+    opacity: 0.18
   });
+  var celLineFocusMat = new THREE.LineBasicMaterial({
+    color: currentWireframeHex,
+    transparent: true,
+    opacity: 0.28
+  });
+  var celLineDimMat = new THREE.LineBasicMaterial({
+    color: currentWireframeHex,
+    transparent: true,
+    opacity: 0.06
+  });
+
+  // =========================================================================
+  // ★ 공유 PBR 아파트 머티리얼 풀 (대단지에서도 머티리얼 수천 개 복제 제거) ★
+  // =========================================================================
+  var aptTopRoofMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    map: rooftopPBR.map,
+    bumpMap: rooftopPBR.bumpMap,
+    bumpScale: 0.12,
+    roughnessMap: rooftopPBR.roughnessMap,
+    roughness: 0.92,
+    metalness: 0.04,
+    envMapIntensity: 0.70
+  });
+  var aptTopSlabMat = new THREE.MeshStandardMaterial({
+    color: 0xdce2ea,
+    roughness: 0.82,
+    metalness: 0.04,
+    envMapIntensity: 0.55
+  });
+
+  function makeAptSidePBRMat(tintColor) {
+    return new THREE.MeshStandardMaterial({
+      color: tintColor.clone(),
+      map: aptFacadePBR.mapDay,
+      bumpMap: aptFacadePBR.bumpMap,
+      bumpScale: 0.18,
+      roughnessMap: aptFacadePBR.roughnessMap,
+      roughness: 1.0,
+      metalness: 0.14,
+      envMapIntensity: 1.15,
+      emissive: new THREE.Color(0xffd699),
+      emissiveMap: aptFacadePBR.emissiveMapNight,
+      emissiveIntensity: 0.0
+    });
+  }
+
+  var aptSideBaseMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    map: stoneBasePBR.mapDay,
+    bumpMap: stoneBasePBR.bumpMap,
+    bumpScale: 0.20,
+    roughnessMap: stoneBasePBR.roughnessMap,
+    roughness: 1.0,
+    metalness: 0.10,
+    envMapIntensity: 0.95,
+    emissive: new THREE.Color(0xffd596),
+    emissiveMap: stoneBasePBR.emissiveMapNight,
+    emissiveIntensity: 0.0
+  });
+  var aptSideBandMats = {
+    low: makeAptSidePBRMat(bandColors.low),
+    mid: makeAptSidePBRMat(bandColors.mid),
+    high: makeAptSidePBRMat(bandColors.high)
+  };
+  var aptDimMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    roughness: 0.80,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.22
+  });
+  var aptHoverMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    map: aptFacadePBR.mapDay,
+    roughness: 0.45,
+    metalness: 0.08,
+    emissive: new THREE.Color(0xca8a04),
+    emissiveIntensity: 0.35
+  });
+  var aptActivePOVMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    map: aptFacadePBR.mapDay,
+    roughness: 0.42,
+    metalness: 0.10,
+    emissive: new THREE.Color(0xd97706),
+    emissiveIntensity: 0.52
+  });
+  var rooftopParapetMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.72,
+    metalness: 0.06,
+    envMapIntensity: 0.80
+  });
+  var rooftopCoreMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dee7,
+    bumpMap: rooftopPBR.bumpMap,
+    bumpScale: 0.10,
+    roughness: 0.78,
+    metalness: 0.06,
+    envMapIntensity: 0.80
+  });
+  var rooftopCapMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.48,
+    metalness: 0.22,
+    envMapIntensity: 1.05
+  });
+
+  function restoreUnitVisualState(mesh) {
+    if (!mesh || !mesh.userData) return;
+    if (mesh === activePOVFloor) {
+      mesh.material = [aptActivePOVMat, aptActivePOVMat];
+      return;
+    }
+    if (activeFocusedDong && activeFocusedDong !== 'all' && mesh.userData.dong !== activeFocusedDong) {
+      mesh.material = [aptDimMat, aptDimMat];
+      if (mesh.userData.edgeLine) mesh.userData.edgeLine.material = celLineDimMat;
+    } else {
+      mesh.material = mesh.userData.defaultMaterial;
+      if (mesh.userData.edgeLine) {
+        mesh.userData.edgeLine.material = (activeFocusedDong && activeFocusedDong !== 'all') ? celLineFocusMat : celLineMat;
+      }
+    }
+  }
+
+  function syncArchitecturalTimeTextures(alt, isNight) {
+    var phase = isNight ? 'night' : (alt < 0.22 ? 'sunset' : 'day');
+    var twilightT = (!isNight && alt < 0.22) ? Math.max(0, Math.min(1, 1 - alt / 0.22)) : 0;
+
+    if (archEnvMaps && currentArchTimePhase !== phase) {
+      if (phase === 'night' && archEnvMaps.night) scene.environment = archEnvMaps.night.texture;
+      else if (phase === 'sunset' && archEnvMaps.sunset) scene.environment = archEnvMaps.sunset.texture;
+      else if (archEnvMaps.day) scene.environment = archEnvMaps.day.texture;
+    }
+
+    var targetAptMap = phase === 'night' ? aptFacadePBR.mapNight : (phase === 'sunset' ? aptFacadePBR.mapSunset : aptFacadePBR.mapDay);
+    var targetBaseMap = phase === 'night' ? stoneBasePBR.mapNight : (phase === 'sunset' ? stoneBasePBR.mapSunset : stoneBasePBR.mapDay);
+    var aptEmissiveInt = phase === 'night' ? 1.35 : (phase === 'sunset' ? (0.14 + twilightT * 0.52) : 0.0);
+    var baseEmissiveInt = phase === 'night' ? 1.15 : (phase === 'sunset' ? (0.18 + twilightT * 0.55) : 0.0);
+    var aptEnvInt = phase === 'night' ? 0.65 : (phase === 'sunset' ? 1.25 : 1.15);
+
+    ['low', 'mid', 'high'].forEach(function (k) {
+      var m = aptSideBandMats[k];
+      if (!m) return;
+      if (m.map !== targetAptMap) {
+        m.map = targetAptMap;
+        m.needsUpdate = true;
+      }
+      m.emissiveIntensity = aptEmissiveInt;
+      m.envMapIntensity = aptEnvInt;
+    });
+
+    if (aptSideBaseMat.map !== targetBaseMap) {
+      aptSideBaseMat.map = targetBaseMap;
+      aptSideBaseMat.needsUpdate = true;
+    }
+    aptSideBaseMat.emissiveIntensity = baseEmissiveInt;
+    aptSideBaseMat.envMapIntensity = phase === 'night' ? 0.55 : (phase === 'sunset' ? 1.05 : 0.95);
+
+    if (auxBuildingMat.map !== targetBaseMap) {
+      auxBuildingMat.map = targetBaseMap;
+      auxBuildingMat.needsUpdate = true;
+    }
+
+    if (neighborMat) {
+      neighborMat.emissiveIntensity = phase === 'night' ? 0.42 : (phase === 'sunset' ? twilightT * 0.22 : 0.0);
+      neighborMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.65 : 0.55);
+    }
+
+    if (phase === 'night') {
+      aptTopRoofMat.color.setHex(0x64748b);
+      rooftopParapetMat.color.setHex(0x64748b);
+      rooftopCoreMat.color.setHex(0x52627a);
+      rooftopCapMat.color.setHex(0x1e293b);
+    } else if (phase === 'sunset') {
+      aptTopRoofMat.color.setHex(0xe9d8c8);
+      rooftopParapetMat.color.setHex(0xe8d5c4);
+      rooftopCoreMat.color.setHex(0xdcc9b8);
+      rooftopCapMat.color.setHex(0x574c4f);
+    } else {
+      aptTopRoofMat.color.setHex(0xe2e8f0);
+      rooftopParapetMat.color.setHex(0xe2e8f0);
+      rooftopCoreMat.color.setHex(0xd8dee7);
+      rooftopCapMat.color.setHex(0x475569);
+    }
+
+    currentArchTimePhase = phase;
+  }
+  var initArchSolar = getSunDirectionForTime(currentHour, currentSeason);
+  syncArchitecturalTimeTextures(initArchSolar.altitude, initArchSolar.altitude <= 0.0);
 
   var buildings = data3d.buildings || [];
   var complexMinX = 999999, complexMaxX = -999999, complexMinZ = 999999, complexMaxZ = -999999;
@@ -2995,6 +3777,11 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         bandLabel = '고층';
       }
       var baseColor = bandColors[band].clone();
+      var isStoneBaseFloor = (totalFloors >= 4 && f <= 2);
+      var isRoofFloor = (f === totalFloors);
+      var floorTopMat = isRoofFloor ? aptTopRoofMat : aptTopSlabMat;
+      var floorSideMat = isStoneBaseFloor ? aptSideBaseMat : aptSideBandMats[band];
+      var floorMatPair = [floorTopMat, floorSideMat];
 
       if (lines.length > 1 && buildingAxes && hasValidUnitSlices) {
         for (var li = 0; li < lines.length; li++) {
@@ -3009,13 +3796,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
           var lineNum = parseInt(lineObj.line, 10);
           var hoName = f + ('0' + lineNum).slice(-2) + '호';
-          var mat = new THREE.MeshStandardMaterial({
-            color: baseColor.clone(),
-            roughness: 0.42,
-            metalness: 0.06
-          });
+          var unitTopMat = (f === lineMax) ? aptTopRoofMat : floorTopMat;
+          var unitDefaultMat = [unitTopMat, floorSideMat];
 
-          var unitMesh = new THREE.Mesh(geom, mat);
+          var unitMesh = new THREE.Mesh(geom, unitDefaultMat);
           unitMesh.position.y = (f - 1) * floorHeight;
           unitMesh.castShadow = true;
           unitMesh.receiveShadow = true;
@@ -3034,6 +3818,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
             band: band,
             bandLabel: bandLabel,
             baseColor: baseColor,
+            defaultMaterial: unitDefaultMat,
             isFloor: true,
             isUnit: true,
             directSunlightFootprint: sunlightUnitFootprints[li] || sunlightBuildingFootprint,
@@ -3045,7 +3830,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           interactiveFloors.push(unitMesh);
           dongList.push(unitMesh);
 
-          var line = new THREE.LineSegments(edgesGeom, celLineMat.clone());
+          var line = new THREE.LineSegments(edgesGeom, celLineMat);
           line.position.copy(unitMesh.position);
           scene.add(line);
           unitMesh.userData.edgeLine = line;
@@ -3053,12 +3838,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       } else {
         var geom = lineGeomCache[0];
         var edgesGeom = lineEdgesCache[0];
-        var mat = new THREE.MeshStandardMaterial({
-          color: baseColor.clone(),
-          roughness: 0.42,
-          metalness: 0.06
-        });
-        var floorMesh = new THREE.Mesh(geom, mat);
+        var floorMesh = new THREE.Mesh(geom, floorMatPair);
         floorMesh.position.y = (f - 1) * floorHeight;
         floorMesh.castShadow = true;
         floorMesh.receiveShadow = true;
@@ -3077,6 +3857,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           band: band,
           bandLabel: bandLabel,
           baseColor: baseColor,
+          defaultMaterial: floorMatPair,
           isFloor: true,
           isUnit: hasUnitLineData,
           directSunlightFootprint: sunlightUnitFootprints[0] || sunlightBuildingFootprint,
@@ -3088,11 +3869,85 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         interactiveFloors.push(floorMesh);
         dongList.push(floorMesh);
 
-        var line = new THREE.LineSegments(edgesGeom, celLineMat.clone());
+        var line = new THREE.LineSegments(edgesGeom, celLineMat);
         line.position.copy(floorMesh.position);
         scene.add(line);
         floorMesh.userData.edgeLine = line;
       }
+    }
+
+    // ★ 3D 옥상 건축 디테일: 파라펫 코핑 + 엘리베이터 기계실/옥탑 코어 ★
+    if (totalFloors >= 4 && dongCenters[dongKey]) {
+      var roofBaseY = totalFloors * floorHeight;
+      var dcRoof = dongCenters[dongKey];
+      var bbRoof = dongBBoxes[dongKey];
+      var spanX = bbRoof ? Math.max(6, bbRoof.maxX - bbRoof.minX) : 14;
+      var spanZ = bbRoof ? Math.max(6, bbRoof.maxZ - bbRoof.minZ) : 14;
+
+      // 1) 최상층 옥상 파라펫 테두리(코핑 턱)
+      var parapetGeom = new THREE.ExtrudeGeometry(baseShape, {
+        depth: 0.55,
+        bevelEnabled: true,
+        bevelSegments: 1,
+        steps: 1,
+        bevelSize: 0.14,
+        bevelThickness: 0.12
+      });
+      parapetGeom.rotateX(-Math.PI / 2);
+      var parapetMesh = new THREE.Mesh(parapetGeom, [aptTopRoofMat, rooftopParapetMat]);
+      parapetMesh.position.y = roofBaseY;
+      parapetMesh.castShadow = true;
+      parapetMesh.receiveShadow = true;
+      parapetMesh.userData = {
+        dong: dongKey,
+        totalFloors: totalFloors,
+        baseOffsetY: 0,
+        _origBaseY: roofBaseY,
+        defaultMaterial: [aptTopRoofMat, rooftopParapetMat]
+      };
+      scene.add(parapetMesh);
+      rooftopDetailMeshes.push(parapetMesh);
+
+      // 2) 옥탑 기계실/계단실 코어 + 옥탑 지붕 처마 갓
+      var majorSpan = Math.max(spanX, spanZ);
+      var minorSpan = Math.min(spanX, spanZ);
+      var coreW = Math.max(4.0, Math.min(9.5, majorSpan * 0.22));
+      var coreD = Math.max(3.2, Math.min(6.4, minorSpan * 0.36));
+      var coreH = Math.max(2.6, Math.min(3.8, 2.2 + totalFloors * 0.06));
+      var coreYaw = (buildingAxes && typeof buildingAxes.angle === 'number') ? -buildingAxes.angle : 0;
+
+      var coreMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW, coreH, coreD), rooftopCoreMat);
+      var coreY = roofBaseY + 0.55 + coreH * 0.5;
+      coreMesh.position.set(dcRoof.x, coreY, dcRoof.z);
+      coreMesh.rotation.y = coreYaw;
+      coreMesh.castShadow = true;
+      coreMesh.receiveShadow = true;
+      coreMesh.userData = {
+        dong: dongKey,
+        totalFloors: totalFloors,
+        baseOffsetY: 0.55 + coreH * 0.5,
+        _origBaseY: coreY,
+        defaultMaterial: rooftopCoreMat
+      };
+      scene.add(coreMesh);
+      rooftopDetailMeshes.push(coreMesh);
+
+      var capH = 0.36;
+      var capMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW + 0.7, capH, coreD + 0.7), rooftopCapMat);
+      var capY = roofBaseY + 0.55 + coreH + capH * 0.5;
+      capMesh.position.set(dcRoof.x, capY, dcRoof.z);
+      capMesh.rotation.y = coreYaw;
+      capMesh.castShadow = true;
+      capMesh.receiveShadow = true;
+      capMesh.userData = {
+        dong: dongKey,
+        totalFloors: totalFloors,
+        baseOffsetY: 0.55 + coreH + capH * 0.5,
+        _origBaseY: capY,
+        defaultMaterial: rooftopCapMat
+      };
+      scene.add(capMesh);
+      rooftopDetailMeshes.push(capMesh);
     }
 
     dongMeshes[dongKey] = dongList;
@@ -4104,12 +4959,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     if (isPOVMode && currentPOVSubMode === 'outward') {
       if (hoveredFloor) {
         if (hoveredFloor !== activePOVFloor) {
-          if (activeFocusedDong && activeFocusedDong !== 'all' && hoveredFloor.userData.dong !== activeFocusedDong) {
-            hoveredFloor.material.color.copy(dimColor);
-          } else {
-            hoveredFloor.material.color.copy(hoveredFloor.userData.baseColor);
-          }
-          hoveredFloor.material.emissive.setHex(0x000000);
+          restoreUnitVisualState(hoveredFloor);
         }
         hoveredFloor = null;
       }
@@ -4132,18 +4982,11 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       var hit = intersects[0].object;
       if (hoveredFloor !== hit) {
         if (hoveredFloor && hoveredFloor !== activePOVFloor) {
-          if (activeFocusedDong && activeFocusedDong !== 'all' && hoveredFloor.userData.dong !== activeFocusedDong) {
-            hoveredFloor.material.color.copy(dimColor);
-          } else {
-            hoveredFloor.material.color.copy(hoveredFloor.userData.baseColor);
-          }
-          hoveredFloor.material.emissive.setHex(0x000000);
+          restoreUnitVisualState(hoveredFloor);
         }
         hoveredFloor = hit;
         // 호버 시 황금빛 햇살 하이라이트 발광
-        hoveredFloor.material.color.setHex(0xfef08a);
-        hoveredFloor.material.emissive.setHex(0xca8a04);
-        hoveredFloor.material.emissiveIntensity = 0.35;
+        hoveredFloor.material = [aptHoverMat, aptHoverMat];
 
         if (tooltip && ttDong && ttFloor) {
           var u = hit.userData;
@@ -4156,12 +4999,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     } else {
       if (hoveredFloor) {
         if (hoveredFloor !== activePOVFloor) {
-          if (activeFocusedDong && activeFocusedDong !== 'all' && hoveredFloor.userData.dong !== activeFocusedDong) {
-            hoveredFloor.material.color.copy(dimColor);
-          } else {
-            hoveredFloor.material.color.copy(hoveredFloor.userData.baseColor);
-          }
-          hoveredFloor.material.emissive.setHex(0x000000);
+          restoreUnitVisualState(hoveredFloor);
         }
         hoveredFloor = null;
         if (tooltip) tooltip.style.display = 'none';
@@ -4859,17 +5697,12 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
     // 2) 선택된 호수 황금빛 하이라이트 유지 및 이전 하이라이트 복원
     if (activePOVFloor && activePOVFloor !== floorMesh) {
-      if (activeFocusedDong && activeFocusedDong !== 'all' && activePOVFloor.userData.dong !== activeFocusedDong) {
-        activePOVFloor.material.color.copy(dimColor);
-      } else {
-        activePOVFloor.material.color.copy(activePOVFloor.userData.baseColor);
-      }
-      activePOVFloor.material.emissive.setHex(0x000000);
+      var prevPOV = activePOVFloor;
+      activePOVFloor = null;
+      restoreUnitVisualState(prevPOV);
     }
     activePOVFloor = floorMesh;
-    activePOVFloor.material.color.setHex(0xfef08a);
-    activePOVFloor.material.emissive.setHex(0xd97706);
-    activePOVFloor.material.emissiveIntensity = 0.55;
+    activePOVFloor.material = [aptActivePOVMat, aptActivePOVMat];
 
     if (currentPOVSubMode === 'outward' && currentFloorUnits.length) {
       currentFloorUnits.forEach(function (unitMesh) {
@@ -5087,17 +5920,13 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       });
     }
     if (activePOVFloor) {
-      activePOVFloor.visible = true;
-      if (activePOVFloor.userData && activePOVFloor.userData.edgeLine) {
-        activePOVFloor.userData.edgeLine.visible = true;
-      }
-      if (activeFocusedDong && activeFocusedDong !== 'all' && activePOVFloor.userData.dong !== activeFocusedDong) {
-        activePOVFloor.material.color.copy(dimColor);
-      } else {
-        activePOVFloor.material.color.copy(activePOVFloor.userData.baseColor);
-      }
-      activePOVFloor.material.emissive.setHex(0x000000);
+      var prevExitPOV = activePOVFloor;
       activePOVFloor = null;
+      prevExitPOV.visible = true;
+      if (prevExitPOV.userData && prevExitPOV.userData.edgeLine) {
+        prevExitPOV.userData.edgeLine.visible = true;
+      }
+      restoreUnitVisualState(prevExitPOV);
     }
 
     // 이전 카메라 뷰포인트로 복원 (기본 FOV 40도 복귀)
@@ -5282,6 +6111,17 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         if (m.userData.edgeLine) {
           m.userData.edgeLine.position.y = newY;
         }
+      });
+
+      // 옥상 파라펫/옥탑 코어 디테일도 층 분해 간격에 맞춰 함께 상승
+      rooftopDetailMeshes.forEach(function (rm) {
+        var dongKey = rm.userData.dong;
+        var dc = dongKey && dongCenters[dongKey];
+        var gy = dc ? getTerrainY(dc.x, dc.z) : 0;
+        var totalFloors = rm.userData.totalFloors || 15;
+        var baseBldgH = totalFloors * floorH;
+        var extraH = (totalFloors - 1) * currentExplodeGap;
+        rm.position.y = baseBldgH + extraH + (rm.userData.baseOffsetY || 0) + gy;
       });
 
       // 옥상 동 라벨 스프라이트도 층 분해 간격에 맞춰 함께 상승
@@ -5761,12 +6601,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       if (!dongKey || dongKey === 'all') {
         // 전체 복원
         interactiveFloors.forEach(function (m) {
-          m.material.color.copy(m.userData.baseColor);
-          m.material.opacity = 1.0;
-          m.material.transparent = false;
-          if (m.userData.edgeLine) {
-            m.userData.edgeLine.material.opacity = 0.55;
-          }
+          restoreUnitVisualState(m);
+        });
+        rooftopDetailMeshes.forEach(function (rm) {
+          rm.material = rm.userData.defaultMaterial;
         });
         scene.traverse(function (obj) {
           if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
@@ -5781,23 +6619,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       } else {
         var centerPos = dongCenters[dongKey];
         if (centerPos) {
-          // 특정 동 선택: 선택된 동만 원본 파스텔 색상 유지, 나머지 모든 동은 투명 회색(dim) 처리
+          // 특정 동 선택: 선택된 동만 원본 PBR 재질 유지, 나머지 모든 동은 투명 회색(dim) 처리
           interactiveFloors.forEach(function (m) {
-            if (m.userData.dong === dongKey) {
-              m.material.color.copy(m.userData.baseColor);
-              m.material.opacity = 1.0;
-              m.material.transparent = false;
-              if (m.userData.edgeLine) {
-                m.userData.edgeLine.material.opacity = 0.75;
-              }
-            } else {
-              m.material.color.copy(dimColor);
-              m.material.opacity = 0.22;
-              m.material.transparent = true;
-              if (m.userData.edgeLine) {
-                m.userData.edgeLine.material.opacity = 0.10;
-              }
-            }
+            restoreUnitVisualState(m);
+          });
+          rooftopDetailMeshes.forEach(function (rm) {
+            rm.material = (rm.userData.dong === dongKey)
+              ? rm.userData.defaultMaterial
+              : (Array.isArray(rm.userData.defaultMaterial) ? [aptDimMat, aptDimMat] : aptDimMat);
           });
 
           // 동 라벨: 선택된 동 배지만 1.0 유지, 나머지 동 배지는 0.20으로 dim
@@ -5854,15 +6683,21 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     },
     // 아파트 층별 저층/중층/고층 색상 동적 변경 및 조회 메서드
     setFloorColors: function (low, mid, high) {
-      if (low) bandColors.low.set(low);
-      if (mid) bandColors.mid.set(mid);
-      if (high) bandColors.high.set(high);
+      if (low) {
+        bandColors.low.set(low);
+        if (aptSideBandMats && aptSideBandMats.low) aptSideBandMats.low.color.copy(bandColors.low);
+      }
+      if (mid) {
+        bandColors.mid.set(mid);
+        if (aptSideBandMats && aptSideBandMats.mid) aptSideBandMats.mid.color.copy(bandColors.mid);
+      }
+      if (high) {
+        bandColors.high.set(high);
+        if (aptSideBandMats && aptSideBandMats.high) aptSideBandMats.high.color.copy(bandColors.high);
+      }
       interactiveFloors.forEach(function (m) {
         var b = m.userData.band;
         m.userData.baseColor.copy(bandColors[b]);
-        if (activeFocusedDong === 'all' || m.userData.dong === activeFocusedDong) {
-          m.material.color.copy(m.userData.baseColor);
-        }
       });
     },
     getFloorColors: function () {
