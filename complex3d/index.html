@@ -2391,18 +2391,12 @@
 </head>
 <body>
 
-  <!-- 단독 탭 실행 시에만 표시되는 로딩 오버레이 (모달 iframe 내부에서는 부모 로더 1장만 사용) -->
+  <!-- 부모 모달 로더(#complex3d_modal_loader)와 동일한 디자인의 3D 로딩 오버레이 -->
   <div id="loading-overlay">
     <div style="font-size: 34px; color: #E43B46; margin-bottom: 14px;"><i class="fa-solid fa-cube fa-beat-fade"></i></div>
     <div style="font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 4px;" id="loading-title">3D 단지 모형 준비 중</div>
     <div style="font-size: 12px; color: #94a3b8;" id="loading-status-text">입체 건물 및 실시간 일조 엔진 시작 중...</div>
   </div>
-  <script>
-    if (window.parent && window.parent !== window) {
-      var _initOverlay = document.getElementById('loading-overlay');
-      if (_initOverlay) _initOverlay.style.display = 'none';
-    }
-  </script>
 
   <div id="complex3d_container"></div>
 
@@ -2924,29 +2918,19 @@
   </div>
 
   <script>
-    // 단일 심리스 3D 로딩 매니저 (모달 iframe 실행 시 부모 로더 1장만 갱신/종료하여 깜빡임 0%)
-    var isEmbeddedComplex3d = (window.parent && window.parent !== window);
+    // 부모 로더와 동일한 디자인의 3D 로딩 매니저
     var LoadingManager = {
       start: function (aptName) {
-        if (!isEmbeddedComplex3d && aptName) {
+        if (aptName) {
           var tEl = document.getElementById('loading-title');
           if (tEl) tEl.textContent = aptName + " 3D 준비 중";
         }
       },
       update: function (pct, statusText) {
-        if (!statusText) return;
-        if (isEmbeddedComplex3d) {
-          try { window.parent.postMessage({ type: 'complex3dLoadingStatus', text: statusText }, '*'); } catch (e) {}
-          return;
-        }
         var statusEl = document.getElementById('loading-status-text');
-        if (statusEl) statusEl.textContent = statusText;
+        if (statusText && statusEl) statusEl.textContent = statusText;
       },
       finish: function () {
-        if (isEmbeddedComplex3d) {
-          try { window.parent.postMessage({ type: 'complex3dReady' }, '*'); } catch (e) {}
-          return;
-        }
         this.update(100, "3D 단지 모형 준비 완료!");
         var overlay = document.getElementById('loading-overlay');
         if (overlay) {
@@ -2957,12 +2941,8 @@
         }
       },
       fail: function () {
-        if (isEmbeddedComplex3d) {
-          try { window.parent.postMessage({ type: 'complex3dFailed' }, '*'); } catch (e) {}
-        }
         var overlay = document.getElementById('loading-overlay');
         if (overlay) {
-          overlay.style.display = 'flex';
           overlay.innerHTML =
             "<div style='text-align:center; padding: 24px; max-width: 320px;'>" +
             "<i class='fa-solid fa-triangle-exclamation text-warning' style='font-size:2.4em; margin-bottom: 14px;'></i>" +

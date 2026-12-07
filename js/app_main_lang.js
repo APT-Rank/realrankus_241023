@@ -6317,25 +6317,10 @@ window.addEventListener("message", function (event) {
   if (
     iframe &&
     event.source === iframe.contentWindow &&
-    event.data
+    event.data &&
+    event.data.type === "closeComplex3dModal"
   ) {
-    if (event.data.type === "closeComplex3dModal") {
-      closeComplex3dModal();
-    } else if (event.data.type === "complex3dLoadingStatus" && event.data.text) {
-      var stEl = document.getElementById("complex3d_modal_loader_status");
-      if (stEl) stEl.textContent = event.data.text;
-    } else if (event.data.type === "complex3dReady") {
-      var ldEl = document.getElementById("complex3d_modal_loader");
-      if (ldEl) {
-        ldEl.style.opacity = "0";
-        setTimeout(function () {
-          if (ldEl.style.opacity === "0") ldEl.style.display = "none";
-        }, 360);
-      }
-    } else if (event.data.type === "complex3dFailed") {
-      var ldFailEl = document.getElementById("complex3d_modal_loader");
-      if (ldFailEl) ldFailEl.style.display = "none";
-    }
+    closeComplex3dModal();
   }
 });
 
@@ -6349,8 +6334,6 @@ function openComplex3dModal(searchCode, aptDataFull) {
   } else {
     $("#complex3d_modal_loader_title").text("3D 단지 모형 준비 중");
   }
-  var loaderStatusEl = document.getElementById("complex3d_modal_loader_status");
-  if (loaderStatusEl) loaderStatusEl.textContent = "입체 건물 및 실시간 일조 엔진 시작 중...";
 
   var iframeUrl = "./complex3d/index.html?embedded=1";
 
@@ -6363,11 +6346,7 @@ function openComplex3dModal(searchCode, aptDataFull) {
   iframe.src = iframeUrl;
   iframe.allow = "fullscreen";
   iframe.style.cssText = "position: relative; z-index: 2; width: 100%; height: 100%; border: none; background: transparent; display: block;";
-  var loaderEl = document.getElementById("complex3d_modal_loader");
-  if (loaderEl) {
-    loaderEl.style.opacity = "1";
-    loaderEl.style.display = "flex";
-  }
+  document.getElementById("complex3d_modal_loader").style.display = "flex";
   $modal.append(iframe);
   $modal.stop(true, false).fadeIn(250);
 
