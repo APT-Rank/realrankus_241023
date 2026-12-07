@@ -4288,35 +4288,31 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   cursor: pointer;
-  flex-wrap: wrap;
-}
-
-.rr-pred-promo-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #e43b46;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .rr-pred-promo-text {
-  font-size: 12.5px;
-  color: #e2e8f0;
-  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
   flex: 1;
-  min-width: 140px;
 }
 
-.rr-pred-promo-text strong {
-  color: #fde047;
+.rr-pred-promo-line1 {
+  font-size: 13px;
   font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.rr-pred-promo-line2 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fde047;
+  line-height: 1.3;
 }
 
 .rr-pred-promo-cta {

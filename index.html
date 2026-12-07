@@ -155,7 +155,7 @@
   <script defer src="./js/distance.js?v=20260902" type="text/javascript"></script>
 
   <link href="./css/style_common.css?v=20261103_1" rel="stylesheet" />
-  <link href="./css/style.css?v=20261207_03" rel="stylesheet" />
+  <link href="./css/style.css?v=20261207_04" rel="stylesheet" />
   <link href="./css/price_prediction_modal.css?v=20261207_01" rel="stylesheet" />
   <link href="./css/slider.css" rel="stylesheet" />
   <link href="./css/style_board.css?v=20261207_06" rel="stylesheet" />
@@ -370,8 +370,10 @@
       <div id="dataList_wrapper">
         <div id="rrPredPromoStrip" class="rr-pred-promo-strip">
           <div class="rr-pred-promo-main" onclick="triggerPredPromoSearch()">
-            <span class="rr-pred-promo-badge">AI 예측 NEW</span>
-            <span class="rr-pred-promo-text">우리 아파트 1년 뒤 적정가는? <strong>무료 3회 · 공유 시 +3회</strong></span>
+            <div class="rr-pred-promo-text">
+              <div class="rr-pred-promo-line1">우리 아파트 1년 뒤 적정가는?</div>
+              <div class="rr-pred-promo-line2">무료 3회 / 공유 시 +3회</div>
+            </div>
             <span class="rr-pred-promo-cta">확인하기 <i class="fa-solid fa-chevron-right"></i></span>
           </div>
           <button type="button" class="rr-pred-promo-close" onclick="dismissPredPromoStrip(event)" aria-label="배너 닫기"><i class="fa-solid fa-xmark"></i></button>
