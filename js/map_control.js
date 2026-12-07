@@ -127,7 +127,7 @@ function ensureMarkerBadgeRotator() {
         $el.removeClass("is-fading");
       }, 150);
     });
-  }, 4000);
+  }, 60000);
 }
 
 var all_markers = []
