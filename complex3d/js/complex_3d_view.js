@@ -2510,8 +2510,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     });
   }
 
+  var normalMapLabelsVisible = true;
+  var normalMapGroundCache = { withLabels: null, withoutLabels: null };
+  var currentGroundMapType = 'normal';
+  var infraLabelsVisible = true;
+
   // 네이버 지도 및 가상 조경 지반 로드 (CORS 클린 로더 & 신카이 가상 조경 지원)
   function loadNaverMapGroundTexture(mapType, customHex) {
+    currentGroundMapType = mapType || 'normal';
     // 1. 가상 지반 옵션: 9종 상호 연결 모듈러 타일 (도로 & 연두색 평지 블록)
     if (mapType === 'virtual') {
       console.warn("[3D View] Loading 9-Tile Interconnected Modular Ground Texture (Roads & Light-Green Grounds)...");
@@ -2593,6 +2599,19 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
     // 1-3. 일반 지도('normal'): OpenFreeMap Positron(무료/무제한) 오프스크린 MapLibre 1회 캡처 (실패 시 네이버 지도 폴백)
     if (mapType === 'normal' || !mapType) {
+      var cacheKey = normalMapLabelsVisible ? 'withLabels' : 'withoutLabels';
+      if (normalMapGroundCache[cacheKey] && normalMapGroundCache[cacheKey].tex) {
+        var cachedEntry = normalMapGroundCache[cacheKey];
+        groundMat.map = cachedEntry.tex;
+        groundMat.roughness = 0.88;
+        groundMat.needsUpdate = true;
+        ground.scale.set(cachedEntry.scaleX, cachedEntry.scaleY, 1);
+        ground.position.set(cachedEntry.posX, -0.2, cachedEntry.posZ);
+        if (terrainEnabled && terrainDemState === 'ready') {
+          applyTerrainToGround();
+        }
+        return;
+      }
       ensureMapLibreLoaded(function (ok) {
         if (!ok) {
           tryInit();
@@ -2631,6 +2650,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
                 var srcLayer = lyr['source-layer'] || '';
                 var id = lyr.id;
                 try {
+                  if (!normalMapLabelsVisible && lyr.type === 'symbol') {
+                    mlMap.setLayoutProperty(id, 'visibility', 'none');
+                    continue;
+                  }
                   if (srcLayer === 'water' || srcLayer === 'waterway' || /water/i.test(id)) {
                     if (lyr.type === 'fill') {
                       mlMap.setPaintProperty(id, 'fill-color', '#7dd3fc');
@@ -2722,6 +2745,13 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
                       applyTerrainToGround();
                     }
                   }
+                  normalMapGroundCache[cacheKey] = {
+                    tex: posTex,
+                    scaleX: ground.scale.x,
+                    scaleY: ground.scale.y,
+                    posX: ground.position.x,
+                    posZ: ground.position.z
+                  };
                   window.debugNaverStatus = {
                     called: true,
                     mapType: 'normal_openfreemap',
@@ -6950,6 +6980,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         label.position.set(xy.x, 45, -xy.y);
         label.userData.isApartmentNeighborLabel = true;
         label.userData.complexCode = complexCode;
+        label.visible = infraLabelsVisible;
         neighborGroup.add(label);
         apartmentNeighborLabels[complexCode] = label;
       });
@@ -7016,6 +7047,41 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           obj.visible = isVisible;
         }
       });
+    },
+    setInfraLabelsVisible: function (visible) {
+      infraLabelsVisible = !!visible;
+      if (infraGroups) {
+        Object.keys(infraGroups).forEach(function (k) {
+          var grp = infraGroups[k];
+          if (!grp) return;
+          grp.traverse(function (obj) {
+            if (obj.isSprite) {
+              obj.visible = infraLabelsVisible;
+            }
+          });
+        });
+      }
+      if (neighborGroup) {
+        neighborGroup.traverse(function (obj) {
+          if (obj.isSprite && obj.userData && obj.userData.isApartmentNeighborLabel) {
+            obj.visible = infraLabelsVisible;
+          }
+        });
+      }
+    },
+    getInfraLabelsVisible: function () {
+      return infraLabelsVisible;
+    },
+    setNormalMapLabelsVisible: function (visible) {
+      var nextVal = !!visible;
+      if (normalMapLabelsVisible === nextVal) return;
+      normalMapLabelsVisible = nextVal;
+      if (currentGroundMapType === 'normal') {
+        loadNaverMapGroundTexture('normal');
+      }
+    },
+    getNormalMapLabelsVisible: function () {
+      return normalMapLabelsVisible;
     },
     shiftBalconyUnit: shiftBalconyUnit,
     setBalconyUnit: setBalconyUnit,
