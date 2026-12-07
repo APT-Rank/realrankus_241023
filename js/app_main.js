@@ -4618,10 +4618,25 @@ function openComplex3dMap(searchCode) {
     });
 }
 
-// 2026-11-10: 3D 모달 iframe 내부로부터 닫기 메시지 수신 처리
+// 2026-11-10: 3D 모달 iframe 내부로부터 닫기/로딩 상태 메시지 수신 처리
 window.addEventListener("message", function (event) {
-  if (event && event.data && event.data.type === "closeComplex3dModal") {
+  if (!event || !event.data) return;
+  if (event.data.type === "closeComplex3dModal") {
     closeComplex3dModal();
+  } else if (event.data.type === "complex3dLoadingStatus" && event.data.text) {
+    var stEl = document.getElementById("complex3d_modal_loader_status");
+    if (stEl) stEl.textContent = event.data.text;
+  } else if (event.data.type === "complex3dReady") {
+    var ldEl = document.getElementById("complex3d_modal_loader");
+    if (ldEl) {
+      ldEl.style.opacity = "0";
+      setTimeout(function () {
+        if (ldEl.style.opacity === "0") ldEl.style.display = "none";
+      }, 360);
+    }
+  } else if (event.data.type === "complex3dFailed") {
+    var ldFailEl = document.getElementById("complex3d_modal_loader");
+    if (ldFailEl) ldFailEl.style.display = "none";
   }
 });
 
