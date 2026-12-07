@@ -73,9 +73,13 @@ function renderComplexMarkerBadge(visitKey, phaseOverride) {
   }
 
   var phase = phaseOverride || _markerBadgePhase;
-  var showTalk = hasTalk && (!hasVisit || phase === "talk");
-  var nextHtml = showTalk
+  // 방문수가 있는 단지는 톡이 0개여도 '#명 방문' <-> '첫 Talk 쓰기' 교대 노출로 랭커스톡 인지·참여 유도
+  var showTalk = (!hasVisit && hasTalk) || (hasVisit && phase === "talk");
+  var talkText = hasTalk
     ? (talkCount.toLocaleString() + (isEn ? " Talks" : "개 Talk"))
+    : (isEn ? "First Talk" : "첫 Talk 쓰기");
+  var nextHtml = showTalk
+    ? talkText
     : (visitCount.toLocaleString() + (isEn ? " visits" : "명 방문"));
 
   $el.html(nextHtml);
@@ -103,11 +107,18 @@ function ensureMarkerBadgeRotator() {
   if (_markerBadgeRotatorTimer) return;
   _markerBadgeRotatorTimer = setInterval(function () {
     _markerBadgePhase = _markerBadgePhase === "visit" ? "talk" : "visit";
+    var targetKeys = {};
+    Object.keys(complex_visit_count_cache).forEach(function (vk) {
+      if ((complex_visit_count_cache[vk] || 0) >= min_visit) targetKeys[vk] = true;
+    });
     Object.keys(complex_talk_count_cache).forEach(function (code) {
-      var visitKey = "complex_" + code;
-      var hasTalk = (complex_talk_count_cache[code] || 0) > 0;
+      if ((complex_talk_count_cache[code] || 0) > 0) targetKeys["complex_" + code] = true;
+    });
+    Object.keys(targetKeys).forEach(function (visitKey) {
+      var rawCode = visitKey.replace(/^complex_/, "");
       var hasVisit = (complex_visit_count_cache[visitKey] || 0) >= min_visit;
-      if (!hasTalk || !hasVisit) return;
+      // 방문수가 없는 톡 전용 단지는 톡 고정, 방문수가 있는 단지는 방문 <-> 톡 교대
+      if (!hasVisit) return;
       var $el = $("#visit_" + visitKey);
       if (!$el.length) return;
       $el.addClass("is-fading");
@@ -1467,11 +1478,12 @@ function createLargeMarker(markers) {
       visit_loc_large = `
       <div class='${visit_marker_class} ${grade}' id="${visit_large_id}"${cached_visit_style}>${cached_visit_text}</div>
       `
+      var badgeCenterX = (visit_marker_anchor_x - large_marker_anchor_x) + 4 + Math.round(16.8 * (60 / large_marker_size));
       var marker_icon_content = `
       <div style="position:relative;width:96px;height:${visit_marker_anchor_y}px;">
         <div style="position:absolute;left:${visit_marker_anchor_x - large_marker_anchor_x}px;top:${visit_marker_anchor_y - large_marker_anchor_y}px;">${svg_loc_large}</div>
         <div style="position:absolute;left:${sortModeBadgeLeft}px;top:${sortModeBadgeTop}px;z-index:2;">${sortModeBadge}</div>
-        <div style="position:absolute;left:0;top:0;">${visit_loc_large}</div>
+        <div style="position:absolute;left:${badgeCenterX}px;top:0;transform:translateX(-50%);pointer-events:none;">${visit_loc_large}</div>
       </div>
       `
 
