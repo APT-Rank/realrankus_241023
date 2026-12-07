@@ -3473,6 +3473,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   }
 
   function syncArchitecturalTimeTextures(alt, isNight) {
+    if (!aptSideBandMats || !aptSideBaseMat || !auxBuildingMat || !aptTopRoofMat) return;
     var phase = isNight ? 'night' : (alt < 0.22 ? 'sunset' : 'day');
     var twilightT = (!isNight && alt < 0.22) ? Math.max(0, Math.min(1, 1 - alt / 0.22)) : 0;
 
