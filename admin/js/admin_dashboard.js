@@ -944,7 +944,7 @@
           else if (s.delta.pct >= 20) badge = `<span class="tag-badge emerald">급상승</span>`;
           else if (s.delta.pct <= -20) badge = `<span class="tag-badge amber">하락주의</span>`;
 
-          const rowStyle = selSvc === s.key ? "cursor:pointer;background:rgba(6,182,212,0.14);" : "cursor:pointer;";
+          const rowStyle = selSvc === s.key ? "cursor:pointer;background:#f0f9ff;" : "cursor:pointer;";
           return `
             <tr data-svc-key="${escapeHtml(s.key)}" style="${rowStyle}">
               <td><span class="rank-pill ${i < 3 ? "top3" : ""}">${i + 1}</span></td>
@@ -955,7 +955,7 @@
               <td class="right"><span class="delta-badge ${s.delta.dir} num">${escapeHtml(s.delta.text)}</span></td>
               <td class="right num">${fmtNum(s.shares)}</td>
               <td class="right num">${fmtNum(s.inapp)}</td>
-              <td class="right num" style="${s.errors > 0 ? "color:#fb7185;font-weight:700;" : ""}">${fmtNum(s.errors)}</td>
+              <td class="right num" style="${s.errors > 0 ? "color:#e11d48;font-weight:700;" : ""}">${fmtNum(s.errors)}</td>
               <td>${badge}</td>
             </tr>`;
         })
@@ -1077,27 +1077,27 @@
       chTrend.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { textStyle: { color: "#94a3b8" }, top: 0 },
+        legend: { textStyle: { color: "#475569" }, top: 0 },
         grid: { left: 52, right: 52, top: 38, bottom: 28 },
         xAxis: {
           type: "category",
           data: state.dates.map((d) => d.slice(5)),
-          axisLabel: { color: "#94a3b8" },
-          axisLine: { lineStyle: { color: "#334666" } },
+          axisLabel: { color: "#475569" },
+          axisLine: { lineStyle: { color: "#cbd5e1" } },
         },
         yAxis: [
           {
             type: "value",
             name: "접속(PV)",
-            nameTextStyle: { color: "#94a3b8" },
-            axisLabel: { color: "#94a3b8" },
-            splitLine: { lineStyle: { color: "#1e2a40" } },
+            nameTextStyle: { color: "#475569" },
+            axisLabel: { color: "#475569" },
+            splitLine: { lineStyle: { color: "#eef2f6" } },
           },
           {
             type: "value",
             name: "공유/유입",
-            nameTextStyle: { color: "#94a3b8" },
-            axisLabel: { color: "#94a3b8" },
+            nameTextStyle: { color: "#475569" },
+            axisLabel: { color: "#475569" },
             splitLine: { show: false },
           },
         ],
@@ -1141,14 +1141,14 @@
       chMenu.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { type: "scroll", bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        legend: { type: "scroll", bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
         series: [
           {
             type: "pie",
             radius: ["44%", "72%"],
             center: ["50%", "44%"],
-            itemStyle: { borderColor: "#111827", borderWidth: 2 },
-            label: { color: "#e2e8f0", fontSize: 11, formatter: "{b}\n{d}%" },
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
+            label: { color: "#1e293b", fontSize: 11, formatter: "{b}\n{d}%" },
             data: menuEntries.slice(0, 10).map(([k, v]) => ({
               name: MENU_LABELS[k] || k,
               value: v,
@@ -1188,19 +1188,19 @@
       chDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { type: "scroll", top: 0, textStyle: { color: "#cbd5e1" } },
-        dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, textStyle: { color: "#94a3b8" } }],
+        legend: { type: "scroll", top: 0, textStyle: { color: "#334155" } },
+        dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, textStyle: { color: "#475569" } }],
         grid: { left: 52, right: 24, top: 44, bottom: 48 },
         xAxis: {
           type: "category",
           data: state.dates,
-          axisLabel: { color: "#94a3b8" },
-          axisLine: { lineStyle: { color: "#334666" } },
+          axisLabel: { color: "#475569" },
+          axisLine: { lineStyle: { color: "#cbd5e1" } },
         },
         yAxis: {
           type: "value",
-          axisLabel: { color: "#94a3b8" },
-          splitLine: { lineStyle: { color: "#1e2a40" } },
+          axisLabel: { color: "#475569" },
+          splitLine: { lineStyle: { color: "#eef2f6" } },
         },
         series: menusSorted.slice(0, 10).map((m) => ({
           name: MENU_LABELS[m] || m,
@@ -1238,11 +1238,11 @@
         backgroundColor: "transparent",
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: 110, right: 26, top: 10, bottom: 24 },
-        xAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
           data: top20.map((r) => r.name),
-          axisLabel: { color: "#e2e8f0", fontSize: 11.5 },
+          axisLabel: { color: "#1e293b", fontSize: 11.5 },
         },
         series: [
           {
@@ -1272,17 +1272,17 @@
       chEnv.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11.5 } },
+        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11.5 } },
         series: [
           {
             type: "pie",
             radius: ["45%", "72%"],
             center: ["50%", "44%"],
-            itemStyle: { borderColor: "#111827", borderWidth: 2 },
-            label: { color: "#e2e8f0", fontSize: 11 },
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
+            label: { color: "#1e293b", fontSize: 11 },
             data: envEntries.length
               ? envEntries.map(([k, v]) => ({ name: ENV_LABELS[k] || k, value: v }))
-              : [{ name: "수집 대기 중 (트래커 배포 후 집계)", value: 1, itemStyle: { color: "#1e2a40" } }],
+              : [{ name: "수집 대기 중 (트래커 배포 후 집계)", value: 1, itemStyle: { color: "#eef2f6" } }],
           },
         ],
       }, true);
@@ -1385,12 +1385,12 @@
       chDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { top: 0, textStyle: { color: "#94a3b8" } },
+        legend: { top: 0, textStyle: { color: "#475569" } },
         grid: { left: 46, right: 46, top: 38, bottom: 26 },
-        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#94a3b8" } },
+        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#475569" } },
         yAxis: [
-          { type: "value", name: "건수", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
-          { type: "value", name: "K", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { show: false } },
+          { type: "value", name: "건수", nameTextStyle: { color: "#475569" }, axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
+          { type: "value", name: "K", nameTextStyle: { color: "#475569" }, axisLabel: { color: "#475569" }, splitLine: { show: false } },
         ],
         series: [
           { name: "공유 생성", type: "bar", data: cur.shareDailyCreated, itemStyle: { color: "#06b6d4", borderRadius: [3, 3, 0, 0] } },
@@ -1432,17 +1432,17 @@
       chChan.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { orient: "vertical", right: 10, top: "center", textStyle: { color: "#cbd5e1", fontSize: 11.5 } },
+        legend: { orient: "vertical", right: 10, top: "center", textStyle: { color: "#334155", fontSize: 11.5 } },
         series: [
           {
             type: "pie",
             radius: ["45%", "74%"],
             center: ["34%", "50%"],
-            itemStyle: { borderColor: "#111827", borderWidth: 2 },
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { show: false },
             data: chanEntries.length
               ? chanEntries.map(([k, v]) => ({ name: CHANNEL_LABELS[k] || k, value: v }))
-              : [{ name: "공유 데이터 없음", value: 1, itemStyle: { color: "#1e2a40" } }],
+              : [{ name: "공유 데이터 없음", value: 1, itemStyle: { color: "#eef2f6" } }],
           },
         ],
       }, true);
@@ -1555,15 +1555,15 @@
           name: "기간 조회수",
           nameLocation: "middle",
           nameGap: 26,
-          nameTextStyle: { color: "#94a3b8" },
-          axisLabel: { color: "#94a3b8" },
-          splitLine: { lineStyle: { color: "#1e2a40" } },
+          nameTextStyle: { color: "#475569" },
+          axisLabel: { color: "#475569" },
+          splitLine: { lineStyle: { color: "#eef2f6" } },
         },
         yAxis: {
           name: "공유 + 지인유입",
-          nameTextStyle: { color: "#94a3b8" },
-          axisLabel: { color: "#94a3b8" },
-          splitLine: { lineStyle: { color: "#1e2a40" } },
+          nameTextStyle: { color: "#475569" },
+          axisLabel: { color: "#475569" },
+          splitLine: { lineStyle: { color: "#eef2f6" } },
         },
         series: [
           {
@@ -1693,14 +1693,14 @@
       chProv.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
         series: [
           {
             type: "pie",
             radius: ["45%", "72%"],
             center: ["50%", "42%"],
-            itemStyle: { borderColor: "#111827", borderWidth: 2 },
-            label: { color: "#e2e8f0", fontSize: 11 },
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
+            label: { color: "#1e293b", fontSize: 11 },
             data: Object.entries(providerCounts).map(([name, value]) => ({ name, value })),
           },
         ],
@@ -1715,8 +1715,8 @@
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
         grid: { left: 44, right: 16, top: 14, bottom: 26 },
-        xAxis: { type: "category", data: ageEntries.map(([k]) => k), axisLabel: { color: "#94a3b8", fontSize: 11 } },
-        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        xAxis: { type: "category", data: ageEntries.map(([k]) => k), axisLabel: { color: "#475569", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         series: [{ type: "bar", data: ageEntries.map(([, v]) => v), itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] } }],
       }, true);
     }
@@ -1727,14 +1727,14 @@
       chTicket.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
+        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
         series: [
           {
             type: "pie",
             radius: ["45%", "72%"],
             center: ["50%", "42%"],
-            itemStyle: { borderColor: "#111827", borderWidth: 2 },
-            label: { color: "#e2e8f0", fontSize: 11 },
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
+            label: { color: "#1e293b", fontSize: 11 },
             data: [
               { name: "티켓 보유(여유)", value: ticketHealthy, itemStyle: { color: "#06b6d4" } },
               { name: "티켓 소진(0회)", value: ticketDepleted, itemStyle: { color: "#f43f5e" } },
@@ -1751,10 +1751,10 @@
       chUserDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { top: 0, textStyle: { color: "#94a3b8" } },
+        legend: { top: 0, textStyle: { color: "#475569" } },
         grid: { left: 48, right: 24, top: 34, bottom: 26 },
-        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#94a3b8" } },
-        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#475569" } },
+        yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         series: [
           { name: "신규 가입(DNU)", type: "bar", data: cur.userDaily.signup, itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] } },
           { name: "활성 로그인", type: "line", smooth: true, data: cur.userDaily.login, itemStyle: { color: "#6366f1" }, lineStyle: { width: 2.5 } },
@@ -1783,12 +1783,12 @@
         backgroundColor: "transparent",
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: 150, right: 56, top: 16, bottom: 24 },
-        xAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
           inverse: true,
           data: steps.map((s) => s.name),
-          axisLabel: { color: "#f8fafc", fontWeight: 600 },
+          axisLabel: { color: "#0f172a", fontWeight: 600 },
         },
         series: [
           {
@@ -1803,7 +1803,7 @@
             label: {
               show: true,
               position: "right",
-              color: "#e2e8f0",
+              color: "#1e293b",
               formatter: (p) => {
                 const base = steps[0].value || 1;
                 const pct = ((p.value / base) * 100).toFixed(1);
@@ -1829,8 +1829,8 @@
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
         grid: { left: 48, right: 16, top: 20, bottom: 38 },
-        xAxis: { type: "category", data: iaData.map((d) => d.name), axisLabel: { color: "#cbd5e1", fontSize: 11 } },
-        yAxis: { type: "value", axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e2a40" } } },
+        xAxis: { type: "category", data: iaData.map((d) => d.name), axisLabel: { color: "#334155", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         series: [
           {
             type: "bar",
