@@ -568,18 +568,6 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       bCtx.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
       bCtx.fillRect(x, y, w, w);
     }
-    // 신축 줄눈 그리드
-    var step = size / 4;
-    dCtx.strokeStyle = 'rgba(71,85,105,0.22)';
-    dCtx.lineWidth = 2;
-    bCtx.strokeStyle = 'rgb(110,110,110)';
-    bCtx.lineWidth = 2;
-    for (var k = 0; k <= 4; k++) {
-      dCtx.beginPath(); dCtx.moveTo(k * step, 0); dCtx.lineTo(k * step, size); dCtx.stroke();
-      dCtx.beginPath(); dCtx.moveTo(0, k * step); dCtx.lineTo(size, k * step); dCtx.stroke();
-      bCtx.beginPath(); bCtx.moveTo(k * step, 0); bCtx.lineTo(k * step, size); bCtx.stroke();
-      bCtx.beginPath(); bCtx.moveTo(0, k * step); bCtx.lineTo(size, k * step); bCtx.stroke();
-    }
 
     var rxy = 1 / 6.0;
     return {
@@ -2163,7 +2151,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       for (var ni = 0; ni < neighborColorMeta.length; ni++) {
         var nMeta = neighborColorMeta[ni];
         var isNCatVisible = Boolean(infraGroups && infraGroups[nMeta.category] && infraGroups[nMeta.category].visible);
-        nMeta.mesh.material = isNCatVisible ? getInfraHighlightMat(nMeta.colorHex) : neighborMat;
+        nMeta.mesh.material = isNCatVisible ? getInfraHighlightMat(nMeta.colorHex) : neighborMatPair;
       }
     }
   }
@@ -2324,8 +2312,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           category: ne.matchedPoi.category,
           colorHex: ne.matchedPoi.colorHex
         });
-      } else if (ne.mesh.material !== neighborMat) {
-        ne.mesh.material = neighborMat;
+      } else if (ne.mesh.material !== neighborMatPair) {
+        ne.mesh.material = neighborMatPair;
       }
     }
 
@@ -2369,7 +2357,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var localY = entry.posArray[vi + 1];
         var ao = 1.0;
         if (ny > 0.5) {
-          ao = 1.05; // 옥상면은 약간 밝게
+          ao = 1.05; // 옥상면은 약간 밝게 + 옥상 UV를 단색 영역(0.01, 0.01)으로 고정해 창호/사선 매핑 제거
+          var uIdx = uvOffset + (vi / 3) * 2;
+          mergedUv[uIdx] = 0.01;
+          mergedUv[uIdx + 1] = 0.01;
         } else {
           var hRatio = Math.max(0, Math.min(1, localY / bH));
           ao = 0.78 + 0.24 * hRatio; // 지면 접지부 Fake AO
@@ -3266,7 +3257,15 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     return step2;
   }
 
-  // --- 6. 주변 건물 (Neighbor Buildings): 건축 매스 PBR 파사드 ---
+  // --- 6. 주변 건물 (Neighbor Buildings): 건축 매스 PBR 파사드 (옥상 단색 분리) ---
+  var neighborTopMat = new THREE.MeshStandardMaterial({
+    color: 0xe5e7eb,
+    roughness: 0.82,
+    metalness: 0.02,
+    envMapIntensity: 0.45,
+    transparent: true,
+    opacity: 0.78
+  });
   var neighborMat = new THREE.MeshStandardMaterial({
     color: 0xe5e7eb,
     map: neighborFacadePBR.map,
@@ -3281,6 +3280,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     transparent: true,
     opacity: 0.78
   });
+  var neighborMatPair = [neighborTopMat, neighborMat];
 
   var neighborLineMat = new THREE.LineBasicMaterial({
     color: 0xb0b3b8,
@@ -3366,7 +3366,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     geom.rotateX(-Math.PI / 2);
     geom.computeBoundingBox();
 
-    var mesh = new THREE.Mesh(geom, neighborMat);
+    var mesh = new THREE.Mesh(geom, neighborMatPair);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     directSunlightOccluderMeshes = null;
@@ -3729,7 +3729,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       dongTotalFloors[dongKey] = totalFloors;
       var auxGeom = new THREE.ExtrudeGeometry(baseShape, { depth: Math.max(2.5, bldgHeight), bevelEnabled: false });
       auxGeom.rotateX(-Math.PI / 2);
-      var auxMesh = new THREE.Mesh(auxGeom, auxBuildingMat);
+      var auxMesh = new THREE.Mesh(auxGeom, [aptTopRoofMat, auxBuildingMat]);
       auxMesh.castShadow = true;
       auxMesh.receiveShadow = true;
       auxMesh.userData = {
