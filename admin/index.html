@@ -12,6 +12,7 @@
 
   <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
   <link rel="apple-touch-icon" href="https://www.realrankus.com/realrankus-summay-192x192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
@@ -479,6 +480,10 @@
             showStatus("error", "재설정 메일 발송 실패: " + (err.message || err.code));
           });
       });
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+      }
     })();
   </script>
 </body>

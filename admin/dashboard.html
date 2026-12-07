@@ -12,6 +12,7 @@
 
   <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
   <link rel="apple-touch-icon" href="https://www.realrankus.com/realrankus-summay-192x192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
@@ -47,6 +48,7 @@
           <a href="./dashboard.html" class="nav-pill active"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
           <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
           <a href="./admin_db_up.html" class="nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
+          <button type="button" class="nav-pill" id="btnInstallPwa" style="display:none;border-color:#0ea5e9;background:rgba(14,165,233,0.18);color:#7dd3fc;"><i class="fa-solid fa-mobile-screen-button"></i> 앱 설치</button>
           <button type="button" class="nav-pill" id="btnSecurityGuide"><i class="fa-solid fa-shield-halved"></i> 보안 규칙</button>
           <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
         </nav>
@@ -553,7 +555,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261207_06"></script>
+  <script src="./js/admin_dashboard.js?v=20261207_07"></script>
 </body>
 
 </html>

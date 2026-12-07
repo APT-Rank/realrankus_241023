@@ -142,7 +142,7 @@
   function formatRegionHtml(rawKey) {
     const d = getRegionDisplay(rawKey);
     if (d.ko) {
-      return `<strong>${escapeHtml(d.ko)}</strong> <span style="color:var(--text-muted);font-size:11px;">(${escapeHtml(d.en)})</span>`;
+      return `<div style="line-height:1.3;"><div><strong>${escapeHtml(d.ko)}</strong></div><div style="color:var(--text-muted);font-size:11px;">${escapeHtml(d.en)}</div></div>`;
     }
     return `<strong>${escapeHtml(d.en)}</strong>`;
   }
@@ -307,8 +307,50 @@
   // =========================================================================
   function initDashboard() {
     bindUIEvents();
+    setupPwaInstall();
     populateSecurityRulesSnippet();
     applyPreset("7d");
+  }
+
+  function setupPwaInstall() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    }
+    const installBtn = document.getElementById("btnInstallPwa");
+    if (!installBtn) return;
+
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    if (isStandalone) return;
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-flex";
+    });
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+    if (isIOS) {
+      installBtn.style.display = "inline-flex";
+    }
+
+    installBtn.addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const res = await deferredPrompt.userChoice;
+        if (res && res.outcome === "accepted") {
+          installBtn.style.display = "none";
+          showToast("리얼랭커스 Admin 앱이 설치되었습니다.");
+        }
+        deferredPrompt = null;
+      } else if (isIOS) {
+        showToast("Safari 하단 [공유] 버튼 → [홈 화면에 추가]를 누르면 앱으로 설치됩니다.");
+      } else {
+        showToast("브라우저 주소창 우측의 설치 아이콘 또는 메뉴 → '앱 설치'를 이용해 주세요.");
+      }
+    });
   }
 
   function bindUIEvents() {
