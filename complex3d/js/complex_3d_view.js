@@ -1562,12 +1562,17 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   groundTex.encoding = THREE.sRGBEncoding;
   groundTex.wrapS = THREE.ClampToEdgeWrapping;
   groundTex.wrapT = THREE.ClampToEdgeWrapping;
+  groundTex.anisotropy = MAX_ANISO;
 
   var groundMat = new THREE.MeshStandardMaterial({
     map: groundTex,
-    roughness: 0.78,
-    metalness: 0.02
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughness: 0.80,
+    metalness: 0.02,
+    envMapIntensity: 0.45
   });
+  var terrainNormalTex = null;
+  var contextBuildingsMat = null;
 
   var ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -1675,11 +1680,69 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     return geom;
   }
 
+  function buildTerrainNormalMapTexture() {
+    var sz = IS_MOBILE_PBR ? 128 : 256;
+    var nc = document.createElement('canvas');
+    nc.width = sz;
+    nc.height = sz;
+    var nctx = nc.getContext('2d');
+    var img = nctx.createImageData(sz, sz);
+    var data = img.data;
+    var sx = ground.scale.x || 1;
+    var sy = ground.scale.y || 1;
+    var gx = ground.position.x || 0;
+    var gz = ground.position.z || 0;
+    var stepM = (2 * groundRadius * Math.max(sx, sy)) / sz;
+    var strength = 1.65;
+
+    for (var py = 0; py < sz; py++) {
+      var v = 1.0 - (py + 0.5) / sz;
+      var vy = (v - 0.5) * 2 * groundRadius;
+      var wz = gz - vy * sy;
+      for (var px = 0; px < sz; px++) {
+        var u = (px + 0.5) / sz;
+        var vx = (u - 0.5) * 2 * groundRadius;
+        var wx = gx + vx * sx;
+
+        var hL = getTerrainY(wx - stepM, wz);
+        var hR = getTerrainY(wx + stepM, wz);
+        var hD = getTerrainY(wx, wz + stepM);
+        var hU = getTerrainY(wx, wz - stepM);
+
+        var dx = ((hR - hL) / (2 * stepM)) * strength;
+        var dy = ((hU - hD) / (2 * stepM)) * strength;
+        var nx = -dx;
+        var ny = -dy;
+        var nz = 1.0;
+        var invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+        nx *= invLen;
+        ny *= invLen;
+        nz *= invLen;
+
+        var idx = (py * sz + px) * 4;
+        data[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+        data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+        data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+        data[idx + 3] = 255;
+      }
+    }
+    nctx.putImageData(img, 0, 0);
+    var nTex = new THREE.CanvasTexture(nc);
+    nTex.wrapS = THREE.ClampToEdgeWrapping;
+    nTex.wrapT = THREE.ClampToEdgeWrapping;
+    nTex.needsUpdate = true;
+    return nTex;
+  }
+
   function applyTerrainToGround() {
     if (!ground) return;
     if (ground.geometry) ground.geometry.dispose();
     if (!terrainEnabled || terrainDemState !== 'ready') {
       ground.geometry = new THREE.CircleGeometry(groundRadius, 64);
+      if (groundMat.normalMap) {
+        groundMat.normalMap = null;
+        groundMat.needsUpdate = true;
+      }
       return;
     }
     var tGeom = buildTerrainCircleGeometry(groundRadius, 84, 56);
@@ -1698,6 +1761,11 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     posAttr.needsUpdate = true;
     tGeom.computeVertexNormals();
     ground.geometry = tGeom;
+
+    if (terrainNormalTex) terrainNormalTex.dispose();
+    terrainNormalTex = buildTerrainNormalMapTexture();
+    groundMat.normalMap = terrainNormalTex;
+    groundMat.needsUpdate = true;
   }
 
   function applyTerrainToSceneObjects() {
@@ -2188,15 +2256,19 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
       shape.closePath();
 
-      var geom = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+      var skirtDepth = 3.5;
+      var geom = new THREE.ExtrudeGeometry(shape, { depth: h + skirtDepth, bevelEnabled: false });
       geom.rotateX(-Math.PI / 2);
+      geom.translate(0, -skirtDepth, 0);
       var nonIdx = geom.index ? geom.toNonIndexed() : geom;
       var posAttr = nonIdx.attributes.position;
       var normAttr = nonIdx.attributes.normal;
+      var uvAttr = nonIdx.attributes.uv;
       if (posAttr && normAttr && posAttr.array.length > 0) {
         buildingEntries.push({
           posArray: new Float32Array(posAttr.array),
           normArray: new Float32Array(normAttr.array),
+          uvArray: uvAttr ? new Float32Array(uvAttr.array) : new Float32Array((posAttr.array.length / 3) * 2),
           localPts: localPts,
           height: h,
           minX: minX,
@@ -2260,28 +2332,51 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     var mergedPos = new Float32Array(totalFloats);
     var mergedNorm = new Float32Array(totalFloats);
     var mergedColor = new Float32Array(totalFloats);
+    var mergedUv = new Float32Array((totalFloats / 3) * 2);
     contextBuildingColorMeta = [];
     var offset = 0;
+    var uvOffset = 0;
     for (var ci = 0; ci < buildingEntries.length; ci++) {
       var entry = buildingEntries[ci];
       var len = entry.posArray.length;
       mergedPos.set(entry.posArray, offset);
-      if (terrainEnabled && terrainDemState === 'ready') {
-        var bldgGroundY = getTerrainY(entry.cx, -entry.cy);
-        if (bldgGroundY !== 0) {
-          for (var yi = offset + 1; yi < offset + len; yi += 3) {
-            mergedPos[yi] += bldgGroundY;
-          }
+      var bldgGroundY = (terrainEnabled && terrainDemState === 'ready') ? getTerrainY(entry.cx, -entry.cy) : 0;
+      if (bldgGroundY !== 0) {
+        for (var yi = offset + 1; yi < offset + len; yi += 3) {
+          mergedPos[yi] += bldgGroundY;
         }
       }
       mergedNorm.set(entry.normArray, offset);
+      if (entry.uvArray) {
+        mergedUv.set(entry.uvArray, uvOffset);
+      }
+
+      // 높이별 도시 톤 분화 + 버텍스 접지 음영(Fake AO) + 옥상/벽면 구분
+      var bH = Math.max(3.0, entry.height || 9.0);
+      var toneR = CONTEXT_DEFAULT_COLOR.r;
+      var toneG = CONTEXT_DEFAULT_COLOR.g;
+      var toneB = CONTEXT_DEFAULT_COLOR.b;
+      if (bH <= 12.0) {
+        toneR *= 1.03; toneG *= 1.01; toneB *= 0.97; // 저층 주택가 웜그레이
+      } else if (bH > 30.0) {
+        toneR *= 0.96; toneG *= 0.99; toneB *= 1.04; // 고층 빌딩 쿨슬레이트
+      }
 
       var vertexStart = offset / 3;
       var vertexCount = len / 3;
-      for (var vi = offset; vi < offset + len; vi += 3) {
-        mergedColor[vi] = CONTEXT_DEFAULT_COLOR.r;
-        mergedColor[vi + 1] = CONTEXT_DEFAULT_COLOR.g;
-        mergedColor[vi + 2] = CONTEXT_DEFAULT_COLOR.b;
+      for (var vi = 0; vi < len; vi += 3) {
+        var ny = entry.normArray[vi + 1];
+        var localY = entry.posArray[vi + 1];
+        var ao = 1.0;
+        if (ny > 0.5) {
+          ao = 1.05; // 옥상면은 약간 밝게
+        } else {
+          var hRatio = Math.max(0, Math.min(1, localY / bH));
+          ao = 0.78 + 0.24 * hRatio; // 지면 접지부 Fake AO
+        }
+        mergedColor[offset + vi] = Math.min(1, toneR * ao);
+        mergedColor[offset + vi + 1] = Math.min(1, toneG * ao);
+        mergedColor[offset + vi + 2] = Math.min(1, toneB * ao);
       }
       if (entry.matchedPoi) {
         contextBuildingColorMeta.push({
@@ -2292,20 +2387,30 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         });
       }
       offset += len;
+      uvOffset += (len / 3) * 2;
     }
 
     var mergedGeom = new THREE.BufferGeometry();
     mergedGeom.setAttribute('position', new THREE.BufferAttribute(mergedPos, 3));
     mergedGeom.setAttribute('normal', new THREE.BufferAttribute(mergedNorm, 3));
     mergedGeom.setAttribute('color', new THREE.BufferAttribute(mergedColor, 3));
+    mergedGeom.setAttribute('uv', new THREE.BufferAttribute(mergedUv, 2));
     mergedGeom.computeBoundingSphere();
 
     var contextMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
-      roughness: 0.9,
-      metalness: 0.02
+      map: neighborFacadePBR.map,
+      bumpMap: neighborFacadePBR.bumpMap,
+      bumpScale: 0.14,
+      emissive: new THREE.Color(0xffd28a),
+      emissiveMap: neighborFacadePBR.emissiveMap,
+      emissiveIntensity: currentArchTimePhase === 'night' ? 0.38 : (currentArchTimePhase === 'sunset' ? 0.14 : 0.0),
+      roughness: 0.84,
+      metalness: 0.04,
+      envMapIntensity: currentArchTimePhase === 'night' ? 0.35 : 0.55
     });
+    contextBuildingsMat = contextMat;
     contextBuildingsMesh = new THREE.Mesh(mergedGeom, contextMat);
     refreshOpenFreeMapInfraColors();
     contextBuildingsMesh.castShadow = true;
@@ -3515,6 +3620,15 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     if (neighborMat) {
       neighborMat.emissiveIntensity = phase === 'night' ? 0.42 : (phase === 'sunset' ? twilightT * 0.22 : 0.0);
       neighborMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.65 : 0.55);
+    }
+    if (contextBuildingsMat) {
+      contextBuildingsMat.emissiveIntensity = phase === 'night' ? 0.38 : (phase === 'sunset' ? twilightT * 0.20 : 0.0);
+      contextBuildingsMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.60 : 0.55);
+    }
+    if (groundMat) {
+      if (phase === 'night') groundMat.color.setHex(0x8896b0);
+      else if (phase === 'sunset') groundMat.color.setHex(0xf4dcc8);
+      else groundMat.color.setHex(0xffffff);
     }
 
     if (phase === 'night') {
