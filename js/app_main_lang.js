@@ -7616,3 +7616,37 @@ async function captureBaseModalDetail(btnEl, event) {
 }
 
 window.captureBaseModalDetail = captureBaseModalDetail;
+
+
+// 2026-12-07: 메인 초기 화면 AI 가격예측 슬림 프로모션 배너 핸들러
+function triggerPredPromoSearch() {
+  if (window.RRAnalytics) window.RRAnalytics.trackFunnel("pred_promo_banner_click");
+  if (typeof showUnifiedAptSearchBar === "function") {
+    showUnifiedAptSearchBar();
+  } else if (typeof showAptSearchBar === "function") {
+    showAptSearchBar();
+  }
+  if (typeof toastr !== "undefined") {
+    toastr.info(
+      typeof isEn !== "undefined" && isEn
+        ? "Search any apartment to check its 1-year AI price forecast!"
+        : "궁금한 아파트를 검색해 AI 1년 뒤 가격예측을 확인해 보세요!"
+    );
+  }
+}
+
+function dismissPredPromoStrip(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var el = document.getElementById("rrPredPromoStrip");
+  if (el) el.style.display = "none";
+  try { sessionStorage.setItem("rr_pred_promo_closed", "1"); } catch (e) {}
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  try {
+    if (sessionStorage.getItem("rr_pred_promo_closed") === "1") {
+      var el = document.getElementById("rrPredPromoStrip");
+      if (el) el.style.display = "none";
+    }
+  } catch (e) {}
+});

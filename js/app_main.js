@@ -3405,44 +3405,18 @@ function changeMetaTagToDefault() {
  * @description 상세 모달창 내부의 실거래 매매가 변동 옵션에서 '그래프보기' 체크박스 체크 상태에 따라 차트 캔버스 영역을 슬라이드 토글(노출/숨김)합니다.
  * @param {HTMLInputElement} obj - 체크박스 엘리먼트 객체
  */
-// 2026-12-02: 가격예측 기능 접근 권한 판별 (로컬서버 또는 허용된 관리자 이메일 로그인 시에만 '예측' 활성화, 그 외 '준비중')
+// 2026-12-07: 가격예측 기능 정식 오픈 (전체 사용자 활성화, 조회권 및 공유 무료 1건은 PredTicketManager에서 관리)
 function canUsePricePredictionFeature() {
-  var h = (window.location && window.location.hostname) ? window.location.hostname : "";
-  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
-  if (typeof login_status === "undefined" || !login_status) return false;
-  var allowEmails = ["anitooni82@naver.com", "anitooni@gmail.com"];
-  var candidates = [];
-  try {
-    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
-      candidates.push(firebase.auth().currentUser.email);
-    }
-  } catch (e) {}
-  if (typeof user_email !== "undefined" && user_email) candidates.push(user_email);
-  if (typeof shown_email !== "undefined" && shown_email) candidates.push(shown_email);
-  try {
-    var profRaw = localStorage.getItem("profile");
-    if (profRaw) {
-      var prof = JSON.parse(profRaw);
-      if (prof && prof.email) candidates.push(prof.email);
-    }
-  } catch (e) {}
-  for (var i = 0; i < candidates.length; i++) {
-    if (allowEmails.indexOf(String(candidates[i] || "").trim().toLowerCase()) !== -1) return true;
-  }
-  return false;
+  return true;
 }
 
-// 2026-12-02: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로컬/관리자 전용 게이트 + Phase 3 예측 모달 연동)
+// 2026-12-07: 실거래가 표 '가격예측' 버튼 클릭 핸들러 (로그인 확인 + 공유 무료 1건 예외 + Phase 3 예측 모달 연동)
 function openPricePredictionModal(areaIdx, areaLabel) {
-  if (!canUsePricePredictionFeature()) {
+  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
+  var isFreeShared = window.PredTicketManager && typeof window.PredTicketManager.isFreeShareMatch === "function" && window.PredTicketManager.isFreeShareMatch(targetCode, areaLabel);
+  if (!isFreeShared && (typeof login_status === "undefined" || !login_status)) {
     if (typeof toastr !== "undefined") {
-      toastr.info("가격예측 기능은 현재 준비중입니다.");
-    }
-    return;
-  }
-  if (typeof login_status === "undefined" || !login_status) {
-    if (typeof toastr !== "undefined") {
-      toastr.info("가격예측 분석은 로그인 후 이용하실 수 있습니다.");
+      toastr.info("로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (8시간마다 +1 충전)");
     }
     if (typeof showLogin === "function") {
       showLogin();
@@ -3459,7 +3433,6 @@ function openPricePredictionModal(areaIdx, areaLabel) {
     return;
   }
 
-  var targetCode = (typeof current_selection !== "undefined" && current_selection) ? current_selection : "";
   if (typeof window.launchPricePredictionModal === "function") {
     window.launchPricePredictionModal(targetCode, areaIdx, areaLabel);
     return;
@@ -3469,6 +3442,34 @@ function openPricePredictionModal(areaIdx, areaLabel) {
     toastr.info(areaMsg + "가격예측 상세 분석 모듈을 불러오는 중입니다.");
   }
 }
+
+function triggerPredPromoSearch() {
+  if (window.RRAnalytics) window.RRAnalytics.trackFunnel("pred_promo_banner_click");
+  if (typeof showUnifiedAptSearchBar === "function") {
+    showUnifiedAptSearchBar();
+  } else if (typeof showAptSearchBar === "function") {
+    showAptSearchBar();
+  }
+  if (typeof toastr !== "undefined") {
+    toastr.info("궁금한 아파트를 검색해 AI 1년 뒤 가격예측을 확인해 보세요!");
+  }
+}
+
+function dismissPredPromoStrip(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var el = document.getElementById("rrPredPromoStrip");
+  if (el) el.style.display = "none";
+  try { sessionStorage.setItem("rr_pred_promo_closed", "1"); } catch (e) {}
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  try {
+    if (sessionStorage.getItem("rr_pred_promo_closed") === "1") {
+      var el = document.getElementById("rrPredPromoStrip");
+      if (el) el.style.display = "none";
+    }
+  } catch (e) {}
+});
 
 // 2026-12-02: 개별 평형 차트 단건 지연 렌더링 헬퍼 (단일 데이터셋 1회 드로잉)
 function ensureSinglePriceChartRendered(p) {
