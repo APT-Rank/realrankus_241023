@@ -1,5 +1,5 @@
 /* RealRankus Admin PWA Service Worker (Network-First, Scope: /admin/) */
-const CACHE_NAME = "rr-admin-v1";
+const CACHE_NAME = "rr-admin-v2";
 const SHELL_ASSETS = [
   "./index.html",
   "./dashboard.html",
