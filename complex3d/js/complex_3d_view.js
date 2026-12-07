@@ -219,14 +219,13 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       bCtx.fillRect(gx, gy, gw, gw);
     }
 
-    // 2x2 그리드 (가로 2베이 = 7.2m, 세로 2개층 = 5.7m)
-    var rows = 2;
-    var cols = 2;
+    // 1x4 그리드 (가로 4베이 = 14.4m, 세로 1개층 = 2.85m -> 각 층 슬라이스 높이와 1:1 정밀 일치)
+    var rows = 1;
+    var cols = 4;
     var cellW = size / cols;
     var cellH = size / rows;
     var litPattern = [
-      [1, 0],
-      [0, 1]
+      [1, 0, 1, 0]
     ];
     var warmPalettes = [
       ['#ffe5a8', '#f5b864'],
@@ -415,8 +414,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    var rx = 1 / 7.2;
-    var ry = 1 / 5.7;
+    var rx = 1 / 14.4;
+    var ry = 1 / 2.85;
     return {
       mapDay: configurePBRTex(dayC, true, rx, ry),
       mapSunset: configurePBRTex(sunsetC, true, rx, ry),
@@ -3991,73 +3990,134 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    // ★ 3D 옥상 건축 디테일: 파라펫 코핑 + 엘리베이터 기계실/옥탑 코어 ★
+    // ★ 3D 옥상 건축 디테일: 단차(라인별 최고층) 반영 파라펫 코핑 + 최상단 라인 기준 옥탑 코어 ★
     if (totalFloors >= 4 && dongCenters[dongKey]) {
-      var roofBaseY = totalFloors * floorHeight;
       var dcRoof = dongCenters[dongKey];
       var bbRoof = dongBBoxes[dongKey];
       var spanX = bbRoof ? Math.max(6, bbRoof.maxX - bbRoof.minX) : 14;
       var spanZ = bbRoof ? Math.max(6, bbRoof.maxZ - bbRoof.minZ) : 14;
+      var useLineParapets = (lines.length > 1 && hasValidUnitSlices && lineShapesCache && lineShapesCache.length === lines.length);
 
-      // 1) 최상층 옥상 파라펫 테두리(코핑 턱)
-      var parapetGeom = new THREE.ExtrudeGeometry(baseShape, {
-        depth: 0.55,
-        bevelEnabled: true,
-        bevelSegments: 1,
-        steps: 1,
-        bevelSize: 0.14,
-        bevelThickness: 0.12
-      });
-      parapetGeom.rotateX(-Math.PI / 2);
-      var parapetMesh = new THREE.Mesh(parapetGeom, [aptTopRoofMat, rooftopParapetMat]);
-      parapetMesh.position.y = roofBaseY;
-      parapetMesh.castShadow = true;
-      parapetMesh.receiveShadow = true;
-      parapetMesh.userData = {
-        dong: dongKey,
-        totalFloors: totalFloors,
-        baseOffsetY: 0,
-        _origBaseY: roofBaseY,
-        defaultMaterial: [aptTopRoofMat, rooftopParapetMat]
-      };
-      scene.add(parapetMesh);
-      rooftopDetailMeshes.push(parapetMesh);
+      var coreTargetX = dcRoof.x;
+      var coreTargetZ = dcRoof.z;
+      var coreBaseFloors = totalFloors;
+      var coreMaxSpanW = Math.max(spanX, spanZ);
+      var coreMaxSpanD = Math.min(spanX, spanZ);
 
-      // 2) 옥탑 기계실/계단실 코어 + 옥탑 지붕 처마 갓
-      var majorSpan = Math.max(spanX, spanZ);
-      var minorSpan = Math.min(spanX, spanZ);
-      var coreW = Math.max(4.0, Math.min(9.5, majorSpan * 0.22));
-      var coreD = Math.max(3.2, Math.min(6.4, minorSpan * 0.36));
-      var coreH = Math.max(2.6, Math.min(3.8, 2.2 + totalFloors * 0.06));
+      // 1) 라인별 최고층(단차)에 정확히 맞춰 옥상 파라펫 테두리 생성 (공중 부양 방지)
+      if (useLineParapets) {
+        var tallestLineIdx = -1;
+        var tallestLineFloors = 0;
+        for (var pli = 0; pli < lines.length; pli++) {
+          var lMax = lines[pli].floorMax || totalFloors;
+          if (lMax < 2 || !lineShapesCache[pli]) continue;
+          if (lMax > tallestLineFloors) {
+            tallestLineFloors = lMax;
+            tallestLineIdx = pli;
+          }
+          var lRoofY = lMax * floorHeight;
+          var lParapetGeom = new THREE.ExtrudeGeometry(lineShapesCache[pli], {
+            depth: 0.48,
+            bevelEnabled: true,
+            bevelSegments: 1,
+            steps: 1,
+            bevelSize: 0.08,
+            bevelThickness: 0.08
+          });
+          lParapetGeom.rotateX(-Math.PI / 2);
+          var lParapetMesh = new THREE.Mesh(lParapetGeom, [aptTopRoofMat, rooftopParapetMat]);
+          lParapetMesh.position.y = lRoofY;
+          lParapetMesh.castShadow = true;
+          lParapetMesh.receiveShadow = true;
+          lParapetMesh.userData = {
+            dong: dongKey,
+            totalFloors: lMax,
+            baseOffsetY: 0,
+            _origBaseY: lRoofY,
+            defaultMaterial: [aptTopRoofMat, rooftopParapetMat]
+          };
+          scene.add(lParapetMesh);
+          rooftopDetailMeshes.push(lParapetMesh);
+        }
+        if (tallestLineIdx >= 0 && linePolygonCache && linePolygonCache[tallestLineIdx] && linePolygonCache[tallestLineIdx].length >= 3) {
+          var tPts = linePolygonCache[tallestLineIdx];
+          var sumTx = 0, sumTy = 0, minTx = Infinity, maxTx = -Infinity, minTy = Infinity, maxTy = -Infinity;
+          for (var ti = 0; ti < tPts.length; ti++) {
+            sumTx += tPts[ti].x;
+            sumTy += tPts[ti].y;
+            if (tPts[ti].x < minTx) minTx = tPts[ti].x;
+            if (tPts[ti].x > maxTx) maxTx = tPts[ti].x;
+            if (tPts[ti].y < minTy) minTy = tPts[ti].y;
+            if (tPts[ti].y > maxTy) maxTy = tPts[ti].y;
+          }
+          coreTargetX = sumTx / tPts.length;
+          coreTargetZ = -(sumTy / tPts.length);
+          coreBaseFloors = tallestLineFloors;
+          var tSpanX = Math.max(4, maxTx - minTx);
+          var tSpanZ = Math.max(4, maxTy - minTy);
+          coreMaxSpanW = Math.max(tSpanX, tSpanZ);
+          coreMaxSpanD = Math.min(tSpanX, tSpanZ);
+        }
+      } else {
+        var roofBaseY = totalFloors * floorHeight;
+        var parapetGeom = new THREE.ExtrudeGeometry(baseShape, {
+          depth: 0.48,
+          bevelEnabled: true,
+          bevelSegments: 1,
+          steps: 1,
+          bevelSize: 0.08,
+          bevelThickness: 0.08
+        });
+        parapetGeom.rotateX(-Math.PI / 2);
+        var parapetMesh = new THREE.Mesh(parapetGeom, [aptTopRoofMat, rooftopParapetMat]);
+        parapetMesh.position.y = roofBaseY;
+        parapetMesh.castShadow = true;
+        parapetMesh.receiveShadow = true;
+        parapetMesh.userData = {
+          dong: dongKey,
+          totalFloors: totalFloors,
+          baseOffsetY: 0,
+          _origBaseY: roofBaseY,
+          defaultMaterial: [aptTopRoofMat, rooftopParapetMat]
+        };
+        scene.add(parapetMesh);
+        rooftopDetailMeshes.push(parapetMesh);
+      }
+
+      // 2) 옥탑 기계실/계단실 코어 + 옥탑 지붕 처마 갓 (최고층 라인 내부에 안전 배치)
+      var coreRoofBaseY = coreBaseFloors * floorHeight;
+      var coreW = Math.max(3.6, Math.min(8.0, coreMaxSpanW * 0.28));
+      var coreD = Math.max(3.0, Math.min(5.6, coreMaxSpanD * 0.36));
+      var coreH = Math.max(2.4, Math.min(3.6, 2.0 + coreBaseFloors * 0.06));
       var coreYaw = (buildingAxes && typeof buildingAxes.angle === 'number') ? -buildingAxes.angle : 0;
 
       var coreMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW, coreH, coreD), rooftopCoreMat);
-      var coreY = roofBaseY + 0.55 + coreH * 0.5;
-      coreMesh.position.set(dcRoof.x, coreY, dcRoof.z);
+      var coreY = coreRoofBaseY + 0.48 + coreH * 0.5;
+      coreMesh.position.set(coreTargetX, coreY, coreTargetZ);
       coreMesh.rotation.y = coreYaw;
       coreMesh.castShadow = true;
       coreMesh.receiveShadow = true;
       coreMesh.userData = {
         dong: dongKey,
-        totalFloors: totalFloors,
-        baseOffsetY: 0.55 + coreH * 0.5,
+        totalFloors: coreBaseFloors,
+        baseOffsetY: 0.48 + coreH * 0.5,
         _origBaseY: coreY,
         defaultMaterial: rooftopCoreMat
       };
       scene.add(coreMesh);
       rooftopDetailMeshes.push(coreMesh);
 
-      var capH = 0.36;
-      var capMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW + 0.7, capH, coreD + 0.7), rooftopCapMat);
-      var capY = roofBaseY + 0.55 + coreH + capH * 0.5;
-      capMesh.position.set(dcRoof.x, capY, dcRoof.z);
+      var capH = 0.34;
+      var capMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW + 0.6, capH, coreD + 0.6), rooftopCapMat);
+      var capY = coreRoofBaseY + 0.48 + coreH + capH * 0.5;
+      capMesh.position.set(coreTargetX, capY, coreTargetZ);
       capMesh.rotation.y = coreYaw;
       capMesh.castShadow = true;
       capMesh.receiveShadow = true;
       capMesh.userData = {
         dong: dongKey,
-        totalFloors: totalFloors,
-        baseOffsetY: 0.55 + coreH + capH * 0.5,
+        totalFloors: coreBaseFloors,
+        baseOffsetY: 0.48 + coreH + capH * 0.5,
         _origBaseY: capY,
         defaultMaterial: rooftopCapMat
       };
