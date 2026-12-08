@@ -281,11 +281,11 @@ function openCompare(complex_data) {
   compare_detail_html += "<div class='compare_option_middle'>" + tSafe('ui.compare.recent_deal', '최근매매') + "</div>"
   compare_detail_html += "<div class='complex2_compare_detail' id='compare2_complex_latest_deal'></div>"
 
-  compare_detail_html += "<div class='complex1_compare_detail_price' id='compare1_complex_latest_deal_list'></div>"
-  compare_detail_html += "<div class='compare_option_middle'>" + tSafe('ui.compare.price_by_size', '평별거래') + "</div>"
-  compare_detail_html += "<div class='complex2_compare_detail_price' id='compare2_complex_latest_deal_list'></div>"
+  compare_detail_html += "<div id='compare_price_by_band_wrapper'></div>"
 
   compare_detail_html += "</div>"
+
+  compareDealState = { 1: null, 2: null };
 
   compare_detail_html += "</div>"
 
@@ -1160,163 +1160,15 @@ function drawComplex(complexInfo, compareNum) {
   $(selectedCompare + "latest_deal").html(last_sales_info)
 
 
-  var area_array = area_info.split(",");
+  var area_array = area_info ? String(area_info).split(",") : [];
+  var sales_info = complexInfo["sales_info"] || "";
+  var rent_info = complexInfo["rent_info"] || "";
 
-  var sales_info = complexInfo["sales_info"];
+  var sales_info_array = sales_info ? String(sales_info).split(",") : [];
+  var rent_info_array = rent_info ? String(rent_info).split(",") : [];
 
-  var rent_info = complexInfo["rent_info"];
-  var rent_ratio = complexInfo["rent_ratio"];
-  var last_rent = complexInfo["last_rent"].split(",");
-  var last_rent_date = last_rent[0].toString();
-  var last_rent_price = last_rent[1].toString();
-  var last_rent_area = last_rent[2];
-
-  var sales_info_array = sales_info.split(",");
-  var rent_info_array = rent_info.split(",");
-
-  var start_date = new Date();
-  start_date.setMonth(today.getMonth());
-
-  detailHtml = ""
-
-  detailHtml += "<table class='table table-striped' id='dealTable' style='font-size:0.8em'>";
-  detailHtml += "<thead class='table-light'>";
-  detailHtml += "<tr>";
-  detailHtml += "<th scope='col'>" + tSafe('ui.compare.table_size', '평형') + "</th>";
-  detailHtml += "<th scope='col'>" + tSafe('ui.compare.table_sales_rent', '매매 / 전세') + "</th>";
-  detailHtml += "</tr>";
-  detailHtml += "</thead>";
-
-  detailHtml += "<tbody>";
-  for (var k = 0; k < area_array.length; k++) {
-    detailHtml += "<tr>";
-    var areaText = area_array[k];
-    if (isEn) {
-      areaText = areaText.replace("평", "py");
-    }
-    if (sales_info_array[k] == "거래 정보 없음") {
-      if (isMobile) {
-        area_arr = area_array[k].split('(')
-        var areaText0 = area_arr[0];
-        if (isEn) {
-          areaText0 = areaText0.replace("평", "py");
-        }
-        detailHtml += "<td>" + areaText0 + "<br><span style='font-size:0.8em'>(" + area_arr[1] + "</span></td>";
-        detailHtml += "<td>" + tSafe('ui.compare.no_info', '정보 없음') + " <br><span style='font-size:0.7em'> (---)</span>" + "<br>" + tSafe('ui.compare.no_info', '정보 없음') + "<br><span style='font-size:0.7em'> (---)</span></td>";
-      }
-      else {
-        detailHtml += "<td>" + areaText + "</td>";
-        detailHtml += "<td>" + tSafe('ui.compare.no_info', '정보 없음') + " <span style='font-size:0.8em'> (---)</span>" + "<br>" + tSafe('ui.compare.no_info', '정보 없음') + " <span style='font-size:0.8em'> (---)</span></td>";
-      }
-
-
-    } else {
-      var sales_info_split = sales_info_array[k].split("억");
-      var compare_year = Number(sales_info_split[1].substr(2, 4));
-      var compare_month = Number(sales_info_split[1].substr(7, 2) - 1);
-      var compare_day = Number(sales_info_split[1].substr(10, 2));
-      var compare_date = new Date(compare_year, compare_month, compare_day);
-      var rent_info_split = rent_info_array[k].split("억");
-
-      if (rent_info_split[0] == "거래 정보 없음") {
-      }
-      else {
-        var compare_rent_year = Number(rent_info_split[1].substr(2, 4));
-        var compare_rent_month = Number(
-          rent_info_split[1].substr(7, 2) - 1
-        );
-        var compare_rent_day = Number(rent_info_split[1].substr(10, 2));
-        var compare_rent_date = new Date(compare_rent_year, compare_rent_month, compare_rent_day);
-      }
-
-      var salesPriceText = "";
-      var rentPriceText = "";
-      if (isEn) {
-        var usdSalesVal = Number(sales_info_split[0]);
-        salesPriceText = (Math.round(usdSalesVal * 100)).toLocaleString() + "M";
-        if (rent_info_split[0] != "거래 정보 없음") {
-          var usdRentVal = Number(rent_info_split[0]);
-          rentPriceText = (Math.round(usdRentVal * 100)).toLocaleString() + "M";
-        }
-      } else {
-        salesPriceText = (Math.round(sales_info_split[0] * 100) / 100).toFixed(2) + "억";
-        if (rent_info_split[0] != "거래 정보 없음") {
-          rentPriceText = (Math.round(rent_info_split[0] * 100) / 100).toFixed(2) + "억";
-        }
-      }
-
-      if (compare_date > start_date) {
-        if (isMobile) {
-          area_arr = area_array[k].split('(')
-          var areaText0 = area_arr[0];
-          if (isEn) {
-            areaText0 = areaText0.replace("평", "py");
-          }
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + areaText0 + "</span><br><span style='font-size:0.8em'>(" + area_arr[1] + "</span></td>";
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + salesPriceText + "<br><span style='font-size: 0.7em'>" + sales_info_split[1] + "</span></span><br>";
-        }
-        else {
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + areaText + "</span></td>";
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + salesPriceText + "<span style='font-size: 0.85em'>" + sales_info_split[1] + "</span></span><br>";
-        }
-
-      } else {
-        if (isMobile) {
-          area_arr = area_array[k].split('(')
-          var areaText0 = area_arr[0];
-          if (isEn) {
-            areaText0 = areaText0.replace("평", "py");
-          }
-          detailHtml += "<td>" + areaText0 + "</span><br><span style='font-size:0.8em'>(" + area_arr[1] + "</td>";
-          detailHtml += "<td>" + salesPriceText + "<br><span style='font-size: 0.7em'>" + sales_info_split[1] + "</span><br>";
-        }
-        else {
-          detailHtml += "<td>" + areaText + "</td>";
-          detailHtml += "<td>" + salesPriceText + "<span style='font-size: 0.85em'>" + sales_info_split[1] + "</span><br>";
-        }
-      }
-
-      if (compare_rent_date > start_date) {
-        if (rent_info_split[0] == "거래 정보 없음") {
-          if (isMobile) {
-            detailHtml += tSafe('ui.compare.no_info', '정보 없음') + "<br><span style='font-size: 0.7em'>(---)</span></td>";
-          }
-          else {
-            detailHtml += tSafe('ui.compare.no_info', '정보 없음') + "<span style='font-size: 0.7em'> (---)</span></td>";
-          }
-        }
-        else {
-          if (isMobile) {
-            detailHtml += "<span style='color:#fe4040; font-weight:600'>" + rentPriceText + "<br><span style='font-size: 0.7em'>" + rent_info_split[1] + "</span></span></td>";
-          }
-          else {
-            detailHtml += "<span style='color:#fe4040; font-weight:600'>" + rentPriceText + "<span style='font-size: 0.85em'>" + rent_info_split[1] + "</span></span></td>";
-          }
-        }
-      } else {
-        if (rent_info_split[0] == "거래 정보 없음") {
-          if (isMobile) {
-            detailHtml += tSafe('ui.compare.no_info', '정보 없음') + "<br><span style='font-size: 0.7em'>(---)</span></td>";
-          }
-          else {
-            detailHtml += tSafe('ui.compare.no_info', '정보 없음') + "<span style='font-size: 0.7em'> (---)</span></td>";
-          }
-        } else {
-          if (isMobile) {
-            detailHtml += "" + rentPriceText + "<br><span style='font-size: 0.7em'>" + rent_info_split[1] + "</span></td>";
-          }
-          else {
-            detailHtml += "" + rentPriceText + "<span style='font-size: 0.85em'>" + rent_info_split[1] + "</span></td>";
-          }
-        }
-      }
-    }
-    detailHtml += "</tr>";
-  }
-  detailHtml += "</tbody>";
-  detailHtml += "</table>";
-
-  $(selectedCompare + "latest_deal_list").html(detailHtml)
+  compareDealState[compareNum] = parseCompareDealItems(area_array, sales_info_array, rent_info_array);
+  renderCompareDealByPyungBand();
 
   var livingScore = (Math.round(complexInfo["주거총점"] * 100) / 100).toFixed(2);
   var transportScore = (Math.round(complexInfo["교통총점"] * 100) / 100).toFixed(2);
@@ -1347,288 +1199,537 @@ function drawComplex(complexInfo, compareNum) {
   }, 150)
 }
 
+var compareDealState = { 1: null, 2: null };
+
+function parseCompareDealItems(area_array, sales_info_array, rent_info_array) {
+  var items = [];
+  if (!Array.isArray(area_array)) return items;
+
+  for (var k = 0; k < area_array.length; k++) {
+    var rawArea = String(area_array[k] || "").trim();
+    if (!rawArea) continue;
+
+    var pyungMatch = rawArea.match(/(\d+(?:\.\d+)?)\s*평/);
+    var pyungVal = pyungMatch ? parseFloat(pyungMatch[1]) : parseFloat(rawArea);
+    var supplyMatch = rawArea.match(/\(\s*(\d+(?:\.\d+)?)/);
+    var supplyVal = supplyMatch ? parseFloat(supplyMatch[1]) : 0;
+
+    var bandKey = "other";
+    var bandOrder = 9999;
+    if (isFinite(pyungVal) && pyungVal > 0) {
+      bandOrder = pyungVal < 10 ? 0 : Math.floor(pyungVal / 10) * 10;
+      bandKey = String(bandOrder);
+    }
+
+    items.push({
+      rawArea: rawArea,
+      pyungVal: isFinite(pyungVal) ? pyungVal : 9999,
+      supplyVal: isFinite(supplyVal) ? supplyVal : 0,
+      bandKey: bandKey,
+      bandOrder: bandOrder,
+      salesRaw: String(sales_info_array[k] || "거래 정보 없음").trim(),
+      rentRaw: String(rent_info_array[k] || "거래 정보 없음").trim()
+    });
+  }
+  return items;
+}
+
+function getCompareBandLabel(bandKey) {
+  if (bandKey === "other") {
+    return tSafe('ui.compare.band_other', isEn ? 'Other' : '기타');
+  }
+  var bandNum = Number(bandKey);
+  if (bandNum === 0) {
+    return isEn ? '<10py' : '10평 미만';
+  }
+  return isEn ? (bandNum + 'py') : (bandNum + '평형');
+}
+
+function formatCompareRpAreaCell(rawArea) {
+  var text = String(rawArea || "").trim();
+  if (isEn) {
+    text = text.replace(/평/g, "py");
+  }
+  var m = text.match(/^([^(]+)\(([^)]+)\)$/);
+  if (m) {
+    return "<span class='rpAreaMain'>" + m[1].trim() + "</span><span class='rpAreaSub'>" + m[2].trim() + "</span>";
+  }
+  return "<span class='rpAreaMain'>" + text + "</span>";
+}
+
+function formatCompareRpMeta(rawMeta) {
+  if (!rawMeta) return "";
+  var s = String(rawMeta).trim().replace(/^\(/, "").replace(/\)$/, "").trim();
+  if (isEn) s = s.replace(/층/g, "F");
+  s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, ", ");
+  return s;
+}
+
+function buildCompareDealItemInnerHtml(item, startDate) {
+  var tNoSalesShort = isEn ? "No data" : "거래 없음";
+  var tSaleTag = isEn ? "S" : "매";
+  var tRentTag = isEn ? "R" : "전";
+
+  var salesRaw = item.salesRaw;
+  var rentRaw = item.rentRaw;
+  var hasSaleData = !!(salesRaw && salesRaw !== "거래 정보 없음");
+  var saleLineHtml = "";
+  var rentLineHtml = "";
+
+  if (!hasSaleData) {
+    saleLineHtml = "<div class='rpLine'><span class='rpTag is-sale'>" + tSaleTag + "</span><span class='rpEmpty'>" + tNoSalesShort + "</span></div>";
+    rentLineHtml = "<div class='rpLine'><span class='rpTag is-rent'>" + tRentTag + "</span><span class='rpEmpty'>" + tNoSalesShort + "</span></div>";
+  } else {
+    var salesSplit = salesRaw.split("억");
+    var salesMetaRaw = salesSplit[1] || "";
+    var isRecentSale = false;
+    if (salesMetaRaw.length >= 12) {
+      var sYear = Number(salesMetaRaw.substr(2, 4));
+      var sMonth = Number(salesMetaRaw.substr(7, 2)) - 1;
+      var sDay = Number(salesMetaRaw.substr(10, 2));
+      var sDate = new Date(sYear, sMonth, sDay);
+      isRecentSale = sDate > startDate;
+    }
+
+    var salesPriceVal = Number(salesSplit[0]);
+    var formattedSalesPrice = isEn
+      ? (Math.round(salesPriceVal * 100).toLocaleString() + "M")
+      : ((Math.round(salesPriceVal * 100) / 100).toFixed(2) + "억");
+    var formattedSalesMeta = formatCompareRpMeta(salesMetaRaw);
+    saleLineHtml = "<div class='rpLine'><span class='rpTag is-sale'>" + tSaleTag + "</span><strong class='rpVal" + (isRecentSale ? " is-recent" : "") + "'>" + formattedSalesPrice + "</strong>" + (formattedSalesMeta ? "<span class='rpMeta'>" + formattedSalesMeta + "</span>" : "") + "</div>";
+
+    var rentSplit = (rentRaw || "거래 정보 없음").split("억");
+    if (!rentRaw || rentSplit[0] === "거래 정보 없음" || !rentSplit[1]) {
+      rentLineHtml = "<div class='rpLine'><span class='rpTag is-rent'>" + tRentTag + "</span><span class='rpEmpty'>" + tNoSalesShort + "</span></div>";
+    } else {
+      var rentMetaRaw = rentSplit[1] || "";
+      var isRecentRent = false;
+      if (rentMetaRaw.length >= 12) {
+        var rYear = Number(rentMetaRaw.substr(2, 4));
+        var rMonth = Number(rentMetaRaw.substr(7, 2)) - 1;
+        var rDay = Number(rentMetaRaw.substr(10, 2));
+        var rDate = new Date(rYear, rMonth, rDay);
+        isRecentRent = rDate > startDate;
+      }
+
+      var rentPriceVal = Number(rentSplit[0]);
+      var formattedRentPrice = isEn
+        ? (Math.round(rentPriceVal * 100).toLocaleString() + "M")
+        : ((Math.round(rentPriceVal * 100) / 100).toFixed(2) + "억");
+      var formattedRentMeta = formatCompareRpMeta(rentMetaRaw);
+      rentLineHtml = "<div class='rpLine'><span class='rpTag is-rent'>" + tRentTag + "</span><strong class='rpVal is-rent-val" + (isRecentRent ? " is-recent" : "") + "'>" + formattedRentPrice + "</strong>" + (formattedRentMeta ? "<span class='rpMeta'>" + formattedRentMeta + "</span>" : "") + "</div>";
+    }
+  }
+
+  return "<div class='compare_deal_col_area'>" + formatCompareRpAreaCell(item.rawArea) + "</div>"
+    + "<div class='compare_deal_col_price'>" + saleLineHtml + rentLineHtml + "</div>";
+}
+
+function sortCompareDealItems(items) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  return items.slice().sort(function (a, b) {
+    if (a.pyungVal !== b.pyungVal) return a.pyungVal - b.pyungVal;
+    return a.supplyVal - b.supplyVal;
+  });
+}
+
+function renderCompareDealByPyungBand() {
+  var wrapper = $("#compare_price_by_band_wrapper");
+  if (!wrapper.length) return;
+
+  var items1 = compareDealState[1] || [];
+  var items2 = compareDealState[2] || [];
+
+  var map1 = Object.create(null);
+  var map2 = Object.create(null);
+  var bandOrderMap = Object.create(null);
+
+  items1.forEach(function (item) {
+    if (!map1[item.bandKey]) map1[item.bandKey] = [];
+    map1[item.bandKey].push(item);
+    bandOrderMap[item.bandKey] = item.bandOrder;
+  });
+  items2.forEach(function (item) {
+    if (!map2[item.bandKey]) map2[item.bandKey] = [];
+    map2[item.bandKey].push(item);
+    bandOrderMap[item.bandKey] = item.bandOrder;
+  });
+
+  var bandKeys = Object.keys(bandOrderMap).sort(function (a, b) {
+    return bandOrderMap[a] - bandOrderMap[b];
+  });
+
+  var startDate = new Date();
+  startDate.setMonth(startDate.getMonth() - 1);
+
+  var sizeHeader = tSafe('ui.compare.table_size', '평형');
+  var priceHeader = tSafe('ui.compare.table_sales_rent', '매매 / 전세');
+  var middleHeader = tSafe('ui.compare.price_by_size', '평별거래');
+  var noAreaLabel = tSafe('ui.compare.no_area', isEn ? 'No size' : '평형 없음');
+
+  var html = "";
+  html += "<div class='compare_price_band_header'>";
+  html += "<div class='compare_price_band_head_side'><span class='compare_deal_head_area'>" + sizeHeader + "</span><span class='compare_deal_head_price'>" + priceHeader + "</span></div>";
+  html += "<div class='compare_option_middle compare_price_band_head_mid'>" + middleHeader + "</div>";
+  html += "<div class='compare_price_band_head_side'><span class='compare_deal_head_area'>" + sizeHeader + "</span><span class='compare_deal_head_price'>" + priceHeader + "</span></div>";
+  html += "</div>";
+
+  if (bandKeys.length === 0) {
+    html += "<div class='compare_price_band_row'>";
+    html += "<div class='compare_price_no_area' style='grid-column:1; grid-row:1;'>" + noAreaLabel + "</div>";
+    html += "<div class='compare_option_middle compare_price_band_label' style='grid-column:2; grid-row:1;'>-</div>";
+    html += "<div class='compare_price_no_area' style='grid-column:3; grid-row:1;'>" + noAreaLabel + "</div>";
+    html += "</div>";
+  } else {
+    for (var i = 0; i < bandKeys.length; i++) {
+      var bk = bandKeys[i];
+      var leftSorted = sortCompareDealItems(map1[bk]);
+      var rightSorted = sortCompareDealItems(map2[bk]);
+      var rowCount = Math.max(leftSorted.length, rightSorted.length, 1);
+      var bandLabel = getCompareBandLabel(bk);
+
+      html += "<div class='compare_price_band_row'>";
+
+      // Center band label spans all paired rows in this band
+      html += "<div class='compare_option_middle compare_price_band_label' style='grid-column:2; grid-row:1 / span " + rowCount + ";'>" + bandLabel + "</div>";
+
+      // Left column
+      if (leftSorted.length === 0) {
+        html += "<div class='compare_price_no_area' style='grid-column:1; grid-row:1 / span " + rowCount + ";'>" + noAreaLabel + "</div>";
+      } else {
+        for (var r = 0; r < rowCount; r++) {
+          var rowClassesL = "compare_deal_item_row is-left" + (r === rowCount - 1 ? " is-last" : "");
+          if (r < leftSorted.length) {
+            html += "<div class='" + rowClassesL + "' style='grid-column:1; grid-row:" + (r + 1) + ";'>" + buildCompareDealItemInnerHtml(leftSorted[r], startDate) + "</div>";
+          } else {
+            html += "<div class='" + rowClassesL + " is-empty-slot' style='grid-column:1; grid-row:" + (r + 1) + ";'></div>";
+          }
+        }
+      }
+
+      // Right column
+      if (rightSorted.length === 0) {
+        html += "<div class='compare_price_no_area' style='grid-column:3; grid-row:1 / span " + rowCount + ";'>" + noAreaLabel + "</div>";
+      } else {
+        for (var r2 = 0; r2 < rowCount; r2++) {
+          var rowClassesR = "compare_deal_item_row is-right" + (r2 === rowCount - 1 ? " is-last" : "");
+          if (r2 < rightSorted.length) {
+            html += "<div class='" + rowClassesR + "' style='grid-column:3; grid-row:" + (r2 + 1) + ";'>" + buildCompareDealItemInnerHtml(rightSorted[r2], startDate) + "</div>";
+          } else {
+            html += "<div class='" + rowClassesR + " is-empty-slot' style='grid-column:3; grid-row:" + (r2 + 1) + ";'></div>";
+          }
+        }
+      }
+
+      html += "</div>";
+    }
+  }
+
+  wrapper.html(html);
+}
+
 var totalChart = []
+
+function getCompareScoreChartColor() {
+  return (typeof SCORE_CHART_COLOR !== 'undefined' && SCORE_CHART_COLOR) ? SCORE_CHART_COLOR : '#e43b46';
+}
+
+function drawCompareRoundedTrack(ctx, x, y, width, height) {
+  if (typeof drawRoundedScoreTrack === 'function') {
+    drawRoundedScoreTrack(ctx, x, y, width, height);
+    return;
+  }
+  var radius = Math.min(height / 2, 5);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function getCompareBarAnimations() {
+  if (typeof HORIZONTAL_BAR_ANIMATIONS !== 'undefined' && HORIZONTAL_BAR_ANIMATIONS) {
+    return HORIZONTAL_BAR_ANIMATIONS;
+  }
+  return {
+    numbers: false,
+    colors: false,
+    x: {
+      type: 'number',
+      duration: 500,
+      easing: 'easeOutQuart',
+      from: function (ctx) {
+        return ctx.chart && ctx.chart.scales && ctx.chart.scales.x
+          ? ctx.chart.scales.x.getPixelForValue(0)
+          : 0;
+      }
+    },
+    y: { duration: 0 },
+    height: { duration: 0 },
+    base: { duration: 0 },
+    width: { duration: 0 }
+  };
+}
+
+function createCompareScoreBarStylePlugin(compareNum, naFlags) {
+  var isLeft = compareNum == 1;
+  var fontSize = isMobile ? 11 : 12;
+  var fontFamily = '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+  return {
+    id: 'compareScoreBarStyle',
+    beforeDatasetsDraw: function (chart) {
+      var chartArea = chart.chartArea;
+      var xScale = chart.scales.x;
+      var firstDataset = chart.getDatasetMeta(0);
+      if (!chartArea || !xScale || !firstDataset) return;
+
+      var ctx = chart.ctx;
+      var p0 = xScale.getPixelForValue(0);
+      var p100 = xScale.getPixelForValue(isLeft ? -100 : 100);
+      var trackLeft = Math.min(p0, p100);
+      var trackWidth = Math.abs(p100 - p0);
+
+      ctx.save();
+      ctx.fillStyle = '#edf0f3';
+      firstDataset.data.forEach(function (bar) {
+        var props = bar.getProps ? bar.getProps(['y', 'height'], true) : bar;
+        var height = props.height || (isMobile ? 8 : 9);
+        drawCompareRoundedTrack(ctx, trackLeft, props.y - height / 2, trackWidth, height);
+      });
+      ctx.restore();
+    },
+    afterDatasetsDraw: function (chart) {
+      var chartArea = chart.chartArea;
+      var xScale = chart.scales.x;
+      if (!chartArea || !xScale) return;
+
+      var ctx = chart.ctx;
+      var ticks = isLeft ? [-20, -40, -60, -80] : [20, 40, 60, 80];
+
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      ticks.forEach(function (tickValue) {
+        var tickX = xScale.getPixelForValue(tickValue);
+        chart.data.datasets.forEach(function (dataset, datasetIndex) {
+          var meta = chart.getDatasetMeta(datasetIndex);
+          meta.data.forEach(function (bar) {
+            var props = bar.getProps ? bar.getProps(['y', 'height'], true) : bar;
+            var height = props.height || (isMobile ? 8 : 9);
+            ctx.fillRect(Math.round(tickX), props.y - height / 2, 1, height);
+          });
+        });
+      });
+
+      chart.data.datasets.forEach(function (dataset, datasetIndex) {
+        var meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach(function (bar, index) {
+          var props = bar.getProps ? bar.getProps(['y', 'height'], true) : bar;
+          var height = props.height || (isMobile ? 8 : 9);
+          var labelY = props.y - height / 2 - 5;
+          var rawVal = Number(dataset.data[index]);
+          var isNA = Array.isArray(naFlags) && !!naFlags[index];
+
+          ctx.textBaseline = 'bottom';
+          if (isLeft) {
+            ctx.textAlign = 'right';
+          } else {
+            ctx.textAlign = 'left';
+          }
+          var textX = isLeft ? chartArea.right : chartArea.left;
+
+          if (isNA) {
+            ctx.font = '500 ' + (fontSize - 1) + 'px ' + fontFamily;
+            ctx.fillStyle = '#8993a2';
+            ctx.fillText(tSafe('ui.compare.not_applicable', '해당없음'), textX, labelY);
+            return;
+          }
+
+          if (!isFinite(rawVal)) return;
+          ctx.font = '700 ' + fontSize + 'px ' + fontFamily;
+          ctx.fillStyle = '#273247';
+          ctx.fillText(Math.abs(rawVal).toFixed(2), textX, labelY);
+        });
+      });
+      ctx.restore();
+    }
+  };
+}
+
 function drawCompareTotalChart(livingScore, transportScore, infraScore, eduScore, compareNum) {
   var label = [
     tSafe('ui.sorting.living', '주거'),
     tSafe('ui.sorting.transport', '교통'),
     tSafe('ui.sorting.infra', '인프라'),
     tSafe('ui.sorting.edu', '교육')
-  ]
-  var data = [livingScore, transportScore, infraScore, eduScore]
+  ];
+  var isTransportNA = (transportScore == "NA" || transportScore == undefined || transportScore == 0 || transportScore == null);
+  var rawData = [
+    Number(livingScore) || 0,
+    isTransportNA ? 0 : (Number(transportScore) || 0),
+    Number(infraScore) || 0,
+    Number(eduScore) || 0
+  ];
+  var naFlags = [false, isTransportNA, false, false];
 
-  var chartName = "compare" + compareNum + "_complex_chart"
-  var min = 0
-  var max = 100
-  var anchor = 'end'
-  var animationFrom = 0
+  var chartName = "compare" + compareNum + "_complex_chart";
+  var isLeft = compareNum == 1;
+  var data = isLeft ? rawData.map(function (v) { return v * (-1); }) : rawData;
+  var min = isLeft ? -100 : 0;
+  var max = isLeft ? 0 : 100;
 
-  if (transportScore == "NA" || transportScore == undefined || transportScore == 0 || transportScore == null) {
-    label = [
-      tSafe('ui.sorting.living', '주거'),
-      tSafe('ui.sorting.transport', '교통'),
-      tSafe('ui.sorting.infra', '인프라'),
-      tSafe('ui.sorting.edu', '교육')
-    ]
-    data = [livingScore, 0, infraScore, eduScore]
-  }
-
-  if (compareNum == 1) {
-    data[0] = livingScore * (-1)
-    data[1] = transportScore * (-1)
-    data[2] = infraScore * (-1)
-    data[3] = eduScore * (-1)
-    anchor = 'start'
-    min = -100
-    max = 0
-    animationFrom = $("#" + chartName).width()
-  }
-
-  var colorArray = []
-  var alignArray = []
-
-  if (compareNum == 1) {
-    for (var i = 0; i < data.length; i++) {
-      if (data[i] < -85) {
-        colorArray.push('white')
-        alignArray.push('end')
-      }
-      else {
-        colorArray.push('black')
-        alignArray.push('start')
-      }
-    }
-  }
-
-  if (compareNum == 2) {
-    for (var i = 0; i < data.length; i++) {
-      if (data[i] < 85) {
-        colorArray.push('black')
-        alignArray.push('end')
-      }
-      else {
-        colorArray.push('white')
-        alignArray.push('start')
-      }
-    }
-  }
-
-  var barThickness = 14
-  if (isMobile) {
-    barThickness = 10
-  }
+  var barThickness = isMobile ? 8 : 9;
+  var barColor = getCompareScoreChartColor();
 
   var ctx = document.getElementById(chartName).getContext('2d');
   if (totalChart[chartName]) {
-    totalChart[chartName].clear()
-    totalChart[chartName].destroy()
+    totalChart[chartName].clear();
+    totalChart[chartName].destroy();
   }
   totalChart[chartName] = new Chart(ctx, {
     type: 'bar',
-    plugins: [ChartDataLabels],
+    plugins: [createCompareScoreBarStylePlugin(compareNum, naFlags)],
     data: {
       labels: label,
       datasets: [{
         data: data,
-        backgroundColor: [
-          '#E43B46',
-          '#E43B46',
-          '#E43B46',
-          '#E43B46',
-        ],
-        borderColor: [
-          'rgba(255,99,132, 0)',
-          'rgba(54, 162, 235, 0)',
-        ],
-        barThickness: barThickness,
+        backgroundColor: barColor,
+        borderRadius: 999,
+        borderSkipped: false,
+        barThickness: barThickness
       }]
     },
     options: {
       indexAxis: 'y',
       maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: false
-        },
-        datalabels: {
-          display: true,
-          color: colorArray,
-          align: alignArray,
-          anchor: anchor,
-          offset: 2,
-          textAlign: 'center',
-          font: {
-            weight: 'bold'
-          },
-          formatter: function (value, ctx) {
-            if ((transportScore == "NA" || transportScore == undefined || transportScore == 0 || transportScore == null) && ctx.dataIndex == 1) {
-              return tSafe('ui.compare.not_applicable', '해당없음')
-            }
-            if (compareNum == 1) {
-              if (isMobile) {
-                return (value * (-1)).toFixed(0)
-              }
-              else {
-                return (value * (-1)).toFixed(2)
-              }
-            }
-
-            if (compareNum == 2) {
-              if (isMobile) {
-                return (value * (1)).toFixed(0)
-              }
-              else {
-                return (value * (1)).toFixed(2)
-              }
-            }
-          }
-        },
-      },
-      animation: {
-        duration: 1500,
-        easing: 'easeOutQuint',
-        x: {
-          from: animationFrom,
+      layout: {
+        padding: {
+          top: 16,
+          left: isMobile ? 6 : 10,
+          right: isMobile ? 6 : 10,
+          bottom: 2
         }
       },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              if (naFlags[context.dataIndex]) {
+                return tSafe('ui.compare.not_applicable', '해당없음');
+              }
+              return Math.abs(Number(context.raw)).toFixed(2);
+            }
+          }
+        }
+      },
+      animations: getCompareBarAnimations(),
       scales: {
         x: {
-          display: false,
+          display: true,
           type: 'linear',
+          position: 'bottom',
           min: min,
           max: max,
+          ticks: {
+            stepSize: 20,
+            color: '#8993a2',
+            padding: 5,
+            font: { size: isMobile ? 9 : 10 },
+            callback: function (value) {
+              return Math.abs(value);
+            }
+          },
+          grid: { display: false, drawBorder: false, drawTicks: false }
         },
         y: {
-          display: false
-        },
+          display: false,
+          grid: { display: false },
+          ticks: { display: false }
+        }
       }
     }
   });
 }
 
 function drawCompareSubChart(score, subType, compareNum) {
-  var chartName = "compare" + compareNum + "_complex_" + subType + "_chart"
-
-  var min = 0
-  var max = 100
-  var anchor = 'end'
-  var animationFrom = 0
-
-  if (compareNum == 1) {
-    score = score * (-1)
-    anchor = 'start'
-    min = -100
-    max = 0
-    animationFrom = $("#" + chartName).width()
-  }
-
-  var labelColor = ""
-  var labelAlign = ""
-
-  if (compareNum == 1) {
-    if (score < -85) {
-      labelColor = 'white'
-      labelAlign = 'end'
-    }
-    else {
-      labelColor = 'black'
-      labelAlign = 'start'
-    }
-  }
-
-  if (compareNum == 2) {
-    if (score < 85) {
-      labelColor = 'black'
-      labelAlign = 'end'
-    }
-    else {
-      labelColor = 'white'
-      labelAlign = 'start'
-    }
-  }
+  var chartName = "compare" + compareNum + "_complex_" + subType + "_chart";
+  var isLeft = compareNum == 1;
+  var numericScore = Number(score) || 0;
+  var isNA = (subType == 'trans' && numericScore === 0);
+  var chartValue = isLeft ? numericScore * (-1) : numericScore;
+  var min = isLeft ? -100 : 0;
+  var max = isLeft ? 0 : 100;
 
   if (totalChart[chartName]) {
-    totalChart[chartName].clear()
-    totalChart[chartName].destroy()
+    totalChart[chartName].clear();
+    totalChart[chartName].destroy();
   }
 
-  var barThickness = 12
-  if (isMobile) {
-    barThickness = 9
-  }
+  var barThickness = isMobile ? 8 : 9;
+  var barColor = getCompareScoreChartColor();
 
   var ctx = document.getElementById(chartName).getContext('2d');
 
   totalChart[chartName] = new Chart(ctx, {
     type: 'bar',
-    plugins: [ChartDataLabels],
+    plugins: [createCompareScoreBarStylePlugin(compareNum, [isNA])],
     data: {
       labels: [""],
       datasets: [{
-        data: [score],
-        backgroundColor: '#f76f45',
-        borderColor: 'rgba(255,99,132, 0)',
-        barThickness: barThickness,
+        data: [chartValue],
+        backgroundColor: barColor,
+        borderRadius: 999,
+        borderSkipped: false,
+        barThickness: barThickness
       }]
     },
     options: {
       indexAxis: 'y',
       maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: false
-        },
-        datalabels: {
-          display: true,
-          color: labelColor,
-          align: labelAlign,
-          anchor: anchor,
-          offset: 2,
-          textAlign: 'center',
-          font: {
-            weight: 'bold'
-          },
-          formatter: function (value) {
-            if (subType == 'trans' && value == 0) {
-              return tSafe('ui.compare.not_applicable', '해당없음')
-            }
-            if (compareNum == 1) {
-              if (isMobile) {
-                return (value * (-1)).toFixed(0)
-              }
-              else {
-                return (value * (-1)).toFixed(2)
-              }
-            }
-
-            if (compareNum == 2) {
-              if (isMobile) {
-                return (value * (1)).toFixed(0)
-              }
-              else {
-                return (value * (1)).toFixed(2)
-              }
-            }
-          }
-        },
-      },
-      animation: {
-        duration: 1500,
-        easing: 'easeOutQuint',
-        x: {
-          from: animationFrom,
+      layout: {
+        padding: {
+          top: 18,
+          left: isMobile ? 6 : 10,
+          right: isMobile ? 6 : 10,
+          bottom: 4
         }
       },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              if (isNA) {
+                return tSafe('ui.compare.not_applicable', '해당없음');
+              }
+              return Math.abs(Number(context.raw)).toFixed(2);
+            }
+          }
+        }
+      },
+      animations: getCompareBarAnimations(),
       scales: {
         x: {
           display: false,
           type: 'linear',
           min: min,
-          max: max,
+          max: max
         },
         y: {
-          display: false
-        },
+          display: false,
+          grid: { display: false },
+          ticks: { display: false }
+        }
       }
     }
   });
