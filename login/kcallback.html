@@ -4,44 +4,63 @@
 	<meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>카카오 로그인</title>
 </head>
 <body>
-</body>
-<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.5.0/kakao.min.js" integrity="sha384-kYPsUbBPlktXsY6/oNHSUDZoTX6+YI51f63jCPEIPFP09ttByAdxd2mEjKuhdqn4" crossorigin="anonymous"></script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous" ></script>
-<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js" integrity="sha256-VazP97ZCwtekAsvgPBSUwPFKdrwD3unUfSGVYrahUqU=" crossorigin="anonymous" ></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
-<script src="../js/login_240308.js"></script>
-<script>
+	<main style="font-family: sans-serif; text-align: center; padding: 3rem 1rem">
+		<p id="loginMessage" role="status">카카오 로그인 정보를 확인하고 있습니다.</p>
+		<a id="loginReturn" href="/" hidden>리얼랭커스로 돌아가기</a>
+	</main>
+	<script src="../js/login_240308.js?v=20261208_login"></script>
+	<script>
+		(function () {
+			var params = new URLSearchParams(location.search);
+			var code = params.get("code");
+			function fail(message) {
+				console.error("[Kakao login] " + message);
+				document.getElementById("loginMessage").textContent = message;
+				document.getElementById("loginReturn").hidden = false;
+			}
+			if (params.has("error") || !code) {
+				fail("카카오 인증이 완료되지 않았습니다. 다시 로그인해 주세요.");
+				return;
+			}
+			if (typeof fetch !== "function" || typeof AbortController !== "function") {
+				fail("이 브라우저에서는 카카오 로그인을 지원하지 않습니다. 외부 브라우저에서 다시 시도해 주세요.");
+				return;
+			}
 
-const KAKAO_REST_API_KEY = "a9beb4e1299d7fac7e38fdecb8f8038e"
-const KAKAO_JS_KEY = "a8a036bfb275fc87317e07f76dccecb2"
-const KAKAO_SEC = "569Y4IAWGU0uRdjjf5h2Mqd678rQ8NUP"
-const params = new URLSearchParams(location.search);
-const AUTH_CODE = params.get('code');
-const CODE = new URL(window.location.href).searchParams.get("code");
-//const REDIRECT_URI = "http://127.0.0.1:5500/login/kcallback.html"
-const REDIRECT_URI = "https://www.realrankus.com/login/kcallback.html"
-
-Kakao.init(KAKAO_JS_KEY);
-
-fetch(`https://kauth.kakao.com/oauth/token`, {
-	method: 'POST',
-	headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-	body: "grant_type=authorization_code&client_id=" + KAKAO_REST_API_KEY + "&redirect_uri=" + REDIRECT_URI + "&code=" + CODE,
-})
-.then(res => res.json())
-.then(data => {
-	//console.log("Kakao Token : " , data)
-	localStorage.setItem('kToken', data.access_token)
-	//localStorage.setItem('krToken', data.refresh_token)
-	pageName = localStorage.getItem('pageName')
-	console.log("PAGENAME : ", pageName)
-	//var redirect = "http://127.0.0.1:5500";
-	var redirect = setLogoutDest(pageName)
-	window.location.replace(redirect);
-})
-
-</script>
+			var controller = new AbortController();
+			var timer = setTimeout(function () { controller.abort(); }, 15000);
+			var body = new URLSearchParams({
+				grant_type: "authorization_code",
+				client_id: "a9beb4e1299d7fac7e38fdecb8f8038e",
+				redirect_uri: "https://www.realrankus.com/login/kcallback.html",
+				code: code
+			});
+			fetch("https://kauth.kakao.com/oauth/token", {
+				method: "POST",
+				headers: { "Content-Type": "application/x-www-form-urlencoded" },
+				body: body.toString(),
+				signal: controller.signal
+			})
+				.then(function (response) {
+					if (!response.ok) throw new Error("token request failed");
+					return response.json();
+				})
+				.then(function (data) {
+					if (!data || typeof data.access_token !== "string" || !data.access_token) {
+						throw new Error("missing access token");
+					}
+					localStorage.setItem("kToken", data.access_token);
+					var redirect = setLogoutDest(localStorage.getItem("pageName")) || "https://www.realrankus.com";
+					window.location.replace(redirect);
+				})
+				.catch(function () {
+					fail("카카오 로그인 정보를 확인하지 못했습니다. 외부 브라우저에서 다시 시도해 주세요.");
+				})
+				.finally(function () { clearTimeout(timer); });
+		})();
+	</script>
 </body>
 </html>

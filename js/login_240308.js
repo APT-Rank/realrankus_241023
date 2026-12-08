@@ -271,7 +271,7 @@ window.name='opener';
 
 var NAVER_CLIENT_KEY = "QCL0Cjpsn2RIarmMDeKA"
 
-var naverLogin = new naver.LoginWithNaverId(
+var naverLogin = typeof naver !== "undefined" ? new naver.LoginWithNaverId(
 	{
 		clientId: NAVER_CLIENT_KEY,
 		//callbackUrl: "http://127.0.0.1:5500/login/callback.html",
@@ -279,10 +279,12 @@ var naverLogin = new naver.LoginWithNaverId(
 		isPopup: false,
 		loginButton: {color: "green", type: 3, height: 60}
 	}
-);
+) : null;
 
 /* (4) 네아로 로그인 정보를 초기화하기 위하여 init을 호출 */
-naverLogin.init();
+if (naverLogin && document.getElementById("naverIdLogin")) {
+	naverLogin.init();
+}
 
 /* (4-1) 임의의 링크를 설정해줄 필요가 있는 경우 */
 //$("#gnbLogin").attr("href", naverLogin.generateAuthorizeUrl());
@@ -805,7 +807,7 @@ function kakaoLogout() {
   }
 
   function setLogoutDest(pageName){
-	var replace_dest = ""
+	var replace_dest = "https://www.realrankus.com"
 
 	if(pageName == "aptrank"){
 		replace_dest = 'https://www.realrankus.com'
@@ -852,6 +854,9 @@ function kakaoLogout() {
 		//replace_dest = 'http://127.0.0.1:5500/moneyflow'
 		//replace_dest = 'http://localhost/moneyflow'
 	}	
+	if(pageName == "aptrank_Guider"){
+		replace_dest = 'https://www.realrankus.com/Guider'
+	}
 
 	return replace_dest
   }

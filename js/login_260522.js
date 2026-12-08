@@ -997,7 +997,9 @@ function getkakaouserinfo() {
 			setOffcanvasProfile(info_kakao_id, info_kakao_name, info_kakao_email, info_kakao_age, info_kakao_birthday, info_kakao_birthyear, info_kakao_gender, info_kakao_mobile, info_kakao_nickname, info_kakao_provider);
 		},
 		fail: function (error) {
-			kakaoLogin();
+			login_status = false;
+			console.error("카카오 사용자 정보 조회 실패:", error && error.code);
+			alert("카카오 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.");
 		},
 	});
 }
@@ -1071,7 +1073,7 @@ function setKakaoLoginStatus(info_name, info_nickname, info_email) {
  * @returns {string} 리다이렉트할 최종 주소
  */
 function setLogoutDest(pageName) {
-	var replace_dest = "";
+	var replace_dest = "https://www.realrankus.com";
 
 	if (pageName == "aptrank") {
 		replace_dest = 'https://www.realrankus.com';
@@ -1102,6 +1104,9 @@ function setLogoutDest(pageName) {
 	}
 	if (pageName == "cityclass") {
 		replace_dest = 'https://www.realrankus.com/cityclass';
+	}
+	if (pageName == "aptrank_Guider") {
+		replace_dest = 'https://www.realrankus.com/Guider';
 	}
 
 	return replace_dest;
