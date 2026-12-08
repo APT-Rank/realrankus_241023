@@ -39,6 +39,8 @@ var radar_sales_history_price = [];
 var radar_sales_history_date = [];
 var radar_priceCharts = [];
 var radar_chartView = [];
+var radar_priceChartsRenderedMap = {};
+var radar_priceChartsRange = { sVal: 0, eVal: 0 };
 
 var radarColorCode = {
   '백화점': '#6A5A94',
@@ -328,38 +330,86 @@ function moveRadarInfoWindow() {
   }
 }
 
-// 2026-11-07: 실거래가 그래프 표시/숨김 토글 - #radarDataList 및 #dataList 지원
-function radarGraphShowHide(obj) {
-  var $graph = $("#radarDataList .priceGraph, #dataList .priceGraph");
-  var $table = $("#radarDataList .popSubPriceTable, #dataList .popSubPriceTable");
-  if (obj.checked) {
-    $graph.show();
-    $table.css({
-      "margin-top": "10px",
-      "margin-bottom": "10px",
-    });
+// 2026-12-09: 공용 complex_detail_sections.js 위임 (baseModal과 100% 동일한 계산/렌더링 및 로딩 스피너 해제 보장)
+function updateRadarPriceSummaryTexts(p, priceRow, sVal, eVal) {
+  var isEn = (typeof LANG !== 'undefined' && LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
+  window.RealRankusDetailSections.updateSummaryText("radar_", p, priceRow, sVal, eVal, isEn);
+}
+
+function ensureRadarSinglePriceChartRendered(p) {
+  if (radar_priceChartsRenderedMap[p]) return;
+  if (!radar_priceCharts[p] || !radar_sales_history_price[p]) return;
+  var isEn = (typeof LANG !== 'undefined' && LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
+  radar_chartView[p] = window.RealRankusDetailSections.renderSinglePriceChart(
+    radar_priceCharts[p],
+    radar_sales_history_price[p],
+    radar_sales_history_date,
+    radar_priceChartsRange.sVal,
+    radar_priceChartsRange.eVal,
+    p,
+    isEn
+  );
+  radar_priceChartsRenderedMap[p] = true;
+}
+
+// 2026-12-09: 개별 평형 그래프 부드러운 확장/축소 토글 및 전체 체크박스 동기화 (본 서비스 baseModal과 동일)
+function toggleSingleRadarPriceGraph(p) {
+  var $scope = $("#radarDataList, #dataList");
+  var $item = $scope.find(".priceHistoryItem[data-price-idx='" + p + "']");
+  if (!$item.length) return;
+  var $btn = $item.find(".priceAreaToggleBtn");
+  var willOpen = !$item.hasClass("is-expanded");
+
+  if (willOpen) {
+    $item.addClass("is-expanded");
+    $btn.attr("aria-expanded", "true");
+    ensureRadarSinglePriceChartRendered(p);
     setTimeout(function () {
-      if (radar_chartView && radar_chartView.length > 0) {
-        radar_chartView.forEach(function (chart) {
-          if (chart) {
-            chart.resize();
-            chart.update();
-          }
-        });
+      var ch = (radar_chartView && radar_chartView[p]) || (window.chartView && window.chartView[p]);
+      if (ch) {
+        ch.resize();
+        ch.update();
       }
-    }, 50);
+    }, 60);
   } else {
-    $graph.hide();
-    $table.css({
-      "margin-top": "3px",
-      "margin-bottom": "0px",
-    });
+    $item.removeClass("is-expanded");
+    $btn.attr("aria-expanded", "false");
+  }
+
+  var totalItems = $scope.find(".priceHistoryItem").length;
+  var openItems = $scope.find(".priceHistoryItem.is-expanded").length;
+  $("#radar_showGraph").prop("checked", totalItems > 0 && openItems === totalItems);
+}
+
+// 2026-12-09: 실거래가 매매가변동 전체 그래프 표시/숨김 토글 (본 서비스 baseModal .is-expanded 방식 동기화)
+function radarGraphShowHide(obj) {
+  var $scope = $("#radarDataList, #dataList");
+  var $items = $scope.find(".priceHistoryItem");
+  var $btns = $scope.find(".priceAreaToggleBtn");
+  if (obj.checked) {
+    $items.addClass("is-expanded");
+    $btns.attr("aria-expanded", "true");
+    for (var p = 0; p < radar_priceCharts.length; p++) {
+      ensureRadarSinglePriceChartRendered(p);
+    }
+    setTimeout(function () {
+      for (var i = 0; i < radar_priceCharts.length; i++) {
+        var ch = (radar_chartView && radar_chartView[i]) || (window.chartView && window.chartView[i]);
+        if (ch) {
+          ch.resize();
+          ch.update();
+        }
+      }
+    }, 60);
+  } else {
+    $items.removeClass("is-expanded");
+    $btns.attr("aria-expanded", "false");
   }
 }
 
 function radar_price_sDateChange(val) {
   var startVal = Number(val) + 1;
-  var endVal = $("#radar_pEnd").val();
+  var endVal = Number($("#radar_pEnd").val());
 
   var eDateOption = "";
   for (var w = startVal; w < radar_sales_history_date.length; w++) {
@@ -371,286 +421,35 @@ function radar_price_sDateChange(val) {
   if (endVal > startVal) {
     $("#radar_pEnd").val(endVal).prop("selected", true);
   } else {
-    endVal = $("#radar_pEnd").val();
+    endVal = Number($("#radar_pEnd").val());
   }
 
   radarPriceChartUpdate(radar_priceCharts, radar_sales_history_price, radar_sales_history_date, startVal, endVal);
 }
 
 function radar_price_eDateChange(val) {
-  var startVal = $("#radar_pStart").val();
+  var startVal = Number($("#radar_pStart").val());
   var endVal = Number(val) - 1;
 
   radarPriceChartUpdate(radar_priceCharts, radar_sales_history_price, radar_sales_history_date, startVal, endVal);
 }
 
 function radarPriceChartUpdate(priceChart, sales_history_price, sales_history_date, sVal, eVal) {
-  var isEn = (typeof LANG !== 'undefined' && LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
+  radar_priceChartsRange = { sVal: Number(sVal), eVal: Number(eVal) };
   for (var p = 0; p < priceChart.length; p++) {
-    if (!radar_chartView[p]) continue;
-    var sales_grayHistory1 = [];
-    var sales_pHistory = [];
-    var sales_grayHistory2 = [];
-
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-
-    var sales_dHistory = [""];
-
-    for (var y = 0; y < sales_history_date.length; y++) {
-      var rawVal = sales_history_price[p][y];
-      var chartVal = 0;
-      if (rawVal != 0) {
-        chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
-      }
-
-      if (y < sVal) {
-        sales_grayHistory1.push(chartVal);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(null);
-      }
-      if (y >= sVal && y <= eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(chartVal);
-        sales_grayHistory2.push(null);
-      }
-      if (y > eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(chartVal);
-      }
-      sales_dHistory.push(radarFormatOptionDate(sales_history_date[y]));
+    updateRadarPriceSummaryTexts(p, sales_history_price[p], sVal, eVal);
+    if (radar_priceChartsRenderedMap[p] && typeof updatePriceChartRange === 'function') {
+      updatePriceChartRange(p, radar_priceChartsRange.sVal + 1, radar_priceChartsRange.eVal + 1);
     }
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-    sales_dHistory.push("");
-
-    radar_chartView[p].data.datasets[0].data = sales_grayHistory1;
-    radar_chartView[p].data.datasets[1].data = sales_pHistory;
-    radar_chartView[p].data.datasets[2].data = sales_grayHistory2;
-    radar_chartView[p].update();
-
-    var sPrice = sales_history_price[p][sVal];
-    var ePrice = sales_history_price[p][eVal - 1];
-    var priceRatio = sPrice > 0 ? ((ePrice / sPrice - 1) * 100).toFixed(1) : 0;
-
-    var priceChangeText = "";
-    var priceRatioText = "";
-    if (isEn) {
-      var sPriceM = Math.round(sPrice / 100).toLocaleString();
-      var ePriceM = Math.round(ePrice / 100).toLocaleString();
-      var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
-
-      priceChangeText = sPriceM + "M → " + ePriceM + "M";
-      if (sPrice == 0) {
-        priceRatioText += " ( --- , --- )";
-      } else {
-        priceRatioText += (ePrice - sPrice >= 0 ? " (+" : " (") + priceGapM + "M, ";
-        if (priceRatio > 0) {
-          priceRatioText += "<span style='color:#fe4040'>▲" + priceRatio + "%</span>)";
-        } else if (priceRatio == 0) {
-          priceRatioText += "<span style='color:#000'>" + priceRatio + "%</span>)";
-        } else {
-          priceRatioText += "<span style='color:blue'>▼" + (priceRatio * -1) + "%</span>)";
-        }
-      }
-    } else {
-      var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
-      priceChangeText = (sPrice / 10000).toFixed(2) + " → " + (ePrice / 10000).toFixed(2) + "억";
-      if (sPrice == 0) {
-        priceRatioText += " ( --- , --- )";
-      } else {
-        priceRatioText += (priceGap >= 0 ? " (+" : " (") + priceGap + "억, ";
-        if (priceRatio > 0) {
-          priceRatioText += "<span style='color:#fe4040'>▲" + priceRatio + "%</span>)";
-        } else if (priceRatio == 0) {
-          priceRatioText += "<span style='color:#000'>" + priceRatio + "%</span>)";
-        } else {
-          priceRatioText += "<span style='color:blue'>▼" + (priceRatio * -1) + "%</span>)";
-        }
-      }
-    }
-    $("#radar_pChange" + p).html(priceChangeText);
-    $("#radar_pRatio" + p).html(priceRatioText);
   }
 }
 
 function radarPriceChartDraw(priceChart, sales_history_price, sales_history_date, sVal, eVal) {
-  var isEn = (typeof LANG !== 'undefined' && LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
+  radar_priceChartsRange = { sVal: Number(sVal), eVal: Number(eVal) };
+  radar_priceChartsRenderedMap = {};
   radar_chartView = [];
   for (var p = 0; p < priceChart.length; p++) {
-    var sales_grayHistory1 = [null];
-    var sales_pHistory = [null];
-    var sales_grayHistory2 = [null];
-    var sales_dHistory = [""];
-
-    for (var y = 0; y < sales_history_date.length; y++) {
-      var rawVal = sales_history_price[p][y];
-      var chartVal = 0;
-      if (rawVal != 0) {
-        chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
-      }
-
-      if (y < sVal) {
-        sales_grayHistory1.push(chartVal);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(null);
-      }
-      if (y >= sVal && y <= eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(chartVal);
-        sales_grayHistory2.push(null);
-      }
-      if (y > eVal) {
-        sales_grayHistory1.push(null);
-        sales_pHistory.push(null);
-        sales_grayHistory2.push(chartVal);
-      }
-      sales_dHistory.push(radarFormatOptionDate(sales_history_date[y]));
-    }
-    sales_pHistory.push(null);
-    sales_grayHistory1.push(null);
-    sales_grayHistory2.push(null);
-    sales_dHistory.push("");
-
-    var filteredPrices = sales_pHistory.filter(function(v){ return v !== null && !isNaN(v); });
-    var maxVal = filteredPrices.length > 0 ? Math.max.apply(Math, filteredPrices) : 0;
-    var priceMax = (maxVal > 0 && isFinite(maxVal)) ? maxVal * 1.3 : 10;
-
-    var canvasEl = document.getElementById(priceChart[p]);
-    if (canvasEl) {
-      if (typeof Chart !== 'undefined' && Chart.getChart) {
-        var existingChart = Chart.getChart(canvasEl);
-        if (existingChart) {
-          existingChart.destroy();
-        }
-      }
-      var ctx = canvasEl.getContext('2d');
-      radar_chartView[p] = new Chart(ctx, {
-        type: 'line',
-        plugins: (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [],
-        data: {
-          labels: sales_dHistory,
-          datasets: [
-            {
-              data: sales_grayHistory1,
-              borderColor: "#ddd",
-              borderWidth: 1,
-              backgroundColor: "#ddd",
-              pointRadius: 1,
-              pointStyle: 'rect',
-              hitRadius: 10,
-              fill: false
-            },
-            {
-              data: sales_pHistory,
-              borderColor: "#ff3d38",
-              borderWidth: 1,
-              backgroundColor: "#ff3d38",
-              pointRadius: 1,
-              pointStyle: 'rect',
-              hitRadius: 10,
-              fill: false
-            },
-            {
-              data: sales_grayHistory2,
-              borderColor: "#ddd",
-              borderWidth: 1,
-              backgroundColor: "#ddd",
-              pointRadius: 1,
-              pointStyle: 'rect',
-              hitRadius: 10,
-              fill: false
-            }
-          ]
-        },
-        options: {
-          interaction: {
-            mode: 'index',
-            intersect: false
-          },
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            title: { display: false },
-            datalabels: {
-              display: 'auto',
-              color: 'black',
-              align: 'top',
-              anchor: 'center',
-              padding: 3,
-              textAlign: 'center',
-              font: {
-                size: 9
-              }
-            }
-          },
-          scales: {
-            y: {
-              display: false,
-              beginAtZero: true,
-              suggestedMax: priceMax,
-              suggestedMin: 0
-            },
-            x: {
-              ticks: {
-                maxRotation: 0,
-                font: { size: 10 }
-              }
-            }
-          }
-        }
-      });
-      if (typeof window.chartView !== 'undefined' && Array.isArray(window.chartView)) {
-        window.chartView[p] = radar_chartView[p];
-      }
-    }
-
-    var sPrice = sales_history_price[p][sVal];
-    var ePrice = sales_history_price[p][eVal - 1];
-    var priceRatio = sPrice > 0 ? ((ePrice / sPrice - 1) * 100).toFixed(1) : 0;
-
-    var priceChangeText = "";
-    var priceRatioText = "";
-    if (isEn) {
-      var sPriceM = Math.round(sPrice / 100).toLocaleString();
-      var ePriceM = Math.round(ePrice / 100).toLocaleString();
-      var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
-
-      priceChangeText = sPriceM + "M → " + ePriceM + "M";
-      if (sPrice == 0) {
-        priceRatioText += " ( --- , --- )";
-      } else {
-        priceRatioText += (ePrice - sPrice >= 0 ? " (+" : " (") + priceGapM + "M, ";
-        if (priceRatio > 0) {
-          priceRatioText += "<span style='color:#fe4040'>▲" + priceRatio + "%</span>)";
-        } else if (priceRatio == 0) {
-          priceRatioText += "<span style='color:#000'>" + priceRatio + "%</span>)";
-        } else {
-          priceRatioText += "<span style='color:blue'>▼" + (priceRatio * -1) + "%</span>)";
-        }
-      }
-    } else {
-      var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
-      priceChangeText = (sPrice / 10000).toFixed(2) + " → " + (ePrice / 10000).toFixed(2) + "억";
-      if (sPrice == 0) {
-        priceRatioText += " ( --- , --- )";
-      } else {
-        priceRatioText += (priceGap >= 0 ? " (+" : " (") + priceGap + "억, ";
-        if (priceRatio > 0) {
-          priceRatioText += "<span style='color:#fe4040'>▲" + priceRatio + "%</span>)";
-        } else if (priceRatio == 0) {
-          priceRatioText += "<span style='color:#000'>" + priceRatio + "%</span>)";
-        } else {
-          priceRatioText += "<span style='color:blue'>▼" + (priceRatio * -1) + "%</span>)";
-        }
-      }
-    }
-    $("#radar_pChange" + p).html(priceChangeText);
-    $("#radar_pRatio" + p).html(priceRatioText);
+    updateRadarPriceSummaryTexts(p, sales_history_price[p], sVal, eVal);
   }
 }
 
@@ -1424,13 +1223,10 @@ function renderRadarModalView(aptData) {
   } else {
     detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.house_num_label", "세대수") + "</div>" + "<div class='popResult'>" + t("ui.report.undetermined", "미정") + "</div></div>";
   }
-  if (apt_type >= "재건축") {
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.floor_rate_label", "용적률") + "</div>" + "<div class='popResult'>" + floor_rate + "</div></div>";
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.cover_rate_label", "건폐율") + "</div>" + "<div class='popResult'>" + cover_rate + "</div></div>";
-  }
   detailHtml += "<div class='popSubTable' id='popSubStation'><div class='popContent'>" + t("ui.report.parking_label", "주차") + "</div>" + "<div class='popResult'>" + parking + "</div></div>";
   detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.heating_label", "난방방식") + "</div>" + "<div class='popResult'>" + heating + "</div></div>";
   detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.entrance_label", "현관구조") + "</div>" + "<div class='popResult'>" + entrance + "</div></div>";
+  detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.floor_rate_label", "용적률") + " / " + t("ui.report.cover_rate_label", "건폐율") + "</div>" + "<div class='popResult'>" + floor_rate + " / " + cover_rate + "</div></div>";
 
   var area_array = area_info ? area_info.split(",") : [];
   var maintainance_array = [];
@@ -1443,46 +1239,20 @@ function renderRadarModalView(aptData) {
 
     var rooms_array = rooms ? rooms.split(",") : [];
     var baths_array = baths ? baths.split(",") : [];
-    detailHtml += "<div class='table-responsive' style='max-height: 200px; overflow-y: scroll'>";
-    detailHtml += "<table class='table table-striped' style='font-size:0.8em'>";
-    detailHtml += "<thead class='table-light' style='position:sticky ;top: 0'>";
-    detailHtml += "<tr>";
-    detailHtml += "<th scope='col'>" + t("ui.report.area_label", "평형") + "</th>";
-    detailHtml += "<th scope='col'>" + t("ui.report.rooms_baths_label", "방수/욕실수") + "</th>";
-    detailHtml += "<th scope='col'>" + t("ui.report.maintenance_label", "평균 관리비") + "</th>";
-    detailHtml += "</tr>";
-    detailHtml += "</thead>";
-    detailHtml += "<tbody>";
-
-    for (var k = 0; k < area_array.length; k++) {
-      detailHtml += "<tr>";
-      var areaVal = area_array[k];
-      if (isEn && areaVal) { areaVal = areaVal.replace(/평/g, "py"); }
-      detailHtml += "<td>" + areaVal + "</td>";
-      var roomCount = rooms_array[k] ? parseInt(rooms_array[k]) : "--";
-      var bathCount = baths_array[k] ? parseInt(baths_array[k]) : "--";
-      detailHtml += "<td>" + roomCount + " / " + bathCount + "</td>";
-
-      if (isNaN(maintainance_array[k]) || maintainance_array[k] === "" || maintainance_array[k] == null) {
-        detailHtml += "<td>---</td>";
-      } else {
-        detailHtml += "<td>" + Number(maintainance_array[k]).toLocaleString() + t("ui.report.won_unit", "원") + "</td>";
-      }
-      detailHtml += "</tr>";
-    }
-    detailHtml += "</tbody>";
-    detailHtml += "</table>";
-    detailHtml += "</div>";
+    detailHtml += window.RealRankusDetailSections.buildLivingSpecTableHtml({
+      isEn: isEn,
+      t: t,
+      areaArray: area_array,
+      roomsArray: rooms_array,
+      bathsArray: baths_array,
+      maintainanceArray: maintainance_array
+    });
   }
 
   detailHtml += "<div class='comment2'>" + t("ui.report.living_score_guide", "주거총점 계산을 위한 정보는 네이버 부동산으로 취득하며, 세대수/평형/난방방식 등의 항목을 상대점수로 산정합니다.") + "</div>";
   detailHtml += "</div></div></div></div>";
 
-  // 2-6. 실거래가 카드
-  var today = new Date();
-  var start_date = new Date();
-  start_date.setMonth(today.getMonth() - 1);
-
+  // 2-6. 실거래가 카드 (2026-12-09: 공용 complex_detail_sections.js 사용)
   var rent_info_array = rent_info ? rent_info.split(",") : [];
   var rent_ratio_array = rent_ratio ? rent_ratio.split(",") : [];
 
@@ -1490,136 +1260,48 @@ function renderRadarModalView(aptData) {
     var sales_info_array = sales_info ? sales_info.split(",") : [];
     var price_per_array = price_per ? price_per.split(",") : [];
 
-    detailHtml += "<div class='card mobile_card'>";
-    detailHtml += "<div class='card-header'>";
-    detailHtml += "<div class='popTitle'><i class='fa-solid fa-coins'></i>&nbsp&nbsp" + t("ui.report.actual_price_label", "실거래가") + "<span style='font-size: 0.7em; color:#fe4040'>" + t("ui.report.recent_sales_alert", " (최근 1개월내 실거래는 빨간색으로 표시)") + "</span> </div>";
-    detailHtml += "</div>";
-    detailHtml += "<div class='card-body' style='padding-left: 5px ; padding-right: 5px; padding-top: 5px;'>";
-    detailHtml += "<div id='popEducation'>";
-    detailHtml += "<div class='popTable'>";
-    detailHtml += "<div id='popSubStation' style='grid-template-columns: 0.3fr 1fr; margin-left: 5px ; margin-right: 5px; margin-top: 10px;'>";
-    detailHtml += "<div class='popContent'>" + t("ui.report.recent_sales_label", "최근 매매") + "</div>";
-
-    if (isNaN(last_sales_price) || !last_sales_price) {
-      detailHtml += "<div class='popResult'>" + t("ui.no_sales_info", "거래 정보 없음") + "</div></div>";
-    } else {
-      var compare_year = Number(last_sales_date.substr(0, 4));
-      var compare_month = Number(last_sales_date.substr(5, 2) - 1);
-      var compare_day = Number(last_sales_date.substr(8, 2));
-      var compare_date = new Date(compare_year, compare_month, compare_day);
-
-      var areaText = last_sales_area;
-      if (isEn && areaText) { areaText = areaText.replace("평", "py"); }
-      var formattedLastSalesPrice = isEn ? ((Math.round(Number(last_sales_price) / 100)).toLocaleString() + "M") : ((Math.round(Number(last_sales_price) / 100) / 100) + "억");
-
-      if (compare_date > start_date) {
-        detailHtml += "<div class='popResult' style='color: #fe4040'>" + areaText + ", " + formattedLastSalesPrice + ", " + last_sales_date.substr(2) + "</div></div>";
-      } else {
-        detailHtml += "<div class='popResult'>" + areaText + ", " + formattedLastSalesPrice + ", " + last_sales_date.substr(2) + "</div></div>";
+    var predDefaultAreaIdx = 0;
+    var predDefaultAreaLabel = area_array[0] || "";
+    var hasAnySaleForPred = false;
+    for (var pk = 0; pk < area_array.length; pk++) {
+      if (sales_info_array[pk] && sales_info_array[pk] !== "거래 정보 없음") {
+        if (!hasAnySaleForPred) {
+          predDefaultAreaIdx = pk;
+          predDefaultAreaLabel = area_array[pk] || "";
+          hasAnySaleForPred = true;
+        }
+        if (last_sales_area && String(area_array[pk]).indexOf(String(last_sales_area)) !== -1) {
+          predDefaultAreaIdx = pk;
+          predDefaultAreaLabel = area_array[pk] || "";
+          break;
+        }
       }
     }
-    detailHtml += "<hr>";
-    detailHtml += "<table class='table table-striped' style='font-size:0.8em'>";
-    detailHtml += "<thead class='table-light'>";
-    detailHtml += "<tr>";
-    detailHtml += "<th scope='col' style='line-height: 2.9em;'>" + t("ui.report.area_label", "평형") + "</th>";
-    detailHtml += "<th scope='col'>" + t("ui.report.sales_price_label", "매매 실거래가") + "<br>" + t("ui.report.rent_price_label", "전세 실거래가") + "</th>";
-    detailHtml += "<th scope='col'>" + t("ui.report.price_per_py_label", "평단가") + "<br>" + t("ui.report.rent_ratio_label", "전세가율") + "</th>";
-    detailHtml += "</tr>";
-    detailHtml += "</thead>";
-    detailHtml += "<tbody>";
 
-    for (var k = 0; k < area_array.length; k++) {
-      detailHtml += "<tr>";
-      var rowArea = area_array[k];
-      if (isEn && rowArea) { rowArea = rowArea.replace("평", "py"); }
-
-      if (sales_info_array[k] == "거래 정보 없음" || !sales_info_array[k]) {
-        detailHtml += "<td>" + rowArea + "</td>";
-        detailHtml += "<td>" + t("ui.report.no_sales_info", "거래 정보 없음") + "<br>";
-        if (rent_ratio_array[k] == "정보 없음") {
-          detailHtml += t("ui.report.no_sales_info", "거래 정보 없음") + "</td>";
-        }
-      } else {
-        var sales_info_split = sales_info_array[k].split("억");
-        var compare_year = Number((sales_info_split[1] || "").substr(2, 4));
-        var compare_month = Number((sales_info_split[1] || "").substr(7, 2) - 1);
-        var compare_day = Number((sales_info_split[1] || "").substr(10, 2));
-        var compare_date = new Date(compare_year, compare_month, compare_day);
-        var rent_info_split = (rent_info_array[k] || "").split("억");
-        var compare_rent_date = new Date(1970, 0, 1);
-        if (rent_info_split[0] != "거래 정보 없음" && rent_info_split[1]) {
-          var compare_rent_year = Number(rent_info_split[1].substr(2, 4));
-          var compare_rent_month = Number(rent_info_split[1].substr(7, 2) - 1);
-          var compare_rent_day = Number(rent_info_split[1].substr(10, 2));
-          compare_rent_date = new Date(compare_rent_year, compare_rent_month, compare_rent_day);
-        }
-
-        var salesDetails = sales_info_split[1] || "";
-        if (isEn && salesDetails) { salesDetails = salesDetails.replace(/층/g, "F"); }
-        var salesPriceVal = Number(sales_info_split[0]);
-        var formattedSalesPrice = isEn ? ((salesPriceVal * 100).toLocaleString() + "M") : ((Math.round(salesPriceVal * 100) / 100).toFixed(2) + "억");
-
-        if (compare_date > start_date) {
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + rowArea + "</span></td>";
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + formattedSalesPrice + "<span style='font-size: 0.85em'>" + salesDetails + "</span></span><br>";
-        } else {
-          detailHtml += "<td>" + rowArea + "</td>";
-          detailHtml += "<td>" + formattedSalesPrice + "<span style='font-size: 0.85em'>" + salesDetails + "</span><br>";
-        }
-
-        var rentDetails = rent_info_split[1] || "";
-        if (isEn && rentDetails) { rentDetails = rentDetails.replace(/층/g, "F"); }
-        var rentPriceVal = Number(rent_info_split[0]);
-        var formattedRentPrice = isEn ? ((rentPriceVal * 100).toLocaleString() + "M") : ((Math.round(rentPriceVal * 100) / 100).toFixed(2) + "억");
-
-        if (compare_rent_date > start_date) {
-          if (rent_info_split[0] == "거래 정보 없음" || !rent_info_split[0]) {
-            detailHtml += t("ui.report.no_sales_info", "거래 정보 없음") + "</td>";
-          } else {
-            detailHtml += "<span style='color:#fe4040; font-weight:600'>" + formattedRentPrice + "<span style='font-size: 0.85em'>" + rentDetails + "</span></span></td>";
-          }
-        } else {
-          if (rent_info_split[0] == "거래 정보 없음" || !rent_info_split[0]) {
-            detailHtml += t("ui.report.no_sales_info", "거래 정보 없음") + "</td>";
-          } else {
-            detailHtml += "" + formattedRentPrice + "<span style='font-size: 0.85em'>" + rentDetails + "</span></td>";
-          }
-        }
-      }
-
-      if (price_per_array[k] == "nan" || price_per_array[k] == 0 || !price_per_array[k]) {
-        detailHtml += "<td>---<br>";
-      } else {
-        var intPricePer = parseInt(price_per_array[k]);
-        var formattedPricePer = isEn ? ((intPricePer * 10).toLocaleString() + "K") : (intPricePer.toLocaleString() + "만원");
-
-        if (compare_date > start_date) {
-          detailHtml += "<td><span style='color:#fe4040; font-weight:600'>" + formattedPricePer + "</span><br>";
-        } else {
-          detailHtml += "<td>" + formattedPricePer + "<br>";
-        }
-      }
-
-      if (rent_ratio_array[k] == "정보 없음" || !rent_ratio_array[k]) {
-        detailHtml += "---</td>";
-      } else {
-        var rentRatioVal = (Math.round(Number(rent_ratio_array[k]) * 100) / 100).toFixed(2) + "%";
-        if (compare_rent_date > start_date) {
-          detailHtml += "<span style='color:#fe4040; font-weight:600'>" + rentRatioVal + "</span></td>";
-        } else {
-          detailHtml += rentRatioVal + "</td>";
-        }
-      }
-      detailHtml += "</tr>";
-    }
-    detailHtml += "</tbody>";
-    detailHtml += "</table>";
-    detailHtml += "<div class='comment2'>&nbsp&nbsp" + t("ui.sales_info_guide", "실거래가 정보는 네이버 부동산으로 취득합니다.") + "</div>";
-    detailHtml += "</div></div></div></div>";
+    detailHtml += window.RealRankusDetailSections.buildRealPriceCardHtml({
+      isEn: isEn,
+      t: t,
+      cardClass: "card mobile_card",
+      areaArray: area_array,
+      salesInfoArray: sales_info_array,
+      rentInfoArray: rent_info_array,
+      pricePerArray: price_per_array,
+      rentRatioArray: rent_ratio_array,
+      showRentCols: true,
+      lastSalesPrice: last_sales_price,
+      lastSalesDate: last_sales_date,
+      lastSalesArea: last_sales_area,
+      hasPredEntry: Boolean(hasAnySaleForPred && searchCode),
+      canUsePred: true,
+      predDefaultAreaIdx: predDefaultAreaIdx,
+      predDefaultAreaLabel: predDefaultAreaLabel,
+      predHandler: "openRadarPricePrediction",
+      searchCode: searchCode,
+      passCodeFirst: true
+    });
   }
 
-  // 2-7. 매매가 변동 (BETA)
+  // 2-7. 매매가 변동 (2026-12-09: 공용 complex_detail_sections.js 사용)
   var rawPriceList = normalizeHistoryArray(aptData["sales_history_price"]);
   if (rawPriceList.length > 0 && typeof rawPriceList[0] === 'number') {
     rawPriceList = [rawPriceList];
@@ -1638,50 +1320,25 @@ function renderRadarModalView(aptData) {
   radar_sales_history_date = rawDateList;
 
   if (apt_type != "분양(예정)" && radar_sales_history_price.length > 0 && radar_sales_history_date.length > 0) {
-    detailHtml += "<div class='card mobile_card'>";
-    detailHtml += "<div class='card-header'>";
-    detailHtml += "<div class='popPriceTitle'><i class='fa-solid fa-chart-line'></i>&nbsp&nbsp" + t("ui.price_change_label", "매매가변동") + "<span id='themeLogo'>BETA</span></div>";
-    detailHtml += "</div>";
-    detailHtml += "<div class='card-body' style='padding-top: 5px; padding-left: 5px; padding-right: 5px;'>";
-    detailHtml += "<div class='priceHistoryOption'>";
-    detailHtml += "<div style='text-align:left; padding-left:10px'><input type='checkbox' id='radar_showGraph' onChange='radarGraphShowHide(this)' style='width: 0.8em; height: 0.8em'>";
-    detailHtml += "<label for='radar_showGraph' style='font-size: 0.85em; padding-left: 3px'>" + t("ui.show_graph_label", "그래프보기") + "</label></div>";
-    // 2026-11-07: 실거래가 변동 기간 선택 select 스타일(#radar_pStart, #radar_pEnd) 복구
-    detailHtml += "<div style='text-align: right; padding-right: 5px;'><select id='radar_pStart' class='radar-date-select' style='width: 90px; font-size: 0.85em; height: 2em; line-height: 0.85em; text-align: center; text-align-last: center; font-weight: 600; border-radius: 20px; background: #eee; border: 1px solid #ccc; color: black; outline: none;' onChange='radar_price_sDateChange(this.value)'></select> - <select id='radar_pEnd' class='radar-date-select' style='width: 90px; font-size: 0.85em; height: 2em; line-height: 0.85em; text-align: center; text-align-last: center; font-weight: 600; border-radius: 20px; background: #eee; border: 1px solid #ccc; color: black; outline: none;' onChange='radar_price_eDateChange(this.value)'></select></div>";
-    detailHtml += "</div>";
-    detailHtml += "<div id='popEducation'>";
-    detailHtml += "<div class='popTable'>";
-
     if (area_array.length === 0 && radar_sales_history_price.length > 0) {
       for (var aIdx = 0; aIdx < radar_sales_history_price.length; aIdx++) {
         area_array.push((aIdx + 1) + "타입");
       }
     }
-
-    radar_priceCharts = [];
-    for (var p = 0; p < area_array.length; p++) {
-      if (!radar_sales_history_price[p]) break;
-      var generatedID = "radar_pChart" + p;
-      var generated_priceID = "radar_pChange" + p;
-      var generated_ratioID = "radar_pRatio" + p;
-      var pNumeric = radar_sales_history_price[p].map(function(v) { return Number(v) || 0; });
-      var hasPriceHistory = pNumeric.length > 0 && Math.max.apply(Math, pNumeric) > 0;
-
-      detailHtml += "<div class='popSubPriceTable' style='background: #eee'>";
-      detailHtml += "<div class='priceResult' style='padding-left: 5px'>" + area_array[p] + "</div>";
-      detailHtml += "<div class='popSubPriceTableDetail'>";
-      if (hasPriceHistory) {
-        detailHtml += "<div class='priceResult' style='text-align: right; padding-right: 4px'><span id=" + generated_priceID + "></span></div>";
-        detailHtml += "<div class='priceResult' style='text-align: right; padding-right: 8px'><span id=" + generated_ratioID + "></span></div>";
-      } else {
-        detailHtml += "<div class='priceResult' style='text-align: right; padding-right: 4px'>" + t("ui.no_sales_info", "거래 정보 없음") + "</div>";
-        detailHtml += "<div class='priceResult' style='text-align: right; padding-right: 8px'>( --- , --- )</div>";
-      }
-      detailHtml += "</div></div>";
-      detailHtml += "<div class='priceGraph' style='height: 150px; border-bottom: 1px solid #ddd; display:none;'> <canvas id=" + generatedID + "></canvas></div>";
-      radar_priceCharts.push(generatedID);
-    }
-    detailHtml += "</div></div></div></div>";
+    var radarPhBuilt = window.RealRankusDetailSections.buildPriceHistoryCardHtml({
+      isEn: isEn,
+      t: t,
+      idPrefix: "radar_",
+      cardClass: "card mobile_card",
+      areaArray: area_array,
+      salesHistoryPrice: radar_sales_history_price,
+      showGraphHandler: "radarGraphShowHide",
+      startChangeHandler: "radar_price_sDateChange",
+      endChangeHandler: "radar_price_eDateChange",
+      toggleSingleHandler: "toggleSingleRadarPriceGraph"
+    });
+    detailHtml += radarPhBuilt.html;
+    radar_priceCharts = radarPhBuilt.chartIds;
   }
 
   // 2-8. 푸터 영역 (네이버/호갱노노 링크 및 공유 버튼)
@@ -1768,12 +1425,10 @@ function renderRadarModalView(aptData) {
       'display': 'block'
     });
     $("#titleBar_radar").hide();
-    $(".priceGraph").hide();
     syncRadarCaptureButtonPosition(true, radar_info_pos);
   }
 
   $(".mobile_card").css({ 'margin-left': '5px', 'margin-right': '5px' });
-  $(".popSubPriceTable").css({ "margin-top": "3px", "margin-bottom": "0px" });
 
   // 날짜 옵션 셀렉트박스 구성
   if (radar_sales_history_date.length > 1) {
@@ -1795,6 +1450,7 @@ function renderRadarModalView(aptData) {
 
   // 4. 점수 바/트랙 차트 렌더링 (지연 호출로 레이아웃 보장)
   setTimeout(function () {
+    applyRadarFloorplan3dColumn(searchCode);
     if (!isMobileView && typeof setComplexLike === 'function') {
       setComplexLike(searchCode.toString(), aptName);
     }
@@ -2710,12 +2366,10 @@ function buildRadarDesktopSummaryDom(aptData, panelWidth, extraBottomCardHtml) {
     livingRows += buildRow(isEn ? "Haeundae Premium" : "해운대 프리미엄", t("ui.report.premium_applied", "적용"));
   }
   livingRows += buildRow(t("ui.report.house_num_label", "세대수"), houseText);
-  if (apt_type == "재건축") {
-    livingRows += buildRow(isEn ? "FAR / BCR" : "용적률 / 건폐율", floor_rate + " / " + cover_rate);
-  }
   livingRows += buildRow(t("ui.report.parking_label", "주차"), parking);
   livingRows += buildRow(t("ui.report.heating_label", "난방방식"), heating);
   livingRows += buildRow(t("ui.report.entrance_label", "현관구조"), entrance);
+  livingRows += buildRow(isEn ? "FAR / BCR" : "용적률 / 건폐율", floor_rate + " / " + cover_rate);
 
   var livingCardHtml =
     '<div style="' + cardStyle + '">' +
@@ -4097,10 +3751,121 @@ function openHGNN(code) {
   }
 }
 
+// 2026-12-09: 레이더 모달 주거 평형 표 3D 평면도 열 활성화 (본 서비스 baseModal과 동일)
+var radarFp3dCatalogCache = null;
+function applyRadarFloorplan3dColumn(searchCode) {
+  var code = String(searchCode || "").trim();
+  if (!code) return;
+  if (typeof checkFloorplan3dAvailability === "function") {
+    checkFloorplan3dAvailability(code);
+    return;
+  }
+  var loadCatalog = radarFp3dCatalogCache
+    ? Promise.resolve(radarFp3dCatalogCache)
+    : fetch("https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/data/floorplan_3d/index.json?v=6")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var m = Object.create(null);
+          var list = (d && Array.isArray(d.complexes)) ? d.complexes : [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].code) m[String(list[i].code)] = list[i];
+          }
+          radarFp3dCatalogCache = m;
+          return m;
+        })
+        .catch(function () { return null; });
+
+  loadCatalog.then(function (map) {
+    if (!map || !map[code]) return;
+    var cpx = map[code];
+    var types = Array.isArray(cpx.types) ? cpx.types : [];
+    if (!types.length) return;
+    var fpCols = document.querySelectorAll("#popLiving .fp-col");
+    if (!fpCols || !fpCols.length) return;
+    for (var i = 0; i < fpCols.length; i++) {
+      var cell = fpCols[i];
+      cell.style.display = "table-cell";
+      var btn = cell.querySelector(".btn-fp-row");
+      if (btn) {
+        var areaText = cell.getAttribute("data-area") || "";
+        var pyMatch = areaText.match(/(\d+(?:\.\d+)?)\s*(?:평|py)/i);
+        var targetSupply = pyMatch ? parseFloat(pyMatch[1]) * 3.3058 : NaN;
+        var matchedTid = types[0].id || "";
+        if (!isNaN(targetSupply)) {
+          var bestDiff = Infinity;
+          for (var j = 0; j < types.length; j++) {
+            var num = parseFloat(String(types[j].id || ""));
+            if (!isNaN(num) && Math.abs(num - targetSupply) < bestDiff) {
+              bestDiff = Math.abs(num - targetSupply);
+              matchedTid = types[j].id;
+            }
+          }
+        }
+        (function (c, tid) {
+          btn.onclick = function (ev) {
+            if (ev) ev.stopPropagation();
+            if (typeof openFloorplan3d === "function") {
+              openFloorplan3d(c, tid);
+            } else {
+              window.open("./floorplan3d/index.html?code=" + encodeURIComponent(c) + (tid ? "&type=" + encodeURIComponent(tid) : ""), "_blank");
+            }
+          };
+        })(code, matchedTid);
+      }
+    }
+  });
+}
+
+// 2026-12-09: 레이더 모달 실거래가 표/티저에서 가격예측 모달 실행 (부모 창/단독 페이지 모두 지원)
+var radarRankingCache = Object.create(null);
+async function openRadarPricePrediction(cpxCode, areaIdx, areaLabel) {
+  if (typeof openPricePredictionModal === "function") {
+    openPricePredictionModal(areaIdx, areaLabel);
+    return;
+  }
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.openPricePredictionModal === "function") {
+      window.parent.openPricePredictionModal(areaIdx, areaLabel);
+      return;
+    }
+  } catch (e) {}
+
+  if (typeof window.launchPricePredictionModal !== "function") {
+    if (typeof toastr !== "undefined") {
+      toastr.info("가격예측 분석 모듈을 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
+    }
+    return;
+  }
+
+  var subFile = (typeof selectedSubRegion !== "undefined" && selectedSubRegion) ? String(selectedSubRegion) : "";
+  var rankingData = (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) ? aptData : null;
+  if (!rankingData && subFile) {
+    if (radarRankingCache[subFile]) {
+      rankingData = radarRankingCache[subFile];
+    } else {
+      try {
+        var res = await fetch("./202612/" + subFile + ".json");
+        if (res.ok) {
+          var j = await res.json();
+          if (j && Array.isArray(j.data)) {
+            radarRankingCache[subFile] = j;
+            rankingData = j;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  window.launchPricePredictionModal(String(cpxCode || ""), Number(areaIdx) || 0, areaLabel || "", {
+    rankingData: rankingData
+  });
+}
+
 // 전역 인터페이스 노출 (인라인 이벤트 핸들러 및 외부 호출 지원)
 window.renderRadarModalView = renderRadarModalView;
 window.captureRadarMapView = captureRadarMapView;
 window.radarGraphShowHide = radarGraphShowHide;
+window.toggleSingleRadarPriceGraph = toggleSingleRadarPriceGraph;
 window.radar_price_sDateChange = radar_price_sDateChange;
 window.radar_price_eDateChange = radar_price_eDateChange;
 window.graphShowHide = radarGraphShowHide;
@@ -4109,3 +3874,5 @@ window.price_eDateChange = radar_price_eDateChange;
 window.openNaver = openNaver;
 window.openHGNN = openHGNN;
 window.moveInfoWindow = moveRadarInfoWindow;
+window.openRadarPricePrediction = openRadarPricePrediction;
+window.applyRadarFloorplan3dColumn = applyRadarFloorplan3dColumn;

@@ -3196,17 +3196,11 @@ function showDetail(index, forceMapCenter) {
     detailHtml += `<div class='popSubTable'><div class='popContent'>${tHouseNumLabel}</div><div class='popResult'>${tUndetermined}</div></div>`;
   }
 
-  if (apt_type == "재건축") {
-    detailHtml += `
-          <div class='popSubTable'><div class='popContent'>${tFloorRateLabel}</div><div class='popResult'>${floor_rate}</div></div>
-          <div class='popSubTable'><div class='popContent'>${tCoverRateLabel}</div><div class='popResult'>${cover_rate}</div></div>
-        `;
-  }
-
   detailHtml += `
         <div class='popSubTable' id='popSubStation'><div class='popContent'>${tParkingLabel}</div><div class='popResult'>${parking}</div></div>
         <div class='popSubTable'><div class='popContent'>${tHeatingLabel}</div><div class='popResult'>${heating}</div></div>
         <div class='popSubTable'><div class='popContent'>${tEntranceLabel}</div><div class='popResult'>${entrance}</div></div>
+        <div class='popSubTable'><div class='popContent'>${tFloorRateLabel} / ${tCoverRateLabel}</div><div class='popResult'>${floor_rate} / ${cover_rate}</div></div>
       `;
 
   if (apt_type == "분양(예정)") {
@@ -3215,58 +3209,14 @@ function showDetail(index, forceMapCenter) {
     var maintainance_array = maintainance.split(",");
     var rooms_array = rooms.split(",");
     var baths_array = baths.split(",");
-    var formatLivingAreaCell = function (rawArea) {
-      var text = (rawArea || "").trim();
-      var m = text.match(/^([^(]+)\(([^)]+)\)$/);
-      if (m) {
-        return `<span class='rpAreaMain'>${m[1].trim()}</span><span class='rpAreaSub'>${m[2].trim()}</span>`;
-      }
-      return `<span class='rpAreaMain'>${text}</span>`;
-    };
-    detailHtml += `
-          <div class='table-responsive livingSpecTableWrap'>
-          <table class='livingSpecTable'>
-          <thead>
-          <tr>
-          <th scope='col' class='col-ls-area'>${tSafe("ui.report.area_label", "평형")}</th>
-          <th scope='col' class='col-ls-room'>${tSafe("ui.report.rooms_baths_label", "방수/욕실수")}</th>
-          <th scope='col' class='col-ls-maint'>${tSafe("ui.report.maintenance_label", "평균 관리비")}</th>
-          <th scope='col' class='fp-col col-ls-plan' style='display:none;'>${isEn ? "Plan" : "평면도"}</th>
-          </tr>
-          </thead>
-        `;
-
-    detailHtml += `<tbody>`;
-    for (var k = 0; k < area_array.length; k++) {
-      var areaVal = area_array[k];
-      if (isEn) {
-        areaVal = areaVal.replace(/평/g, "py");
-      }
-      var roomNum = parseInt(rooms_array[k]);
-      var bathNum = parseInt(baths_array[k]);
-      var roomBathHtml =
-        isNaN(roomNum) && isNaN(bathNum)
-          ? `<span class='lsEmpty'>—</span>`
-          : `<span class='lsNum'>${isNaN(roomNum) ? "-" : roomNum}</span><span class='lsSlash'>/</span><span class='lsNum'>${isNaN(bathNum) ? "-" : bathNum}</span>`;
-
-      detailHtml += `
-            <tr>
-            <td class='col-ls-area'>${formatLivingAreaCell(areaVal)}</td>
-            <td class='col-ls-room'>${roomBathHtml}</td>
-          `;
-      if (isNaN(maintainance_array[k]) == true || maintainance_array[k] == "" || maintainance_array[k] == null || maintainance_array[k] == undefined) {
-        detailHtml += `<td class='col-ls-maint lsEmpty'>—</td>`;
-      } else {
-        detailHtml += `<td class='col-ls-maint'><span class='lsMaintVal'>${Number(maintainance_array[k]).toLocaleString()}${tSafe("ui.report.won_unit", "원")}</span></td>`;
-      }
-      detailHtml += `<td class='fp-col col-ls-plan' data-area='${String(area_array[k]).replace(/'/g, "")}' style='display:none;'><button type='button' class='btn-fp-row'>${isEn ? "View" : "보기"}</button></td>`;
-      detailHtml += `</tr>`;
-    }
-    detailHtml += `
-          </tbody>
-          </table>
-          </div>
-        `;
+    detailHtml += window.RealRankusDetailSections.buildLivingSpecTableHtml({
+      isEn: isEn,
+      t: tSafe,
+      areaArray: area_array,
+      roomsArray: rooms_array,
+      bathsArray: baths_array,
+      maintainanceArray: maintainance_array
+    });
   }
 
   if (login_status) {
@@ -3474,294 +3424,57 @@ function showDetail(index, forceMapCenter) {
   detailHtml += `</div></div></div></div>`;
   avgEduScore = (Math.round((eduSum / itemNum) * 100) / 100).toFixed(2);
 
-  //실거래가 (2026-12-02: 미니멀 4열 테이블 리디자인, 가격예측 로그인 게이트 추가, 가운데 점 '·' -> '/'·',' 정리)
+  //실거래가 (2026-12-09: complex_detail_sections.js 공용 모듈 사용)
   var rent_info_array = rent_info.split(",");
   var rent_ratio_array = rent_ratio.split(",");
 
   if (apt_type != "분양(예정)") {
     var sales_info_array = sales_info.split(",");
     var price_per_array = price_per.split(",");
-
-    var tRecentLegend = isEn ? "Last 1M" : "최근 1개월";
-    var tNoSalesInfo = tSafe("ui.report.no_sales_info", "거래 정보 없음");
-    var tNoSalesShort = isEn ? "No data" : "거래 없음";
-    var tSaleTag = isEn ? "S" : "매";
-    var tRentTag = isEn ? "R" : "전";
-    var tPredCol = isEn ? "Forecast" : "가격예측";
-    var tPredBtn = isEn ? "View" : "예측";
-    var tPredLockTitle = isEn ? "Sign in to view price forecast" : "로그인 후 가격예측 분석 이용 가능";
-    var isLoggedInForPred = typeof login_status !== "undefined" && !!login_status;
-
-    var formatRpAreaCell = function (rawArea) {
-      var text = (rawArea || "").trim();
-      var m = text.match(/^([^(]+)\(([^)]+)\)$/);
-      if (m) {
-        return `<span class='rpAreaMain'>${m[1].trim()}</span><span class='rpAreaSub'>${m[2].trim()}</span>`;
-      }
-      return `<span class='rpAreaMain'>${text}</span>`;
-    };
-
-    var formatRpMeta = function (rawMeta) {
-      if (!rawMeta) return "";
-      var s = rawMeta.trim().replace(/^\(/, "").replace(/\)$/, "").trim();
-      if (isEn) s = s.replace(/층/g, "F");
-      s = s.replace(/^20(\d{2})[.\-/](\d{2})[.\-/](\d{2})/, "$1.$2.$3").replace(/\s*,\s*/g, ", ");
-      return s;
-    };
-
-    detailHtml += `
-          <div class='card'>
-          <div class='card-header'>
-          <div class='popTitle realPriceHeaderRow'>
-            <span><i class='fa-solid fa-coins'></i>&nbsp&nbsp${tSafe("ui.report.actual_price_label", "실거래가")}</span>
-            <span class='realPriceLegend'><span class='realPriceDot'></span>${tRecentLegend}</span>
-          </div>
-          </div>
-          <div class='card-body' style='padding: 6px;'>
-          <div id='popEducation'>
-          <div class='popTable'>
-          ${hasPredEntry ? `
-          <button type='button' class='realPricePredTeaser${canUsePredGlobal ? "" : " is-soon"}' data-html2canvas-ignore='true' onclick="openPricePredictionModal(${predDefaultAreaIdx}, '${safeDefaultAreaArg}')">
-            <span class='rpTeaserLeft'>
-              <span class='rpTeaserBadge'><i class='fa-solid fa-chart-line'></i> ${tPredEntryName}</span>
-              <span class='rpTeaserText'>${isEn ? "Check fair value & market scenarios" : "현재 적정가, 상승장/조정장 시나리오 확인"}</span>
-            </span>
-            <span class='rpTeaserAction'>${canUsePredGlobal ? `${isEn ? "Open" : "보기"} <i class='fa-solid fa-angle-right'></i>` : tPredEntrySoon}</span>
-          </button>` : ""}
-          <div class='realPriceSummaryBar'>
-          <span class='realPriceSummaryLabel'>${tSafe("ui.report.recent_sales_label", "최근 매매")}</span>
-        `;
-
-    var start_date = new Date();
-    start_date.setMonth(start_date.getMonth() - 1);
-
-    if (isNaN(last_sales_price)) {
-      detailHtml += `<div class='realPriceSummaryVal is-empty'>${tNoSalesInfo}</div></div>`;
-    } else {
-      var compare_year = Number(last_sales_date.substr(0, 4));
-      var compare_month = Number(last_sales_date.substr(5, 2) - 1);
-      var compare_day = Number(last_sales_date.substr(8, 2));
-      var compare_date = new Date(compare_year, compare_month, compare_day);
-
-      var areaText = last_sales_area;
-      if (isEn && areaText) {
-        areaText = areaText.replace(/평/g, "py");
-      }
-      var formattedLastSalesPrice = isEn ? ((Math.round(last_sales_price / 100) / 100 * 100).toLocaleString() + "M") : ((Math.round(last_sales_price / 100) / 100) + "억");
-      var isRecentSummary = compare_date > start_date;
-
-      detailHtml += `
-        <div class='realPriceSummaryVal'>
-          <span class='realPriceSummaryArea'>${areaText}</span>
-          <strong class='realPriceSummaryPrice${isRecentSummary ? " is-recent" : ""}'>${isRecentSummary ? "<span class='realPriceDot'></span>" : ""}${formattedLastSalesPrice}</strong>
-          <span class='realPriceSummaryDate'>${last_sales_date.substr(2)}</span>
-        </div></div>`;
-    }
-
-    detailHtml += `
-          <div class='realPriceTableWrap'>
-          <table class='realPriceTable'>
-          <thead>
-          <tr>
-        `;
-    if (Number(selectedMonth) > 202207) {
-      detailHtml += `
-            <th scope='col' class='col-area'>${tSafe("ui.report.area_label", "평형")}</th>
-            <th scope='col' class='col-price'>${tSafe("ui.report.sales_price_label", "매매")} / ${tSafe("ui.report.rent_price_label", "전세")}</th>
-            <th scope='col' class='col-sub'>${tSafe("ui.report.price_per_py_label", "평단가")} / ${tSafe("ui.report.rent_ratio_label", "전세가율")}</th>
-            <th scope='col' class='col-pred'>${tPredCol}</th>
-          `;
-    } else {
-      detailHtml += `
-            <th scope='col' class='col-area'>${tSafe("ui.report.area_label", "평형")}</th>
-            <th scope='col' class='col-price'>${tSafe("ui.report.actual_price_label", "실거래가")}</th>
-            <th scope='col' class='col-sub'>${tSafe("ui.report.price_per_py_label", "평단가")}</th>
-            <th scope='col' class='col-pred'>${tPredCol}</th>
-          `;
-    }
-    detailHtml += `
-          </tr>
-          </thead>
-          <tbody>
-        `;
-
-    for (var k = 0; k < area_array.length; k++) {
-      var rowArea = area_array[k];
-      if (isEn && rowArea) {
-        rowArea = rowArea.replace(/평/g, "py");
-      }
-
-      var isRecentSale = false;
-      var isRecentRent = false;
-      var hasSaleData = sales_info_array[k] != "거래 정보 없음";
-      var saleLineHtml = "";
-      var rentLineHtml = "";
-
-      if (!hasSaleData) {
-        saleLineHtml = `<div class='rpLine'><span class='rpTag is-sale'>${tSaleTag}</span><span class='rpEmpty'>${tNoSalesShort}</span></div>`;
-        if (Number(selectedMonth) > 202207) {
-          rentLineHtml = `<div class='rpLine'><span class='rpTag is-rent'>${tRentTag}</span><span class='rpEmpty'>${tNoSalesShort}</span></div>`;
-        }
-      } else {
-        var sales_info_split = sales_info_array[k].split("억");
-        var compare_year = Number(sales_info_split[1].substr(2, 4));
-        var compare_month = Number(sales_info_split[1].substr(7, 2) - 1);
-        var compare_day = Number(sales_info_split[1].substr(10, 2));
-        var compare_date = new Date(compare_year, compare_month, compare_day);
-        isRecentSale = compare_date > start_date;
-
-        var salesPriceVal = Number(sales_info_split[0]);
-        var formattedSalesPrice = isEn ? ((salesPriceVal * 100).toLocaleString() + "M") : ((Math.round(salesPriceVal * 100) / 100).toFixed(2) + "억");
-        var formattedSalesMeta = formatRpMeta(sales_info_split[1]);
-
-        saleLineHtml = `<div class='rpLine'><span class='rpTag is-sale'>${tSaleTag}</span><strong class='rpVal${isRecentSale ? " is-recent" : ""}'>${formattedSalesPrice}</strong><span class='rpMeta'>${formattedSalesMeta}</span></div>`;
-
-        if (Number(selectedMonth) > 202207) {
-          var rent_info_split = (rent_info_array[k] || "거래 정보 없음").split("억");
-          if (rent_info_split[0] == "거래 정보 없음" || !rent_info_split[1]) {
-            rentLineHtml = `<div class='rpLine'><span class='rpTag is-rent'>${tRentTag}</span><span class='rpEmpty'>${tNoSalesShort}</span></div>`;
-          } else {
-            var compare_rent_year = Number(rent_info_split[1].substr(2, 4));
-            var compare_rent_month = Number(rent_info_split[1].substr(7, 2) - 1);
-            var compare_rent_day = Number(rent_info_split[1].substr(10, 2));
-            var compare_rent_date = new Date(compare_rent_year, compare_rent_month, compare_rent_day);
-            isRecentRent = compare_rent_date > start_date;
-
-            var rentPriceVal = Number(rent_info_split[0]);
-            var formattedRentPrice = isEn ? ((rentPriceVal * 100).toLocaleString() + "M") : ((Math.round(rentPriceVal * 100) / 100).toFixed(2) + "억");
-            var formattedRentMeta = formatRpMeta(rent_info_split[1]);
-            rentLineHtml = `<div class='rpLine'><span class='rpTag is-rent'>${tRentTag}</span><strong class='rpVal is-rent-val${isRecentRent ? " is-recent" : ""}'>${formattedRentPrice}</strong><span class='rpMeta'>${formattedRentMeta}</span></div>`;
-          }
-        }
-      }
-
-      var pricePerHtml = "";
-      if (price_per_array[k] == "nan" || price_per_array[k] == 0 || !price_per_array[k]) {
-        pricePerHtml = `<div class='rpSubLine is-empty'>—</div>`;
-      } else {
-        price_per = Math.floor(price_per_array[k]);
-        var formattedPricePer = isEn ? ((price_per * 10).toLocaleString() + "K") : (price_per.toLocaleString() + "만");
-        pricePerHtml = `<div class='rpSubLine${isRecentSale ? " is-recent" : ""}'>${formattedPricePer}</div>`;
-      }
-
-      var rentRatioHtml = "";
-      if (Number(selectedMonth) > 202207) {
-        if (rent_ratio_array[k] == "정보 없음" || !rent_ratio_array[k]) {
-          rentRatioHtml = `<div class='rpRatioLine is-empty'>—</div>`;
-        } else {
-          var formattedRatio = (Math.round(rent_ratio_array[k] * 10) / 10).toFixed(1) + "%";
-          rentRatioHtml = `<div class='rpRatioLine${isRecentRent ? " is-recent" : ""}'>${formattedRatio}</div>`;
-        }
-      }
-
-      var safeAreaArg = (rowArea || "").replace(/'/g, "\\'");
-      var canUsePred = canUsePricePredictionFeature();
-      var tPredSoon = isEn ? "Soon" : "준비중";
-      var predCellHtml = "";
-      if (!hasSaleData) {
-        predCellHtml = `<span class='rpPredDisabled'>—</span>`;
-      } else if (canUsePred) {
-        predCellHtml = `<button type='button' class='rpPredBtn is-unlocked' onClick="openPricePredictionModal(${k}, '${safeAreaArg}')"><span>${tPredBtn}</span><i class='fa-solid fa-angle-right'></i></button>`;
-      } else {
-        predCellHtml = `<button type='button' class='rpPredBtn is-soon' disabled title='${isEn ? "Price forecast coming soon" : "가격예측 기능 준비중"}'><span>${tPredSoon}</span></button>`;
-      }
-
-      detailHtml += `
-            <tr>
-              <td class='col-area'>${formatRpAreaCell(rowArea)}</td>
-              <td class='col-price'>${saleLineHtml}${rentLineHtml}</td>
-              <td class='col-sub'>${pricePerHtml}${rentRatioHtml}</td>
-              <td class='col-pred'>${predCellHtml}</td>
-            </tr>
-          `;
-    }
-    detailHtml += `
-          </tbody>
-          </table>
-          </div>
-          <div class='comment2'>&nbsp&nbsp${tSafe("ui.report.sales_info_guide", "실거래가 정보는 네이버 부동산으로 취득합니다.")}</div>
-          </div></div></div></div>
-        `;
+    detailHtml += window.RealRankusDetailSections.buildRealPriceCardHtml({
+      isEn: isEn,
+      t: tSafe,
+      cardClass: "card",
+      areaArray: area_array,
+      salesInfoArray: sales_info_array,
+      rentInfoArray: rent_info_array,
+      pricePerArray: price_per_array,
+      rentRatioArray: rent_ratio_array,
+      showRentCols: Number(selectedMonth) > 202207,
+      lastSalesPrice: last_sales_price,
+      lastSalesDate: last_sales_date,
+      lastSalesArea: last_sales_area,
+      hasPredEntry: hasPredEntry,
+      canUsePred: canUsePricePredictionFeature(),
+      predDefaultAreaIdx: predDefaultAreaIdx,
+      predDefaultAreaLabel: predDefaultAreaLabel,
+      predHandler: "openPricePredictionModal",
+      passCodeFirst: false
+    });
   }
 
   if (apt_type != "분양(예정)") {
-    //매매 실거래가
-    detailHtml += `
-          <div class='card'>
-          <div class='card-header'>
-          <div class='popPriceTitle'><i class='fa-solid fa-chart-line'></i>&nbsp&nbsp${tSafe("ui.report.price_change_label", "매매가변동")}</div>
-          </div>
-        `;
-
-    detailHtml += `
-          <div class='card-body' style='padding-top: 5px; padding-left: 5px; padding-right: 5px;'>
-          <div class='priceHistoryOption'>
-          <div class='priceShowAllWrap'><input type='checkbox' id='showGraph' onChange='graphShowHide(this)'>
-          <label for='showGraph'>${tSafe("ui.report.show_graph_label", "그래프보기")}</label></div>
-          <div style='text-align: right'><select id='pStart' onChange='price_sDateChange(this.value)'></select> - <select id='pEnd' onChange='price_eDateChange(this.value)'></select></div>
-          </div>
-          <div id='popEducation'>
-          <div class='popTable'>
-        `;
-
     sales_history_price = aptData.data[index]["sales_history_price"];
     if (sales_history_price[0][0] == undefined) {
       sales_history_price = [sales_history_price];
     }
     sales_history_date = aptData.data[index]["매매실거래날짜목록"];
 
-    priceCharts = [];
     priceChartsRenderedMap = {};
-    for (var p = 0; p < area_array.length; p++) {
-      if (sales_history_price[p] == undefined) {
-        break;
-      }
-
-      generatedID = "pChart" + p;
-      generated_priceID = "pChange" + p;
-      generated_ratioID = "pRatio" + p;
-
-      if (Math.max(...sales_history_price[p]) <= 0) {
-        showGraph = false;
-      } else {
-        showGraph = true;
-      }
-
-      var pArea = area_array[p];
-      if (isEn && pArea) {
-        pArea = pArea.replace(/평/g, "py");
-      }
-
-      detailHtml += `
-            <div class='priceHistoryItem' data-price-idx='${p}'>
-            <div class='popSubPriceTable'>
-            <button type='button' class='priceAreaToggleBtn' onClick='toggleSinglePriceGraph(${p})' aria-expanded='false' title='개별 그래프 열기/닫기'>
-              <span class='priceResult priceAreaTag'>${pArea}</span>
-              <span class='priceToggleCaret' aria-hidden='true'><i class='fa-solid fa-caret-down'></i></span>
-            </button>
-            <div class='popSubPriceTableDetail'>
-          `;
-      if (showGraph) {
-        detailHtml += `
-              <div class='priceResult priceChangeText'><span id=${generated_priceID}></span></div>
-              <div class='priceResult priceRatioWrap'><span id=${generated_ratioID}></span></div>
-            `;
-      } else {
-        detailHtml += `
-              <div class='priceResult priceChangeText is-empty'>${tNoSalesInfo}</div>
-              <div class='priceResult priceRatioWrap is-empty'>( --- , --- )</div>
-            `;
-      }
-      detailHtml += `
-            </div>
-            </div>
-          `;
-
-      detailHtml += `<div class='priceGraphCollapse'><div class='priceGraphCollapseInner'><div class='priceGraph detail-chart-loading is-chart-loading'> <canvas id=${generatedID}></canvas></div></div></div>`;
-      detailHtml += `</div>`;
-      priceCharts.push(generatedID);
-    }
-    detailHtml += `</div></div></div></div>`;
+    var phBuilt = window.RealRankusDetailSections.buildPriceHistoryCardHtml({
+      isEn: isEn,
+      t: tSafe,
+      idPrefix: "",
+      cardClass: "card",
+      areaArray: area_array,
+      salesHistoryPrice: sales_history_price,
+      showGraphHandler: "graphShowHide",
+      startChangeHandler: "price_sDateChange",
+      endChangeHandler: "price_eDateChange",
+      toggleSingleHandler: "toggleSinglePriceGraph"
+    });
+    detailHtml += phBuilt.html;
+    priceCharts = phBuilt.chartIds;
   }
 
   //지역구
@@ -4406,23 +4119,18 @@ function openPricePredictionModal(areaIdx, areaLabel) {
   }
 }
 
-// 2026-12-02: 개별 평형 차트 단건 지연 렌더링 헬퍼 (단일 데이터셋 1회 드로잉)
+// 2026-12-09: 개별 평형 차트 단건 지연 렌더링 (공용 complex_detail_sections.js 사용)
 function ensureSinglePriceChartRendered(p) {
   if (priceChartsRenderedMap[p]) return;
   if (!priceCharts[p] || !sales_history_price[p]) return;
-  var series = buildSinglePriceSeries(sales_history_price[p], sales_history_date);
-  var numericVals = series.values.filter(function (v) {
-    return v !== null && isFinite(v);
-  });
-  var maxVal = numericVals.length > 0 ? Math.max.apply(null, numericVals) * 1.3 : 10;
-  drawPriceChartSingle(
-    series.labels,
-    series.values,
-    priceChartsRange.sVal + 1,
-    priceChartsRange.eVal + 1,
+  window.RealRankusDetailSections.renderSinglePriceChart(
     priceCharts[p],
-    maxVal,
-    p
+    sales_history_price[p],
+    sales_history_date,
+    priceChartsRange.sVal,
+    priceChartsRange.eVal,
+    p,
+    isEn
   );
   priceChartsRenderedMap[p] = true;
 }
@@ -4504,76 +4212,13 @@ function price_eDateChange(val) {
   priceChartUpdate(priceCharts, sales_history_price, sales_history_date, startVal, endVal);
 }
 
-// 2026-12-02: 매매가변동 단일 연속 시리즈 데이터 생성 (3회 분리 제거 -> 1회 드로잉)
+// 2026-12-09: 공용 complex_detail_sections.js 위임
 function buildSinglePriceSeries(priceRow, sales_history_date) {
-  var values = [null];
-  var labels = [""];
-
-  for (var y = 0; y < sales_history_date.length; y++) {
-    var rawVal = priceRow && priceRow[y] ? Number(priceRow[y]) : 0;
-    var chartVal = null;
-    if (rawVal > 0) {
-      chartVal = isEn ? Math.round(rawVal / 100) : Number((rawVal / 10000).toFixed(1));
-    }
-    values.push(chartVal);
-    labels.push(formatOptionDate(sales_history_date[y]));
-  }
-
-  values.push(null);
-  labels.push("");
-
-  return {
-    labels: labels,
-    values: values,
-  };
+  return window.RealRankusDetailSections.buildSinglePriceSeries(priceRow, sales_history_date, isEn);
 }
 
-// 2026-12-02: 평형별 매매가 변동 요약 텍스트 및 소프트 뱃지 갱신 (한/영 지원)
 function updatePriceSummaryTexts(p, priceRow, sVal, eVal) {
-  var sIdx = Number(sVal);
-  var eIdx = Number(eVal);
-  var sPrice = priceRow && priceRow[sIdx] ? priceRow[sIdx] : 0;
-  var ePrice = priceRow && priceRow[eIdx - 1] ? priceRow[eIdx - 1] : 0;
-  var priceRatio = sPrice > 0 ? ((ePrice / sPrice - 1) * 100).toFixed(1) : "0.0";
-
-  var priceChangeText, priceRatioText;
-  if (isEn) {
-    var sPriceM = Math.round(sPrice / 100).toLocaleString();
-    var ePriceM = Math.round(ePrice / 100).toLocaleString();
-    var priceGapM = Math.round((ePrice - sPrice) / 100).toLocaleString();
-    priceChangeText = `${sPriceM}M → ${ePriceM}M`;
-
-    if (sPrice == 0) {
-      priceRatioText = `<span class='priceRatioBadge is-flat'>---</span>`;
-    } else {
-      var gapLabelEn = ePrice - sPrice >= 0 ? `+${priceGapM}M` : `${priceGapM}M`;
-      if (Number(priceRatio) > 0) {
-        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabelEn} ▲${priceRatio}%</span>`;
-      } else if (Number(priceRatio) == 0) {
-        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabelEn} 0.0%</span>`;
-      } else {
-        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabelEn} ▼${Math.abs(Number(priceRatio))}%</span>`;
-      }
-    }
-  } else {
-    var priceGap = ((ePrice - sPrice) / 10000).toFixed(2);
-    priceChangeText = `${(sPrice / 10000).toFixed(2)} → ${(ePrice / 10000).toFixed(2)}억`;
-
-    if (sPrice == 0) {
-      priceRatioText = `<span class='priceRatioBadge is-flat'>---</span>`;
-    } else {
-      var gapLabel = Number(priceGap) >= 0 ? `+${priceGap}억` : `${priceGap}억`;
-      if (Number(priceRatio) > 0) {
-        priceRatioText = `<span class='priceRatioBadge is-up'>${gapLabel} ▲${priceRatio}%</span>`;
-      } else if (Number(priceRatio) == 0) {
-        priceRatioText = `<span class='priceRatioBadge is-flat'>${gapLabel} 0.0%</span>`;
-      } else {
-        priceRatioText = `<span class='priceRatioBadge is-down'>${gapLabel} ▼${Math.abs(Number(priceRatio))}%</span>`;
-      }
-    }
-  }
-  $("#pChange" + p).html(priceChangeText);
-  $("#pRatio" + p).html(priceRatioText);
+  window.RealRankusDetailSections.updateSummaryText("", p, priceRow, sVal, eVal, isEn);
 }
 
 /**
@@ -4895,7 +4540,7 @@ function showRegionDetail(index) {
 
   detailHtml += `
         <div class='card-body'>
-        <div class='graph' style='height: 200px'> <canvas id='valueChart'></canvas></div>
+        <div class='graph detail-chart-loading is-chart-loading' style='height: 200px'> <canvas id='valueChart'></canvas></div>
         <div class='comment'>${tSafe("ui.region_detail.score_comment", "(전국 모든 시군구에 대해 100점으로 환산한 상대 점수 입니다.)")}</div>
       `;
 

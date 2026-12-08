@@ -1336,6 +1336,135 @@
     text-align: center;
   }
 
+  #compare_price_by_band_wrapper {
+    grid-column: 1 / 4;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .compare_price_band_header,
+  .compare_price_band_row {
+    display: grid;
+    grid-template-columns: 1fr 50px 1fr;
+    align-items: stretch;
+  }
+
+  .compare_price_band_row {
+    border-bottom: 2px solid #cbd5e1;
+  }
+
+  .compare_price_band_row:last-child {
+    border-bottom: none;
+  }
+
+  .compare_price_band_header {
+    background-color: #f7f7f8;
+    border-bottom: 1px solid #e2e4e8;
+    font-size: 0.78em;
+    font-weight: 600;
+    color: #555555;
+  }
+
+  .compare_price_band_head_side {
+    display: grid;
+    grid-template-columns: 32% 68%;
+    align-items: center;
+    text-align: left;
+    padding: 7px 6px;
+  }
+
+  .compare_price_band_head_mid {
+    font-weight: 600;
+    padding: 7px 2px;
+  }
+
+  .compare_price_band_label {
+    font-weight: 700;
+    color: #273247;
+    padding: 6px 2px;
+    border-left: 1px solid #e2e4e8;
+    border-right: 1px solid #e2e4e8;
+    word-break: keep-all;
+  }
+
+  .compare_deal_item_row {
+    display: grid;
+    grid-template-columns: 32% 68%;
+    align-items: center;
+    text-align: left;
+    font-size: 0.74em;
+    font-variant-numeric: tabular-nums;
+    padding: 7px 6px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #eeeeee;
+    box-sizing: border-box;
+    color: #222222;
+  }
+
+  .compare_deal_item_row:hover:not(.is-empty-slot) {
+    background-color: #fafcff;
+  }
+
+  .compare_deal_item_row.is-last {
+    border-bottom: none;
+  }
+
+  .compare_deal_item_row.is-empty-slot {
+    background-color: #fafbfc;
+  }
+
+  .compare_deal_col_area {
+    word-break: keep-all;
+    padding-right: 4px;
+  }
+
+  .compare_deal_col_price {
+    min-width: 0;
+  }
+
+  .compare_deal_col_price .rpLine {
+    gap: 3px;
+    line-height: 1.4;
+  }
+
+  .compare_deal_col_price .rpMeta {
+    font-size: 0.82em;
+  }
+
+  .compare_deal_recent {
+    color: #fe4040;
+    font-weight: 600;
+  }
+
+  .compare_deal_sub {
+    font-size: 0.8em;
+    color: #6b7280;
+  }
+
+  .compare_deal_meta {
+    font-size: 0.75em;
+    color: #6b7280;
+  }
+
+  .compare_deal_recent .compare_deal_meta {
+    color: #fe4040;
+  }
+
+  .compare_price_no_area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 0.78em;
+    color: #9ca3af;
+    background-color: #fafbfc;
+    text-align: center;
+  }
+
   .compare_option_middle {
     display: grid;
     align-items: center;
@@ -1348,14 +1477,22 @@
   #compare2_complex_graph {
     padding: 0;
     margin: 0;
-    height: 100px
+    height: 170px;
+    background-color: #fff;
+  }
+
+  #total_chart_label {
+    padding-top: 16px;
+    padding-bottom: 24px;
+    font-weight: 600;
+    color: #354052;
   }
 
   .complex_compare_detail_graph {
-    height: 30px;
-    border-top: 1px solid rgba(0, 0, 0, .125);
-    border-bottom: 2px solid #ddd;
-    background: #eee;
+    height: 46px;
+    border-top: 1px solid rgba(0, 0, 0, .08);
+    border-bottom: 1px solid #e5e7eb;
+    background: #fff;
   }
 
   .compareStations {
@@ -4166,11 +4303,54 @@
 
     #compare1_complex_graph,
     #compare2_complex_graph {
-      height: 140px
+      height: 200px;
+    }
+
+    #total_chart_label {
+      padding-top: 16px;
+      padding-bottom: 26px;
     }
 
     .complex_compare_detail_graph {
-      height: 45px;
+      height: 52px;
+    }
+
+    .compare_price_band_header,
+    .compare_price_band_row {
+      grid-template-columns: 1fr 100px 1fr;
+    }
+
+    .compare_price_band_header {
+      font-size: 0.85em;
+    }
+
+    .compare_price_band_head_side {
+      grid-template-columns: 28% 72%;
+      padding: 8px 12px;
+    }
+
+    .compare_deal_item_row {
+      grid-template-columns: 28% 72%;
+      font-size: 0.84em;
+      padding: 8px 12px;
+    }
+
+    .compare_deal_col_price .rpLine {
+      gap: 5px;
+      line-height: 1.45;
+    }
+
+    .compare_deal_col_price .rpMeta {
+      font-size: 0.84em;
+    }
+
+    .compare_deal_meta {
+      font-size: 0.85em;
+    }
+
+    .compare_price_no_area {
+      font-size: 0.85em;
+      min-height: 54px;
     }
 
     #dealTable>:not(caption)>*>* {
@@ -4260,10 +4440,9 @@
   .detail-chart-loading.is-chart-loading .detail-chart-spinner {
     display: block;
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
+    margin: auto;
     z-index: 3;
-    transform: translate(-50%, -50%);
   }
 
 

@@ -5,7 +5,7 @@
 // 2026-10-25: The promoted /op service uses navy as its chart color; other pages keep the red default.
 var SCORE_CHART_COLOR = window.location.pathname.indexOf('/op/') >= 0 ? '#293249' : '#e43b46';
 
-// 2026-12-02: Chart.js 3.9.1 기본 numbers 애니메이션(x,y 동시 보간)을 차단하고 오직 좌→우(x)만 증가하도록 고정
+// 2026-12-09: Chart.js 3.9.1 수평 막대 차트가 좌상단→우하단 확대 모션 없이 오직 좌→우(x)로만 확장되도록 고정
 var HORIZONTAL_BAR_ANIMATIONS = {
   numbers: false,
   colors: false,
@@ -19,11 +19,107 @@ var HORIZONTAL_BAR_ANIMATIONS = {
         : 0;
     }
   },
-  y: { duration: 0 },
-  height: { duration: 0 },
-  base: { duration: 0 },
-  width: { duration: 0 }
+  y: false,
+  height: false,
+  base: false,
+  width: false,
+  borderWidth: false,
+  borderRadius: false
 };
+
+var isBaseModalShown = false;
+var pendingScoreCharts = new Map();
+
+function ensureDetailChartSpinner(canvas) {
+  if (!canvas || !canvas.closest) return null;
+  var chartWrapper = canvas.closest('.detail-chart-loading');
+  if (!chartWrapper) return null;
+  if (!chartWrapper.querySelector('.detail-chart-spinner')) {
+    var spinner = document.createElement('div');
+    spinner.className = 'spinner-border spinner-border-sm text-secondary detail-chart-spinner';
+    spinner.setAttribute('role', 'status');
+    spinner.setAttribute('aria-label', '차트 로딩 중');
+    chartWrapper.appendChild(spinner);
+  }
+  return chartWrapper;
+}
+
+function hasValidChartLayout(canvas) {
+  if (!canvas || !canvas.isConnected) return false;
+  var wrapper = canvas.closest ? (canvas.closest('.detail-chart-loading') || canvas.parentElement) : canvas.parentElement;
+  var rect = (wrapper || canvas).getBoundingClientRect();
+  if (!rect || rect.width < 40 || rect.height < 40) return false;
+  if (typeof $ !== 'undefined' && !$(canvas).is(':visible')) return false;
+  return true;
+}
+
+function instantiateScoreChart(canvas, config) {
+  if (!canvas || !canvas.isConnected || typeof Chart === 'undefined') return null;
+  var existing = typeof Chart.getChart === 'function' ? Chart.getChart(canvas) : null;
+  if (existing) {
+    existing.destroy();
+  }
+  var chartWrapper = canvas.closest ? canvas.closest('.detail-chart-loading') : null;
+  if (chartWrapper) {
+    chartWrapper.classList.remove('is-chart-loading');
+  }
+  var ctx = canvas.getContext('2d');
+  return new Chart(ctx, config);
+}
+
+function flushPendingScoreCharts() {
+  if (!pendingScoreCharts.size) return;
+  pendingScoreCharts.forEach(function(config, canvas) {
+    if (!canvas || !canvas.isConnected) {
+      pendingScoreCharts.delete(canvas);
+      return;
+    }
+    if (!hasValidChartLayout(canvas)) return;
+    pendingScoreCharts.delete(canvas);
+    instantiateScoreChart(canvas, config);
+  });
+}
+
+function mountHorizontalScoreChart(canvas, config) {
+  if (!canvas || typeof Chart === 'undefined') return null;
+  var chartWrapper = ensureDetailChartSpinner(canvas);
+  var baseModal = document.getElementById('baseModal');
+  var inBaseModal = !!(baseModal && baseModal.contains(canvas));
+
+  if (inBaseModal) {
+    if (chartWrapper) {
+      chartWrapper.classList.add('is-chart-loading');
+    }
+    var existing = typeof Chart.getChart === 'function' ? Chart.getChart(canvas) : null;
+    if (existing) {
+      existing.destroy();
+    }
+    pendingScoreCharts.set(canvas, config);
+
+    if (isBaseModalShown && hasValidChartLayout(canvas)) {
+      window.requestAnimationFrame(function() {
+        if (!canvas.isConnected || !pendingScoreCharts.has(canvas)) return;
+        if (!hasValidChartLayout(canvas)) return;
+        pendingScoreCharts.delete(canvas);
+        instantiateScoreChart(canvas, config);
+      });
+      return null;
+    }
+
+    // 안전장치: shown.bs.modal 이벤트를 놓친 경우에도 레이아웃 확정 시 렌더링
+    window.setTimeout(function() {
+      if (!canvas.isConnected || !pendingScoreCharts.has(canvas)) return;
+      if (baseModal && baseModal.classList.contains('show') && hasValidChartLayout(canvas)) {
+        isBaseModalShown = true;
+        pendingScoreCharts.delete(canvas);
+        instantiateScoreChart(canvas, config);
+      }
+    }, 450);
+    return null;
+  }
+
+  return instantiateScoreChart(canvas, config);
+}
 
 function drawRoundedScoreTrack(ctx, x, y, width, height) {
   var radius = Math.min(height / 2, 5);
@@ -41,28 +137,27 @@ function drawRoundedScoreTrack(ctx, x, y, width, height) {
   ctx.fill();
 }
 
-// 수정일: 2026-10-05 — 렌더 완료 후 상세 그래프의 로딩 표시를 닫습니다.
+// 수정일: 2026-12-09 — 모달 표시 및 레이아웃 확정 후 상세 그래프의 로딩 표시를 닫습니다.
 var detailChartLoadingPlugin = {
   id: 'detailChartLoading',
   beforeInit: function(chart) {
-    var chartWrapper = chart.canvas.closest('.detail-chart-loading');
-    if (!chartWrapper || chartWrapper.querySelector('.detail-chart-spinner')) return;
-
-    var spinner = document.createElement('div');
-    spinner.className = 'spinner-border spinner-border-sm text-secondary detail-chart-spinner';
-    spinner.setAttribute('role', 'status');
-    spinner.setAttribute('aria-label', '차트 로딩 중');
-    chartWrapper.appendChild(spinner);
+    ensureDetailChartSpinner(chart.canvas);
   },
   afterRender: function(chart) {
     var chartWrapper = chart.canvas.closest('.detail-chart-loading');
+    if (!chartWrapper) return;
+    if ((chart.width || 0) < 40 || (chart.height || 0) < 40) return;
+    if (typeof $ !== 'undefined' && !$(chartWrapper).is(':visible')) return;
     var baseModal = document.getElementById('baseModal');
-    if (!chartWrapper || !baseModal || !$(baseModal).is(':visible') || !$(chartWrapper).is(':visible')) return;
+    if (baseModal && baseModal.contains(chart.canvas)) {
+      if (!isBaseModalShown && !baseModal.classList.contains('show')) return;
+      if (typeof $ !== 'undefined' && !$(baseModal).is(':visible')) return;
+    }
     chartWrapper.classList.remove('is-chart-loading');
   }
 };
 
-// 수정일: 2026-10-05 — 모달 표시 후 차트를 재측정·재렌더링해 숨김 상태의 누락을 방지합니다.
+// 수정일: 2026-12-09 — 모달 표시 후 대기 중인 수평 막대 차트를 최종 크기로 마운트하고 기존 차트를 재측정합니다.
 function refreshDetailChartsWhenModalShown() {
   if (typeof Chart === 'undefined') return;
   var baseModal = document.getElementById('baseModal');
@@ -72,23 +167,13 @@ function refreshDetailChartsWhenModalShown() {
   Object.keys(chartInstances).forEach(function(instanceId) {
     var chart = chartInstances[instanceId];
     if (!chart.canvas || !baseModal.contains(chart.canvas)) return;
-    // 2026-12-02: 숨김 상태(0x0) 초기화된 수평 막대 차트만 1회 좌→우 재생하여 2회 중복 애니메이션 방지
     if (!chart.canvas.closest('.detail-chart-loading') || !$(chart.canvas).is(':visible')) return;
-    var prevWidth = chart.width || 0;
     chart.resize();
-    if (chart.config && chart.config.type === 'bar' && chart.options && chart.options.indexAxis === 'y') {
-      if (prevWidth < 20 && !chart.$modalAnimated) {
-        chart.$modalAnimated = true;
-        chart.reset();
-        chart.update();
-      } else {
-        chart.$modalAnimated = true;
-        chart.update('none');
-      }
-    } else {
-      chart.update('none');
-    }
+    chart.update('none');
   });
+
+  // 기존 차트 리사이즈 이후 대기 중인 수평 막대 차트를 마운트해 좌→우 1회 애니메이션을 보존합니다.
+  flushPendingScoreCharts();
 
   window.requestAnimationFrame(function() {
     var currentInstances = Chart.instances || {};
@@ -97,6 +182,7 @@ function refreshDetailChartsWhenModalShown() {
     }));
     baseModal.querySelectorAll('.detail-chart-loading.is-chart-loading').forEach(function(chartWrapper) {
       var canvas = chartWrapper.querySelector('canvas');
+      if (canvas && pendingScoreCharts.has(canvas)) return;
       if (!canvas || !currentCanvases.has(canvas)) chartWrapper.classList.remove('is-chart-loading');
     });
   });
@@ -112,7 +198,19 @@ $(function() {
       Chart.register(detailChartLoadingPlugin);
     }
   }
-  $('#baseModal').on('shown.bs.modal shown.bs.collapse shown.bs.tab', refreshDetailChartsWhenModalShown);
+  $('#baseModal')
+    .on('show.bs.modal', function() {
+      isBaseModalShown = false;
+    })
+    .on('shown.bs.modal', function() {
+      isBaseModalShown = true;
+      refreshDetailChartsWhenModalShown();
+    })
+    .on('hidden.bs.modal', function() {
+      isBaseModalShown = false;
+      pendingScoreCharts.clear();
+    })
+    .on('shown.bs.collapse shown.bs.tab', refreshDetailChartsWhenModalShown);
 });
 
 var scoreBarStylePlugin = {
@@ -225,8 +323,9 @@ function drawChart(aptValue, livingScore, transportScore, infraScore, eduScore, 
       data = categoryNames.map(function (name) { return scoreByCategory[name]; });
     }
 
-    var ctx = document.getElementById("valueChart").getContext('2d');
-    var myChart = new Chart(ctx, {
+    var canvas = document.getElementById("valueChart");
+    if (!canvas) return;
+    mountHorizontalScoreChart(canvas, {
       type: 'bar',
       plugins:[scoreBarStylePlugin],
       data: {          
@@ -252,6 +351,9 @@ function drawChart(aptValue, livingScore, transportScore, infraScore, eduScore, 
           datalabels: { display: false }
         },
         animations: HORIZONTAL_BAR_ANIMATIONS,
+        transitions: {
+          resize: { animation: { duration: 0 } }
+        },
         scales: {
           x: {
             type: 'linear',
@@ -273,7 +375,7 @@ function drawChart(aptValue, livingScore, transportScore, infraScore, eduScore, 
           }
         }
       }
-  });
+    });
 }
 
 // 2026-10-25: Removed the unused legacy drawChart_op; OP calls drawChart with an explicit category order.
@@ -282,9 +384,8 @@ function drawSubChart(score, avgScore, label1, label2, color1, color2, className
   var element = document.getElementById(className);
   if (!element) return;
 
-  var ctx = element.getContext('2d');
   var data = [score, avgScore];
-  var myChart = new Chart(ctx, {
+  mountHorizontalScoreChart(element, {
     type: 'bar',
     plugins: [scoreBarStylePlugin],
     data: {
@@ -306,6 +407,9 @@ function drawSubChart(score, avgScore, label1, label2, color1, color2, className
         datalabels: { display: false }
       },
       animations: HORIZONTAL_BAR_ANIMATIONS,
+      transitions: {
+        resize: { animation: { duration: 0 } }
+      },
       scales: {
         x: {
           type: 'linear',
