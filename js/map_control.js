@@ -14,6 +14,8 @@ var complex_large_markers = []
 var complex_visit_count_cache = {}
 var complex_visit_fetched_at = {}
 var complex_visit_badge_animated = {}
+var region_visit_cache = Object.create(null)
+var visit_requests_in_flight = Object.create(null)
 var complex_talk_count_cache = {}
 var _talkRegionFetchedAt = {}
 var _markerBadgePhase = "visit"
@@ -976,7 +978,7 @@ function updateVisits(map, markers) {
 //동시에 여러개 띄우는 함수임
 function showVisitInfo_test(visits) {
   var promises = visits.map(function (visit) {
-    return firebase.database().ref("/realrankus_visit/").child(visit).once("value")
+    return rrRecentVisitQuery(visit).once("value")
   })
   Promise.all(promises).then(function (snapshots) {
     snapshots.forEach(function (snapshot) {
@@ -1032,13 +1034,34 @@ function showVisitInfo_test(visits) {
   })
 }
 
+function getMapVisitSnapshot(visitKey, historyOnly) {
+  var requestKey = (historyOnly ? "history:" : "recent:") + visitKey;
+  if (!visit_requests_in_flight[requestKey]) {
+    visit_requests_in_flight[requestKey] = rrWithTimeout(
+      Promise.resolve().then(function () {
+        var query = historyOnly
+          ? firebase.database().ref("realrankus_visit").child(visitKey).orderByKey().limitToFirst(1)
+          : rrRecentVisitQuery(visitKey);
+        return query.get();
+      }),
+      "map visit"
+    ).then(function (snapshot) {
+      delete visit_requests_in_flight[requestKey];
+      return snapshot;
+    }, function (error) {
+      delete visit_requests_in_flight[requestKey];
+      throw error;
+    });
+  }
+  return visit_requests_in_flight[requestKey];
+}
+
 function showVisitInfo(visits, visit_check_count) {
-  loop_count = visits.length
   if (visit_check_count == 0 && typeof selectedSubRegion !== "undefined" && selectedSubRegion) {
     loadRegionTalkCounts(selectedSubRegion);
     ensureMarkerBadgeRotator();
   }
-  if (visit_check_count == loop_count) {
+  if (visit_check_count >= visits.length) {
     visit_check_count = 0
     return
   }
@@ -1053,19 +1076,11 @@ function showVisitInfo(visits, visit_check_count) {
       return;
     }
 
-    firebase.database().ref().child("realrankus_visit").child(curVisitKey).get()
+    getMapVisitSnapshot(curVisitKey)
       .then((snapshot) => {
         complex_visit_fetched_at[curVisitKey] = Date.now();
         if (snapshot.exists()) {
-          visit_obj = snapshot.val()
-          visit_count = 0
-          for (var i in visit_obj) {
-            //날짜가 30일 이전의 날짜보다 큰 경우만 count
-            compare_days = Number(i.replaceAll("-", ""))
-            if (days_ago_num <= compare_days) {
-              visit_count += visit_obj[i]
-            }
-          }
+          var visit_count = rrRecentVisitCount(snapshot);
           if (visit_count >= min_visit) {
             complex_visit_count_cache[curVisitKey] = visit_count
           } else {
@@ -1078,6 +1093,10 @@ function showVisitInfo(visits, visit_check_count) {
         visit_check_count++
         showVisitInfo(visits, visit_check_count)
       })
+      .catch(function (error) {
+        console.error("Map visit count load failed:", curVisitKey, error);
+        showVisitInfo(visits, visit_check_count + 1);
+      });
   }
 }
 
@@ -1113,63 +1132,49 @@ function updateVisits_lv1_lv2(map, markers) {
   }
 }
 
-function showVisitInfo_lv1_lv2(visits, visit_check_count) {
-  loop_count = visits.length
-  if (visit_check_count == loop_count) {
-    visit_check_count = 0
-    return
+function renderRegionVisit(visitKey, count) {
+  if (count < min_visit) return;
+  var $visit = $("#visit_" + visitKey);
+  $visit.html(count.toLocaleString() + (isEn ? " visits" : "명 방문"));
+  $visit.animate({ opacity: '1', marginTop: '0px' }, 500);
+  var isSubregion = visitKey.split("_").length >= 2;
+  if (count < 1000) {
+    $visit.css({ width: isSubregion ? '60px' : '80px' });
+  } else if (count < 10000) {
+    $visit.css({ width: isSubregion ? '75px' : '80px', left: isSubregion ? '-8px' : '0px' });
+  } else {
+    $visit.css({ width: '80px', left: isSubregion ? '-10px' : '0px' });
   }
-  else {
-    //console.log(visits[visit_check_count])
-    firebase.database().ref().child("realrankus_visit").child(visits[visit_check_count]).get()
-      .then((snapshot) => {
-        if (snapshot.exists()) {
-          visit_obj = snapshot.val()
-          visit_count = 0
-          for (var i in visit_obj) {
-            //날짜가 30일 이전의 날짜보다 큰 경우만 count
-            compare_days = Number(i.replaceAll("-", ""))
-            if (days_ago_num <= compare_days) {
-              visit_count += visit_obj[i]
-            }
-          }
-          //몇 명 이상 방문해야 보여지는지
-          if (visit_count >= min_visit) {
-            visit_id = 'visit_' + visits[visit_check_count]
-            //visit_count = 9999
-            $("#" + visit_id).html(visit_count.toLocaleString() + (isEn ? " visits" : "명 방문"))
-            $("#" + visit_id).animate({ opacity: '1', marginTop: '0px' }, 500);
+}
 
-            if (visit_count < 1000) {
-              if ((visits[visit_check_count].split("_")).length >= 2) {
-                $("#" + visit_id).css({ 'width': '60px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '80px' });
-              }
-            }
-            else if (visit_count >= 1000 && visit_count < 10000) {
-              if ((visits[visit_check_count].split("_")).length >= 2) {
-                $("#" + visit_id).css({ 'width': '75px', 'left': '-8px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '80px', 'left': '0px' });
-              }
-            }
-            else {
-              if ((visits[visit_check_count].split("_")).length >= 2) {
-                $("#" + visit_id).css({ 'width': '80px', 'left': '-10px' });
-              }
-              else {
-                $("#" + visit_id).css({ 'width': '80px', 'left': '0px' });
-              }
-            }
-          }
-        }
-        visit_check_count++
-        showVisitInfo_lv1_lv2(visits, visit_check_count)
-      })
+function showVisitInfo_lv1_lv2(visits, visit_check_count) {
+  if (visit_check_count >= visits.length) return;
+  var key = visits[visit_check_count];
+  var cached = region_visit_cache[key];
+  if (cached && Date.now() - cached.fetchedAt < VISIT_CACHE_TTL_MS) {
+    if (cached.exists) renderRegionVisit(key, cached.count);
+    showVisitInfo_lv1_lv2(visits, visit_check_count + 1);
+    return;
   }
+  getMapVisitSnapshot(key).then(function (snapshot) {
+    if (!snapshot.exists()) {
+      return getMapVisitSnapshot(key, true).then(function (history) {
+        return { exists: history.exists(), count: 0 };
+      });
+    }
+    return {
+      exists: snapshot.exists(),
+      count: rrRecentVisitCount(snapshot)
+    };
+  }).then(function (entry) {
+    entry.fetchedAt = Date.now();
+    region_visit_cache[key] = entry;
+    if (entry.exists) renderRegionVisit(key, entry.count);
+    showVisitInfo_lv1_lv2(visits, visit_check_count + 1);
+  }).catch(function (error) {
+    console.error("Region visit count load failed:", key, error);
+    showVisitInfo_lv1_lv2(visits, visit_check_count + 1);
+  });
 }
 
 function showMarker(map, marker) {

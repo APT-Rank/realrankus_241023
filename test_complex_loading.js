@@ -5,10 +5,13 @@ const vm = require("node:vm");
 
 const share = fs.readFileSync("js\\share.js", "utf8");
 const board = fs.readFileSync("js\\board.js", "utf8");
+const map = fs.readFileSync("js\\map_control.js", "utf8");
 const timeoutAndVisit = share.slice(share.indexOf("function rrWithTimeout("), share.indexOf("function realrankus_visit("));
 const visitCounter = share.slice(share.indexOf("function realrankus_visit("));
 const likes = board.slice(board.indexOf("var _rrComplexLikeReady"), board.indexOf("/* ============================================================================", board.indexOf("var _rrComplexLikeReady")));
 const comments = board.slice(board.indexOf("var _rrCommentRequest"), board.indexOf("function _rrToggleLike("));
+const mapVisits = map.slice(map.indexOf("function getMapVisitSnapshot("), map.indexOf("function updateVisits_lv1_lv2(")) +
+  map.slice(map.indexOf("function renderRegionVisit("), map.indexOf("function showMarker("));
 
 function deferred() {
   let resolve;
@@ -35,6 +38,7 @@ function harness() {
       append(child) { node.children.push(child[0]); return this; },
       on(event, handler) { node[event] = handler; return this; },
       css() { return this; },
+      animate() { return this; },
       closest() { return wrap(card); },
       find(selector) {
         return selector === ".rr-like-error"
@@ -159,6 +163,8 @@ test("visit timeout offers retry and a late response cannot replace the retry re
   let calls = 0;
   const ref = {
     child() { return this; },
+    orderByKey() { return this; },
+    startAt(date) { assert.equal(date, "2026-12-01"); return this; },
     get() { return ++calls === 1 ? old.promise : Promise.resolve(snapshot({ "2026-12-07": 2 })); }
   };
   state.firebase = { database: () => ({ ref: () => ref }) };
@@ -173,34 +179,135 @@ test("visit timeout offers retry and a late response cannot replace the retry re
   assert.match(visit.text, /2번째/);
 });
 
-test("visit counters use atomic increments for each existing database and key", async () => {
+test("visit counters use one atomic update on the default database", async () => {
   const { state } = harness();
   const writes = [];
-  function database(name) {
-    return { ref(path) { return { set(value) { writes.push({ name, path, value }); return Promise.resolve(); } }; } };
-  }
-  const firebaseDatabase = () => database("default");
+  const firebaseDatabase = () => ({
+    ref(path) {
+      return { update(value) { writes.push({ path, value }); return Promise.resolve(); } };
+    }
+  });
   firebaseDatabase.ServerValue = { increment: amount => ({ increment: amount }) };
   state.firebase = { database: firebaseDatabase };
-  for (let i = 1; i <= 6; i++) {
-    const name = "sub0" + i;
-    state[name + "_db"] = { database: () => database(name) };
-  }
   state.today_str = "2026-12-08";
   state.rrLoadComplexVisit = () => {};
   vm.runInContext(visitCounter, state);
   state.realrankus_visit("123", "서울", "서울 강남", "서울 강남 역삼");
-  assert.equal(writes.length, 28);
-  for (const name of ["default", "sub01", "sub02", "sub03", "sub04", "sub05", "sub06"]) {
-    const paths = writes.filter(write => write.name === name).map(write => write.path);
-    assert.deepEqual(paths, [
-      "realrankus_visit/complex_123/2026-12-08",
-      "realrankus_visit/서울/2026-12-08",
-      "realrankus_visit/서울_강남/2026-12-08",
-      "realrankus_visit/서울_강남_역삼/2026-12-08"
-    ]);
-  }
-  assert.ok(writes.every(write => write.value.increment === 1));
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].path, "realrankus_visit");
+  assert.deepEqual(Object.keys(writes[0].value), [
+    "complex_123/2026-12-08", "서울/2026-12-08",
+    "서울_강남/2026-12-08", "서울_강남_역삼/2026-12-08"
+  ]);
+  assert.ok(Object.values(writes[0].value).every(value => value.increment === 1));
+});
+
+test("duplicate regional keys retain all increments in the atomic update", () => {
+  const { state } = harness();
+  let updates;
+  const firebaseDatabase = () => ({ ref: () => ({ update(value) { updates = value; return Promise.resolve(); } }) });
+  firebaseDatabase.ServerValue = { increment: amount => ({ increment: amount }) };
+  state.firebase = { database: firebaseDatabase };
+  state.today_str = "2026-12-08";
+  state.rrLoadComplexVisit = () => {};
+  vm.runInContext(visitCounter, state);
+  state.realrankus_visit("123", "서울", "서울", "서울");
+  assert.equal(updates["서울/2026-12-08"].increment, 3);
+});
+
+test("recent visit query preserves the inclusive date cutoff and excludes older data", () => {
+  const { state } = harness();
+  let start;
+  const ref = {
+    child(key) { assert.equal(key, "complex_123"); return this; },
+    orderByKey() { return this; },
+    startAt(value) { start = value; return this; }
+  };
+  state.firebase = { database: () => ({ ref: path => { assert.equal(path, "realrankus_visit"); return ref; } }) };
+  state.rrRecentVisitQuery("complex_123");
+  assert.equal(start, "2026-12-01");
+  assert.equal(state.rrRecentVisitCount(snapshot({
+    "2026-11-30": 100, "2026-12-01": 2, "2026-12-08": 3
+  })), 5);
+  state.days_ago_num = 20251209;
+  state.rrRecentVisitQuery("complex_123");
+  assert.equal(start, "2025-12-09");
+});
+
+function setupMap(state) {
+  state.visit_requests_in_flight = {};
+  state.region_visit_cache = {};
+  state.complex_visit_fetched_at = {};
+  state.complex_visit_count_cache = {};
+  state.VISIT_CACHE_TTL_MS = 30 * 60 * 1000;
+  state.min_visit = 1;
+  state.isEn = false;
+  state.renderComplexMarkerBadge = () => {};
+  state.loadRegionTalkCounts = () => {};
+  state.ensureMarkerBadgeRotator = () => {};
+  vm.runInContext(mapVisits, state);
+}
+
+test("overlapping map requests share the same in-flight query and cached result", async () => {
+  const { state } = harness();
+  setupMap(state);
+  const pending = deferred();
+  let calls = 0;
+  state.rrRecentVisitQuery = () => ({ get() { calls++; return pending.promise; } });
+  state.showVisitInfo(["complex_123"], 0);
+  state.showVisitInfo(["complex_123"], 0);
+  await Promise.resolve();
+  assert.equal(calls, 1);
+  pending.resolve(snapshot({ "2026-12-01": 2, "2026-12-08": 3 }));
+  await flush();
+  assert.equal(state.complex_visit_count_cache.complex_123, 5);
+  state.showVisitInfo(["complex_123"], 0);
+  await flush();
+  assert.equal(calls, 1);
+});
+
+test("map continues after a failed visit query and caches regional results", async () => {
+  const { state, element } = harness();
+  setupMap(state);
+  const calls = [];
+  state.rrRecentVisitQuery = key => ({ get() {
+    calls.push(key);
+    return key === "bad" ? Promise.reject(new Error("denied")) : Promise.resolve(snapshot({ "2026-12-08": 3 }));
+  } });
+  state.showVisitInfo_lv1_lv2(["bad", "서울_강남"], 0);
+  await flush();
+  assert.deepEqual(calls, ["bad", "서울_강남"]);
+  assert.equal(element("#visit_서울_강남").html, "3명 방문");
+  state.showVisitInfo_lv1_lv2(["서울_강남"], 0);
+  await flush();
+  assert.deepEqual(calls, ["bad", "서울_강남"]);
+});
+
+test("region badges distinguish an old-only history from a missing region", async () => {
+  const { state, element } = harness();
+  setupMap(state);
+  state.min_visit = 0;
+  let historyReads = 0;
+  state.rrRecentVisitQuery = () => ({ get: () => Promise.resolve(snapshot(null)) });
+  state.firebase = { database: () => ({ ref: () => ({
+    child(key) {
+      return {
+        orderByKey() { return this; },
+        limitToFirst(n) { assert.equal(n, 1); return this; },
+        get() {
+          historyReads++;
+          return Promise.resolve(snapshot(key === "old" ? { "2020-01-01": 1 } : null));
+        }
+      };
+    }
+  }) }) };
+  state.showVisitInfo_lv1_lv2(["old", "missing"], 0);
+  await flush();
+  assert.equal(element("#visit_old").html, "0명 방문");
+  assert.equal(element("#visit_missing").html, undefined);
+  state.showVisitInfo_lv1_lv2(["old", "missing"], 0);
+  await flush();
+  assert.equal(historyReads, 2);
 });
 
 test("comment timeout displays an explicit retry and retries the captured document", async () => {

@@ -2097,6 +2097,23 @@ function rrWithTimeout(promise, label, timeoutMs) {
   });
 }
 
+function rrRecentVisitQuery(visitKey) {
+  var cutoff = String(days_ago_num).padStart(8, "0");
+  var startDate = cutoff.slice(0, 4) + "-" + cutoff.slice(4, 6) + "-" + cutoff.slice(6, 8);
+  return firebase.database().ref("realrankus_visit").child(visitKey).orderByKey().startAt(startDate);
+}
+
+function rrRecentVisitCount(snapshot) {
+  var count = 0;
+  var visits = snapshot.val() || {};
+  Object.keys(visits).forEach(function (date) {
+    if (days_ago_num <= Number(date.replace(/-/g, ""))) {
+      count += Number(visits[date]) || 0;
+    }
+  });
+  return count;
+}
+
 function rrLoadComplexVisit(complex) {
   var code = String(complex);
   var nodes = document.querySelectorAll('[id="complex_visit_info"]');
@@ -2108,16 +2125,10 @@ function rrLoadComplexVisit(complex) {
     function current() {
       return node.isConnected && node.rrVisitRequest === request;
     }
-    rrWithTimeout(firebase.database().ref().child("realrankus_visit").child("complex_" + code).get(), "visit")
+    rrWithTimeout(rrRecentVisitQuery("complex_" + code).get(), "visit")
       .then(function (snapshot) {
         if (!current()) return;
-        var count = 0;
-        var visits = snapshot.val() || {};
-        Object.keys(visits).forEach(function (date) {
-          if (days_ago_num <= Number(date.replace(/-/g, ""))) {
-            count += Number(visits[date]) || 0;
-          }
-        });
+        var count = rrRecentVisitCount(snapshot);
         var english = window.LANG === "en";
         var label;
         if (!count) {
@@ -2144,11 +2155,6 @@ function rrLoadComplexVisit(complex) {
 }
 
 function realrankus_visit(complex, sido, gungu, dong) {
-  //firebase의 realrankus_visit에 접속해서 전역변수 'today_str'을 사용하여 db가 없으면 생성한다.
-  //today_str하위에 complex, region, dong을 생성하고 해당하는 값을 1씩 증가시킨다.
-  //이때, complex, region, dong은 각각의 변수로 받아서 사용한다.
-  //이후, 해당하는 값을 1씩 증가시킨다.
-
   sido = sido.replaceAll(" ", "_")
   gungu = gungu.replaceAll(" ", "_")
   dong = dong.replaceAll(" ", "_")
@@ -2160,93 +2166,15 @@ function realrankus_visit(complex, sido, gungu, dong) {
 
   setTimeout(function () { rrLoadComplexVisit(complex); }, 0);
 
-  //DEFAULT DB
-  firebase.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
-
-  firebase.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
-
-  firebase.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
-
-  firebase.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (firebase):", error); })
-
-  //SUB01 DB
-  sub01_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
-
-  sub01_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
-
-  sub01_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
-
-  sub01_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub01_db):", error); })
-
-  //SUB02 DB
-  sub02_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
-
-  sub02_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
-
-  sub02_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
-
-  sub02_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub02_db):", error); })
-
-  //SUB03 DB
-  sub03_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
-
-  sub03_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
-
-  sub03_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
-
-  sub03_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub03_db):", error); })
-
-  //SUB04 DB
-  sub04_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
-
-  sub04_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
-
-  sub04_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
-
-  sub04_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub04_db):", error); })
-
-  //SUB05 DB
-  sub05_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
-  sub05_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
-
-  sub05_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
-
-  sub05_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub05_db):", error); })
-
-  //SUB06 DB
-  sub06_db.database().ref("realrankus_visit/" + "complex_" + complex + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
-
-  sub06_db.database().ref("realrankus_visit/" + sido + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
-
-  sub06_db.database().ref("realrankus_visit/" + gungu + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
-
-  sub06_db.database().ref("realrankus_visit/" + dong + "/" + today_str).set(firebase.database.ServerValue.increment(1))
-    .catch(function (error) { console.error("Visit counter write failed (sub06_db):", error); })
+  var increments = Object.create(null);
+  ["complex_" + complex, sido, gungu, dong].forEach(function (key) {
+    var path = key + "/" + today_str;
+    increments[path] = (increments[path] || 0) + 1;
+  });
+  var updates = {};
+  Object.keys(increments).forEach(function (path) {
+    updates[path] = firebase.database.ServerValue.increment(increments[path]);
+  });
+  firebase.database().ref("realrankus_visit").update(updates)
+    .catch(function (error) { console.error("Visit counter write failed:", error); });
 }
