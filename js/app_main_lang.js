@@ -1,7 +1,10 @@
 /*
- * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
+ * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-09)]
  * - 2026-12-02: 단일 데이터셋 그라데이션 가격 차트 리디자인 및 Chart.js 3.9.1 업그레이드 / 실거래가/주택 테이블 리디자인(가격예측 컬럼 추가) 및 로그인 모달 z-index 수정 / 가격예측 모달(BIZ+GLI+Macro 엔진, 3D 임베드, Worker 보안 게이트웨이) 연동 추가 / 2026년 12월 업데이트 반영 및 가격예측 모달·차트 애니메이션 개선 / 가격예측 모달 모바일 UI, LOOCV·1년 백테스트, 3D 뷰 초기화 및 차트 애니메이션 개선 / 가격예측 준비중 게이트, 폰트 체계 정리, baseModal 톤앤매너 통일 및 차트 라벨 가림 수정 / 가격예측 허용 이메일 추가 및 캐시부스트 갱신
  * - 2026-12-03: 가격예측 공개 출시(Firebase 조회권, R2 카카오 이미지 카드 공유, 다크 CTA 배너) / baseModal 하단 버튼 간격 및 우측 원형 아이콘 디자인 통일
+ * - 2026-12-07: 가격예측 전체 사용자 공개 및 메인 프로모션 배너 추가 / 로그인 세션 검증 보강
+ * - 2026-12-08: 단지 방문자 및 좋아요 로딩 안정화 / 소셜 로그인 콜백 안정화
+ * - 2026-12-09: complex_detail_sections.js 공용화 적용 / IndexedDB 제거 및 R2 커스텀 도메인(data.realrankus.com) HTTP 캐시, 메모리 LRU 캐시, 인접 지역 프리패치 적용 / updateTable O(N^2) DOM 루프 제거 및 load_parrtnership 비동기화 / 모달 닫힘 후 showDetail 순차 실행으로 차트/백드롭 경합 제거 / 평형 필터 10/20/30/40/전체 프리셋 추가
  */
 var formatOptionDate = (dateStr) => {
   if (!dateStr || dateStr.length < 6) return dateStr;
@@ -479,140 +482,192 @@ $(document).ready(function () {
     }
   }
 
-  const request = indexedDB.open(DB_Date); // 1. DB 열기
-  request.onerror = (e) => {
-    console.log("ERROR : ", e.target.errorCode);
-    notifyNativeAppLoadFailed();
-  };
-  request.onsuccess = (e) => {
-    const db = request.result;
-    if (db.objectStoreNames.length == 0) {
-      $.getJSON(searching_url, function (json) {
-        searchingData = json;
-      }).done(function () {
-        //지도서비스추가
-        request.result.close();
-        writeIdxedDB(searchingData.data);
-        region_url = pathPrefix + selectedMonth + "/region_map.json?v=2.0" + update_ver;
-        $.getJSON(region_url, function (json) {
-          regionMapData = json.data;
-        }).done(function () {
-          for (var i in regionMapData) {
-            if (regionMapData[i]["Level"] == "Level0") {
-              level0_loc.push(regionMapData[i]);
-            }
-            if (regionMapData[i]["Level"] == "Level1") {
-              level1_loc.push(regionMapData[i]);
-            }
-            if (regionMapData[i]["Level"] == "Level2") {
-              level2_loc.push(regionMapData[i]);
-            }
-          }
-          if (selectedRegion == "Korea") {
-            loadMap(127.9564, 36.6778);
-          } else {
-            region_code = selectedSubRegion.split("_")[0];
-            for (var i in level1_loc) {
-              if (level1_loc[i]["법정동코드"] + "" == region_code) {
-                loadMap(level1_loc[i]["lng"], level1_loc[i]["lat"]);
-                break;
-              }
-            }
-          }
-          current_pos = defaultMap.getCenterPoint();
-          projection = defaultMap.getProjection();
-          current_coord = projection.fromPointToCoord(current_pos);
+  // 2026-12-09: R2 커스텀 도메인(data.realrankus.com) 우선 조회 + 과거 월 GitHub 자동 폴백 + 메모리 LRU 캐시
+  var R2_MONTHLY_DATA_BASE = "https://data.realrankus.com/data/monthly";
+  var REGION_LRU_MAX = 25;
+  var _regionDataCache = window._rrRegionDataCache || (window._rrRegionDataCache = new Map());
+  var _regionInFlightMap = window._rrRegionInFlightMap || (window._rrRegionInFlightMap = new Map());
+  var _partnershipLoadedOnce = false;
 
-          origin_lat = current_coord["y"];
-          origin_lng = current_coord["x"];
-
-          nearby_region = [];
-          nearby_region = findNearbyRegion(origin_lat, origin_lng, 15);
-
-          show_up_complexs = [];
-          show_up_complexs = defineMarkerList(nearby_region);
-
-          current_zoom = defaultMap.getZoom();
-
-          showHideMarker(current_zoom);
-          $("#pageLoadingBack").remove();
-          
-          restoreSavedMapViewport();
-
-          optionChange(selectedSubRegion, selectedRegion);
-          updateRegion();
+  function fetchMonthlyJsonWithFallback(month, filename, querySuffix) {
+    var suffix = querySuffix || "";
+    var r2Url = R2_MONTHLY_DATA_BASE + "/" + month + "/" + filename + suffix;
+    var fallbackUrl = pathPrefix + month + "/" + filename + suffix;
+    return fetch(r2Url, { cache: "force-cache" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("R2 HTTP " + res.status);
+        return res.json();
+      })
+      .catch(function () {
+        return fetch(fallbackUrl, { cache: "force-cache" }).then(function (res) {
+          if (!res.ok) throw new Error("Fallback HTTP " + res.status);
+          return res.json();
         });
       });
-    } else {
-      const transaction = db.transaction("complex");
-      transaction.onerror = (e) => console.log("fail");
-      transaction.oncomplete = (e) => {
-        console.log("Transaction Success");
-      };
-      const objStore = transaction.objectStore("complex"); // 2. name 저장소 접근
-      dbObj = objStore.getAll();
-      dbObj.onsuccess = (e) => {
-        searchingData.data = e.target.result;
-        $.getJSON(region_url, function (json) {
-          regionMapData = json.data;
-        }).done(function () {
-          for (var i in regionMapData) {
-            if (regionMapData[i]["Level"] == "Level0") {
-              level0_loc.push(regionMapData[i]);
-            }
-            if (regionMapData[i]["Level"] == "Level1") {
-              level1_loc.push(regionMapData[i]);
-            }
-            if (regionMapData[i]["Level"] == "Level2") {
-              level2_loc.push(regionMapData[i]);
-            }
-          }
-          if (selectedRegion == "Korea") {
-            loadMap(127.9564, 36.6778);
-          } else {
-            region_code = selectedSubRegion.split("_")[0];
-            for (var i in level1_loc) {
-              if (level1_loc[i]["법정동코드"] + "" == region_code) {
-                loadMap(level1_loc[i]["lng"], level1_loc[i]["lat"]);
-                break;
-              }
-            }
-          }
-          current_pos = defaultMap.getCenterPoint();
-          projection = defaultMap.getProjection();
-          current_coord = projection.fromPointToCoord(current_pos);
+  }
+  window.rrFetchMonthlyJson = fetchMonthlyJsonWithFallback;
 
-          origin_lat = current_coord["y"];
-          origin_lng = current_coord["x"];
+  function getCachedRegionData(month, region) {
+    var key = month + "/" + region;
+    if (!_regionDataCache.has(key)) return null;
+    var val = _regionDataCache.get(key);
+    _regionDataCache.delete(key);
+    _regionDataCache.set(key, val);
+    return val;
+  }
+  window.rrGetCachedRegionData = getCachedRegionData;
 
-          nearby_region = [];
-          nearby_region = findNearbyRegion(origin_lat, origin_lng, 15);
-
-          show_up_complexs = [];
-          show_up_complexs = defineMarkerList(nearby_region);
-
-          current_zoom = defaultMap.getZoom();
-
-          showHideMarker(current_zoom);
-          $("#pageLoadingBack").remove();
-
-          restoreSavedMapViewport();
-
-          optionChange(selectedSubRegion, selectedRegion);
-          updateRegion();
-        });
-      };
+  function setCachedRegionData(month, region, json) {
+    var key = month + "/" + region;
+    if (_regionDataCache.has(key)) {
+      _regionDataCache.delete(key);
     }
+    _regionDataCache.set(key, json);
+    while (_regionDataCache.size > REGION_LRU_MAX) {
+      var oldestKey = _regionDataCache.keys().next().value;
+      _regionDataCache.delete(oldestKey);
+    }
+  }
+
+  function loadRegionDataCached(month, region) {
+    var cached = getCachedRegionData(month, region);
+    if (cached) return Promise.resolve(cached);
+    var key = month + "/" + region;
+    if (_regionInFlightMap.has(key)) return _regionInFlightMap.get(key);
+
+    var req = fetchMonthlyJsonWithFallback(month, region + ".json", update_ver)
+      .then(function (json) {
+        setCachedRegionData(month, region, json);
+        return json;
+      })
+      .finally(function () {
+        _regionInFlightMap.delete(key);
+      });
+    _regionInFlightMap.set(key, req);
+    return req;
+  }
+  window.rrLoadRegionDataCached = loadRegionDataCached;
+
+  function scheduleAdjacentRegionPrefetch(month, currentRegion) {
+    var runPrefetch = function () {
+      if (typeof findNearbyRegion !== "function" || typeof codeMap === "undefined") return;
+      if (typeof origin_lat === "undefined" || typeof origin_lng === "undefined" || !origin_lat || !origin_lng) return;
+      var nearby = findNearbyRegion(origin_lat, origin_lng, 15) || [];
+      var targets = [];
+      for (var i = 0; i < nearby.length && targets.length < 4; i++) {
+        var rCode = nearby[i] && nearby[i]["법정동코드"] != null ? String(nearby[i]["법정동코드"]) : "";
+        if (!rCode) continue;
+        for (var c = 0; c < codeMap.length; c++) {
+          if (codeMap[c][2] && codeMap[c][2].startsWith(rCode)) {
+            var subName = codeMap[c][2];
+            if (subName !== currentRegion && !getCachedRegionData(month, subName) && targets.indexOf(subName) === -1) {
+              targets.push(subName);
+            }
+            break;
+          }
+        }
+      }
+      if (!targets.length) return;
+      var cursor = 0;
+      var next = function () {
+        if (cursor >= targets.length) return;
+        var targetSub = targets[cursor++];
+        loadRegionDataCached(month, targetSub).catch(function () {}).finally(next);
+      };
+      next();
+      if (targets.length > 1) next();
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(runPrefetch, { timeout: 1500 });
+    } else {
+      window.setTimeout(runPrefetch, 350);
+    }
+  }
+  window.rrScheduleAdjacentRegionPrefetch = scheduleAdjacentRegionPrefetch;
+
+  // 2026-12-09: IndexedDB 제거 -> HTTP 디스크 캐시 + R2 커스텀 도메인 병렬 로드
+  var searchingFilename = isEn ? "Searching_list_EN.json" : "Searching_list.json";
+  Promise.all([
+    fetchMonthlyJsonWithFallback(selectedMonth, searchingFilename, update_ver),
+    fetchMonthlyJsonWithFallback(selectedMonth, "region_map.json", "?v=2.0" + update_ver)
+  ])
+    .then(function (results) {
+      searchingData = results[0] || { data: [] };
+      if (typeof rebuildSearchingDataIndex === "function") {
+        rebuildSearchingDataIndex(searchingData.data);
+      }
+      regionMapData = (results[1] && results[1].data) ? results[1].data : [];
+
+      for (var i in regionMapData) {
+        if (regionMapData[i]["Level"] == "Level0") {
+          level0_loc.push(regionMapData[i]);
+        }
+        if (regionMapData[i]["Level"] == "Level1") {
+          level1_loc.push(regionMapData[i]);
+        }
+        if (regionMapData[i]["Level"] == "Level2") {
+          level2_loc.push(regionMapData[i]);
+        }
+      }
+      if (selectedRegion == "Korea") {
+        loadMap(127.9564, 36.6778);
+      } else {
+        region_code = selectedSubRegion.split("_")[0];
+        for (var i in level1_loc) {
+          if (level1_loc[i]["법정동코드"] + "" == region_code) {
+            loadMap(level1_loc[i]["lng"], level1_loc[i]["lat"]);
+            break;
+          }
+        }
+      }
+      current_pos = defaultMap.getCenterPoint();
+      projection = defaultMap.getProjection();
+      current_coord = projection.fromPointToCoord(current_pos);
+
+      origin_lat = current_coord["y"];
+      origin_lng = current_coord["x"];
+
+      nearby_region = [];
+      nearby_region = findNearbyRegion(origin_lat, origin_lng, 15);
+
+      show_up_complexs = [];
+      show_up_complexs = defineMarkerList(nearby_region);
+
+      current_zoom = defaultMap.getZoom();
+
+      showHideMarker(current_zoom);
+      $("#pageLoadingBack").remove();
+
+      restoreSavedMapViewport();
+
+      optionChange(selectedSubRegion, selectedRegion);
+      updateRegion();
+    })
+    .catch(function (err) {
+      console.error("Initial monthly data load failed:", err);
+      notifyNativeAppLoadFailed();
+    });
 
     filterHtml = "";
 
-    //평형 필터 슬라이더
+    //평형 필터 슬라이더 + 10/20/30/40평형 프리셋
     var filterAreaLabel = tSafe("ui.filter_area", "평형");
+    var areaPresets = [
+      { min: 10, max: 19, label: isEn ? "10s py" : "10평형" },
+      { min: 20, max: 29, label: isEn ? "20s py" : "20평형" },
+      { min: 30, max: 39, label: isEn ? "30s py" : "30평형" },
+      { min: 40, max: 49, label: isEn ? "40s py" : "40평형" },
+      { min: f_area_min, max: f_area_max, label: isEn ? "All" : "전체" }
+    ];
+    var areaPresetButtonsHtml = areaPresets.map(function (p) {
+      return `<button type='button' class='areaPresetBtn' data-area-min='${p.min}' data-area-max='${p.max}' onclick='selectAreaPreset(${p.min}, ${p.max})'>${p.label}</button>`;
+    }).join("");
     filterHtml += `
           <div class='filterInfo'>
           <div class='filterName'>${filterAreaLabel}</div>
           <div class='filterVal' id='filterName_area'></div>
           </div>
+          <div class='areaPresetRow' id='areaPresetRow'>${areaPresetButtonsHtml}</div>
           <div class='filterRange'>
           <div> </div>
           <div id='area_slider'></div>
@@ -679,7 +734,6 @@ $(document).ready(function () {
 
     initSlider_sPrice();
     initSlider_area();
-  };
 
   $("#linkToAptrank_bottom").css({ width: "100%" });
   if (regionName != "Korea") {
@@ -1617,9 +1671,17 @@ function updateMonth() {
 
   //통합검색
   if (selectedMonth >= 202211) {
-    searching_url = pathPrefix + selectedMonth + "/Searching_list.json" + update_ver;
-    $.getJSON(searching_url, function (json) {
+    var searchFile = isEn ? "Searching_list_EN.json" : "Searching_list.json";
+    var loader = typeof window.rrFetchMonthlyJson === "function"
+      ? window.rrFetchMonthlyJson(selectedMonth, searchFile, update_ver)
+      : fetch(pathPrefix + selectedMonth + "/" + searchFile + update_ver, { cache: "force-cache" }).then(function (r) { return r.json(); });
+    loader.then(function (json) {
       searchingData = json;
+      if (typeof rebuildSearchingDataIndex === "function") {
+        rebuildSearchingDataIndex(searchingData.data);
+      }
+    }).catch(function (err) {
+      console.warn("Searching list reload failed:", err);
     });
   }
 }
@@ -1628,7 +1690,7 @@ function updateMonth() {
  * @description 선택된 월과 지역 정보를 토대로 화면 구성을 갱신하고 데이터를 다시 로드하는 핵심 함수.
  * 로딩 인디케이터 표시, 필터 UI 표시 조건 설정, 그리고 일반 지역 테이블/탑랭크 테이블/전국 비교 테이블 업데이트 함수를 선택 실행합니다.
  */
-// 수정일: 2026-10-05 — 지도 idle을 기다리지 않고 지도 객체 생성 후 지역 데이터 요청을 시작합니다.
+// 수정일: 2026-12-09 — 메모리 캐시 적중 시 전체 화면 로딩 오버레이를 생략해 무로딩 전환을 제공합니다.
 function updateRegion() {
   if (!defaultMap) {
     regionUpdatePending = true
@@ -1640,9 +1702,6 @@ function updateRegion() {
   $('#pageLoadingBack').remove()
   reportBannerHtml();
 
-  $("body").append(
-    `<div id='pageLoadingBack'><div class='spinner-grow text-pageLoading' role='status'></div><div style='font-size: 0.85em; color: white'><br>${tSafe("ui.loading_region", "지역 정보를 불러오고 있어요!")}<br><br><div id='loading_reload' onClick='resetReload()'>${tSafe("ui.loading_retry", "로딩이 길다면 여기를 눌러 다시 불러오기!!")}</div></div></div>`,
-  );
   minValue = 0;
   maxValue = 60;
 
@@ -1654,6 +1713,14 @@ function updateRegion() {
     selectedSubRegion = resolvedNow.sub;
     $("#sido").val(selectedRegion).prop("selected", true);
     $("#gungu").val(selectedSubRegion).prop("selected", true);
+  }
+
+  var isCachedSubRegion = typeof window.rrGetCachedRegionData === "function" && !!window.rrGetCachedRegionData(selectedMonth, selectedSubRegion);
+  var isComplexModalSwitch = typeof temp_code !== "undefined" && !!temp_code;
+  if (!isCachedSubRegion || isComplexModalSwitch) {
+    $("body").append(
+      `<div id='pageLoadingBack'><div class='spinner-grow text-pageLoading' role='status'></div><div style='font-size: 0.85em; color: white'><br>${tSafe(isComplexModalSwitch ? "ui.loading_complex" : "ui.loading_region", isComplexModalSwitch ? "단지 정보를 불러오고 있어요!" : "지역 정보를 불러오고 있어요!")}<br><br><div id='loading_reload' onClick='resetReload()'>${tSafe("ui.loading_retry", "로딩이 길다면 여기를 눌러 다시 불러오기!!")}</div></div></div>`,
+    );
   }
   if (searched_code && searched_region && searched_region !== selectedSubRegion) {
     searched_code = "";
@@ -1690,8 +1757,6 @@ function updateRegion() {
         $("#map_banner").show();
         $("#map_banner3").show();
       }
-      $("#dataList").html("");
-
       updateTable(selectedMonth, selectedSubRegion);
     }
   } else {
@@ -1934,7 +1999,9 @@ function updateTable(month, region) {
   var requestId = ++latestRegionDataRequestId;
   var requestedSearchedCode = typeof searched_code !== "undefined" && searched_region === region ? searched_code : "";
 
-  removeMarkers();
+  if (!come_from_map) {
+    removeMarkers();
+  }
   $("#rearrangeScore").prop("checked", true);
 
   $("#sort").css("visibility", "visible");
@@ -1942,8 +2009,10 @@ function updateTable(month, region) {
   //initSorting()
   regionCountUp(pageName, region); //20231020
 
-  $("#dataList").html("");
-  $("#dataList").html("<div id='tableLoading' style='display: grid; text-align: center; justify-items: center;'><br><br><br><div class='spinner-border text-danger' role='status'></div></div>");
+  var hasWarmCache = typeof window.rrGetCachedRegionData === "function" && !!window.rrGetCachedRegionData(month, region);
+  if (!hasWarmCache) {
+    $("#dataList").html("<div id='tableLoading' style='display: grid; text-align: center; justify-items: center;'><br><br><br><div class='spinner-border text-danger' role='status'></div></div>");
+  }
 
   //강원특별자치도 변경으로 인한 코드 변경
   if (Number(month) < 202307 && region.substr(0, 2) == "51") {
@@ -1954,31 +2023,41 @@ function updateTable(month, region) {
     region = region.replace("52", "45");
   }
 
-  //광고정보 로딩
-  $.ajaxSetup({ async: false });
-  load_parrtnership(region);
-  $.ajaxSetup({ async: true });
+  //광고정보 비동기 1회 로딩 (동기 블로킹 제거)
+  if (!window._rrPartnershipLoadedOnce && typeof load_parrtnership === "function") {
+    window._rrPartnershipLoadedOnce = true;
+    load_parrtnership(region);
+  }
 
-  url = "https://www.realrankus.com/" + month + "/" + region + ".json" + update_ver;
+  var regionPromise = typeof window.rrLoadRegionDataCached === "function"
+    ? window.rrLoadRegionDataCached(month, region)
+    : fetch(pathPrefix + month + "/" + region + ".json" + update_ver, { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
 
-
-  $.getJSON(url, function (json) {
-    if (requestId !== latestRegionDataRequestId) return;
-    aptData = json;
-    aptData_original = deepCopy(aptData);
-    sortData = deepCopy(aptData);
-    itemNum = json.data.length;
-    valueSum = 0;
-    livingSum = 0;
-    transportSum = 0;
-    infraSum = 0;
-    eduSum = 0;
-  })
-    .done(function () {
+  regionPromise
+    .then(function (json) {
       if (requestId !== latestRegionDataRequestId) return;
+      aptData = { schema: json.schema, data: Array.isArray(json.data) ? json.data.slice() : [] };
+      aptData_original = { schema: json.schema, data: Array.isArray(json.data) ? json.data.slice() : [] };
+      sortData = { schema: json.schema, data: Array.isArray(json.data) ? json.data.slice() : [] };
+      itemNum = aptData.data.length;
+      valueSum = 0;
+      livingSum = 0;
+      transportSum = 0;
+      infraSum = 0;
+      eduSum = 0;
+
       $("#dataList").html("");
-      //광고정보표시
-      show_partnership();
+      //광고정보표시 (비동기 로딩 미완료 시 안전 스킵)
+      if (typeof show_partnership === "function") {
+        try {
+          show_partnership();
+        } catch (partErr) {
+          console.warn("show_partnership skipped:", partErr);
+        }
+      }
 
       //동 DB 만들기
       dongDB = [];
@@ -2109,6 +2188,7 @@ function updateTable(month, region) {
       //동 DB 생성 완료
 
       internalSearching = [];
+      var listHtmlParts = [];
 
       for (var i = 0; i < itemNum; i++) {
         var aptName = aptData.data[i]["아파트명"];
@@ -2209,7 +2289,7 @@ function updateTable(month, region) {
         };
 
         if (i == 3) {
-          $("#dataList").append(report_banner_html);
+          listHtmlParts.push(report_banner_html);
         }
 
         //가격필터 적용 시
@@ -2318,13 +2398,12 @@ function updateTable(month, region) {
                   </div>
                 `;
 
-          $("#dataList").append(addon_html);
-
-          showHideListFiltered(aptData);
+          listHtmlParts.push(addon_html);
         }
       }
 
-      $("#dataList").append("<div id='blank_list' style='height: " + blank_height + "'></div>");
+      listHtmlParts.push("<div id='blank_list' style='height: " + blank_height + "'></div>");
+      $("#dataList").append(listHtmlParts.join(""));
       if (!(minValue == 0 && maxValue == 60)) {
         $(".aptPrice").css({ color: "#fe4040", "font-weight": "600" });
       }
@@ -2361,7 +2440,9 @@ function updateTable(month, region) {
             show_up_complexs = defineMarkerList(nearby_region);
 
             showHideMarker(current_zoom);
-            $("#pageLoadingBack").remove();
+            if (!temp_code) {
+              $("#pageLoadingBack").remove();
+            }
 
             break;
           }
@@ -2369,23 +2450,35 @@ function updateTable(month, region) {
       } else {
         come_from_map = false;
         showHideMarker(current_zoom);
-        $("#pageLoadingBack").remove();
+        if (!temp_code) {
+          $("#pageLoadingBack").remove();
+        }
       }
 
+      var openedDetailFromMarker = false;
       if (temp_code != "") {
         complex_idx = searchAndShow(temp_code);
-        if (aptData.data[complex_idx]) {
-          map_center = {
-            lat: aptData.data[complex_idx]["Y"],
-            lng: aptData.data[complex_idx]["X"],
-          };
-          defaultMap.setCenter(map_center);
+        if (aptData.data[complex_idx] && defaultMap) {
+          var targetLatLng = new naver.maps.LatLng(aptData.data[complex_idx]["Y"], aptData.data[complex_idx]["X"]);
+          var curBounds = defaultMap.getBounds && defaultMap.getBounds();
+          if (!curBounds || !curBounds.hasLatLng(targetLatLng)) {
+            defaultMap.setCenter(targetLatLng);
+          }
         }
 
         temp_code = "";
         temp_coord = "";
 
-        showDetail(complex_idx);
+        if (aptData.data[complex_idx]) {
+          openedDetailFromMarker = true;
+          var targetDetailIdx = complex_idx;
+          var targetSwitchSeq = window._rrBaseModalSwitchSeq || 0;
+          var waitHideBeforeDetail = window._rrBaseModalHidePromise || Promise.resolve();
+          waitHideBeforeDetail.then(function () {
+            if (targetSwitchSeq && targetSwitchSeq !== window._rrBaseModalSwitchSeq) return;
+            showDetail(targetDetailIdx);
+          });
+        }
       }
 
       if (selectedComplex != "") {
@@ -2448,12 +2541,17 @@ function updateTable(month, region) {
         }
       }
       complex_list_like_status();
-      $("#pageLoadingBack").remove();
+      if (!openedDetailFromMarker) {
+        $("#pageLoadingBack").remove();
+      }
       showHideListFiltered(aptData);
       notifyNativeAppReady();
-    })
-    .fail(function (jqXMLHttpRequest, status, error) {
+      if (typeof window.rrScheduleAdjacentRegionPrefetch === "function") {
+        window.rrScheduleAdjacentRegionPrefetch(month, region);
+      }
+    }, function (error) {
       if (requestId !== latestRegionDataRequestId) return;
+      console.error("Region data load failed:", error);
       notifyNativeAppLoadFailed();
       $("#pageLoadingBack").remove();
       var loadErrorMessage = isEn ? "Failed to load this region. Please try again." : "지역 정보를 불러오지 못했습니다. 다시 시도해 주세요.";
@@ -3992,10 +4090,23 @@ function showDetail(index, forceMapCenter) {
   ///////////////////////////////////////////
 
   ////////////////////////////////////////
-  setTimeout(function () {
-    $("#pageLoadingBack").remove();
-    openModal("baseModal");
-  }, 350);
+  if (window._rrShowDetailOpenTimer) {
+    clearTimeout(window._rrShowDetailOpenTimer);
+    window._rrShowDetailOpenTimer = null;
+  }
+
+  var openSeq = (window._rrShowDetailOpenSeq = (window._rrShowDetailOpenSeq || 0) + 1);
+  var waitHide = window._rrBaseModalHidePromise || Promise.resolve();
+  waitHide.then(function () {
+    if (openSeq !== window._rrShowDetailOpenSeq) return;
+    window._rrShowDetailOpenTimer = setTimeout(function () {
+      window._rrShowDetailOpenTimer = null;
+      if (openSeq !== window._rrShowDetailOpenSeq) return;
+      $("#pageLoadingBack").remove();
+      $("#aptDetail").scrollTop(0);
+      openModal("baseModal");
+    }, 30);
+  });
 }
 
 /**

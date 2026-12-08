@@ -1,3 +1,9 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-09)]
+ * - 2026-12-07: 마커 방문자 및 랭커스톡 배지 순환 표시(60초 주기) 및 TTL 캐시 적용
+ * - 2026-12-08: 최근 30일 방문자 수 조회 경량화
+ * - 2026-12-09: searchingData O(1) 코드/시군구 인덱싱 및 평형별 최신 거래(sdate) 기준 원본 불변 마커 필터 적용 / 타 지역 마커 클릭 시 로딩 표시 및 모달 백드롭 소실 차단(closeBaseModalAndWait) / 현재 모달 단지 마커 1개만 바운스 유지
+ */
 //var isEn = (window.LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
 
 var level0_markers = []
@@ -375,27 +381,44 @@ function showHideMarker(zoom, suppressSelectionAnimation) {
   keepCurrentLocationMarkerOnTop()
 }
 
-function removeAnimation() {
-  var mapBounds = defaultMap.getBounds();
+var _rrAnimateMarkerTimer = null;
+var _rrActiveAnimatedMarkers = [];
 
-  for (var i in all_markers) {
-    if (mapBounds.hasLatLng(all_markers[i]['position'])) {
+function removeAnimation() {
+  if (_rrAnimateMarkerTimer) {
+    clearTimeout(_rrAnimateMarkerTimer);
+    _rrAnimateMarkerTimer = null;
+  }
+
+  for (var a = 0; a < _rrActiveAnimatedMarkers.length; a++) {
+    if (_rrActiveAnimatedMarkers[a] && typeof _rrActiveAnimatedMarkers[a].setAnimation === "function") {
+      _rrActiveAnimatedMarkers[a].setAnimation(null);
+    }
+  }
+  _rrActiveAnimatedMarkers = [];
+
+  for (var i = 0; i < all_markers.length; i++) {
+    if (all_markers[i] && typeof all_markers[i].setAnimation === "function") {
       all_markers[i].setAnimation(null);
     }
   }
 }
 
 function animateMarker(marker, visit_marker) {
-  removeAnimation()
+  removeAnimation();
 
-  setTimeout(function () {
-    if (marker) {
-      marker.setAnimation(naver.maps.Animation.BOUNCE)
+  _rrAnimateMarkerTimer = setTimeout(function () {
+    _rrAnimateMarkerTimer = null;
+    removeAnimation();
+    if (marker && typeof marker.setAnimation === "function") {
+      marker.setAnimation(naver.maps.Animation.BOUNCE);
+      _rrActiveAnimatedMarkers.push(marker);
     }
-    if (visit_marker && visit_marker !== marker) {
-      visit_marker.setAnimation(naver.maps.Animation.BOUNCE)
+    if (visit_marker && visit_marker !== marker && typeof visit_marker.setAnimation === "function") {
+      visit_marker.setAnimation(naver.maps.Animation.BOUNCE);
+      _rrActiveAnimatedMarkers.push(visit_marker);
     }
-  }, 350)
+  }, 120);
 }
 
 var pendingSelectionAnimationCode = "";
@@ -588,29 +611,126 @@ function refreshMapComplexScores(redrawImmediately) {
   });
 }
 
-function defineMarkerList(nearby_region) {
-  for (var j in searchingData.data) {
-    address = searchingData.data[j]['법정동주소']
-    for (var k in nearby_region) {
-      if (isEn) {
-        searching_address = nearby_region[k]['Law_Addr_EN']
-      }
-      else {
-        searching_address = nearby_region[k]['법정동명']
-      }
+var _searchingIndexSource = null;
+var _searchingByCodeMap = new Map();
+var _searchingByRegionCodeMap = new Map();
 
-      if (address.includes(searching_address)) {
-        show_up_complexs.push(searchingData.data[j])
-        continue
+function parseDealDateNum(raw) {
+  if (raw == null) return 0;
+  var digits = String(raw).replace(/[^0-9]/g, "");
+  if (digits.length === 6) return Number("20" + digits) || 0;
+  if (digits.length === 8) return Number(digits) || 0;
+  return 0;
+}
+
+function getComplexParsedDeals(complex) {
+  if (!complex) return [];
+  if (Array.isArray(complex._parsedDeals)) return complex._parsedDeals;
+
+  var areaArr = complex.area != null && complex.area !== "" ? String(complex.area).split(",") : [];
+  var sPriceArr = complex.sprice != null && complex.sprice !== "" ? String(complex.sprice).split(",") : [];
+  var rPriceArr = complex.rprice != null && complex.rprice !== "" ? String(complex.rprice).split(",") : [];
+  var ratioArr = complex.ratio != null && complex.ratio !== "" ? String(complex.ratio).split(",") : [];
+  var sDateArr = complex.sdate != null && complex.sdate !== "" ? String(complex.sdate).split(",") : [];
+
+  var len = Math.max(areaArr.length, sPriceArr.length);
+  var deals = [];
+  for (var idx = 0; idx < len; idx++) {
+    var aVal = Number(areaArr[idx]);
+    var sVal = Number(sPriceArr[idx]);
+    var rVal = Number(rPriceArr[idx]);
+    var rtVal = Number(ratioArr[idx]);
+    var dRaw = sDateArr[idx] != null ? String(sDateArr[idx]).trim() : "";
+    deals.push({
+      area: isNaN(aVal) ? -1 : aVal,
+      sprice: isNaN(sVal) ? -1 : sVal,
+      rprice: isNaN(rVal) ? -1 : rVal,
+      ratio: isNaN(rtVal) ? -1 : rtVal,
+      sdateRaw: dRaw,
+      sdateNum: parseDealDateNum(dRaw)
+    });
+  }
+  complex._parsedDeals = deals;
+  return deals;
+}
+
+function rebuildSearchingDataIndex(list) {
+  _searchingByCodeMap = new Map();
+  _searchingByRegionCodeMap = new Map();
+  _searchingIndexSource = list || null;
+  if (!Array.isArray(list)) return;
+
+  for (var i = 0; i < list.length; i++) {
+    var item = list[i];
+    if (!item) continue;
+    var code = item["검색코드"];
+    if (code != null) {
+      _searchingByCodeMap.set(String(code), item);
+    }
+    var gungu = item.gungu ? String(item.gungu) : "";
+    var regionCode = gungu ? gungu.split("_", 1)[0] : "";
+    if (regionCode) {
+      var bucket = _searchingByRegionCodeMap.get(regionCode);
+      if (!bucket) {
+        bucket = [];
+        _searchingByRegionCodeMap.set(regionCode, bucket);
+      }
+      bucket.push(item);
+    }
+  }
+}
+
+function ensureSearchingDataIndex() {
+  if (typeof searchingData === "undefined" || !searchingData || !Array.isArray(searchingData.data)) return;
+  if (_searchingIndexSource !== searchingData.data) {
+    rebuildSearchingDataIndex(searchingData.data);
+  }
+}
+
+function defineMarkerList(nearby_region) {
+  ensureSearchingDataIndex();
+  var result = [];
+  var seen = new Set();
+
+  if (_searchingByRegionCodeMap.size > 0 && Array.isArray(nearby_region)) {
+    for (var k = 0; k < nearby_region.length; k++) {
+      var rCode = nearby_region[k] && nearby_region[k]["법정동코드"] != null
+        ? String(nearby_region[k]["법정동코드"])
+        : "";
+      if (!rCode) continue;
+      var bucket = _searchingByRegionCodeMap.get(rCode);
+      if (!bucket) continue;
+      for (var b = 0; b < bucket.length; b++) {
+        var item = bucket[b];
+        var key = String(item["검색코드"]);
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(item);
+        }
       }
     }
   }
 
-  var filtered_complexs = show_up_complexs.filter((element, index) => {
-    return show_up_complexs.indexOf(element) === index;
-  });
+  // gungu 매핑이 비어 있는 예외 데이터에 대한 기존 주소 매칭 폴백
+  if (result.length === 0 && searchingData && Array.isArray(searchingData.data)) {
+    for (var j = 0; j < searchingData.data.length; j++) {
+      var complex = searchingData.data[j];
+      var address = complex["법정동주소"] || "";
+      for (var n = 0; n < nearby_region.length; n++) {
+        var searching_address = isEn ? nearby_region[n]["Law_Addr_EN"] : nearby_region[n]["법정동명"];
+        if (searching_address && address.includes(searching_address)) {
+          var cKey = String(complex["검색코드"]);
+          if (!seen.has(cKey)) {
+            seen.add(cKey);
+            result.push(complex);
+          }
+          break;
+        }
+      }
+    }
+  }
 
-  return filtered_complexs
+  return result;
 }
 
 function findNearbyRegion(origin_lat, origin_lng, area_distance) {
@@ -760,182 +880,182 @@ function updateMarkers(map, markers) {
   }
 }
 
-function showHide_filtered_marker(onMap_list, onMap_markers) {
-  //if(!filtered){
-  //  return
-  //}  
+function pickBestMatchingDeal(complex) {
+  if (!complex) return { matched: false, isByg: false, bestDeal: null };
+  if (complex["last_sales"] == "BYG") {
+    return { matched: true, isByg: true, bestDeal: null };
+  }
 
-  filtered_list = returnFilteredData_onMap(onMap_list)
+  var deals = getComplexParsedDeals(complex);
+  var max_price = (sPrice_max == f_sales_price_max) ? 1000 : sPrice_max;
+  var candidates = [];
 
-  for (var i in onMap_markers) {
-    onMap_markers[i].setMap(null);
-    //window["visit_obj_" + onMap_markers[i]['code']].setMap(null)
-    $("#visit_complex_" + onMap_markers[i]['code']).css({ "visibility": "hidden" })
-    for (var j in filtered_list) {
-      if (onMap_markers[i]['code'] == filtered_list[j]['검색코드']) {
-        //window["visit_obj_" + onMap_markers[i]['code']].setMap(defaultMap)
-        onMap_markers[i].setMap(defaultMap);
-        $("#visit_complex_" + onMap_markers[i]['code']).css({ "visibility": "visible" })
+  for (var j = 0; j < deals.length; j++) {
+    var d = deals[j];
+    if (d.area >= area_min && d.area <= area_max && d.sprice >= sPrice_min && d.sprice <= max_price) {
+      candidates.push(d);
+    }
+  }
 
-        var last_sales_raw = filtered_list[j]["last_sales"]
+  if (candidates.length === 0) {
+    var noSales = deals.length === 0 || deals.every(function (d) { return d.sprice <= 0; });
+    if (!filtered && noSales) {
+      return { matched: true, isByg: false, bestDeal: null };
+    }
+    return { matched: false, isByg: false, bestDeal: null };
+  }
 
-        if (filtered) {
-          if (last_sales_raw == "BYG") {
-            sPrice_last = isEn ? "Presale" : "분양"
-            area_last = ""
-          }
-          else {
-            sPrice_last_arr = (filtered_list[j]['sprice']).split(",")
-            var rawPriceVal = Number(sPrice_last_arr[sPrice_last_arr.length - 1]);
-            sPrice_last = isEn ? (Math.round(rawPriceVal * 100).toLocaleString() + "M") : (rawPriceVal + "억");
+  // 조건을 만족하는 모든 평형 중 가장 최근 거래일(sdateNum) 우선 선택
+  var best = candidates[0];
+  var hasAnyDate = false;
+  for (var c = 0; c < candidates.length; c++) {
+    if (candidates[c].sdateNum > 0) hasAnyDate = true;
+  }
 
-            area_last_arr = (filtered_list[j]['area']).split(",")
-            var rawAreaVal = area_last_arr[area_last_arr.length - 1];
-            area_last = isEn ? (rawAreaVal + "py") : (rawAreaVal + "평");
-          }
-
-          $("#sPrice_" + onMap_markers[i]['code']).html(sPrice_last)
-          $("#area_" + onMap_markers[i]['code']).html(area_last)
-        }
-        else {
-          if (last_sales_raw == "BYG") {
-            last_sales_price_kor = isEn ? "Presale" : "분양"
-            last_sales_area_kor = ""
-          }
-          else {
-            var last_sales = last_sales_raw.split(",");
-            var last_sales_date = last_sales[0].toString();
-            var last_sales_price = last_sales[1].toString();
-            var last_sales_area = last_sales[2];
-
-            if (isNaN(last_sales_price)) {
-              last_sales_price_kor = isEn ? "No Info" : "정보없음"
-              last_sales_area_kor = "--"
-            } else {
-              if (isEn) {
-                last_sales_price_kor = Math.round(last_sales_price / 100).toLocaleString() + "M"
-                last_sales_area_kor = last_sales_area ? last_sales_area.toString().replace("평", "py") : "--"
-              } else {
-                last_sales_price_kor = Math.round(last_sales_price / 100) / 100 + "억"
-                last_sales_area_kor = last_sales_area
-              }
-            }
-          }
-
-          $("#sPrice_" + onMap_markers[i]['code']).html(last_sales_price_kor)
-          $("#area_" + onMap_markers[i]['code']).html(last_sales_area_kor)
+  if (hasAnyDate) {
+    for (var m = 1; m < candidates.length; m++) {
+      var cand = candidates[m];
+      if (cand.sdateNum > best.sdateNum) {
+        best = cand;
+      } else if (cand.sdateNum === best.sdateNum && cand.sprice > 0 && best.sprice <= 0) {
+        best = cand;
+      }
+    }
+  } else {
+    // 구버전 데이터(sdate 미포함) 호환: last_sales 평형이 후보에 있으면 우선, 없으면 마지막 후보
+    var lastAreaNum = NaN;
+    if (complex["last_sales"] && complex["last_sales"] !== "BYG") {
+      var lsParts = String(complex["last_sales"]).split(",");
+      if (lsParts[2]) {
+        var areaMatch = String(lsParts[2]).match(/\d+/);
+        if (areaMatch) lastAreaNum = Number(areaMatch[0]);
+      }
+    }
+    best = candidates[candidates.length - 1];
+    if (!isNaN(lastAreaNum)) {
+      for (var k = 0; k < candidates.length; k++) {
+        if (candidates[k].area === lastAreaNum) {
+          best = candidates[k];
+          break;
         }
       }
     }
   }
-  showHideListFiltered(aptData)
+
+  return { matched: true, isByg: false, bestDeal: best, candidates: candidates };
+}
+
+function showHide_filtered_marker(onMap_list, onMap_markers) {
+  var matchedByCode = new Map();
+  if (Array.isArray(onMap_list)) {
+    for (var idx = 0; idx < onMap_list.length; idx++) {
+      var complex = onMap_list[idx];
+      if (!complex) continue;
+      var evalRes = pickBestMatchingDeal(complex);
+      if (evalRes.matched) {
+        matchedByCode.set(String(complex["검색코드"]), { complex: complex, evalRes: evalRes });
+      }
+    }
+  }
+
+  for (var i = 0; i < onMap_markers.length; i++) {
+    var marker = onMap_markers[i];
+    var mCode = String(marker["code"]);
+    var hit = matchedByCode.get(mCode);
+
+    if (!hit) {
+      marker.setMap(null);
+      $("#visit_complex_" + mCode).css({ "visibility": "hidden" });
+      continue;
+    }
+
+    marker.setMap(defaultMap);
+    $("#visit_complex_" + mCode).css({ "visibility": "visible" });
+
+    var targetComplex = hit.complex;
+    var bestDeal = hit.evalRes.bestDeal;
+    var last_sales_raw = targetComplex["last_sales"];
+
+    if (filtered) {
+      if (last_sales_raw == "BYG") {
+        sPrice_last = isEn ? "Presale" : "분양";
+        area_last = "";
+      } else if (bestDeal && bestDeal.sprice > 0) {
+        var rawPriceVal = Number(bestDeal.sprice);
+        sPrice_last = isEn ? (Math.round(rawPriceVal * 100).toLocaleString() + "M") : (rawPriceVal + "억");
+        var rawAreaVal = bestDeal.area;
+        area_last = isEn ? (rawAreaVal + "py") : (rawAreaVal + "평");
+      } else {
+        sPrice_last = isEn ? "No Info" : "정보없음";
+        area_last = "--";
+      }
+
+      $("#sPrice_" + mCode).html(sPrice_last);
+      $("#area_" + mCode).html(area_last);
+    } else {
+      if (last_sales_raw == "BYG") {
+        last_sales_price_kor = isEn ? "Presale" : "분양";
+        last_sales_area_kor = "";
+      } else {
+        var last_sales = String(last_sales_raw || "").split(",");
+        var last_sales_price = last_sales[1] != null ? last_sales[1].toString() : "";
+        var last_sales_area = last_sales[2];
+
+        if (!last_sales_price || isNaN(last_sales_price)) {
+          last_sales_price_kor = isEn ? "No Info" : "정보없음";
+          last_sales_area_kor = "--";
+        } else {
+          if (isEn) {
+            last_sales_price_kor = Math.round(last_sales_price / 100).toLocaleString() + "M";
+            last_sales_area_kor = last_sales_area ? last_sales_area.toString().replace("평", "py") : "--";
+          } else {
+            last_sales_price_kor = Math.round(last_sales_price / 100) / 100 + "억";
+            last_sales_area_kor = last_sales_area;
+          }
+        }
+      }
+
+      $("#sPrice_" + mCode).html(last_sales_price_kor);
+      $("#area_" + mCode).html(last_sales_area_kor);
+    }
+  }
+  showHideListFiltered(aptData);
 }
 
 function getKeyByValue(object, value) {
-  //object안의 object에서 value를 가지는 key를 찾아서 반환
+  // searchingData.data 대상일 때는 O(1) Map 조회
+  ensureSearchingDataIndex();
+  if (typeof searchingData !== "undefined" && searchingData && object === searchingData.data) {
+    return _searchingByCodeMap.get(String(value));
+  }
   for (var key in object) {
-    if (object[key]['검색코드'] == value) {
-      return object[key]
+    if (object[key]["검색코드"] == value) {
+      return object[key];
     }
   }
 }
 
 function returnFilteredData_onMap(onMap_list) {
-  area_filtered_list = return_area_FilteredData_onMap(onMap_list)
-  //console.log("AREA:", area_filtered_list)
-  sPrice_filtered_list = return_sPrice_FilteredData_onMap(area_filtered_list)
-  //console.log("PRICE:", sPrice_filtered_list)
-
-  return sPrice_filtered_list
-}
-
-function return_area_FilteredData_onMap(onMap_list) {
-  return_filtered_array = []
-  filtered_area = []
-  filtered_sPrice = []
-  filtered_rPrice = []
-  filtered_ratio = []
-
-  for (var i in onMap_list) {
-    area_arr = (onMap_list[i]['area']).split(",")
-    sPrice_arr = (onMap_list[i]['sprice']).split(",")
-    rPrice_arr = (onMap_list[i]['rprice']).split(",")
-    ratio_arr = (onMap_list[i]['ratio']).split(",")
-
-    for (var j in area_arr) {
-      if (Number(area_arr[j]) >= area_min && Number(area_arr[j]) <= area_max) {
-        filtered_area.push(Number(area_arr[j]))
-        filtered_sPrice.push(Number(sPrice_arr[j]))
-        filtered_rPrice.push(Number(rPrice_arr[j]))
-        filtered_ratio.push(Number(ratio_arr[j]))
-      }
-    }
-
-    if (filtered_area.length > 0 || onMap_list[i]['last_sales'] == "BYG") {
-      onMap_list[i]['area'] = String(filtered_area)
-      onMap_list[i]['sprice'] = String(filtered_sPrice)
-      onMap_list[i]['rprice'] = String(filtered_rPrice)
-      onMap_list[i]['ratio'] = String(filtered_ratio)
-
-      return_filtered_array.push(onMap_list[i])
-      filtered_area = []
-      filtered_sPrice = []
-      filtered_rPrice = []
-      filtered_ratio = []
+  var result = [];
+  if (!Array.isArray(onMap_list)) return result;
+  for (var i = 0; i < onMap_list.length; i++) {
+    var complex = onMap_list[i];
+    if (!complex) continue;
+    var evalRes = pickBestMatchingDeal(complex);
+    if (!evalRes.matched) continue;
+    if (evalRes.isByg || !evalRes.bestDeal) {
+      result.push(complex);
+    } else {
+      // 원본 변이 없이 얕은 복사본으로 조건 충족 최신 거래만 반영
+      result.push(Object.assign({}, complex, {
+        area: String(evalRes.bestDeal.area),
+        sprice: String(evalRes.bestDeal.sprice),
+        rprice: String(evalRes.bestDeal.rprice),
+        ratio: String(evalRes.bestDeal.ratio)
+      }));
     }
   }
-
-  return return_filtered_array
-}
-
-function return_sPrice_FilteredData_onMap(onMap_list) {
-  return_filtered_array = []
-  filtered_area = []
-  filtered_sPrice = []
-  filtered_rPrice = []
-  filtered_ratio = []
-
-  for (var i in onMap_list) {
-    area_arr = (onMap_list[i]['area']).split(",")
-    sPrice_arr = (onMap_list[i]['sprice']).split(",")
-    rPrice_arr = (onMap_list[i]['rprice']).split(",")
-    ratio_arr = (onMap_list[i]['ratio']).split(",")
-
-    max_price = sPrice_max
-
-    if (sPrice_max == f_sales_price_max) {
-      max_price = 1000
-    }
-
-    for (var j in sPrice_arr) {
-      if (Number(sPrice_arr[j]) >= sPrice_min && Number(sPrice_arr[j]) <= max_price) {
-        filtered_area.push(Number(area_arr[j]))
-        filtered_sPrice.push(Number(sPrice_arr[j]))
-        filtered_rPrice.push(Number(rPrice_arr[j]))
-        filtered_ratio.push(Number(ratio_arr[j]))
-      }
-    }
-
-    no_sales = sPrice_arr.every(num => num = -1)
-    if (!filtered && no_sales) {
-      return_filtered_array.push(onMap_list[i])
-    }
-
-    if (filtered_sPrice.length > 0 || onMap_list[i]['last_sales'] == "BYG") {
-      onMap_list[i]['area'] = String(filtered_area)
-      onMap_list[i]['sprice'] = String(filtered_sPrice)
-      onMap_list[i]['rprice'] = String(filtered_rPrice)
-      onMap_list[i]['ratio'] = String(filtered_ratio)
-
-      return_filtered_array.push(onMap_list[i])
-      filtered_area = []
-      filtered_sPrice = []
-      filtered_rPrice = []
-      filtered_ratio = []
-    }
-  }
-
-  return return_filtered_array
+  return result;
 }
 
 function updateVisits(map, markers) {
@@ -1191,41 +1311,88 @@ var temp_coord = ""
 var temp_code = ""
 var current_click = ""
 
+function closeBaseModalAndWait() {
+  var $m = $("#baseModal");
+  var isOpen = $m.hasClass("show") || $m.is(":visible") || $(".modal-backdrop").length > 0;
+  if (!isOpen) {
+    window._rrBaseModalHidePromise = Promise.resolve();
+    return window._rrBaseModalHidePromise;
+  }
+  window._rrBaseModalHidePromise = new Promise(function (resolve) {
+    var settled = false;
+    var finish = function () {
+      if (settled) return;
+      settled = true;
+      $m.off("hidden.bs.modal.rrSwitch");
+      resolve();
+    };
+    var waitBackdropGone = function (attempt) {
+      if ($(".modal-backdrop").length === 0 || attempt >= 16) {
+        finish();
+      } else {
+        setTimeout(function () { waitBackdropGone(attempt + 1); }, 25);
+      }
+    };
+    if ($m.hasClass("show") || $m.is(":visible")) {
+      $m.off("hidden.bs.modal.rrSwitch").one("hidden.bs.modal.rrSwitch", function () {
+        waitBackdropGone(0);
+      });
+      closeModal("baseModal");
+      setTimeout(function () { waitBackdropGone(0); }, 450);
+    } else {
+      waitBackdropGone(0);
+    }
+  });
+  return window._rrBaseModalHidePromise;
+}
+
+function showComplexSwitchLoading() {
+  if ($("#pageLoadingBack").length) return;
+  var msg = typeof tSafe === "function"
+    ? tSafe("ui.loading_region", "지역 정보를 불러오고 있어요!")
+    : "지역 정보를 불러오고 있어요!";
+  var retryMsg = typeof tSafe === "function"
+    ? tSafe("ui.loading_retry", "로딩이 길다면 여기를 눌러 다시 불러오기!!")
+    : "로딩이 길다면 여기를 눌러 다시 불러오기!!";
+  $("body").append(
+    "<div id='pageLoadingBack'><div class='spinner-grow text-pageLoading' role='status'></div><div style='font-size: 0.85em; color: white'><br>" + msg + "<br><br><div id='loading_reload' onClick='resetReload()'>" + retryMsg + "</div></div></div>"
+  );
+}
+
 function complexMarkerAction(marker_obj, visit_obj) {
   return function (e) {
-    //$('#baseModal').modal("hide")
-    closeModal("baseModal")
+    var switchSeq = (window._rrBaseModalSwitchSeq = (window._rrBaseModalSwitchSeq || 0) + 1);
+    var hidePromise = closeBaseModalAndWait();
 
     animateMarker(marker_obj, visit_obj)
     find_gungu = marker_obj['gungu']
 
     if (find_gungu == selectedSubRegion) {
+      // 동일 지역: #pageLoadingBack 표시 없이 기존 모달/백드롭 완전 종료 후 새 모달 오픈
       complex_code = marker_obj['code']
       temp_code = marker_obj['code']
       for (var i in aptData.data) {
         apt_code = aptData.data[i]['검색코드'] + ""
         if (apt_code == complex_code) {
-          //현재 모달이 띄워져 있으면 숨기고, 0.35초 후에 새로 열기
-          if ($('#baseModal').is(':visible')) {
-            setTimeout(function () {
-              showDetail(i);
-              //$('#baseModal').modal("show")
-            }, 350)
-          }
-          else {
-            showDetail(i);
-            //$('#baseModal').modal("show")
-          }
+          (function (targetIdx) {
+            hidePromise.then(function () {
+              if (switchSeq !== window._rrBaseModalSwitchSeq) return;
+              showDetail(targetIdx);
+            });
+          })(i);
           return;
         }
       }
     }
     else {
+      // 타 지역 이동: #pageLoadingBack 표시 후 지역 전환 + 기존 모달/백드롭 완전 종료 후 새 모달 오픈
+      showComplexSwitchLoading();
       region_full = find_gungu.split("_")
       sido_name = region_full[1]
 
       temp_coord = new naver.maps.LatLng(Number(marker_obj['position']['y']), Number(marker_obj['position']['x']))
       temp_code = marker_obj['code']
+      come_from_map = true
 
       $("#sido").val(sido_name).prop("selected", true);
       optionChange(find_gungu)

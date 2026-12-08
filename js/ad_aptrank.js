@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-09)]
+ * - 2026-12-09: load_parrtnership 비동기 전환에 맞춰 show_partnership()에 partData 미로드 방어 코드 추가
+ */
 var part_default = 
 "<div class='partBox' style='border-radius: 8px; background-color: #eee;' onClick=\"goMap('https://forms.gle/7d9Am6RzXfBAsa6e7')\">"
     + "<div id='partDefaultText'>"
@@ -140,6 +144,7 @@ function load_parrtnership(region){
 
 function show_partnership(){
  //광고정보 표시영역
+ if (typeof partData === 'undefined' || !partData || !Array.isArray(partData.data) || partData.data.length === 0) return;
  if(partData.data.length > 0 && (today_num >= part_sDate_Num && today_num <= part_eDate_Num) ){
     gtag('event','파트너쉽노출', { 'event_category' : 'View_Partnership', 'event_label' : "리얼랭커스," + today_str + "," + part_title + ",뷰,파트너쉽"});
     if(part_type == 'Direct'){

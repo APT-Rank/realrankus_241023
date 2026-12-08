@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-09)]
+ * - 2026-12-09: 평형 필터 10/20/30/40/전체 캡슐 프리셋 선택(selectAreaPreset) 및 슬라이더 양방향 동기화(syncAreaPresetButtons) 추가
+ */
 var tSafe = function(key, fallback) {
   return (typeof t === 'function') ? t(key, fallback) : fallback;
 };
@@ -77,8 +81,38 @@ var area_min = 0;
 var area_max = 80;
 var area_step = 1;
 
+function syncAreaPresetButtons(){
+  $(".areaPresetBtn").each(function(){
+    var pMin = Number($(this).attr("data-area-min"));
+    var pMax = Number($(this).attr("data-area-max"));
+    var active = (Number(area_min) === pMin && Number(area_max) === pMax);
+    $(this).toggleClass("is-active", active);
+  });
+}
+
+function selectAreaPreset(minVal, maxVal){
+  if (Number(area_min) === Number(minVal) && Number(area_max) === Number(maxVal)) {
+    area_min = f_area_min;
+    area_max = f_area_max;
+  } else {
+    area_min = Number(minVal);
+    area_max = Number(maxVal);
+  }
+  $("#filterName_area").html(formatAreaText(area_min, area_max, f_area_min, f_area_max));
+  checkFiltered();
+  syncAreaPresetButtons();
+  var $slider = $("#area_slider");
+  if ($slider.length && $slider.hasClass("ui-slider")) {
+    $slider.slider("values", [area_min, area_max]);
+  } else {
+    closeModal("baseModal");
+    showHide_filtered_marker(onMap_list, onMap_markers);
+  }
+}
+
 function initSlider_area(){
   $("#filterName_area").html(formatAreaText(area_min, area_max, f_area_min, f_area_max));
+  syncAreaPresetButtons();
 
   $( "#area_slider" ).slider({
     range: true,
@@ -91,8 +125,10 @@ function initSlider_area(){
       area_max = ui.values[ 1 ]
       $("#filterName_area").html(formatAreaText(area_min, area_max, f_area_min, f_area_max));
       checkFiltered()
+      syncAreaPresetButtons()
     },
     change : function (event, ui){
+      syncAreaPresetButtons()
       closeModal("baseModal")
       showHide_filtered_marker(onMap_list, onMap_markers)
     }
