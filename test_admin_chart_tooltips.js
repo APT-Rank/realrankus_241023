@@ -110,3 +110,104 @@ test("mobile pie chart displays every legend item and can toggle each series", (
   assert.equal(seriesSelected["공유"], false);
   assert.equal(seriesLegend.children[1].attributes["aria-pressed"], "false");
 });
+
+test("overlapping view updates retain each action and keep the skeleton visible until completion", () => {
+  const frames = [];
+  const skeleton = { hidden: true };
+  const content = { setAttribute: (name, value) => { content[name] = value; } };
+  const context = {
+    firebase: { apps: [{}], database: () => ({}), auth: () => ({ onAuthStateChanged() {} }) },
+    window: {},
+    document: { getElementById: id => id === "dashboardSkeleton" ? skeleton : content },
+    requestAnimationFrame: callback => frames.push(callback),
+    console: { error() {} }
+  };
+  const source = fs.readFileSync("admin\\js\\admin_dashboard.js", "utf8")
+    .replace(/\}\)\(\);\s*$/, "window.scheduleUpdate = scheduleDashboardUpdate;})();");
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const actions = [];
+  context.window.scheduleUpdate(() => actions.push("filter"));
+  context.window.scheduleUpdate(() => actions.push("tab"));
+  assert.equal(skeleton.hidden, false);
+  assert.equal(content["aria-busy"], "true");
+  while (frames.length) frames.shift()();
+  assert.deepEqual(actions, ["filter", "tab"]);
+  assert.equal(skeleton.hidden, true);
+  assert.equal(content["aria-busy"], "false");
+});
+
+test("the newest range request controls loading and rendering", async () => {
+  const skeleton = { hidden: true };
+  const elements = {
+    dashboardSkeleton: skeleton,
+    dashboardContent: { setAttribute(name, value) { this[name] = value; } },
+    loadStatusText: {},
+    lastUpdatedAt: {}
+  };
+  const waiting = [];
+  let renders = 0;
+  const context = {
+    firebase: { apps: [{}], database: () => ({}), auth: () => ({ onAuthStateChanged() {} }) },
+    window: {},
+    document: { getElementById: id => elements[id] || null },
+    console: { error() {} }
+  };
+  const source = fs.readFileSync("admin\\js\\admin_dashboard.js", "utf8")
+    .replace(/\}\)\(\);\s*$/, `window.testLoading = {
+      state, loadRangeData,
+      setFetchers: fn => { fetchDateNodes = fn; fetchErrorDetails = async () => {}; ensureStaticCollections = async () => {}; },
+      setRender: fn => { renderAll = fn; }
+    };})();`);
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const api = context.window.testLoading;
+  api.setFetchers(() => new Promise(resolve => waiting.push(resolve)));
+  api.setRender(() => { renders++; });
+  const first = api.loadRangeData("2026-12-08", "2026-12-08", false);
+  const second = api.loadRangeData("2026-12-09", "2026-12-09", false);
+  assert.equal(skeleton.hidden, false);
+  waiting[0]();
+  await first;
+  assert.equal(skeleton.hidden, false);
+  assert.equal(renders, 0);
+  waiting[1]();
+  await second;
+  assert.equal(renders, 1);
+  assert.equal(api.state.startDate, "2026-12-09");
+  assert.equal(skeleton.hidden, true);
+  assert.equal(elements.dashboardContent["aria-busy"], "false");
+  api.setFetchers(() => Promise.reject(new Error("load failed")));
+  await api.loadRangeData("2026-12-10", "2026-12-10", false);
+  assert.equal(skeleton.hidden, true);
+  assert.equal(elements.loadStatusText.textContent, "데이터 로드 오류");
+});
+
+test("a stale range read cannot overwrite newer cached error details", async () => {
+  const reads = [];
+  const context = {
+    firebase: {
+      apps: [{}],
+      auth: () => ({ onAuthStateChanged() {} }),
+      database: () => ({ ref: () => ({
+        orderByKey() { return this; },
+        limitToLast() { return this; },
+        once: () => new Promise(resolve => reads.push(resolve))
+      }) })
+    },
+    window: {},
+    console: { warn() {} }
+  };
+  const source = fs.readFileSync("admin\\js\\admin_dashboard.js", "utf8")
+    .replace(/\}\)\(\);\s*$/, "window.testLoading = { state, fetchErrorDetails, nextRequest: () => ++rangeRequest };})();");
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const api = context.window.testLoading;
+  const oldRead = api.fetchErrorDetails(["2026-12-09"], api.nextRequest());
+  const newRead = api.fetchErrorDetails(["2026-12-09"], api.nextRequest());
+  reads[1]({ val: () => ({ latest: { timestamp: 2 } }) });
+  await newRead;
+  reads[0]({ val: () => ({ stale: { timestamp: 1 } }) });
+  await oldRead;
+  assert.deepEqual(Object.keys(api.state.cache.errorDetails["2026-12-09"]), ["latest"]);
+});

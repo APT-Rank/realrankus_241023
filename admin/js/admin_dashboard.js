@@ -56,6 +56,43 @@
     },
   };
 
+  let rangeRequest = 0;
+  let rangeLoading = false;
+  let viewRequest = 0;
+  let viewLoading = false;
+  const scheduledViewUpdates = new Set();
+
+  function updateDashboardLoading() {
+    const loading = rangeLoading || viewLoading;
+    document.getElementById("dashboardSkeleton").hidden = !loading;
+    document.getElementById("dashboardContent").setAttribute("aria-busy", String(loading));
+  }
+
+  function scheduleDashboardUpdate(callback) {
+    scheduledViewUpdates.add(callback);
+    const request = ++viewRequest;
+    viewLoading = true;
+    updateDashboardLoading();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (request !== viewRequest) return;
+      try {
+        const callbacks = Array.from(scheduledViewUpdates);
+        scheduledViewUpdates.clear();
+        callbacks.forEach((update) => update());
+      } catch (err) {
+        console.error("[AdminDashboard] View update failed:", err);
+        showToast("화면을 갱신하지 못했습니다. 다시 시도해 주세요.");
+      } finally {
+        viewLoading = false;
+        updateDashboardLoading();
+      }
+    }));
+  }
+
+  function isCurrentRangeRequest(request) {
+    return request === undefined || request === rangeRequest;
+  }
+
   const EXCLUDED_SERVICES = new Set([
     "mbti",
     "play",
@@ -541,7 +578,7 @@
         document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
         const target = document.getElementById("tab-" + tab);
         if (target) target.classList.add("active");
-        setTimeout(resizeVisibleCharts, 40);
+        scheduleDashboardUpdate(resizeVisibleCharts);
       });
     });
 
@@ -577,7 +614,7 @@
     // Table filters
     document.getElementById("serviceFilter").addEventListener("change", (ev) => {
       state.selectedService = ev.target.value || "ALL";
-      renderAll();
+      scheduleDashboardUpdate(renderAll);
     });
     document.getElementById("regionSearchInput").addEventListener("input", renderRegionTable);
     document.getElementById("complexSearchInput").addEventListener("input", renderComplexTable);
@@ -657,13 +694,15 @@
   // =========================================================================
   // Data Fetching Layer
   // =========================================================================
-  async function fetchDateNodes(dates) {
+  async function fetchDateNodes(dates, request) {
     const dcPromises = dates.map(async (d) => {
       if (state.cache.dailyConnection[d] !== undefined) return;
       try {
         const snap = await db.ref("DailyConnection/" + d).once("value");
+        if (!isCurrentRangeRequest(request)) return;
         state.cache.dailyConnection[d] = snap.val() || null;
       } catch (e) {
+        if (!isCurrentRangeRequest(request)) return;
         state.cache.dailyConnection[d] = null;
       }
     });
@@ -672,9 +711,11 @@
       if (state.cache.adminMetrics[d] !== undefined) return;
       try {
         const snap = await db.ref("AdminMetrics/daily/" + d).once("value");
+        if (!isCurrentRangeRequest(request)) return;
         state.cache.adminMetrics[d] = snap.val() || null;
         delete state.readErrors["AdminMetrics/daily"];
       } catch (e) {
+        if (!isCurrentRangeRequest(request)) return;
         console.warn("[AdminDashboard] AdminMetrics/daily/" + d + " read failed:", e && (e.code || e.message) || e);
         state.readErrors["AdminMetrics/daily"] = (e && (e.code || e.message)) || "read_failed";
         state.cache.adminMetrics[d] = null;
@@ -684,29 +725,33 @@
     await Promise.all([...dcPromises, ...amPromises]);
   }
 
-  async function fetchErrorDetails(dates) {
+  async function fetchErrorDetails(dates, request) {
     await Promise.all(dates.map(async (d) => {
       if (state.cache.errorDetails[d] !== undefined) return;
       try {
         const snap = await db.ref("AdminMetrics/error_details/" + d).orderByKey().limitToLast(100).once("value");
+        if (!isCurrentRangeRequest(request)) return;
         state.cache.errorDetails[d] = snap.val() || {};
       } catch (e) {
+        if (!isCurrentRangeRequest(request)) return;
         console.warn("[AdminDashboard] error details read failed:", d, e && (e.code || e.message) || e);
         state.cache.errorDetails[d] = null;
       }
     }));
   }
 
-  async function ensureStaticCollections() {
+  async function ensureStaticCollections(request) {
     const tasks = [];
 
     if (!state.cache.predSharesLoaded) {
       tasks.push(
         db.ref("pred_shares").once("value").then((snap) => {
+          if (!isCurrentRangeRequest(request)) return;
           state.cache.predShares = snap.val() || {};
           state.cache.predSharesLoaded = true;
           delete state.readErrors["pred_shares"];
         }).catch((e) => {
+          if (!isCurrentRangeRequest(request)) return;
           console.warn("[AdminDashboard] pred_shares read failed:", e && (e.code || e.message) || e);
           state.readErrors["pred_shares"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.predShares = {};
@@ -718,10 +763,12 @@
     if (!state.cache.usersLoaded) {
       tasks.push(
         db.ref("users_moved").once("value").then((snap) => {
+          if (!isCurrentRangeRequest(request)) return;
           state.cache.users = snap.val() || {};
           state.cache.usersLoaded = true;
           delete state.readErrors["users_moved"];
         }).catch((e) => {
+          if (!isCurrentRangeRequest(request)) return;
           console.warn("[AdminDashboard] users_moved read failed:", e && (e.code || e.message) || e);
           state.readErrors["users_moved"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.users = {};
@@ -733,10 +780,12 @@
     if (!state.cache.complexMetaLoaded) {
       tasks.push(
         db.ref("AdminMetrics/complex_meta").once("value").then((snap) => {
+          if (!isCurrentRangeRequest(request)) return;
           state.cache.complexMeta = snap.val() || {};
           state.cache.complexMetaLoaded = true;
           delete state.readErrors["AdminMetrics/complex_meta"];
         }).catch((e) => {
+          if (!isCurrentRangeRequest(request)) return;
           console.warn("[AdminDashboard] AdminMetrics/complex_meta read failed:", e && (e.code || e.message) || e);
           state.readErrors["AdminMetrics/complex_meta"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.complexMeta = {};
@@ -748,10 +797,12 @@
     if (!state.cache.likesLoaded) {
       tasks.push(
         db.ref("realrankus_complex_like_total").once("value").then((snap) => {
+          if (!isCurrentRangeRequest(request)) return;
           state.cache.complexLikes = snap.val() || {};
           state.cache.likesLoaded = true;
           delete state.readErrors["realrankus_complex_like_total"];
         }).catch((e) => {
+          if (!isCurrentRangeRequest(request)) return;
           console.warn("[AdminDashboard] realrankus_complex_like_total read failed:", e && (e.code || e.message) || e);
           state.readErrors["realrankus_complex_like_total"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.complexLikes = {};
@@ -796,6 +847,9 @@
   }
 
   async function loadRangeData(startStr, endStr, forceToast) {
+    const request = ++rangeRequest;
+    rangeLoading = true;
+    updateDashboardLoading();
     state.startDate = startStr;
     state.endDate = endStr;
     state.dates = getDateRangeArray(startStr, endStr);
@@ -807,19 +861,26 @@
     setStatus(`데이터 불러오는 중... (${startStr} ~ ${endStr})`);
     try {
       await Promise.all([
-        fetchDateNodes([...state.dates, ...state.prevDates]),
-        fetchErrorDetails(state.dates),
-        ensureStaticCollections(),
+        fetchDateNodes([...state.dates, ...state.prevDates], request),
+        fetchErrorDetails(state.dates, request),
+        ensureStaticCollections(request),
       ]);
+      if (!isCurrentRangeRequest(request)) return;
       renderAll();
       setStatus(`조회 완료 (${span}일간)`);
       document.getElementById("lastUpdatedAt").textContent =
         "갱신 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
       if (forceToast) showToast("최신 데이터로 새로고침했습니다.");
     } catch (err) {
+      if (!isCurrentRangeRequest(request)) return;
       console.error(err);
       setStatus("데이터 로드 오류");
       showToast("일부 데이터를 불러오지 못했습니다.");
+    } finally {
+      if (isCurrentRangeRequest(request)) {
+        rangeLoading = false;
+        updateDashboardLoading();
+      }
     }
   }
 
@@ -1266,7 +1327,7 @@
         tr.addEventListener("click", () => {
           const k = tr.getAttribute("data-svc-key");
           state.selectedService = state.selectedService === k ? "ALL" : k;
-          renderAll();
+          scheduleDashboardUpdate(renderAll);
         });
       });
     }

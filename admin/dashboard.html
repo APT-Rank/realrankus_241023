@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261209_06" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261209_07" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -106,6 +106,21 @@
         <button type="button" class="tab-btn" data-tab="users"> 사용자 / 예측권</button>
         <button type="button" class="tab-btn" data-tab="pain"> 페인포인트 레이더</button>
       </div>
+
+      <div class="dashboard-content" id="dashboardContent" aria-busy="false">
+        <div class="dashboard-skeleton" id="dashboardSkeleton" role="status" aria-live="polite" hidden>
+          <div class="skeleton-message">데이터를 불러오는 중입니다...</div>
+          <div class="skeleton-kpis" aria-hidden="true">
+            <div class="skeleton-card"><span></span><span></span></div>
+            <div class="skeleton-card"><span></span><span></span></div>
+            <div class="skeleton-card"><span></span><span></span></div>
+            <div class="skeleton-card"><span></span><span></span></div>
+          </div>
+          <div class="skeleton-panels" aria-hidden="true">
+            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+          </div>
+        </div>
 
       <!-- ========================================================= -->
       <!-- TAB 1: 종합 브리핑 -->
@@ -553,6 +568,7 @@
           </div>
         </div>
       </section>
+      </div>
     </main>
   </div>
 
@@ -576,7 +592,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261209_10"></script>
+  <script src="./js/admin_dashboard.js?v=20261209_11"></script>
 </body>
 
 </html>
