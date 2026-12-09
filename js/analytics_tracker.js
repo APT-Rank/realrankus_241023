@@ -297,7 +297,7 @@
 
       try {
         var metaFlag = "rr_cmeta_" + cleanCode;
-        if (!sessionStorage.getItem(metaFlag) && (name || sido || gungu)) {
+        if (!sessionStorage.getItem(metaFlag) && name) {
           sessionStorage.setItem(metaFlag, "1");
           var metaObj = { updatedAt: Date.now() };
           if (name) metaObj.name = String(name).slice(0, 60);

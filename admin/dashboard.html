@@ -40,8 +40,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-badge">PRIVATE ADMIN</span>
-          <span class="brand-title">리얼랭커스 성장·페인포인트 관제센터</span>
+          <span class="brand-title">리얼랭커스 관제센터</span>
           <span class="brand-sub" id="adminEmailBadge"></span>
         </div>
         <nav class="nav-links">
@@ -120,8 +119,8 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-chart-area" style="color:var(--accent-cyan);"></i> 일자별 총 접속량 vs 공유·바이럴 추이</h3>
-                <p class="panel-desc">DailyConnection 전체 접속 합계와 일자별 공유 생성·지인 유입 추이를 동시 비교합니다.</p>
+                <h3 class="panel-title">일자별 총 접속량 vs 공유/바이럴 추이</h3>
+                <p class="panel-desc">DailyConnection 전체 접속 합계와 일자별 공유 생성, 지인 유입 추이를 동시 비교합니다.</p>
               </div>
             </div>
             <div id="legendOverviewTrend" class="chart-legend" role="group" aria-label="접속 및 공유 추이 범례"></div>
@@ -131,7 +130,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-layer-group" style="color:var(--accent-indigo);"></i> 서비스 메뉴별 접속 비중</h3>
+                <h3 class="panel-title">서비스 메뉴별 접속 비중</h3>
                 <p class="panel-desc">선택 기간 내 리얼랭커스 세부 기능별 사용 비중</p>
               </div>
             </div>
@@ -143,8 +142,8 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3 class="panel-title"><i class="fa-solid fa-table-cells" style="color:var(--accent-cyan);"></i> 전 서비스 통합 성적표 (All-Services Scorecard)</h3>
-              <p class="panel-desc">리얼랭커스 메인 · Price · MoneyFlow · CityClass · Theme · BIZ · PriceCal · RealPlanner · 3D · RadarMap · Report · Guider · EN 등 활성 서비스 비교 (행 클릭 시 필터 적용)</p>
+              <h3 class="panel-title">전 서비스 통합 성적표 (All-Services Scorecard)</h3>
+              <p class="panel-desc">리얼랭커스 메인, Price, MoneyFlow, CityClass, Theme, BIZ, PriceCal, RealPlanner, 3D, RadarMap, Report, Guider등 활성 서비스 비교 (행 클릭 시 필터 적용)</p>
             </div>
             <div class="panel-actions">
               <button type="button" class="btn-secondary-sm" id="btnExportServicesCsv"><i class="fa-solid fa-download"></i> CSV</button>
@@ -175,7 +174,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-fire" style="color:var(--accent-amber);"></i> 선택 기간 핫 단지 TOP 15</h3>
+                <h3 class="panel-title">선택 기간 핫 단지 TOP 15</h3>
                 <p class="panel-desc">단지 조회수 + 공유/예측 바이럴이 집중된 핵심 관심 단지</p>
               </div>
             </div>
@@ -199,8 +198,8 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-map-location-dot" style="color:var(--accent-emerald);"></i> 선택 기간 인기 지역 TOP 15</h3>
-                <p class="panel-desc">메인(aptrank) + 시세(PRICE) 기준 지역 조회 집중도</p>
+                <h3 class="panel-title">선택 기간 인기 지역 TOP 15</h3>
+                <p class="panel-desc">리얼랭커스 + 실거래가 기준 지역 조회 집중도</p>
               </div>
             </div>
             <div class="table-scroll" style="max-height: 360px;">
@@ -227,7 +226,7 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3 class="panel-title"><i class="fa-solid fa-chart-line" style="color:var(--accent-cyan);"></i> 메뉴별 일자별 상세 접속 추이</h3>
+              <h3 class="panel-title">메뉴별 일자별 상세 접속 추이</h3>
               <p class="panel-desc">범례를 클릭하여 특정 메뉴만 집중 비교할 수 있습니다. (하단 슬라이더로 구간 확대 가능)</p>
             </div>
           </div>
@@ -239,7 +238,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-earth-asia" style="color:var(--accent-emerald);"></i> 지역별 접속 상세 (TOP 30 차트 &amp; 전체 검색)</h3>
+                <h3 class="panel-title">지역별 접속 상세 (TOP 30 차트 &amp; 전체 검색)</h3>
                 <p class="panel-desc">전 기간 대비 성장 지역을 파악해 지역 특화 콘텐츠/광고 타깃으로 활용하세요.</p>
               </div>
               <div class="table-controls">
@@ -254,8 +253,8 @@
                   <tr>
                     <th>#</th>
                     <th>지역</th>
-                    <th class="right">종합(aptrank)</th>
-                    <th class="right">시세(PRICE)</th>
+                    <th class="right">리얼랭커스</th>
+                    <th class="right">실거래가</th>
                     <th class="right">합계</th>
                     <th class="right">이전 기간 대비</th>
                   </tr>
@@ -268,7 +267,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-mobile-screen-button" style="color:var(--accent-violet);"></i> 디바이스 · 인앱 브라우저 환경</h3>
+                <h3 class="panel-title">디바이스 / 인앱 브라우저 환경</h3>
                 <p class="panel-desc">신규 트래커(AdminMetrics)가 수집하는 OS/앱/인앱브라우저 분포</p>
               </div>
             </div>
@@ -290,7 +289,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-filter" style="color:var(--accent-emerald);"></i> 바이럴 확산 퍼널 (공유 → 지인 유입)</h3>
+                <h3 class="panel-title">바이럴 확산 퍼널 (공유 → 지인 유입)</h3>
                 <p class="panel-desc">공유가 실제 외부 유입으로 얼마나 전환되는지 확인합니다.</p>
               </div>
             </div>
@@ -300,7 +299,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-arrow-trend-up" style="color:var(--accent-cyan);"></i> 일자별 공유 생성 · 지인 유입 · K-Factor</h3>
+                <h3 class="panel-title">일자별 공유 생성 / 지인 유입 / K-Factor</h3>
                 <p class="panel-desc">K-Factor(공유 1건당 평균 지인 유입수)가 올라가는 날짜의 원인 단지를 추적하세요.</p>
               </div>
             </div>
@@ -314,7 +313,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-trophy" style="color:var(--accent-amber);"></i> 바이럴 효자 단지 TOP 30</h3>
+                <h3 class="panel-title">바이럴 효자 단지 TOP 30</h3>
                 <p class="panel-desc">공유 생성 및 지인 클릭이 가장 많이 발생한 단지 (숏폼/SNS 소재 1순위)</p>
               </div>
               <button type="button" class="btn-secondary-sm" id="btnExportViralComplexCsv"><i class="fa-solid fa-download"></i> CSV</button>
@@ -339,7 +338,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-bullhorn" style="color:var(--accent-indigo);"></i> 공유 채널 비중 &amp; 슈퍼 전파자 TOP 20</h3>
+                <h3 class="panel-title">공유 채널 비중 &amp; 슈퍼 전파자 TOP 20</h3>
                 <p class="panel-desc">가격예측 카드 / 카카오톡 / 네이티브 / URL 복사 채널별 분포 및 핵심 전파 유저</p>
               </div>
             </div>
@@ -370,8 +369,8 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3 class="panel-title"><i class="fa-solid fa-crosshairs" style="color:var(--accent-cyan);"></i> 단지 관심도 4사분면 매트릭스 (조회수 vs 공유·참여 전환)</h3>
-              <p class="panel-desc">오른쪽 아래(조회↑ 참여↓) = 공유 CTA/정보 보강 페인포인트 후보 · 오른쪽 위(조회↑ 참여↑) = 시장 핫이슈 단지</p>
+              <h3 class="panel-title">단지 관심도 4사분면 매트릭스 (조회수 vs 공유/참여 전환)</h3>
+              <p class="panel-desc">오른쪽 아래(조회↑ 참여↓) = 공유 CTA/정보 보강 페인포인트 후보 / 오른쪽 위(조회↑ 참여↑) = 시장 핫이슈 단지</p>
             </div>
             <div class="panel-actions">
               <button type="button" class="btn-secondary-sm" id="btnScanLegacyVisits" title="과거 realrankus_visit 전체 노드를 1회 스캔해 선택 기간의 과거 단지 조회수를 복원합니다.">
@@ -386,7 +385,7 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3 class="panel-title"><i class="fa-solid fa-list-ol" style="color:var(--accent-emerald);"></i> 선택 기간 단지별 조회 현황 TOP 100</h3>
+              <h3 class="panel-title">선택 기간 단지별 조회 현황 TOP 100</h3>
               <p class="panel-desc" id="complexSourceNote">신규 날짜 역인덱스(AdminMetrics) 기준 즉시 조회됩니다. 과거 날짜는 위 '과거 레거시 조회수 스캔'을 눌러 병합하세요.</p>
             </div>
             <div class="table-controls">
@@ -431,7 +430,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-id-card" style="color:var(--accent-cyan);"></i> 로그인 수단(Provider) 분포</h3>
+                <h3 class="panel-title">로그인 수단(Provider) 분포</h3>
                 <p class="panel-desc">카카오 / 네이버 / 애플 / 기타 비율</p>
               </div>
             </div>
@@ -442,7 +441,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-user-group" style="color:var(--accent-emerald);"></i> 연령대 · 성별 분포</h3>
+                <h3 class="panel-title">연령대 / 성별 분포</h3>
                 <p class="panel-desc">회원 프로필 기준 타깃 유저층</p>
               </div>
             </div>
@@ -452,7 +451,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-ticket" style="color:var(--accent-amber);"></i> 가격예측 티켓(`pred_ticket`) 상태</h3>
+                <h3 class="panel-title">가격예측 티켓(`pred_ticket`) 상태</h3>
                 <p class="panel-desc">소진 유저 중 공유 리워드 전환 여부</p>
               </div>
             </div>
@@ -464,8 +463,8 @@
         <div class="panel-card">
           <div class="panel-head">
             <div>
-              <h3 class="panel-title"><i class="fa-solid fa-user-plus" style="color:var(--accent-indigo);"></i> 일자별 신규 가입(DNU) &amp; 활성 로그인 추이</h3>
-              <p class="panel-desc">신규 트래커(AdminMetrics)가 로그인·가입 시점마다 자동 집계합니다.</p>
+              <h3 class="panel-title">일자별 신규 가입(DNU) &amp; 활성 로그인 추이</h3>
+              <p class="panel-desc">신규 트래커(AdminMetrics)가 로그인/가입 시점마다 자동 집계합니다.</p>
             </div>
           </div>
           <div id="legendUserDaily" class="chart-legend" role="group" aria-label="가입 및 로그인 추이 범례"></div>
@@ -481,7 +480,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-filter-circle-xmark" style="color:var(--accent-rose);"></i> 핵심 사용자 전환 퍼널 &amp; 단계별 이탈률</h3>
+                <h3 class="panel-title">핵심 사용자 전환 퍼널 &amp; 단계별 이탈률</h3>
                 <p class="panel-desc">어느 단계에서 사용자가 가장 많이 이탈하는지 병목을 즉시 식별합니다.</p>
               </div>
             </div>
@@ -491,8 +490,8 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--accent-amber);"></i> 인앱 브라우저 탈출 진단</h3>
-                <p class="panel-desc">카카오톡·네이버·인스타 인앱 진입 대비 외부 브라우저/앱 전환 현황</p>
+                <h3 class="panel-title">인앱 브라우저 탈출 진단</h3>
+                <p class="panel-desc">카카오톡/네이버/인스타 인앱 진입 대비 외부 브라우저/앱 전환 현황</p>
               </div>
             </div>
             <div id="chartPainInApp" class="chart-box"></div>
@@ -504,7 +503,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-magnifying-glass-minus" style="color:var(--accent-amber);"></i> 검색 결과 없음 (Zero-Result Search) TOP 30</h3>
+                <h3 class="panel-title">검색 결과 없음 (Zero-Result Search) TOP 30</h3>
                 <p class="panel-desc">사용자가 찾았지만 결과가 0건이었던 키워드 → 데이터 보강 / 검색 동의어 개선 1순위</p>
               </div>
             </div>
@@ -525,9 +524,11 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3 class="panel-title"><i class="fa-solid fa-bug" style="color:var(--accent-rose);"></i> 클라이언트 · API 에러 로그</h3>
+                <h3 class="panel-title">클라이언트 / API 에러 로그</h3>
                 <p class="panel-desc">집계와 최근 상세 기록. 민감정보 보호를 위해 URL 파라미터, 임의 메시지 및 요청 데이터는 저장하지 않습니다.</p>
                 <p class="panel-desc">JS 오류와 처리되지 않은 Promise 오류를 페이지당 최대 3건 수집합니다. API 오류는 별도로 기록 호출한 경우에만 수집됩니다.</p>
+                <p class="panel-desc">상세 로그를 삭제해도 발생 건수 집계는 유지됩니다. 이전 기록은 새로고침 후 표시됩니다.</p>
+                <p class="panel-desc">에러 유형 삭제는 선택 기간의 해당 집계만 삭제하며, 상세 로그와 서비스별 에러 건수는 유지됩니다.</p>
               </div>
             </div>
             <div class="table-scroll" style="max-height: 360px;">
@@ -536,6 +537,7 @@
                   <tr>
                     <th>에러 유형 / 메시지</th>
                     <th class="right">발생 건수</th>
+                    <th>관리</th>
                   </tr>
                 </thead>
                 <tbody id="tbodyErrorLogs"></tbody>
@@ -544,7 +546,7 @@
             <p class="panel-desc" id="errorDetailsStatus"></p>
             <div class="table-scroll" style="max-height: 360px;">
               <table class="data-table">
-                <thead><tr><th>복사</th><th>발생 시각</th><th>서비스</th><th>디버그 상세</th></tr></thead>
+                <thead><tr><th>관리</th><th>발생 시각</th><th>서비스</th><th>디버그 상세</th></tr></thead>
                 <tbody id="tbodyErrorDetails"></tbody>
               </table>
             </div>
@@ -559,8 +561,9 @@
     <div class="custom-modal">
       <div class="panel-head">
         <div>
-          <h3 class="panel-title"><i class="fa-solid fa-shield-halved" style="color:var(--accent-emerald);"></i> 1인 전용 보안 규칙 (Firebase RTDB Rules)</h3>
+          <h3 class="panel-title">1인 전용 보안 규칙 (Firebase RTDB Rules)</h3>
           <p class="panel-desc">Firebase Console → Realtime Database → 규칙 탭에 아래 규칙을 반영하면 관리자 UID 외에는 대시보드 집계 데이터를 읽을 수 없습니다.</p>
+          <p class="panel-desc">로그 삭제를 사용하려면 error_details 및 daily의 errors 규칙을 기존 규칙에 병합하고 관리자 UID를 확인하세요.</p>
         </div>
         <button type="button" class="btn-secondary-sm" id="btnCloseSecurityModal">닫기</button>
       </div>
@@ -573,7 +576,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261209_08"></script>
+  <script src="./js/admin_dashboard.js?v=20261209_10"></script>
 </body>
 
 </html>

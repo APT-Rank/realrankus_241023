@@ -57,7 +57,12 @@ function getItemWithExpireTime(keyName) {
 		return null;
 	}
 	// 문자열을 객체로 변환
-	const obj = JSON.parse(objString);
+	let obj = null;
+	try { obj = JSON.parse(objString); } catch (e) { obj = null; }
+	if(!obj || typeof obj !== "object") {
+		window.localStorage.removeItem(keyName);
+		return null;
+	}
 	// 현재 시간과 localStorage의 expire 시간 비교
 	if(Date.now() > obj.expire) {
 		// 만료시간이 지난 item 삭제
@@ -476,9 +481,15 @@ function set_user_stat(fb_uid){
 }
 
 function login_checker(){
+	if(typeof firebase === "undefined" || typeof firebase.auth !== "function"){
+		console.warn("[login_checker] firebase auth SDK 미로드")
+		return
+	}
 	var NID = getItemWithExpireTime('nLOG')
 	var profile = window.localStorage.getItem("profile");
-	const profile_obj = JSON.parse(profile);	
+	var profile_obj = null;
+	try { profile_obj = profile ? JSON.parse(profile) : null; } catch (e) { window.localStorage.removeItem("profile"); }
+	if(!profile_obj) profile = null;
 	if(NID){
 		login_status = true
 		if(profile){

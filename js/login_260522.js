@@ -60,8 +60,8 @@ var localExpireTime = typeof expireTime !== 'undefined' ? expireTime : 180 * 24 
 // [네이버 로그인 SDK 인스턴스 초기화]
 // ==========================================
 
-/** @type {naver.LoginWithNaverId} 네이버 로그인 API 제어용 인스턴스 */
-var naverLogin = new naver.LoginWithNaverId(
+/** @type {naver.LoginWithNaverId | null} 네이버 로그인 API 제어용 인스턴스 */
+var naverLogin = (typeof naver !== "undefined" && naver.LoginWithNaverId) ? new naver.LoginWithNaverId(
 	{
 		clientId: NAVER_CLIENT_KEY,
 		// callbackUrl: "http://127.0.0.1:5500/login/callback.html", // 로컬 테스트용 콜백 URL
@@ -69,10 +69,10 @@ var naverLogin = new naver.LoginWithNaverId(
 		isPopup: false, // 팝업창 방식 사용 안 함 (리다이렉트 방식 사용)
 		loginButton: { color: "green", type: 3, height: 60 } // 로그인 버튼 스타일
 	}
-);
+) : null; // SDK 차단/로드 실패 시 null
 
 // 네이버 로그인 인스턴스를 초기에 가동하기 위한 초기화 함수 실행 (#naverIdLogin DOM이 있는 경우에만 실행)
-if (document.getElementById("naverIdLogin")) {
+if (naverLogin && document.getElementById("naverIdLogin")) {
 	naverLogin.init();
 }
 
@@ -165,8 +165,13 @@ function getItemWithExpireTime(keyName) {
 	if (!objString) {
 		return null;
 	}
-	// 스트링 데이터를 JSON 파싱
-	const obj = JSON.parse(objString);
+	// 스트링 데이터를 JSON 파싱 ("undefined" 등 오염된 값은 삭제 후 null 반환)
+	let obj = null;
+	try { obj = JSON.parse(objString); } catch (e) { obj = null; }
+	if (!obj || typeof obj !== "object") {
+		window.localStorage.removeItem(keyName);
+		return null;
+	}
 
 	// 현재 시간과 로컬스토리지 내부의 expire 기록을 비교 검증
 	if (Date.now() > obj.expire) {
@@ -478,10 +483,15 @@ function showLogin() {
 	$("#loginModal > .modal-dialog > .modal-content").css({ 'opacity': '1.0' });
 
 	// 네이버 로그인 정보 초기화 가동
-	naverLogin.init();
+	if (naverLogin) naverLogin.init();
+	else console.warn("[showLogin] 네이버 로그인 SDK 미로드");
 
 	// 네이버 커스텀 로그인 버튼 클릭 시 동의항목 확인 후 물리적 네이버 로그인 수행
 	$("#naverLogin").on("click", function () {
+		if (!naverLogin) {
+			alert(tSafe('ui.menu.naver_unavailable', '네이버 로그인을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.'));
+			return;
+		}
 		if (agreementChecker()) {
 			var btnNaverLogin = document.getElementById("naverIdLogin").firstChild;
 			btnNaverLogin.click();
@@ -661,9 +671,20 @@ window.ensureVerifiedAuth = function () {
  * 로컬 캐시를 읽어 즉시 로그인 UI를 구현하고, 백그라운드 비동기 처리를 가동해 정합성을 체크합니다.
  */
 function login_checker() {
+	// firebase auth SDK 미로드 시 조기 종료 (firebase.auth is not a function 방지)
+	if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
+		console.warn("[login_checker] firebase auth SDK 미로드");
+		return;
+	}
 	// 로컬 세션 정보 조회
 	const NID = getItemWithExpireTime('nLOG');
-	const profile = window.localStorage.getItem("profile");
+	let profile = window.localStorage.getItem("profile");
+	if (profile) {
+		try { if (!JSON.parse(profile)) profile = null; } catch (e) {
+			window.localStorage.removeItem("profile");
+			profile = null;
+		}
+	}
 
 	// 2026-12-02: 로컬 테스트 서버(localhost / 127.0.0.1) 접속 시 자동 로그인 (운영 도메인 영향 0%)
 	if (!NID && isLocalAutoLoginHost) {
@@ -769,7 +790,7 @@ function login_checker() {
 	shown_email = "";
 
 		// 네이버 인증 상태 결과 1순위 판단
-		naverLogin.getLoginStatus(function (status) {
+		const handleNaverStatus = function (status) {
 			if (status) {
 				// 네이버 리다이렉트 인증 성공 확인 시
 				const info_id = naverLogin.user.getId();
@@ -801,7 +822,12 @@ function login_checker() {
 					handleAppleLoginState();
 				}
 			}
-		});
+		};
+		if (naverLogin) naverLogin.getLoginStatus(handleNaverStatus);
+		else {
+			console.warn("[login_checker] 네이버 로그인 SDK 미로드");
+			handleNaverStatus(false);
+		}
 	}
 }
 
@@ -901,7 +927,8 @@ function setNaverLoginStatus(info_name, info_nickname, info_email) {
 		e.preventDefault();
 		localStorage.removeItem('nLOG');
 		localStorage.removeItem('profile');
-		naverLogin.logout();
+		if (naverLogin) naverLogin.logout();
+		else console.warn("[logout] 네이버 로그인 SDK 미로드");
 		var redirect = setLogoutDest(pageName);
 		window.location.replace(redirect);
 	});
@@ -917,6 +944,10 @@ function setNaverLoginStatus(info_name, info_nickname, info_email) {
  */
 function startNaverLogin() {
 	if (agreementChecker()) {
+		if (!naverLogin) {
+			alert(tSafe('ui.menu.naver_unavailable', '네이버 로그인을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.'));
+			return;
+		}
 		showLoginLoading();
 		if (document.getElementById("naverIdLogin")) {
 			naverLogin.init();

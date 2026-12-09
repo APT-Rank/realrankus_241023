@@ -212,7 +212,7 @@ function showRadarDetail(aptDataFull) {
   var last_rent_price = last_rent[1].toString();
   var last_rent_area = last_rent[2];
 
-  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name)
+  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name, aptDataFull["아파트명"])
 
   var floor_rate = aptDataFull["용적률"];      
   if (floor_rate == "0" || floor_rate == 0 || floor_rate == undefined || isNaN(floor_rate)) {

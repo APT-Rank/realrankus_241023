@@ -2154,13 +2154,13 @@ function rrLoadComplexVisit(complex) {
   });
 }
 
-function realrankus_visit(complex, sido, gungu, dong) {
+function realrankus_visit(complex, sido, gungu, dong, name) {
   sido = sido.replaceAll(" ", "_")
   gungu = gungu.replaceAll(" ", "_")
   dong = dong.replaceAll(" ", "_")
 
   if (window.RRAnalytics) {
-    var visitedName = (typeof aptName !== "undefined" && aptName) ? aptName : "";
+    var visitedName = name || ((typeof aptName !== "undefined" && aptName) ? aptName : "");
     window.RRAnalytics.trackComplexView(complex, visitedName, sido, gungu, dong);
   }
 

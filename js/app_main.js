@@ -2088,7 +2088,7 @@ function showDetail(index) {
 
   detail_complex = aptName;
   detail_searchCode = searchCode;
-  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name);
+  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name, aptName);
 
   //firebase database comment path
   docRef = comment_db

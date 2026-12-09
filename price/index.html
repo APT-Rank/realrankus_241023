@@ -2389,7 +2389,7 @@
       sido_price = $("#sido option:selected").text()
       gungu_price = $("#sido option:selected").text() + " " + rankAddr
       dong_price = $("#sido option:selected").text() + " " + rankAddr + " " + ((aptData.data[index]["법정동"]).split(" "))[0]
-      realrankus_visit(naver_code, sido_price, gungu_price, dong_price)
+      realrankus_visit(naver_code, sido_price, gungu_price, dong_price, aptData.data[index]["아파트"])
     }
 
     var predFooterBtnHtml = deal_new_old !== "BYG"

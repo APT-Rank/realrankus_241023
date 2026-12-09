@@ -128,6 +128,50 @@ test("main login and callback agree on Guider and unknown return destinations", 
   }
 });
 
+test("missing Naver SDK still checks other login providers and displays the login modal", () => {
+  const start = current.indexOf("function login_checker() {");
+  const end = current.indexOf("function handleAppleLoginState()", start);
+  const messages = [];
+  let appleChecks = 0;
+  const storage = { getItem: () => null };
+  const state = {
+    firebase: { auth() {} },
+    window: { localStorage: storage },
+    localStorage: storage,
+    isLocalAutoLoginHost: false,
+    naverLogin: null,
+    getItemWithExpireTime: () => null,
+    handleAppleLoginState: () => { appleChecks++; },
+    console: { warn: message => messages.push(message) }
+  };
+  vm.createContext(state);
+  vm.runInContext(current.slice(start, end), state);
+  state.login_checker();
+  assert.equal(appleChecks, 1);
+  assert.match(messages[0], /네이버 로그인 SDK/);
+
+  const modalStart = current.indexOf("function showLogin() {");
+  const modalEnd = current.indexOf("// [유저 권한", modalStart);
+  let click, shown, alertMessage;
+  const jquery = () => ({
+    css() {}, html() {}, show() {},
+    on: (event, callback) => { click = callback; }
+  });
+  const modal = {
+    $: jquery, naverLogin: null,
+    tSafe: (key, fallback) => fallback,
+    console: { warn() {} },
+    alert: message => { alertMessage = message; },
+    openModal: id => { shown = id; }
+  };
+  vm.createContext(modal);
+  vm.runInContext(current.slice(modalStart, modalEnd), modal);
+  modal.showLogin();
+  assert.equal(shown, "loginModal");
+  click();
+  assert.match(alertMessage, /네이버 로그인을 사용할 수 없습니다/);
+});
+
 test("Naver admin credentials are saved before returning, and storage failure is visible", () => {
   const admin = harness({ naver: true, storage: { rr_admin_naver_return: "1" } });
   admin.run(naverPage);

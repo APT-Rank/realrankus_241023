@@ -117,6 +117,9 @@ test("dashboard loads bounded details, escapes content and reports read failures
   const queries = [];
   const copied = [];
   const toasts = [];
+  const removed = [];
+  let confirmDelete = false;
+  let removeResult = () => Promise.resolve();
   const firebase = {
     apps: [{}],
     auth: () => ({ onAuthStateChanged() {} }),
@@ -124,6 +127,7 @@ test("dashboard loads bounded details, escapes content and reports read failures
       ref: path => ({
         orderByKey() { return this; },
         limitToLast(limit) { queries.push({ path, limit }); return this; },
+        remove() { removed.push(path); return removeResult(); },
         once: () => path.endsWith("2026-12-08")
           ? Promise.reject(new Error("permission denied"))
           : Promise.resolve({ val: () => ({
@@ -135,7 +139,8 @@ test("dashboard loads bounded details, escapes content and reports read failures
   };
   const context = {
     firebase,
-    window: {},
+    window: { confirm: () => confirmDelete },
+    auth_uid: "test-admin",
     navigator: { clipboard: { writeText: async text => { copied.push(text); } } },
     document: {
       getElementById: id => {
@@ -151,7 +156,7 @@ test("dashboard loads bounded details, escapes content and reports read failures
     Set, Date, Number, Object
   };
   const dashboard = fs.readFileSync("admin\\js\\admin_dashboard.js", "utf8")
-    .replace(/\}\)\(\);\s*$/, "window.testDashboard = { state, fetchErrorDetails, renderPainRadar, copyErrorDetail, populateSecurityRulesSnippet };})();");
+    .replace(/\}\)\(\);\s*$/, "window.testDashboard = { state, fetchErrorDetails, renderPainRadar, copyErrorDetail, deleteErrorDetail, populateSecurityRulesSnippet };})();");
   vm.createContext(context);
   vm.runInContext(dashboard, context);
   const api = context.window.testDashboard;
@@ -183,8 +188,116 @@ test("dashboard loads bounded details, escapes content and reports read failures
   context.navigator.clipboard = null;
   await api.copyErrorDetail(0);
   assert.match(toasts.at(-1), /클립보드를 사용할 수 없습니다/);
+  assert.match(elements.tbodyErrorDetails.innerHTML, /data-delete-error-index="1"/);
+  await api.deleteErrorDetail(1);
+  assert.equal(removed.length, 0);
+  confirmDelete = true;
+  removeResult = () => Promise.reject(new Error("permission denied"));
+  await api.deleteErrorDetail(1);
+  assert.match(toasts.at(-1), /삭제에 실패/);
+  assert.equal(api.state.errorDetailRecords.length, 2);
+  assert.match(elements.tbodyErrorDetails.innerHTML, /data-delete-error-index="1"/);
+  let finishDelete;
+  removeResult = () => new Promise(resolve => { finishDelete = resolve; });
+  const pending = api.deleteErrorDetail(1);
+  assert.equal(removed.at(-1), "AdminMetrics/error_details/2026-12-09/one");
+  assert.match(elements.tbodyErrorDetails.innerHTML, /data-delete-error-index="1"[^>]*disabled/);
+  finishDelete();
+  await pending;
+  assert.match(toasts.at(-1), /집계는 유지/);
+  assert.equal(api.state.errorDetailRecords.length, 1);
+  assert.equal(api.state.errorDetailRecords[0].id, "two");
+  assert.equal(api.state.cache.errorDetails["2026-12-09"].one, undefined);
+  assert.doesNotMatch(elements.tbodyErrorDetails.innerHTML, /&lt;img&gt;/);
   api.populateSecurityRulesSnippet();
   const rules = JSON.parse(elements.rtdbRulesSnippet.textContent);
-  assert.equal(rules.rules.AdminMetrics.error_details.$date.$event[".write"], "!data.exists()");
+  const writeRule = rules.rules.AdminMetrics.error_details.$date.$event[".write"];
+  const allows = (exists, newExists, auth) => vm.runInNewContext(writeRule, {
+    data: { exists: () => exists }, newData: { exists: () => newExists }, auth
+  });
+  assert.equal(allows(false, true, null), true);
+  assert.equal(allows(true, false, { uid: "test-admin" }), true);
+  assert.equal(allows(true, false, null), false);
+  assert.equal(allows(true, false, { uid: "other" }), false);
+  assert.equal(allows(true, true, { uid: "test-admin" }), false);
   assert.equal(rules.rules.AdminMetrics.error_details.$date.$event.$other[".validate"], false);
+});
+
+test("deletes only the selected error aggregate across the selected dates", async () => {
+  const elements = {};
+  const updates = [];
+  const toasts = [];
+  let confirmed = false;
+  let write = () => Promise.resolve();
+  const context = {
+    firebase: {
+      apps: [{}],
+      auth: () => ({ onAuthStateChanged() {} }),
+      database: () => ({ ref: path => ({
+        update: values => { updates.push({ path, values }); return write(); }
+      }) })
+    },
+    auth_uid: "test-admin",
+    window: { confirm: () => confirmed },
+    document: {
+      getElementById: id => {
+        if (id === "toastBox") return { appendChild: el => toasts.push(el.textContent) };
+        if (!elements[id]) elements[id] = {};
+        return elements[id];
+      },
+      createElement: () => ({ style: {} })
+    },
+    console: { warn() {} },
+    setTimeout() {}
+  };
+  const dashboard = fs.readFileSync("admin\\js\\admin_dashboard.js", "utf8")
+    .replace(/\}\)\(\);\s*$/, "window.testDashboard = { state, aggregatePeriod, renderErrorLogs, deleteErrorLog, populateSecurityRulesSnippet, setRenderAll: fn => { renderAll = fn; } };})();");
+  vm.createContext(context);
+  vm.runInContext(dashboard, context);
+  const api = context.window.testDashboard;
+  const date1 = "2026-12-08", date2 = "2026-12-09", otherDate = "2026-12-10";
+  api.state.dates = [date1, date2];
+  api.state.cache.adminMetrics[date1] = { errors: { error_a: 2, error_b: 1 }, service_stats: { app: { errors: 3 } } };
+  api.state.cache.adminMetrics[date2] = { errors: { error_a: 4 } };
+  api.state.cache.adminMetrics[otherDate] = { errors: { error_a: 8 } };
+  api.state.cache.errorDetails[date1] = { detail: { message: "error_a" } };
+  api.setRenderAll(() => api.renderErrorLogs(api.aggregatePeriod(api.state.dates).errorTotals));
+  api.renderErrorLogs(api.aggregatePeriod(api.state.dates).errorTotals);
+  assert.match(elements.tbodyErrorLogs.innerHTML, /data-delete-error-log-index="0"/);
+
+  await api.deleteErrorLog(0);
+  assert.equal(updates.length, 0);
+  confirmed = true;
+  write = () => Promise.reject(new Error("permission denied"));
+  await api.deleteErrorLog(0);
+  assert.match(toasts.at(-1), /삭제에 실패/);
+  assert.equal(api.state.cache.adminMetrics[date1].errors.error_a, 2);
+  let finishWrite;
+  write = () => new Promise(resolve => { finishWrite = resolve; });
+  const pending = api.deleteErrorLog(0);
+  assert.equal(updates.at(-1).path, "AdminMetrics/daily");
+  assert.deepEqual(JSON.parse(JSON.stringify(updates.at(-1).values)), {
+    "2026-12-08/errors/error_a": null,
+    "2026-12-09/errors/error_a": null
+  });
+  assert.match(elements.tbodyErrorLogs.innerHTML, /data-delete-error-log-index="0"[^>]*disabled/);
+  finishWrite();
+  await pending;
+  assert.equal(api.state.cache.adminMetrics[date1].errors.error_a, undefined);
+  assert.equal(api.state.cache.adminMetrics[date2].errors.error_a, undefined);
+  assert.equal(api.state.cache.adminMetrics[date1].errors.error_b, 1);
+  assert.equal(api.state.cache.adminMetrics[otherDate].errors.error_a, 8);
+  assert.equal(api.state.cache.adminMetrics[date1].service_stats.app.errors, 3);
+  assert.equal(api.state.cache.errorDetails[date1].detail.message, "error_a");
+  assert.match(toasts.at(-1), /서비스별 건수는 유지/);
+  assert.doesNotMatch(elements.tbodyErrorLogs.innerHTML, /error a/);
+
+  api.populateSecurityRulesSnippet();
+  const rules = JSON.parse(elements.rtdbRulesSnippet.textContent);
+  const writeRule = rules.rules.AdminMetrics.daily.$date.errors.$key[".write"];
+  const allows = (exists, auth) => vm.runInNewContext(writeRule, { newData: { exists: () => exists }, auth });
+  assert.equal(allows(true, null), true);
+  assert.equal(allows(false, { uid: "test-admin" }), true);
+  assert.equal(allows(false, null), false);
+  assert.equal(allows(false, { uid: "other" }), false);
 });

@@ -1439,15 +1439,20 @@
           // 외부 래퍼(#step3MapWrap) 크기 변화만 관찰해 피드백 루프 없이 네이버 지도 리사이즈
           var wrapEl = document.getElementById("step3MapWrap");
           if (wrapEl && typeof ResizeObserver !== "undefined") {
-            var lastW = 0, lastH = 0;
+            var lastW = 0, lastH = 0, roRaf = null;
+            // 같은 프레임 내 재리사이즈로 인한 "ResizeObserver loop" 경고 방지를 위해 다음 프레임으로 지연
             var ro = new ResizeObserver(function () {
-              var w = wrapEl.clientWidth;
-              var h = wrapEl.clientHeight;
-              if (mapObj && w > 0 && h > 0 && (w !== lastW || h !== lastH)) {
-                lastW = w;
-                lastH = h;
-                mapObj.setSize(new naver.maps.Size(w, h));
-              }
+              if (roRaf) cancelAnimationFrame(roRaf);
+              roRaf = requestAnimationFrame(function () {
+                roRaf = null;
+                var w = wrapEl.clientWidth;
+                var h = wrapEl.clientHeight;
+                if (mapObj && w > 0 && h > 0 && (w !== lastW || h !== lastH)) {
+                  lastW = w;
+                  lastH = h;
+                  mapObj.setSize(new naver.maps.Size(w, h));
+                }
+              });
             });
             ro.observe(wrapEl);
           }

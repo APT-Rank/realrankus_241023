@@ -28,7 +28,10 @@
     activeTab: "overview",
     selectedService: "ALL",
     charts: {},
+    errorLogEntries: [],
+    deletingErrorLogs: new Set(),
     errorDetailRecords: [],
+    deletingErrorDetails: new Set(),
     cache: {
       usersLoaded: false,
       users: {},
@@ -64,15 +67,15 @@
   ]);
 
   const MENU_LABELS = {
-    aptrank: "종합 랭킹(메인)",
-    aptrank_PRICE: "시세/가격",
+    aptrank: "리얼랭커스",
+    aptrank_PRICE: "실거래가",
     aptrank_THEME: "테마",
     aptrank_BIZ: "BIZ",
     aptrank_NEWS: "뉴스",
     aptrank_OP: "오피스텔",
     MoneyFlow: "머니플로우",
     cityclass: "시티클래스",
-    aptrank_PriceCal: "가격계산기",
+    aptrank_PriceCal: "분양가계산기",
     realplanner: "리얼플래너",
     complex3d: "단지 3D",
     floorplan3d: "평면도 3D",
@@ -277,6 +280,67 @@
       console.warn("[AdminDashboard] Error detail copy failed:", err);
       showToast("로그 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
     }
+  }
+
+  async function deleteErrorDetail(index) {
+    const entry = Number.isInteger(index) ? state.errorDetailRecords[index] : null;
+    if (!entry) {
+      console.warn("[AdminDashboard] Error detail no longer available:", index);
+      showToast("로그를 찾을 수 없습니다. 새로고침해 주세요.");
+      return;
+    }
+    const key = `${entry.date}/${entry.id}`;
+    if (state.deletingErrorDetails.has(key)) return;
+    if (!window.confirm("이 상세 로그를 영구 삭제하시겠습니까?\n발생 건수 집계는 삭제되지 않습니다.")) return;
+
+    state.deletingErrorDetails.add(key);
+    renderErrorDetails();
+    try {
+      await db.ref("AdminMetrics/error_details/" + key).remove();
+      const cached = state.cache.errorDetails[entry.date];
+      if (cached) delete cached[entry.id];
+      showToast("상세 로그를 삭제했습니다. 발생 건수 집계는 유지됩니다.");
+    } catch (err) {
+      console.warn("[AdminDashboard] Error detail delete failed:", err && (err.code || err.message) || err);
+      showToast("상세 로그 삭제에 실패했습니다. RTDB 권한과 연결을 확인해 주세요.");
+    } finally {
+      state.deletingErrorDetails.delete(key);
+      renderErrorDetails();
+    }
+  }
+
+  async function deleteErrorLog(index) {
+    const entry = Number.isInteger(index) ? state.errorLogEntries[index] : null;
+    if (!entry || !state.dates.length) {
+      console.warn("[AdminDashboard] Error aggregate no longer available:", index);
+      showToast("에러 집계를 찾을 수 없습니다. 새로고침해 주세요.");
+      return;
+    }
+    const key = entry[0];
+    if (state.deletingErrorLogs.has(key)) return;
+    const dates = state.dates.slice();
+    if (!window.confirm(`선택 기간(${dates[0]} ~ ${dates[dates.length - 1]})의 이 에러 유형 집계를 영구 삭제하시겠습니까?\n상세 로그와 서비스별 에러 건수는 유지됩니다.`)) return;
+
+    state.deletingErrorLogs.add(key);
+    renderErrorLogs(aggregatePeriod(state.dates).errorTotals);
+    const updates = {};
+    dates.forEach((date) => { updates[`${date}/errors/${key}`] = null; });
+    try {
+      await db.ref("AdminMetrics/daily").update(updates);
+    } catch (err) {
+      console.warn("[AdminDashboard] Error aggregate delete failed:", err && (err.code || err.message) || err);
+      state.deletingErrorLogs.delete(key);
+      renderErrorLogs(aggregatePeriod(state.dates).errorTotals);
+      showToast("에러 집계 삭제에 실패했습니다. RTDB 권한과 연결을 확인해 주세요.");
+      return;
+    }
+    dates.forEach((date) => {
+      const daily = state.cache.adminMetrics[date];
+      if (daily && daily.errors) delete daily.errors[key];
+    });
+    state.deletingErrorLogs.delete(key);
+    renderAll();
+    showToast("선택 기간의 에러 유형 집계를 삭제했습니다. 상세 로그와 서비스별 건수는 유지됩니다.");
   }
 
   function isMobileViewport() {
@@ -500,8 +564,14 @@
       navigator.clipboard.writeText(txt).then(() => showToast("RTDB 보안 규칙이 클립보드에 복사되었습니다."));
     });
     document.getElementById("tbodyErrorDetails").addEventListener("click", (ev) => {
-      const button = ev.target.closest("button[data-error-index]");
-      if (button) copyErrorDetail(Number(button.dataset.errorIndex));
+      const button = ev.target.closest("button[data-error-index], button[data-delete-error-index]");
+      if (!button) return;
+      if (button.dataset.deleteErrorIndex !== undefined) deleteErrorDetail(Number(button.dataset.deleteErrorIndex));
+      else copyErrorDetail(Number(button.dataset.errorIndex));
+    });
+    document.getElementById("tbodyErrorLogs").addEventListener("click", (ev) => {
+      const button = ev.target.closest("button[data-delete-error-log-index]");
+      if (button) deleteErrorLog(Number(button.dataset.deleteErrorLogIndex));
     });
 
     // Table filters
@@ -527,7 +597,7 @@
         i + 1, r.name, r.aptrank, r.price, r.total, r.prevTotal, r.delta.text
       ]);
       exportCsv(`realrankus_regions_${state.startDate}_${state.endDate}.csv`,
-        ["순위", "지역", "종합(aptrank)", "시세(PRICE)", "합계", "이전기간합계", "증감률"], rows);
+        ["순위", "지역", "리얼랭커스", "실거래가", "합계", "이전기간합계", "증감률"], rows);
     });
 
     document.getElementById("btnExportViralComplexCsv").addEventListener("click", () => {
@@ -1109,7 +1179,7 @@
     strip.innerHTML = chips
       .map(
         (c) =>
-          `<div class="insight-chip ${c.cls}"><i class="fa-solid ${c.icon}"></i><span>${escapeHtml(c.text)}</span></div>`
+          `<div class="insight-chip ${c.cls}"><span>${escapeHtml(c.text)}</span></div>`
       )
       .join("");
   }
@@ -1218,7 +1288,7 @@
         val: fmtNum(dispPv),
         delta: calcDelta(dispPv, dispPrevPv),
         sub: `일평균 ${fmtNum(Math.round(dispPv / span))}`,
-        icon: "fa-chart-simple",
+        //icon: "fa-chart-simple",
         color: "#06b6d4",
       },
       {
@@ -1226,7 +1296,7 @@
         val: fmtNum(totalUsers),
         delta: calcDelta(cur.totalLogins, prev.totalLogins),
         sub: `기간 신규 +${fmtNum(cur.totalSignups)} · 로그인 ${fmtNum(cur.totalLogins)}`,
-        icon: "fa-users",
+        //icon: "fa-users",
         color: "#6366f1",
       },
       {
@@ -1234,7 +1304,7 @@
         val: fmtNum(cur.totalSharesAllChannels),
         delta: calcDelta(cur.totalSharesAllChannels, prev.totalSharesAllChannels),
         sub: `가격예측 카드 ${fmtNum(cur.predShareCount)}건`,
-        icon: "fa-share-from-square",
+        //icon: "fa-share-from-square",
         color: "#10b981",
       },
       {
@@ -1242,7 +1312,7 @@
         val: fmtNum(cur.predVisitorCount),
         delta: calcDelta(kFactor, prevK),
         sub: `K-Factor ${kFactor.toFixed(2)} (활성률 ${fmtPct(cur.predShareCount ? (cur.activePredShareCount / cur.predShareCount) * 100 : 0)})`,
-        icon: "fa-bolt",
+        //icon: "fa-bolt",
         color: "#f59e0b",
       },
       {
@@ -1250,7 +1320,7 @@
         val: fmtNum(cur.totalComplexViews),
         delta: calcDelta(cur.totalComplexViews, prev.totalComplexViews),
         sub: `고유 단지 ${fmtNum(Object.keys(cur.complexViewTotals).length)}개`,
-        icon: "fa-building",
+        //icon: "fa-building",
         color: "#38bdf8",
       },
       {
@@ -1258,7 +1328,7 @@
         val: fmtNum(cur.totalPricePredRuns),
         delta: calcDelta(cur.totalPricePredRuns, prev.totalPricePredRuns),
         sub: `예측 모달 오픈 ${fmtNum(cur.funnelTotals.price_pred_open || 0)}회`,
-        icon: "fa-wand-magic-sparkles",
+        //icon: "fa-wand-magic-sparkles",
         color: "#8b5cf6",
       },
       {
@@ -1269,7 +1339,7 @@
           Object.values(prev.zeroSearchTotals).reduce((a, b) => a + b, 0)
         ),
         sub: `고유 실패 키워드 ${fmtNum(Object.keys(cur.zeroSearchTotals).length)}종`,
-        icon: "fa-magnifying-glass-minus",
+        //icon: "fa-magnifying-glass-minus",
         color: "#f59e0b",
       },
       {
@@ -1280,7 +1350,7 @@
           Object.values(prev.errorTotals).reduce((a, b) => a + b, 0)
         ),
         sub: `유형 ${fmtNum(Object.keys(cur.errorTotals).length)}종`,
-        icon: "fa-bug",
+        //icon: "fa-bug",
         color: "#f43f5e",
       },
     ];
@@ -1288,10 +1358,10 @@
     document.getElementById("kpiGrid").innerHTML = kpis
       .map(
         (k) => `
-      <div class="kpi-card" style="--kpi-accent:${k.color};">
+      <div class="kpi-card">
         <div class="kpi-head">
           <span class="kpi-label">${escapeHtml(k.label)}</span>
-          <span class="kpi-icon"><i class="fa-solid ${k.icon}"></i></span>
+
         </div>
         <div class="kpi-value num">${escapeHtml(k.val)}</div>
         <div class="kpi-foot">
@@ -1504,14 +1574,14 @@
         },
         series: [
           {
-            name: "종합(aptrank)",
+            name: "리얼랭커스",
             type: "bar",
             stack: "reg",
             data: top20.map((r) => r.aptrank),
             itemStyle: { color: "#06b6d4" },
           },
           {
-            name: "시세(PRICE)",
+            name: "실거래가",
             type: "bar",
             stack: "reg",
             data: top20.map((r) => r.price),
@@ -1608,7 +1678,7 @@
       .map(
         (k) => `
       <div class="kpi-card" style="--kpi-accent:${k.color};">
-        <div class="kpi-head"><span class="kpi-label">${escapeHtml(k.label)}</span><span class="kpi-icon"><i class="fa-solid ${k.icon}"></i></span></div>
+        <div class="kpi-head"><span class="kpi-label">${escapeHtml(k.label)}</span></div>
         <div class="kpi-value num">${escapeHtml(k.val)}</div>
         <div class="kpi-foot"><span>${escapeHtml(k.sub)}</span><span class="delta-badge ${k.delta.dir} num">${escapeHtml(k.delta.text)}</span></div>
       </div>`
@@ -1760,7 +1830,8 @@
       const likes = typeof likeNode === "number" ? likeNode : Number(likeNode && (likeNode.like || likeNode.count)) || 0;
 
       const name = meta.name || shareObj.aptName || `단지 #${code}`;
-      const region = [meta.sido, meta.gungu, meta.dong].filter(Boolean).join(" ") || "-";
+      // sido/gungu/dong은 누적 표기("서울 강남구 역삼동")이므로 가장 마지막 값만 사용
+      const region = meta.dong || meta.gungu || meta.sido || "-";
       const delta = calcDelta(views, prevViews);
       const engagement = shareObj.shares + shareObj.visitors + Math.min(likes, 50);
 
@@ -2148,21 +2219,30 @@
       : `<tr><td colspan="3" class="empty-note">선택 기간 내 검색 결과 없음(0건) 기록이 없습니다.</td></tr>`;
 
     // Error log table
-    const errList = Object.entries(cur.errorTotals)
+    renderErrorLogs(cur.errorTotals);
+    renderErrorDetails();
+  }
+
+  function renderErrorLogs(errorTotals) {
+    const errList = Object.entries(errorTotals)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 40);
+    state.errorLogEntries = errList;
     document.getElementById("tbodyErrorLogs").innerHTML = errList.length
       ? errList
           .map(
-            ([msg, cnt]) => `
+            ([msg, cnt], index) => `
           <tr>
             <td style="word-break:break-all;"><span class="tag-badge rose">ERR</span> ${escapeHtml(msg.replace(/_/g, " "))}</td>
             <td class="right num"><strong>${fmtNum(cnt)}</strong></td>
+            <td><button type="button" class="btn-secondary-sm" data-delete-error-log-index="${index}" aria-label="에러 유형 집계 삭제"${state.deletingErrorLogs.has(msg) ? " disabled" : ""}>${state.deletingErrorLogs.has(msg) ? "삭제 중" : "삭제"}</button></td>
           </tr>`
           )
           .join("")
-      : `<tr><td colspan="2" class="empty-note">선택 기간 내 기록된 클라이언트/API 에러가 없습니다.</td></tr>`;
+      : `<tr><td colspan="3" class="empty-note">선택 기간 내 기록된 클라이언트/API 에러가 없습니다.</td></tr>`;
+  }
 
+  function renderErrorDetails() {
     const failedDates = state.dates.filter((d) => state.cache.errorDetails[d] === null);
     const records = state.dates.flatMap((date) =>
       Object.entries(state.cache.errorDetails[date] || {}).map(([id, record]) => ({ date, id, record })))
@@ -2174,7 +2254,7 @@
       ? `상세 로그를 읽지 못한 날짜: ${failedDates.join(", ")}. RTDB 권한을 확인하고 새로고침하세요.`
       : "날짜별 최근 100건 중 최대 100건 표시. 상세 수집 이전 로그는 집계만 표시됩니다.";
     document.getElementById("tbodyErrorDetails").innerHTML = records.length
-      ? records.map(({ record }, index) => {
+      ? records.map(({ date: logDate, id, record }, index) => {
           const time = Number(record.timestamp);
           const date = Number.isFinite(time) && time > 0 ? new Date(time).toLocaleString("ko-KR") : "-";
           const details = [
@@ -2184,7 +2264,8 @@
             `위치: ${record.source || "-"}`,
             `호출 위치:\n${record.stack || "-"}`,
           ].join("\n");
-          return `<tr><td><button type="button" class="btn-secondary-sm" data-error-index="${index}" aria-label="오류 상세 로그 복사">복사</button></td><td>${escapeHtml(date)}</td><td>${escapeHtml(String(record.service || "-"))}</td><td><pre style="white-space:pre-wrap;word-break:break-all;margin:0;font:inherit;">${escapeHtml(details)}</pre></td></tr>`;
+          const deleting = state.deletingErrorDetails.has(`${logDate}/${id}`);
+          return `<tr><td><button type="button" class="btn-secondary-sm" data-error-index="${index}" aria-label="오류 상세 로그 복사">복사</button> <button type="button" class="btn-secondary-sm" data-delete-error-index="${index}" aria-label="오류 상세 로그 삭제"${deleting ? " disabled" : ""}>${deleting ? "삭제 중" : "삭제"}</button></td><td>${escapeHtml(date)}</td><td>${escapeHtml(String(record.service || "-"))}</td><td><pre style="white-space:pre-wrap;word-break:break-all;margin:0;font:inherit;">${escapeHtml(details)}</pre></td></tr>`;
         }).join("")
       : `<tr><td colspan="4" class="empty-note">${failedDates.length ? "상세 로그를 불러오지 못했습니다." : "선택 기간 내 상세 로그가 없습니다."}</td></tr>`;
   }
@@ -2208,6 +2289,12 @@
               }
             }
           },
+          "errors": {
+            "$key": {
+              ".write": "newData.exists() || (auth != null && auth.uid === '${uid}')",
+              ".validate": "newData.isNumber()"
+            }
+          },
           "$category": {
             "$key": {
               ".write": true,
@@ -2224,7 +2311,7 @@
       "error_details": {
         "$date": {
           "$event": {
-            ".write": "!data.exists()",
+            ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && auth != null && auth.uid === '${uid}')",
             ".validate": "newData.hasChildren(['timestamp', 'service', 'tag', 'name', 'message', 'environment', 'browser', 'platform', 'source', 'stack'])",
             "timestamp": { ".validate": "newData.isNumber()" },
             "service": { ".validate": "newData.isString() && newData.val().length <= 32" },

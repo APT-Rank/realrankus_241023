@@ -175,7 +175,9 @@ function updateRadarComplexVisitInfo(searchCode, rawLawAddr, isEn) {
 
   if (typeof realrankus_visit === 'function') {
     try {
-      realrankus_visit(codeStr, visitSido, visitGungu, visitDong);
+      var curRadar = window.currentRadarAptData;
+      var visitName = (curRadar && String(curRadar["검색코드"]) === codeStr && curRadar["아파트명"]) ? curRadar["아파트명"] : "";
+      realrankus_visit(codeStr, visitSido, visitGungu, visitDong, visitName);
     } catch (e) {
       console.warn("realrankus_visit 실행 경고:", e);
     }
