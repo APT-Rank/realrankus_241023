@@ -2326,7 +2326,7 @@
             `호출 위치:\n${record.stack || "-"}`,
           ].join("\n");
           const deleting = state.deletingErrorDetails.has(`${logDate}/${id}`);
-          return `<tr><td><button type="button" class="btn-secondary-sm" data-error-index="${index}" aria-label="오류 상세 로그 복사">복사</button> <button type="button" class="btn-secondary-sm" data-delete-error-index="${index}" aria-label="오류 상세 로그 삭제"${deleting ? " disabled" : ""}>${deleting ? "삭제 중" : "삭제"}</button></td><td>${escapeHtml(date)}</td><td>${escapeHtml(String(record.service || "-"))}</td><td><pre style="white-space:pre-wrap;word-break:break-all;margin:0;font:inherit;">${escapeHtml(details)}</pre></td></tr>`;
+          return `<tr><td class="error-detail-actions"><button type="button" class="btn-secondary-sm" data-error-index="${index}" aria-label="오류 상세 로그 복사">복사</button> <button type="button" class="btn-secondary-sm" data-delete-error-index="${index}" aria-label="오류 상세 로그 삭제"${deleting ? " disabled" : ""}>${deleting ? "삭제 중" : "삭제"}</button></td><td class="error-detail-time">${escapeHtml(date)}</td><td class="error-detail-service">${escapeHtml(String(record.service || "-"))}</td><td class="error-detail-text"><pre style="white-space:pre-wrap;word-break:break-all;margin:0;font:inherit;">${escapeHtml(details)}</pre></td></tr>`;
         }).join("")
       : `<tr><td colspan="4" class="empty-note">${failedDates.length ? "상세 로그를 불러오지 못했습니다." : "선택 기간 내 상세 로그가 없습니다."}</td></tr>`;
   }

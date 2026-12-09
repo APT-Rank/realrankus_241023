@@ -976,6 +976,7 @@ $(document).ready(function () {
 
     filterSelector_width = window.innerWidth - 80;
     $("#filterSelector").css({ width: filterSelector_width + "px" });
+    syncGradeSelectorHeight();
     if (!filter_ui) {
       $("#filterSelector").hide();
       $("#gradeSelector").hide();
@@ -1126,6 +1127,24 @@ function writeIdxedDB(searchingData) {
     var db = request.result;
     const transaction = db.transaction(["complex"], "readwrite");
   };
+}
+
+/**
+ * 모바일에서 #gradeSelector 높이를 #filterSelector(내용에 따라 가변)와 동일하게 유지합니다.
+ */
+function syncGradeSelectorHeight() {
+  var filterEl = document.getElementById("filterSelector");
+  var gradeEl = document.getElementById("gradeSelector");
+  if (!filterEl || !gradeEl || !isMobile) return;
+  var apply = function () {
+    var h = filterEl.offsetHeight;
+    if (h > 0) gradeEl.style.height = h + "px";
+  };
+  apply();
+  if (typeof ResizeObserver === "function" && !filterEl._rrGradeSync) {
+    filterEl._rrGradeSync = new ResizeObserver(apply);
+    filterEl._rrGradeSync.observe(filterEl);
+  }
 }
 
 /**
@@ -2404,6 +2423,7 @@ function updateTable(month, region) {
 
       listHtmlParts.push("<div id='blank_list' style='height: " + blank_height + "'></div>");
       $("#dataList").append(listHtmlParts.join(""));
+      revealPredPromoStrip();
       if (!(minValue == 0 && maxValue == 60)) {
         $(".aptPrice").css({ color: "#fe4040", "font-weight": "600" });
       }
@@ -4532,6 +4552,7 @@ function updateRegionTable(month, region) {
       $("#dataList").append(addon_html);
     }
     $("#dataList").append("<div style='height: " + blank_height + "'></div>");
+    revealPredPromoStrip();
 
     if (!isMobile) {
       region_center = new naver.maps.LatLng(regData.data[0]["y"], regData.data[0]["x"]);
@@ -7391,11 +7412,34 @@ function triggerPredPromoSearch() {
   }
 }
 
+// 목록(#dataList) 렌더링이 끝난 뒤에 함께 노출해 레이아웃 이동을 막는다.
+// 프로모션 배너가 보이는 동안에는 같은 자리의 파트너 광고(.partBox)를 숨기고, 배너를 닫으면 광고를 보여 준다.
+function revealPredPromoStrip() {
+  var el = document.getElementById("rrPredPromoStrip");
+  if (!el) return;
+  el.classList.add("is-ready");
+  if (el.style.display !== "none") {
+    var wrapper = document.getElementById("dataList_wrapper");
+    if (wrapper) wrapper.classList.add("has-pred-promo");
+  }
+}
+
 function dismissPredPromoStrip(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   var el = document.getElementById("rrPredPromoStrip");
   if (el) el.style.display = "none";
+  var wrapper = document.getElementById("dataList_wrapper");
+  if (wrapper) wrapper.classList.remove("has-pred-promo");
   try { sessionStorage.setItem("rr_pred_promo_closed", "1"); } catch (e) {}
+  // 광고 데이터가 목록 렌더링보다 늦게 로드돼 광고가 없던 경우, 목록 맨 위에 광고를 넣는다.
+  if (!document.querySelector("#dataList > .partBox") && typeof show_partnership === "function") {
+    try {
+      show_partnership();
+      $("#dataList > .partBox").prependTo("#dataList");
+    } catch (e) {
+      console.warn("show_partnership skipped:", e);
+    }
+  }
 }
 
 document.addEventListener("DOMContentLoaded", function () {
