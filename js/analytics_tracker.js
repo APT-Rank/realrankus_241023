@@ -7,6 +7,7 @@
  *   AdminMetrics/daily/{YYYY-MM-DD}/{category}/{key}
  *   AdminMetrics/daily/{YYYY-MM-DD}/service_stats/{serviceKey}/{metric}
  *   AdminMetrics/complex_meta/{complexCode}
+ *   AdminMetrics/error_details/{YYYY-MM-DD}/{eventId}
  */
 (function () {
   "use strict";
@@ -63,7 +64,10 @@
 
   var restWarned = false;
   function sendViaRest(incMap, setItems) {
-    if (typeof fetch !== "function") return;
+    if (typeof fetch !== "function") {
+      console.warn("[RRAnalytics] RTDB REST unavailable: fetch is not supported");
+      return;
+    }
     var incKeys = Object.keys(incMap);
     if (incKeys.length > 0) {
       var payload = {};
@@ -94,8 +98,14 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(it.value),
           keepalive: true,
-        }).catch(function () {});
-      } catch (e) {}
+        }).then(function (res) {
+          if (!res.ok) console.warn("[RRAnalytics] detail update failed:", res.status);
+        }).catch(function (err) {
+          console.warn("[RRAnalytics] detail update failed:", err && err.message || err);
+        });
+      } catch (e) {
+        console.warn("[RRAnalytics] detail update failed:", e && e.message || e);
+      }
     }
   }
 
@@ -136,8 +146,12 @@
       }
       for (var j = 0; j < setItems.length; j++) {
         try {
-          firebase.database().ref(setItems[j].path).update(setItems[j].value).catch(function () {});
-        } catch (e) {}
+          firebase.database().ref(setItems[j].path).update(setItems[j].value).catch(function (err) {
+            console.warn("[RRAnalytics] detail update failed:", err && (err.code || err.message) || err);
+          });
+        } catch (e) {
+          console.warn("[RRAnalytics] detail update failed:", e && e.message || e);
+        }
       }
     } else {
       sendViaRest(incMap, setItems);
@@ -204,6 +218,46 @@
   }
 
   var currentService = detectPageKey();
+
+  // Only retain known browser-generated messages; arbitrary exception text can contain user data.
+  function safeErrorMessage(message) {
+    var text = String(message || "").slice(0, 200);
+    if (/^(?:Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError|Error): )?(?:[A-Za-z_$][\w$]{0,40} is not defined|[A-Za-z_$][\w$.]{0,80} is not a function|Cannot read properties of (?:undefined|null) \(reading '[A-Za-z_$][\w$]{0,40}'\)|Failed to fetch|NetworkError when attempting to fetch resource\.?|Script error\.?)$/.test(text)) return text;
+    if (/^API_ERROR_\d{3}$/.test(text)) return text;
+    return "message omitted";
+  }
+
+  function errorLocation(url, line, column) {
+    var match = String(url || "").split(/[?#]/)[0].match(/(?:^|\/)([A-Za-z0-9_.-]{1,100}\.(?:js|html))$/i);
+    if (!match) return "";
+    var result = match[1];
+    if (Number(line) > 0) result += ":" + Math.floor(Number(line));
+    if (Number(column) > 0) result += ":" + Math.floor(Number(column));
+    return result;
+  }
+
+  function safeStack(stack) {
+    return String(stack || "").split("\n").slice(0, 21).map(function (line) {
+      var match = line.match(/((?:https?:\/\/|\/)[^\s()]+?):(\d+):(\d+)\)?$/);
+      return match ? errorLocation(match[1], match[2], match[3]) : "";
+    }).filter(Boolean).slice(0, 10).join("\n");
+  }
+
+  function browserVersion() {
+    var ua = navigator.userAgent || "";
+    var match = ua.match(/(?:Edg|OPR|Chrome|Firefox|Version)\/[\d.]+/);
+    return match ? match[0].slice(0, 40) : "unknown";
+  }
+
+  function platformName() {
+    var ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+    if (/Android/i.test(ua)) return "Android";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Macintosh|Mac OS X/i.test(ua)) return "macOS";
+    if (/Linux/i.test(ua)) return "Linux";
+    return "unknown";
+  }
 
   var api = {
     getServiceKey: function () {
@@ -294,14 +348,37 @@
       enqueueInc("zero_search", sanitizeKey(q, 32), 1);
     },
 
-    trackError: function (tag, message) {
+    // API failures must be reported explicitly, e.g. trackError("API", "API_ERROR_500").
+    trackError: function (tag, message, details) {
       if (isExcluded()) return;
       if (errorCountInSession >= MAX_ERRORS_PER_SESSION) return;
       errorCountInSession++;
-      var svc = currentService || "app";
-      var label = svc + "_" + (tag ? tag + ":" : "") + String(message || "unknown").slice(0, 44);
+      details = details || {};
+      var svc = sanitizeKey(currentService || "app", 32);
+      var safeTag = /^[A-Za-z0-9_-]{1,24}$/.test(tag || "") ? tag : "ERROR";
+      var safeMessage = safeErrorMessage(message);
+      var label = svc + "_" + safeTag + ":" + safeMessage.slice(0, 44);
       enqueueInc("errors", sanitizeKey(label, 60), 1);
       enqueueServiceStat(svc, "errors", 1);
+      var now = Date.now();
+      var errorName = /^(?:Error|TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|AggregateError)$/.test(details.name || "") ? details.name : "Error";
+      var record = {
+        timestamp: now,
+        service: svc,
+        tag: safeTag,
+        name: errorName,
+        message: safeMessage,
+        environment: detectEnvKey(),
+        browser: browserVersion(),
+        platform: platformName(),
+        source: errorLocation(details.source, details.line, details.column) || "unknown",
+        stack: safeStack(details.stack) || "unavailable",
+      };
+      queue.push({
+        type: "set",
+        path: "AdminMetrics/error_details/" + getTodayStr() + "/" + now + "_" + Math.random().toString(36).slice(2, 12),
+        value: record,
+      });
     },
   };
 
@@ -318,11 +395,20 @@
   window.addEventListener("error", function (ev) {
     if (!ev || !ev.message) return;
     if (String(ev.message).indexOf("Script error") === 0) return;
-    api.trackError("JS", ev.message);
+    api.trackError("JS", ev.message, {
+      name: ev.error && ev.error.name,
+      stack: ev.error && ev.error.stack,
+      source: ev.filename,
+      line: ev.lineno,
+      column: ev.colno,
+    });
   });
 
   window.addEventListener("unhandledrejection", function (ev) {
     var msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "promise_rejection";
-    api.trackError("PROMISE", msg);
+    api.trackError("PROMISE", msg, {
+      name: ev && ev.reason && ev.reason.name,
+      stack: ev && ev.reason && ev.reason.stack,
+    });
   });
 })();

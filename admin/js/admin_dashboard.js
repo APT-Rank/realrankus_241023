@@ -28,6 +28,7 @@
     activeTab: "overview",
     selectedService: "ALL",
     charts: {},
+    errorDetailRecords: [],
     cache: {
       usersLoaded: false,
       users: {},
@@ -41,6 +42,7 @@
       legacyVisits: null, // { complexCode: { 'YYYY-MM-DD': count } }
       dailyConnection: {}, // date -> snapshot val
       adminMetrics: {}, // date -> snapshot val
+      errorDetails: {}, // date -> recent error records
     },
     readErrors: {}, // path -> error message
     computed: {
@@ -241,20 +243,98 @@
 
   function setStatus(text) {
     const el = document.getElementById("loadStatusText");
-    if (el) el.textContent = text;
+    if (el) {
+      el.textContent = text;
+      el.title = text;
+    }
+  }
+
+  async function copyErrorDetail(index) {
+    const entry = Number.isInteger(index) ? state.errorDetailRecords[index] : null;
+    if (!entry) {
+      console.warn("[AdminDashboard] Error detail no longer available:", index);
+      showToast("로그를 찾을 수 없습니다. 새로고침해 주세요.");
+      return;
+    }
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      console.warn("[AdminDashboard] Clipboard API unavailable");
+      showToast("클립보드를 사용할 수 없습니다. HTTPS와 브라우저 권한을 확인해 주세요.");
+      return;
+    }
+    const timestamp = Number(entry.record.timestamp);
+    const date = new Date(timestamp);
+    const occurredAt = Number.isFinite(timestamp) && timestamp > 0 && !Number.isNaN(date.getTime())
+      ? date.toISOString() : null;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({
+        log_date: entry.date,
+        log_id: entry.id,
+        occurred_at_utc: occurredAt,
+        record: entry.record,
+      }, null, 2));
+      showToast("오류 로그를 복사했습니다.");
+    } catch (err) {
+      console.warn("[AdminDashboard] Error detail copy failed:", err);
+      showToast("로그 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
+    }
   }
 
   function isMobileViewport() {
     return typeof window !== "undefined" && window.innerWidth <= 768;
   }
 
+  const CHART_THEME = {
+    tooltip: {
+      appendToBody: true,
+      confine: false,
+      className: "rr-chart-tooltip",
+      padding: 8,
+      textStyle: { fontSize: 12 },
+      enterable: true,
+      extraCssText: "z-index:110;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;",
+    },
+  };
+
   function getOrCreateChart(id) {
     const dom = document.getElementById(id);
     if (!dom) return null;
     if (!state.charts[id]) {
-      state.charts[id] = echarts.init(dom, null, { renderer: "canvas" });
+      const tooltip = {
+        ...CHART_THEME.tooltip,
+        position: (point, params, tooltipDom, rect, size) => {
+          const chartRect = dom.getBoundingClientRect();
+          const x = Math.max(8 - chartRect.left, Math.min(point[0] + 12, window.innerWidth - 8 - chartRect.left - size.contentSize[0]));
+          const y = Math.max(8 - chartRect.top, Math.min(point[1] + 12, window.innerHeight - 8 - chartRect.top - size.contentSize[1]));
+          return [x, y];
+        },
+      };
+      state.charts[id] = echarts.init(dom, { tooltip }, { renderer: "canvas" });
     }
     return state.charts[id];
+  }
+
+  function renderChartLegend(containerId, chart, data, seriesMode = false) {
+    const container = document.getElementById(containerId);
+    container.replaceChildren();
+    data.forEach((item, index) => {
+      const button = document.createElement("button");
+      const swatch = document.createElement("span");
+      const label = document.createElement("span");
+      button.type = "button";
+      button.setAttribute("aria-pressed", "true");
+      swatch.className = "chart-legend-swatch";
+      const finder = seriesMode ? { seriesIndex: index } : { seriesIndex: 0, dataIndex: index };
+      swatch.style.backgroundColor = chart.getVisual(finder, "color");
+      swatch.setAttribute("aria-hidden", "true");
+      label.textContent = item.name;
+      button.append(swatch, label);
+      button.addEventListener("click", () => {
+        chart.dispatchAction({ type: "legendToggleSelect", name: item.name });
+        const selected = chart.getOption().legend[0].selected || {};
+        button.setAttribute("aria-pressed", String(selected[item.name] !== false));
+      });
+      container.appendChild(button);
+    });
   }
 
   function resizeVisibleCharts() {
@@ -379,6 +459,7 @@
       // Clear date caches so fresh data is pulled
       state.cache.dailyConnection = {};
       state.cache.adminMetrics = {};
+      state.cache.errorDetails = {};
       state.cache.predSharesLoaded = false;
       state.cache.usersLoaded = false;
       state.cache.complexMetaLoaded = false;
@@ -389,6 +470,7 @@
     document.querySelectorAll("#viewTabs .tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.tab;
+        Object.values(state.charts).forEach((chart) => chart.dispatchAction({ type: "hideTip" }));
         state.activeTab = tab;
         document.querySelectorAll("#viewTabs .tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
@@ -416,6 +498,10 @@
     document.getElementById("btnCopyRules").addEventListener("click", () => {
       const txt = document.getElementById("rtdbRulesSnippet").textContent;
       navigator.clipboard.writeText(txt).then(() => showToast("RTDB 보안 규칙이 클립보드에 복사되었습니다."));
+    });
+    document.getElementById("tbodyErrorDetails").addEventListener("click", (ev) => {
+      const button = ev.target.closest("button[data-error-index]");
+      if (button) copyErrorDetail(Number(button.dataset.errorIndex));
     });
 
     // Table filters
@@ -463,11 +549,17 @@
     // On-demand legacy visit scan
     document.getElementById("btnScanLegacyVisits").addEventListener("click", scanLegacyVisits);
 
-    window.addEventListener("resize", () => {
+    let mobileViewport = isMobileViewport();
+    const updateChartLayout = () => {
+      if (mobileViewport !== isMobileViewport()) {
+        mobileViewport = isMobileViewport();
+        renderAll();
+      }
       resizeVisibleCharts();
-    });
+    };
+    window.addEventListener("resize", updateChartLayout);
     window.addEventListener("orientationchange", () => {
-      setTimeout(resizeVisibleCharts, 250);
+      setTimeout(updateChartLayout, 250);
     });
   }
 
@@ -520,6 +612,19 @@
     });
 
     await Promise.all([...dcPromises, ...amPromises]);
+  }
+
+  async function fetchErrorDetails(dates) {
+    await Promise.all(dates.map(async (d) => {
+      if (state.cache.errorDetails[d] !== undefined) return;
+      try {
+        const snap = await db.ref("AdminMetrics/error_details/" + d).orderByKey().limitToLast(100).once("value");
+        state.cache.errorDetails[d] = snap.val() || {};
+      } catch (e) {
+        console.warn("[AdminDashboard] error details read failed:", d, e && (e.code || e.message) || e);
+        state.cache.errorDetails[d] = null;
+      }
+    }));
   }
 
   async function ensureStaticCollections() {
@@ -629,10 +734,11 @@
     const prevStart = addDays(prevEnd, -(span - 1));
     state.prevDates = getDateRangeArray(prevStart, prevEnd);
 
-    setStatus(`${startStr} ~ ${endStr} 데이터 불러오는 중...`);
+    setStatus(`데이터 불러오는 중... (${startStr} ~ ${endStr})`);
     try {
       await Promise.all([
         fetchDateNodes([...state.dates, ...state.prevDates]),
+        fetchErrorDetails(state.dates),
         ensureStaticCollections(),
       ]);
       renderAll();
@@ -979,7 +1085,7 @@
       chips.push({
         cls: "danger",
         icon: "fa-triangle-exclamation",
-        text: `클라이언트/API 에러 ${fmtNum(errSum)}건 감지 — '6. 페인포인트 레이더' 확인 필요`,
+        text: `클라이언트/API 에러 ${fmtNum(errSum)}건 감지 — '페인포인트 레이더' 확인 필요`,
       });
     }
 
@@ -1203,15 +1309,8 @@
       chTrend.setOption({
         backgroundColor: "transparent",
         textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
-        tooltip: { trigger: "axis", confine: true },
-        legend: {
-          textStyle: { color: "#475569", fontSize: mob ? 11 : 12 },
-          top: 0,
-          left: "center",
-          itemWidth: mob ? 14 : 22,
-          itemHeight: mob ? 9 : 12,
-          itemGap: mob ? 8 : 14,
-        },
+        tooltip: { trigger: "axis" },
+        legend: { show: false },
         grid: {
           left: mob ? 8 : 52,
           right: mob ? 8 : 52,
@@ -1271,6 +1370,7 @@
           },
         ],
       }, true);
+      renderChartLegend("legendOverviewTrend", chTrend, chTrend.getOption().series, true);
     }
 
     // Chart: Overview Menu Share
@@ -1280,24 +1380,28 @@
 
     const chMenu = getOrCreateChart("chartOverviewMenuShare");
     if (chMenu) {
+      const mob = isMobileViewport();
+      const chartData = menuEntries.slice(0, 10).map(([k, v]) => ({
+        name: MENU_LABELS[k] || k,
+        value: v,
+      }));
       chMenu.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { type: "scroll", bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
+        legend: { show: false },
         series: [
           {
             type: "pie",
-            radius: ["44%", "72%"],
-            center: ["50%", "44%"],
+            radius: mob ? ["34%", "56%"] : ["44%", "72%"],
+            center: mob ? ["50%", "36%"] : ["50%", "44%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { color: "#1e293b", fontSize: 11, formatter: "{b}\n{d}%" },
-            data: menuEntries.slice(0, 10).map(([k, v]) => ({
-              name: MENU_LABELS[k] || k,
-              value: v,
-            })),
+            labelLayout: { hideOverlap: true },
+            data: chartData,
           },
         ],
       }, true);
+      renderChartLegend("legendOverviewMenuShare", chMenu, chartData);
     }
 
     // Overview Top 15 Regions
@@ -1330,7 +1434,7 @@
       chDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { type: "scroll", top: 0, textStyle: { color: "#334155" } },
+        legend: { show: false },
         dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, textStyle: { color: "#475569" } }],
         grid: { left: 52, right: 24, top: 44, bottom: 48 },
         xAxis: {
@@ -1352,6 +1456,7 @@
           data: cur.menuDaily[m] || state.dates.map(() => 0),
         })),
       }, true);
+      renderChartLegend("legendTrafficMenuDaily", chDaily, chDaily.getOption().series, true);
     }
 
     // Regions table & chart
@@ -1380,13 +1485,22 @@
       chReg.setOption({
         backgroundColor: "transparent",
         textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: mob ? 8 : 110, right: mob ? 14 : 26, top: 10, bottom: 24, containLabel: mob },
         xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
           type: "category",
           data: top20.map((r) => formatRegionText(r.name)),
-          axisLabel: { color: "#1e293b", fontSize: 11 },
+          axisLabel: {
+            color: "#1e293b",
+            fontSize: 11,
+            formatter: (value) => {
+              const row = top20.find((r) => formatRegionText(r.name) === value);
+              const region = row ? getRegionDisplay(row.name) : { ko: "", en: value };
+              const korean = region.ko || (/^[가-힣ㄱ-ㅎㅏ-ㅣ0-9\s]+$/.test(region.en) ? region.en : "지역명 미확인");
+              return korean.replace(/\bTOP\b/gi, "상위");
+            },
+          },
         },
         series: [
           {
@@ -1413,23 +1527,27 @@
       .sort((a, b) => b[1] - a[1]);
     const chEnv = getOrCreateChart("chartTrafficEnv");
     if (chEnv) {
+      const mob = isMobileViewport();
+      const chartData = envEntries.length
+        ? envEntries.map(([k, v]) => ({ name: ENV_LABELS[k] || k, value: v }))
+        : [{ name: "수집 대기 중 (트래커 배포 후 집계)", value: 1, itemStyle: { color: "#eef2f6" } }];
       chEnv.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11.5 } },
+        legend: { show: false },
         series: [
           {
             type: "pie",
-            radius: ["45%", "72%"],
-            center: ["50%", "44%"],
+            radius: mob ? ["34%", "56%"] : ["45%", "72%"],
+            center: mob ? ["50%", "36%"] : ["50%", "44%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { color: "#1e293b", fontSize: 11 },
-            data: envEntries.length
-              ? envEntries.map(([k, v]) => ({ name: ENV_LABELS[k] || k, value: v }))
-              : [{ name: "수집 대기 중 (트래커 배포 후 집계)", value: 1, itemStyle: { color: "#eef2f6" } }],
+            labelLayout: { hideOverlap: true },
+            data: chartData,
           },
         ],
       }, true);
+      renderChartLegend("legendTrafficEnv", chEnv, chartData);
     }
 
     const envTotalSum = envEntries.reduce((s, [, v]) => s + v, 0) || 1;
@@ -1533,8 +1651,8 @@
       chDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { top: 0, textStyle: { color: "#475569" } },
-        grid: { left: 46, right: 46, top: 38, bottom: 26 },
+        legend: { show: false },
+        grid: { left: 46, right: 46, top: 58, bottom: 26 },
         xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#475569" } },
         yAxis: [
           { type: "value", name: "건수", nameTextStyle: { color: "#475569" }, axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
@@ -1546,6 +1664,7 @@
           { name: "K-Factor", type: "line", yAxisIndex: 1, smooth: true, data: kSeries, itemStyle: { color: "#f59e0b" }, lineStyle: { width: 2.5 } },
         ],
       }, true);
+      renderChartLegend("legendViralDaily", chDaily, chDaily.getOption().series, true);
     }
 
     // Viral complexes TOP 30
@@ -1581,15 +1700,13 @@
       chChan.setOption({
         backgroundColor: "transparent",
         textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
-        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)", confine: true },
-        legend: mob
-          ? { orient: "horizontal", bottom: 0, textStyle: { color: "#334155", fontSize: 11 } }
-          : { orient: "vertical", right: 10, top: "center", textStyle: { color: "#334155", fontSize: 11.5 } },
+        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        legend: { show: false },
         series: [
           {
             type: "pie",
-            radius: ["45%", "74%"],
-            center: mob ? ["50%", "42%"] : ["34%", "50%"],
+            radius: mob ? ["34%", "56%"] : ["45%", "74%"],
+            center: mob ? ["50%", "36%"] : ["50%", "50%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { show: false },
             data: chanEntries.length
@@ -1598,6 +1715,7 @@
           },
         ],
       }, true);
+      renderChartLegend("legendShareChannels", chChan, chChan.getOption().series[0].data);
     }
 
     // Power sharers
@@ -1842,21 +1960,24 @@
     // Provider donut
     const chProv = getOrCreateChart("chartUserProvider");
     if (chProv) {
+      const mob = isMobileViewport();
       chProv.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
+        legend: { show: false },
         series: [
           {
             type: "pie",
-            radius: ["45%", "72%"],
-            center: ["50%", "42%"],
+            radius: mob ? ["34%", "56%"] : ["45%", "72%"],
+            center: mob ? ["50%", "36%"] : ["50%", "42%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { color: "#1e293b", fontSize: 11 },
+            labelLayout: { hideOverlap: true },
             data: Object.entries(providerCounts).map(([name, value]) => ({ name, value })),
           },
         ],
       }, true);
+      renderChartLegend("legendUserProvider", chProv, chProv.getOption().series[0].data);
     }
 
     // Age bar
@@ -1876,17 +1997,19 @@
     // Ticket donut
     const chTicket = getOrCreateChart("chartUserTicket");
     if (chTicket) {
+      const mob = isMobileViewport();
       chTicket.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-        legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 11 } },
+        legend: { show: false },
         series: [
           {
             type: "pie",
-            radius: ["45%", "72%"],
-            center: ["50%", "42%"],
+            radius: mob ? ["34%", "56%"] : ["45%", "72%"],
+            center: mob ? ["50%", "36%"] : ["50%", "42%"],
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { color: "#1e293b", fontSize: 11 },
+            labelLayout: { hideOverlap: true },
             data: [
               { name: "티켓 보유(여유)", value: ticketHealthy, itemStyle: { color: "#06b6d4" } },
               { name: "티켓 소진(0회)", value: ticketDepleted, itemStyle: { color: "#f43f5e" } },
@@ -1895,6 +2018,7 @@
           },
         ],
       }, true);
+      renderChartLegend("legendUserTicket", chTicket, chTicket.getOption().series[0].data);
     }
 
     // Daily Signups & Logins
@@ -1903,7 +2027,7 @@
       chUserDaily.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        legend: { top: 0, textStyle: { color: "#475569" } },
+        legend: { show: false },
         grid: { left: 48, right: 24, top: 34, bottom: 26 },
         xAxis: { type: "category", data: state.dates.map((d) => d.slice(5)), axisLabel: { color: "#475569" } },
         yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
@@ -1912,6 +2036,7 @@
           { name: "활성 로그인", type: "line", smooth: true, data: cur.userDaily.login, itemStyle: { color: "#6366f1" }, lineStyle: { width: 2.5 } },
         ],
       }, true);
+      renderChartLegend("legendUserDaily", chUserDaily, chUserDaily.getOption().series, true);
     }
   }
 
@@ -1935,7 +2060,7 @@
       chFunnel.setOption({
         backgroundColor: "transparent",
         textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: mob ? 8 : 150, right: mob ? 56 : 56, top: 16, bottom: 24, containLabel: mob },
         xAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         yAxis: {
@@ -1973,6 +2098,7 @@
     const ia = cur.inappTotals;
     const chInApp = getOrCreateChart("chartPainInApp");
     if (chInApp) {
+      const mob = isMobileViewport();
       const iaData = [
         { name: "인앱 진입 감지", value: ia.detected || 0, color: "#f59e0b" },
         { name: "안드로이드 앱/크롬 전환", value: ia.escape_android || 0, color: "#06b6d4" },
@@ -1982,8 +2108,17 @@
       chInApp.setOption({
         backgroundColor: "transparent",
         tooltip: { trigger: "axis" },
-        grid: { left: 48, right: 16, top: 20, bottom: 38 },
-        xAxis: { type: "category", data: iaData.map((d) => d.name), axisLabel: { color: "#334155", fontSize: 11 } },
+        grid: { left: mob ? 36 : 48, right: mob ? 8 : 16, top: 20, bottom: mob ? 60 : 38 },
+        xAxis: {
+          type: "category",
+          data: iaData.map((d) => d.name),
+          axisLabel: {
+            color: "#334155",
+            fontSize: mob ? 10 : 11,
+            interval: mob ? 0 : "auto",
+            formatter: mob ? (value, index) => ["인앱 진입\n감지", "안드로이드\n앱/크롬\n전환", "iOS 앱/\n사파리 전환", "크롬 폴백\n실행"][index] : undefined,
+          },
+        },
         yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
         series: [
           {
@@ -2027,6 +2162,31 @@
           )
           .join("")
       : `<tr><td colspan="2" class="empty-note">선택 기간 내 기록된 클라이언트/API 에러가 없습니다.</td></tr>`;
+
+    const failedDates = state.dates.filter((d) => state.cache.errorDetails[d] === null);
+    const records = state.dates.flatMap((date) =>
+      Object.entries(state.cache.errorDetails[date] || {}).map(([id, record]) => ({ date, id, record })))
+      .filter((entry) => entry.record && typeof entry.record === "object")
+      .sort((a, b) => (Number(b.record.timestamp) || 0) - (Number(a.record.timestamp) || 0))
+      .slice(0, 100);
+    state.errorDetailRecords = records;
+    document.getElementById("errorDetailsStatus").textContent = failedDates.length
+      ? `상세 로그를 읽지 못한 날짜: ${failedDates.join(", ")}. RTDB 권한을 확인하고 새로고침하세요.`
+      : "날짜별 최근 100건 중 최대 100건 표시. 상세 수집 이전 로그는 집계만 표시됩니다.";
+    document.getElementById("tbodyErrorDetails").innerHTML = records.length
+      ? records.map(({ record }, index) => {
+          const time = Number(record.timestamp);
+          const date = Number.isFinite(time) && time > 0 ? new Date(time).toLocaleString("ko-KR") : "-";
+          const details = [
+            `유형: ${record.tag || "-"} / ${record.name || "-"}`,
+            `메시지: ${record.message || "-"}`,
+            `환경: ${record.environment || "-"} / ${record.platform || "-"} / ${record.browser || "-"}`,
+            `위치: ${record.source || "-"}`,
+            `호출 위치:\n${record.stack || "-"}`,
+          ].join("\n");
+          return `<tr><td><button type="button" class="btn-secondary-sm" data-error-index="${index}" aria-label="오류 상세 로그 복사">복사</button></td><td>${escapeHtml(date)}</td><td>${escapeHtml(String(record.service || "-"))}</td><td><pre style="white-space:pre-wrap;word-break:break-all;margin:0;font:inherit;">${escapeHtml(details)}</pre></td></tr>`;
+        }).join("")
+      : `<tr><td colspan="4" class="empty-note">${failedDates.length ? "상세 로그를 불러오지 못했습니다." : "선택 기간 내 상세 로그가 없습니다."}</td></tr>`;
   }
 
   // =========================================================================
@@ -2059,6 +2219,25 @@
       "complex_meta": {
         "$code": {
           ".write": true
+        }
+      },
+      "error_details": {
+        "$date": {
+          "$event": {
+            ".write": "!data.exists()",
+            ".validate": "newData.hasChildren(['timestamp', 'service', 'tag', 'name', 'message', 'environment', 'browser', 'platform', 'source', 'stack'])",
+            "timestamp": { ".validate": "newData.isNumber()" },
+            "service": { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "tag": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "message": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "environment": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "browser": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "platform": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "source": { ".validate": "newData.isString() && newData.val().length <= 150" },
+            "stack": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+            "$other": { ".validate": false }
+          }
         }
       }
     },

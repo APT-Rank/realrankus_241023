@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261207_06" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261209_06" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -79,8 +79,9 @@
             <button type="button" class="btn-primary-sm" id="btnApplyRange">
               <i class="fa-solid fa-magnifying-glass"></i> 조회
             </button>
-            <button type="button" class="btn-secondary-sm" id="btnRefreshAll">
-              <i class="fa-solid fa-rotate"></i> 새로고침
+            <button type="button" class="btn-secondary-sm" id="btnRefreshAll" aria-label="새로고침" title="새로고침">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6v5h-5M19 11a7 7 0 1 0 .2 4" /></svg>
+              <span class="refresh-label">새로고침</span>
             </button>
           </div>
         </div>
@@ -99,12 +100,12 @@
 
       <!-- 6개 핵심 뷰 탭 -->
       <div class="tabs-bar" id="viewTabs">
-        <button type="button" class="tab-btn active" data-tab="overview"><i class="fa-solid fa-gauge-high"></i> 1. 종합 브리핑</button>
-        <button type="button" class="tab-btn" data-tab="traffic"><i class="fa-solid fa-wave-square"></i> 2. 접속·지역·환경</button>
-        <button type="button" class="tab-btn" data-tab="viral"><i class="fa-solid fa-share-nodes"></i> 3. 공유·바이럴 확산</button>
-        <button type="button" class="tab-btn" data-tab="complex"><i class="fa-solid fa-building"></i> 4. 단지별 조회·관심</button>
-        <button type="button" class="tab-btn" data-tab="users"><i class="fa-solid fa-users"></i> 5. 사용자·예측권</button>
-        <button type="button" class="tab-btn" data-tab="pain"><i class="fa-solid fa-radar"></i> 6. 페인포인트 레이더</button>
+        <button type="button" class="tab-btn active" data-tab="overview"> 종합 브리핑</button>
+        <button type="button" class="tab-btn" data-tab="traffic"> 접속 / 지역 / 환경</button>
+        <button type="button" class="tab-btn" data-tab="viral"> 공유 / 바이럴 확산</button>
+        <button type="button" class="tab-btn" data-tab="complex"> 단지별 조회 / 관심</button>
+        <button type="button" class="tab-btn" data-tab="users"> 사용자 / 예측권</button>
+        <button type="button" class="tab-btn" data-tab="pain"> 페인포인트 레이더</button>
       </div>
 
       <!-- ========================================================= -->
@@ -123,6 +124,7 @@
                 <p class="panel-desc">DailyConnection 전체 접속 합계와 일자별 공유 생성·지인 유입 추이를 동시 비교합니다.</p>
               </div>
             </div>
+            <div id="legendOverviewTrend" class="chart-legend" role="group" aria-label="접속 및 공유 추이 범례"></div>
             <div id="chartOverviewTrend" class="chart-box"></div>
           </div>
 
@@ -134,6 +136,7 @@
               </div>
             </div>
             <div id="chartOverviewMenuShare" class="chart-box"></div>
+            <div id="legendOverviewMenuShare" class="chart-legend" role="group" aria-label="서비스 메뉴별 접속 비중 범례"></div>
           </div>
         </div>
 
@@ -228,6 +231,7 @@
               <p class="panel-desc">범례를 클릭하여 특정 메뉴만 집중 비교할 수 있습니다. (하단 슬라이더로 구간 확대 가능)</p>
             </div>
           </div>
+          <div id="legendTrafficMenuDaily" class="chart-legend" role="group" aria-label="메뉴별 접속 추이 범례"></div>
           <div id="chartTrafficMenuDaily" class="chart-box tall"></div>
         </div>
 
@@ -269,6 +273,7 @@
               </div>
             </div>
             <div id="chartTrafficEnv" class="chart-box"></div>
+            <div id="legendTrafficEnv" class="chart-legend" role="group" aria-label="디바이스 / 인앱 브라우저 환경 범례"></div>
             <div id="envBreakdownList" style="margin-top: 14px;"></div>
           </div>
         </div>
@@ -299,6 +304,7 @@
                 <p class="panel-desc">K-Factor(공유 1건당 평균 지인 유입수)가 올라가는 날짜의 원인 단지를 추적하세요.</p>
               </div>
             </div>
+            <div id="legendViralDaily" class="chart-legend" role="group" aria-label="공유 및 유입 추이 범례"></div>
             <div id="chartViralDaily" class="chart-box"></div>
           </div>
         </div>
@@ -338,6 +344,7 @@
               </div>
             </div>
             <div id="chartShareChannels" class="chart-box short"></div>
+            <div id="legendShareChannels" class="chart-legend" role="group" aria-label="공유 채널 범례"></div>
             <div class="table-scroll" style="max-height: 240px; margin-top: 12px;">
               <table class="data-table">
                 <thead>
@@ -429,6 +436,7 @@
               </div>
             </div>
             <div id="chartUserProvider" class="chart-box short"></div>
+            <div id="legendUserProvider" class="chart-legend" role="group" aria-label="가입 경로 범례"></div>
           </div>
 
           <div class="panel-card">
@@ -449,6 +457,7 @@
               </div>
             </div>
             <div id="chartUserTicket" class="chart-box short"></div>
+            <div id="legendUserTicket" class="chart-legend" role="group" aria-label="예측권 범례"></div>
           </div>
         </div>
 
@@ -459,6 +468,7 @@
               <p class="panel-desc">신규 트래커(AdminMetrics)가 로그인·가입 시점마다 자동 집계합니다.</p>
             </div>
           </div>
+          <div id="legendUserDaily" class="chart-legend" role="group" aria-label="가입 및 로그인 추이 범례"></div>
           <div id="chartUserDaily" class="chart-box"></div>
         </div>
       </section>
@@ -516,7 +526,8 @@
             <div class="panel-head">
               <div>
                 <h3 class="panel-title"><i class="fa-solid fa-bug" style="color:var(--accent-rose);"></i> 클라이언트 · API 에러 로그</h3>
-                <p class="panel-desc">실제 사용자 환경에서 발생한 JS 런타임 오류 및 API 실패 요약</p>
+                <p class="panel-desc">집계와 최근 상세 기록. 민감정보 보호를 위해 URL 파라미터, 임의 메시지 및 요청 데이터는 저장하지 않습니다.</p>
+                <p class="panel-desc">JS 오류와 처리되지 않은 Promise 오류를 페이지당 최대 3건 수집합니다. API 오류는 별도로 기록 호출한 경우에만 수집됩니다.</p>
               </div>
             </div>
             <div class="table-scroll" style="max-height: 360px;">
@@ -528,6 +539,13 @@
                   </tr>
                 </thead>
                 <tbody id="tbodyErrorLogs"></tbody>
+              </table>
+            </div>
+            <p class="panel-desc" id="errorDetailsStatus"></p>
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="data-table">
+                <thead><tr><th>복사</th><th>발생 시각</th><th>서비스</th><th>디버그 상세</th></tr></thead>
+                <tbody id="tbodyErrorDetails"></tbody>
               </table>
             </div>
           </div>
@@ -555,7 +573,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261209_01"></script>
+  <script src="./js/admin_dashboard.js?v=20261209_08"></script>
 </body>
 
 </html>
