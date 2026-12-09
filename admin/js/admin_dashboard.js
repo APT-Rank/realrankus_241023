@@ -42,6 +42,7 @@
       dailyConnection: {}, // date -> snapshot val
       adminMetrics: {}, // date -> snapshot val
     },
+    readErrors: {}, // path -> error message
     computed: {
       regions: [],
       complexes: [],
@@ -510,7 +511,10 @@
       try {
         const snap = await db.ref("AdminMetrics/daily/" + d).once("value");
         state.cache.adminMetrics[d] = snap.val() || null;
+        delete state.readErrors["AdminMetrics/daily"];
       } catch (e) {
+        console.warn("[AdminDashboard] AdminMetrics/daily/" + d + " read failed:", e && (e.code || e.message) || e);
+        state.readErrors["AdminMetrics/daily"] = (e && (e.code || e.message)) || "read_failed";
         state.cache.adminMetrics[d] = null;
       }
     });
@@ -526,7 +530,10 @@
         db.ref("pred_shares").once("value").then((snap) => {
           state.cache.predShares = snap.val() || {};
           state.cache.predSharesLoaded = true;
-        }).catch(() => {
+          delete state.readErrors["pred_shares"];
+        }).catch((e) => {
+          console.warn("[AdminDashboard] pred_shares read failed:", e && (e.code || e.message) || e);
+          state.readErrors["pred_shares"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.predShares = {};
           state.cache.predSharesLoaded = true;
         })
@@ -538,7 +545,10 @@
         db.ref("users_moved").once("value").then((snap) => {
           state.cache.users = snap.val() || {};
           state.cache.usersLoaded = true;
-        }).catch(() => {
+          delete state.readErrors["users_moved"];
+        }).catch((e) => {
+          console.warn("[AdminDashboard] users_moved read failed:", e && (e.code || e.message) || e);
+          state.readErrors["users_moved"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.users = {};
           state.cache.usersLoaded = true;
         })
@@ -550,7 +560,10 @@
         db.ref("AdminMetrics/complex_meta").once("value").then((snap) => {
           state.cache.complexMeta = snap.val() || {};
           state.cache.complexMetaLoaded = true;
-        }).catch(() => {
+          delete state.readErrors["AdminMetrics/complex_meta"];
+        }).catch((e) => {
+          console.warn("[AdminDashboard] AdminMetrics/complex_meta read failed:", e && (e.code || e.message) || e);
+          state.readErrors["AdminMetrics/complex_meta"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.complexMeta = {};
           state.cache.complexMetaLoaded = true;
         })
@@ -562,7 +575,10 @@
         db.ref("realrankus_complex_like_total").once("value").then((snap) => {
           state.cache.complexLikes = snap.val() || {};
           state.cache.likesLoaded = true;
-        }).catch(() => {
+          delete state.readErrors["realrankus_complex_like_total"];
+        }).catch((e) => {
+          console.warn("[AdminDashboard] realrankus_complex_like_total read failed:", e && (e.code || e.message) || e);
+          state.readErrors["realrankus_complex_like_total"] = (e && (e.code || e.message)) || "read_failed";
           state.cache.complexLikes = {};
           state.cache.likesLoaded = true;
         })
@@ -929,6 +945,15 @@
   function renderInsights(cur, prev) {
     const strip = document.getElementById("insightStrip");
     const chips = [];
+
+    const failedPaths = Object.keys(state.readErrors || {});
+    if (failedPaths.length > 0) {
+      chips.push({
+        cls: "danger",
+        icon: "fa-shield-halved",
+        text: `RTDB 읽기 권한 오류(${failedPaths.join(", ")}) — 상단 '보안 규칙' 버튼의 규칙을 Firebase Console에 반영해 주세요`,
+      });
+    }
 
     const pvDelta = calcDelta(cur.totalPv, prev.totalPv);
     if (cur.totalPv > 0) {
@@ -2035,6 +2060,25 @@
         "$code": {
           ".write": true
         }
+      }
+    },
+    "pred_shares": {
+      ".read": "auth != null && auth.uid === '${uid}'",
+      "$shareId": {
+        ".read": true,
+        ".write": "auth != null || !data.exists()",
+        "visitors": {
+          "$visitorId": {
+            ".write": true
+          }
+        }
+      }
+    },
+    "users_moved": {
+      ".read": "auth != null && auth.uid === '${uid}'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === '${uid}')",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === '${uid}')"
       }
     }
   }

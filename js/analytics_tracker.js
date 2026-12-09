@@ -61,20 +61,27 @@
     );
   }
 
+  var restWarned = false;
   function sendViaRest(incMap, setItems) {
     if (typeof fetch !== "function") return;
     var incKeys = Object.keys(incMap);
     if (incKeys.length > 0) {
       var payload = {};
       for (var i = 0; i < incKeys.length; i++) {
-        payload[incKeys[i]] = { ".sv": { increment: incMap[incKeys[i]] } };
+        var relPath = incKeys[i].indexOf("AdminMetrics/") === 0 ? incKeys[i].slice(13) : incKeys[i];
+        payload[relPath] = { ".sv": { increment: incMap[incKeys[i]] } };
       }
       try {
-        fetch(RTDB_BASE + "/.json", {
+        fetch(RTDB_BASE + "/AdminMetrics.json", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
           keepalive: true,
+        }).then(function (res) {
+          if (!res.ok && !restWarned) {
+            restWarned = true;
+            console.warn("[RRAnalytics] RTDB REST PATCH failed:", res.status);
+          }
         }).catch(function () {});
       } catch (e) {}
     }
@@ -113,12 +120,18 @@
       var rtdbUpdates = {};
       var hasInc = false;
       Object.keys(incMap).forEach(function (path) {
-        rtdbUpdates[path] = inc(incMap[path]);
+        var relPath = path.indexOf("AdminMetrics/") === 0 ? path.slice(13) : path;
+        rtdbUpdates[relPath] = inc(incMap[path]);
         hasInc = true;
       });
       if (hasInc) {
         try {
-          firebase.database().ref().update(rtdbUpdates).catch(function () {});
+          firebase.database().ref("AdminMetrics").update(rtdbUpdates).catch(function (err) {
+            if (!restWarned) {
+              restWarned = true;
+              console.warn("[RRAnalytics] AdminMetrics update failed:", err && (err.code || err.message) || err);
+            }
+          });
         } catch (e) {}
       }
       for (var j = 0; j < setItems.length; j++) {
