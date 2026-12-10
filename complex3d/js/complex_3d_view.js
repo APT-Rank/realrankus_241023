@@ -4182,11 +4182,18 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         depthWrite: false
       });
       var sprite = new THREE.Sprite(spriteMat);
-      // 건물의 실제 옥상 상단(bldgHeight) 바로 위에 일치하도록 배치
-      sprite.position.set(dongCenters[dongKey].x, bldgHeight + 5.5, dongCenters[dongKey].z);
+      // 하단 앵커(center.y = 0) + 옥상 상단 +4.0m 배치 -> 줌 거리와 무관하게 지붕과 절대 겹치지 않음
+      sprite.center.set(0.5, 0.0);
+      sprite.position.set(dongCenters[dongKey].x, bldgHeight + 4.0, dongCenters[dongKey].z);
       sprite.scale.set(16, 6.4, 1);
       sprite.renderOrder = 1001;
-      sprite.userData = { isDongLabel: true, dongKey: dongKey };
+      sprite.userData = {
+        isDongLabel: true,
+        dongKey: dongKey,
+        baseOpacity: 1.0,
+        _declutterShown: true,
+        _stableOrder: dongLabelSprites.length
+      };
       scene.add(sprite);
       dongLabelSprites.push(sprite);
       registerConstantScreenBillboard(
@@ -6306,7 +6313,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           var totalFloors = dongTotalFloors[dongKey] || 15;
           var baseBldgH = totalFloors * floorH;
           var extraH = (totalFloors - 1) * currentExplodeGap;
-          obj.position.y = baseBldgH + extraH + 5.5;
+          obj.position.y = baseBldgH + extraH + 4.0;
         }
       });
 
@@ -6323,67 +6330,95 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var isAnimating = true;
   var isRenderPaused = false;
   var _dongLabelProjVec = new THREE.Vector3();
-  function updateDynamicDongLabels() {
+  var _lastDongDeclutterMs = 0;
+  function updateDynamicDongLabels(forceRecalc) {
     if (!dongLabelSprites.length) return;
     if (!dongLabelsUserVisible) {
       for (var hi = 0; hi < dongLabelSprites.length; hi++) {
+        dongLabelSprites[hi].userData._declutterShown = false;
+        dongLabelSprites[hi].material.opacity = 0;
         dongLabelSprites[hi].visible = false;
       }
       return;
     }
 
-    var vW = container.clientWidth || window.innerWidth || 1280;
-    var vH = container.clientHeight || window.innerHeight || 800;
-    var isMob = vW <= 768;
-    var camDist = controls && controls.target ? camera.position.distanceTo(controls.target) : camera.position.length();
+    var nowMs = performance.now();
+    // 1) 충돌 판정은 140ms 간격으로 쓰로틀링 + 히스테리시스(유지 우선 + 여유 밴드)로 깜빡임 원천 차단
+    if (forceRecalc || (nowMs - _lastDongDeclutterMs >= 140)) {
+      _lastDongDeclutterMs = nowMs;
+      var vW = container.clientWidth || window.innerWidth || 1280;
+      var vH = container.clientHeight || window.innerHeight || 800;
+      var isMob = vW <= 768;
+      var camDist = controls && controls.target ? camera.position.distanceTo(controls.target) : camera.position.length();
 
-    // 카메라 거리에 연동된 동적 화면 충돌 여백 (멀어질수록 여유 간격 확대, 줌인할수록 모든 동 이름표 자동 노출)
-    var distSpread = 1.0 + Math.min(1.0, Math.max(0, (camDist - 260) / 360) * 0.95);
-    var boxW = (isMob ? 56 : 74) * distSpread;
-    var boxH = (isMob ? 24 : 30) * distSpread;
-    var hasFocus = !!(activeFocusedDong && activeFocusedDong !== 'all');
+      var distSpread = 1.0 + Math.min(1.0, Math.max(0, (camDist - 260) / 360) * 0.95);
+      var baseBoxW = (isMob ? 56 : 74) * distSpread;
+      var baseBoxH = (isMob ? 24 : 30) * distSpread;
+      var hasFocus = !!(activeFocusedDong && activeFocusedDong !== 'all');
 
-    var cands = [];
-    for (var i = 0; i < dongLabelSprites.length; i++) {
-      var sp = dongLabelSprites[i];
-      sp.getWorldPosition(_dongLabelProjVec);
-      var dist = camera.position.distanceTo(_dongLabelProjVec);
-      _dongLabelProjVec.project(camera);
-      // 카메라 뒤쪽이나 화면 밖 라벨은 숨김
-      if (_dongLabelProjVec.z > 1.0 || _dongLabelProjVec.x < -1.15 || _dongLabelProjVec.x > 1.15 || _dongLabelProjVec.y < -1.15 || _dongLabelProjVec.y > 1.15) {
-        sp.visible = false;
-        continue;
+      var cands = [];
+      for (var i = 0; i < dongLabelSprites.length; i++) {
+        var sp = dongLabelSprites[i];
+        sp.getWorldPosition(_dongLabelProjVec);
+        _dongLabelProjVec.project(camera);
+        if (_dongLabelProjVec.z > 1.0 || _dongLabelProjVec.x < -1.15 || _dongLabelProjVec.x > 1.15 || _dongLabelProjVec.y < -1.15 || _dongLabelProjVec.y > 1.15) {
+          sp.userData._declutterShown = false;
+          continue;
+        }
+        var sx = (_dongLabelProjVec.x * 0.5 + 0.5) * vW;
+        var sy = (-_dongLabelProjVec.y * 0.5 + 0.5) * vH;
+        var isFocused = hasFocus && sp.userData && sp.userData.dongKey === activeFocusedDong;
+        var wasShown = !!(sp.userData && sp.userData._declutterShown);
+        var stableOrder = (sp.userData && typeof sp.userData._stableOrder === 'number') ? sp.userData._stableOrder : i;
+        cands.push({ sprite: sp, sx: sx, sy: sy, isFocused: isFocused, wasShown: wasShown, stableOrder: stableOrder });
       }
-      var sx = (_dongLabelProjVec.x * 0.5 + 0.5) * vW;
-      var sy = (-_dongLabelProjVec.y * 0.5 + 0.5) * vH;
-      var isFocused = hasFocus && sp.userData && sp.userData.dongKey === activeFocusedDong;
-      cands.push({ sprite: sp, sx: sx, sy: sy, dist: dist, isFocused: isFocused });
-    }
 
-    cands.sort(function (a, b) {
-      if (a.isFocused !== b.isFocused) return a.isFocused ? -1 : 1;
-      return a.dist - b.dist;
-    });
+      // 안정적 우선순위: (1) 포커스 동 -> (2) 현재 표시 중인 라벨(Sticky) -> (3) 고정 동 순서
+      // 카메라 회전 시 거리 역전으로 라벨끼리 자리를 빼앗으며 깜빡이는 현상 제거
+      cands.sort(function (a, b) {
+        if (a.isFocused !== b.isFocused) return a.isFocused ? -1 : 1;
+        if (a.wasShown !== b.wasShown) return a.wasShown ? -1 : 1;
+        return a.stableOrder - b.stableOrder;
+      });
 
-    var accepted = [];
-    for (var ci = 0; ci < cands.length; ci++) {
-      var c = cands[ci];
-      var overlaps = false;
-      if (!c.isFocused) {
-        for (var ai = 0; ai < accepted.length; ai++) {
-          var ac = accepted[ai];
-          if (Math.abs(c.sx - ac.sx) < boxW && Math.abs(c.sy - ac.sy) < boxH) {
-            overlaps = true;
-            break;
+      var accepted = [];
+      for (var ci = 0; ci < cands.length; ci++) {
+        var c = cands[ci];
+        var overlaps = false;
+        if (!c.isFocused) {
+          // 히스테리시스: 이미 보이던 라벨은 0.82배까지 버티고, 새로 나타날 라벨은 1.18배 여유가 있을 때만 진입
+          var factor = c.wasShown ? 0.82 : 1.18;
+          var reqW = baseBoxW * factor;
+          var reqH = baseBoxH * factor;
+          for (var ai = 0; ai < accepted.length; ai++) {
+            var ac = accepted[ai];
+            if (Math.abs(c.sx - ac.sx) < reqW && Math.abs(c.sy - ac.sy) < reqH) {
+              overlaps = true;
+              break;
+            }
           }
         }
+        if (!overlaps) {
+          c.sprite.userData._declutterShown = true;
+          accepted.push(c);
+        } else {
+          c.sprite.userData._declutterShown = false;
+        }
       }
-      if (!overlaps) {
-        c.sprite.visible = true;
-        accepted.push(c);
+    }
+
+    // 2) 매 프레임 부드러운 opacity 페이드 인/아웃 보간 (하드 깜빡임 제거)
+    for (var fi = 0; fi < dongLabelSprites.length; fi++) {
+      var fsp = dongLabelSprites[fi];
+      var baseOp = (fsp.userData && typeof fsp.userData.baseOpacity === 'number') ? fsp.userData.baseOpacity : 1.0;
+      var targetOp = fsp.userData._declutterShown ? baseOp : 0.0;
+      var curOp = fsp.material.opacity;
+      if (Math.abs(targetOp - curOp) < 0.015) {
+        fsp.material.opacity = targetOp;
       } else {
-        c.sprite.visible = false;
+        fsp.material.opacity = curOp + (targetOp - curOp) * 0.18;
       }
+      fsp.visible = fsp.material.opacity > 0.02;
     }
   }
 
@@ -6850,9 +6885,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         });
         scene.traverse(function (obj) {
           if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
-            obj.material.opacity = 1.0;
+            obj.userData.baseOpacity = 1.0;
           }
         });
+        updateDynamicDongLabels(true);
 
         // 단지 중앙으로 부드럽게 복귀 (카메라 각도 유지)
         var newTarget = new THREE.Vector3(complexCenterX, complexMaxHeight * 0.40, complexCenterZ);
@@ -6874,13 +6910,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           // 동 라벨: 선택된 동 배지만 1.0 유지, 나머지 동 배지는 0.20으로 dim
           scene.traverse(function (obj) {
             if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
-              if (obj.userData.dongKey === dongKey) {
-                obj.material.opacity = 1.0;
-              } else {
-                obj.material.opacity = 0.20;
-              }
+              obj.userData.baseOpacity = (obj.userData.dongKey === dongKey) ? 1.0 : 0.20;
             }
           });
+          updateDynamicDongLabels(true);
 
           // 카메라 각도는 온전히 유지한 채, 선택된 동의 3D 중심을 화면 정중앙(target)으로 부드럽게 이동
           var newTarget = new THREE.Vector3(centerPos.x, centerPos.y, centerPos.z);
@@ -7036,7 +7069,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     },
     setDongLabelsVisible: function (visible) {
       dongLabelsUserVisible = !!visible;
-      updateDynamicDongLabels();
+      updateDynamicDongLabels(true);
     },
     setInfraLabelsVisible: function (visible) {
       infraLabelsVisible = !!visible;
