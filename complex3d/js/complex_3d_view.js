@@ -3447,6 +3447,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var interactiveFloors = [];
   var auxBuildingMeshes = [];
   var rooftopDetailMeshes = [];
+  var dongLabelSprites = [];
+  var dongLabelsUserVisible = true;
   var auxBuildingMat = new THREE.MeshStandardMaterial({
     color: 0xe2e8f0,
     map: stoneBasePBR.mapDay,
@@ -4063,31 +4065,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    // ★ 3D 옥상 건축 디테일: 단차(라인별 최고층) 반영 파라펫 코핑 + 최상단 라인 기준 옥탑 코어 ★
+    // ★ 3D 옥상 파라펫 테두리: 단차(라인별 최고층) 반영 깔끔한 평지붕 마감 ★
     if (totalFloors >= 4 && dongCenters[dongKey]) {
-      var dcRoof = dongCenters[dongKey];
-      var bbRoof = dongBBoxes[dongKey];
-      var spanX = bbRoof ? Math.max(6, bbRoof.maxX - bbRoof.minX) : 14;
-      var spanZ = bbRoof ? Math.max(6, bbRoof.maxZ - bbRoof.minZ) : 14;
       var useLineParapets = (lines.length > 1 && hasValidUnitSlices && lineShapesCache && lineShapesCache.length === lines.length);
 
-      var coreTargetX = dcRoof.x;
-      var coreTargetZ = dcRoof.z;
-      var coreBaseFloors = totalFloors;
-      var coreMaxSpanW = Math.max(spanX, spanZ);
-      var coreMaxSpanD = Math.min(spanX, spanZ);
-
-      // 1) 라인별 최고층(단차)에 정확히 맞춰 옥상 파라펫 테두리 생성 (공중 부양 방지)
       if (useLineParapets) {
-        var tallestLineIdx = -1;
-        var tallestLineFloors = 0;
         for (var pli = 0; pli < lines.length; pli++) {
           var lMax = lines[pli].floorMax || totalFloors;
           if (lMax < 2 || !lineShapesCache[pli]) continue;
-          if (lMax > tallestLineFloors) {
-            tallestLineFloors = lMax;
-            tallestLineIdx = pli;
-          }
           var lRoofY = lMax * floorHeight;
           var lParapetGeom = new THREE.ExtrudeGeometry(lineShapesCache[pli], {
             depth: 0.48,
@@ -4111,25 +4096,6 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
           };
           scene.add(lParapetMesh);
           rooftopDetailMeshes.push(lParapetMesh);
-        }
-        if (tallestLineIdx >= 0 && linePolygonCache && linePolygonCache[tallestLineIdx] && linePolygonCache[tallestLineIdx].length >= 3) {
-          var tPts = linePolygonCache[tallestLineIdx];
-          var sumTx = 0, sumTy = 0, minTx = Infinity, maxTx = -Infinity, minTy = Infinity, maxTy = -Infinity;
-          for (var ti = 0; ti < tPts.length; ti++) {
-            sumTx += tPts[ti].x;
-            sumTy += tPts[ti].y;
-            if (tPts[ti].x < minTx) minTx = tPts[ti].x;
-            if (tPts[ti].x > maxTx) maxTx = tPts[ti].x;
-            if (tPts[ti].y < minTy) minTy = tPts[ti].y;
-            if (tPts[ti].y > maxTy) maxTy = tPts[ti].y;
-          }
-          coreTargetX = sumTx / tPts.length;
-          coreTargetZ = -(sumTy / tPts.length);
-          coreBaseFloors = tallestLineFloors;
-          var tSpanX = Math.max(4, maxTx - minTx);
-          var tSpanZ = Math.max(4, maxTy - minTy);
-          coreMaxSpanW = Math.max(tSpanX, tSpanZ);
-          coreMaxSpanD = Math.min(tSpanX, tSpanZ);
         }
       } else {
         var roofBaseY = totalFloors * floorHeight;
@@ -4156,46 +4122,6 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         scene.add(parapetMesh);
         rooftopDetailMeshes.push(parapetMesh);
       }
-
-      // 2) 옥탑 기계실/계단실 코어 + 옥탑 지붕 처마 갓 (최고층 라인 내부에 안전 배치)
-      var coreRoofBaseY = coreBaseFloors * floorHeight;
-      var coreW = Math.max(3.6, Math.min(8.0, coreMaxSpanW * 0.28));
-      var coreD = Math.max(3.0, Math.min(5.6, coreMaxSpanD * 0.36));
-      var coreH = Math.max(2.4, Math.min(3.6, 2.0 + coreBaseFloors * 0.06));
-      var coreYaw = (buildingAxes && typeof buildingAxes.angle === 'number') ? -buildingAxes.angle : 0;
-
-      var coreMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW, coreH, coreD), rooftopCoreMat);
-      var coreY = coreRoofBaseY + 0.48 + coreH * 0.5;
-      coreMesh.position.set(coreTargetX, coreY, coreTargetZ);
-      coreMesh.rotation.y = coreYaw;
-      coreMesh.castShadow = true;
-      coreMesh.receiveShadow = true;
-      coreMesh.userData = {
-        dong: dongKey,
-        totalFloors: coreBaseFloors,
-        baseOffsetY: 0.48 + coreH * 0.5,
-        _origBaseY: coreY,
-        defaultMaterial: rooftopCoreMat
-      };
-      scene.add(coreMesh);
-      rooftopDetailMeshes.push(coreMesh);
-
-      var capH = 0.34;
-      var capMesh = new THREE.Mesh(new THREE.BoxGeometry(coreW + 0.6, capH, coreD + 0.6), rooftopCapMat);
-      var capY = coreRoofBaseY + 0.48 + coreH + capH * 0.5;
-      capMesh.position.set(coreTargetX, capY, coreTargetZ);
-      capMesh.rotation.y = coreYaw;
-      capMesh.castShadow = true;
-      capMesh.receiveShadow = true;
-      capMesh.userData = {
-        dong: dongKey,
-        totalFloors: coreBaseFloors,
-        baseOffsetY: 0.48 + coreH + capH * 0.5,
-        _origBaseY: capY,
-        defaultMaterial: rooftopCapMat
-      };
-      scene.add(capMesh);
-      rooftopDetailMeshes.push(capMesh);
     }
 
     dongMeshes[dongKey] = dongList;
@@ -4262,6 +4188,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       sprite.renderOrder = 1001;
       sprite.userData = { isDongLabel: true, dongKey: dongKey };
       scene.add(sprite);
+      dongLabelSprites.push(sprite);
       registerConstantScreenBillboard(
         sprite,
         isMobileDongLabel ? 24 : 34,
@@ -6395,6 +6322,71 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   // --- 10. Animation Loop ---
   var isAnimating = true;
   var isRenderPaused = false;
+  var _dongLabelProjVec = new THREE.Vector3();
+  function updateDynamicDongLabels() {
+    if (!dongLabelSprites.length) return;
+    if (!dongLabelsUserVisible) {
+      for (var hi = 0; hi < dongLabelSprites.length; hi++) {
+        dongLabelSprites[hi].visible = false;
+      }
+      return;
+    }
+
+    var vW = container.clientWidth || window.innerWidth || 1280;
+    var vH = container.clientHeight || window.innerHeight || 800;
+    var isMob = vW <= 768;
+    var camDist = controls && controls.target ? camera.position.distanceTo(controls.target) : camera.position.length();
+
+    // 카메라 거리에 연동된 동적 화면 충돌 여백 (멀어질수록 여유 간격 확대, 줌인할수록 모든 동 이름표 자동 노출)
+    var distSpread = 1.0 + Math.min(1.0, Math.max(0, (camDist - 260) / 360) * 0.95);
+    var boxW = (isMob ? 56 : 74) * distSpread;
+    var boxH = (isMob ? 24 : 30) * distSpread;
+    var hasFocus = !!(activeFocusedDong && activeFocusedDong !== 'all');
+
+    var cands = [];
+    for (var i = 0; i < dongLabelSprites.length; i++) {
+      var sp = dongLabelSprites[i];
+      sp.getWorldPosition(_dongLabelProjVec);
+      var dist = camera.position.distanceTo(_dongLabelProjVec);
+      _dongLabelProjVec.project(camera);
+      // 카메라 뒤쪽이나 화면 밖 라벨은 숨김
+      if (_dongLabelProjVec.z > 1.0 || _dongLabelProjVec.x < -1.15 || _dongLabelProjVec.x > 1.15 || _dongLabelProjVec.y < -1.15 || _dongLabelProjVec.y > 1.15) {
+        sp.visible = false;
+        continue;
+      }
+      var sx = (_dongLabelProjVec.x * 0.5 + 0.5) * vW;
+      var sy = (-_dongLabelProjVec.y * 0.5 + 0.5) * vH;
+      var isFocused = hasFocus && sp.userData && sp.userData.dongKey === activeFocusedDong;
+      cands.push({ sprite: sp, sx: sx, sy: sy, dist: dist, isFocused: isFocused });
+    }
+
+    cands.sort(function (a, b) {
+      if (a.isFocused !== b.isFocused) return a.isFocused ? -1 : 1;
+      return a.dist - b.dist;
+    });
+
+    var accepted = [];
+    for (var ci = 0; ci < cands.length; ci++) {
+      var c = cands[ci];
+      var overlaps = false;
+      if (!c.isFocused) {
+        for (var ai = 0; ai < accepted.length; ai++) {
+          var ac = accepted[ai];
+          if (Math.abs(c.sx - ac.sx) < boxW && Math.abs(c.sy - ac.sy) < boxH) {
+            overlaps = true;
+            break;
+          }
+        }
+      }
+      if (!overlaps) {
+        c.sprite.visible = true;
+        accepted.push(c);
+      } else {
+        c.sprite.visible = false;
+      }
+    }
+  }
+
   function animate() {
     if (!isAnimating) return;
     requestAnimationFrame(animate);
@@ -6407,6 +6399,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       updateDynamicCameraClamp();
       if (!isCameraAnimating) controls.update();
     }
+
+    updateDynamicDongLabels();
 
     // ★ 카메라 거리(Zoom) 및 각도와 무관하게 화면상 항상 일정한 크기를 유지하는 2D 빌보드 라벨 스케일 동기화 (Method 1) ★
     if (constantScreenBillboards.length > 0) {
@@ -7041,12 +7035,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       return neighborGroup ? neighborGroup.visible : false;
     },
     setDongLabelsVisible: function (visible) {
-      var isVisible = !!visible;
-      scene.traverse(function (obj) {
-        if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
-          obj.visible = isVisible;
-        }
-      });
+      dongLabelsUserVisible = !!visible;
+      updateDynamicDongLabels();
     },
     setInfraLabelsVisible: function (visible) {
       infraLabelsVisible = !!visible;
