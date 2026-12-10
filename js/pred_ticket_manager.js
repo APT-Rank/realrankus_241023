@@ -14,7 +14,7 @@
   var DAILY_REWARD_MAX_TIMES = 3; // 1일 최대 3명 = +9회
   var TALK_REWARD = 3; // 단지 랭커스톡 작성 시 +3회 (1일 1회, 미사용 소멸 없음, 최대 6회 상한)
   var TALK_MIN_CHARS = 20; // 도배 방지 최소 글자 수 (공백/줄바꿈 제외)
-  var ADMIN_EMAILS = ["anitooni82@naver.com", "anitooni@gmail.com"];
+  var ADMIN_EMAILS = ["anitooni82@naver.com", "anitooni@gmail.com", "aptranking@gmail.com"];
   var DEFAULT_SHARE_WORKER_URL = "https://realrankus-pred-share.anitooni.workers.dev";
   var FALLBACK_OG_IMAGE = "https://www.realrankus.com/thumbnail_5.jpg";
 

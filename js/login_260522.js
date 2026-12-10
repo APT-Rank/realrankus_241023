@@ -680,7 +680,17 @@ function login_checker() {
 	const NID = getItemWithExpireTime('nLOG');
 	let profile = window.localStorage.getItem("profile");
 	if (profile) {
-		try { if (!JSON.parse(profile)) profile = null; } catch (e) {
+		try {
+			const parsedProfile = JSON.parse(profile);
+			if (
+				!parsedProfile ||
+				typeof parsedProfile !== "object" ||
+				(!parsedProfile.provider && !parsedProfile.email && !parsedProfile.user_nick_name)
+			) {
+				window.localStorage.removeItem("profile");
+				profile = null;
+			}
+		} catch (e) {
 			window.localStorage.removeItem("profile");
 			profile = null;
 		}
@@ -727,7 +737,7 @@ function login_checker() {
 			const userBirthyear = profile_obj.birthyear || "정보 없음";
 			const userGender = profile_obj.gender || "정보 없음";
 			const userMobile = profile_obj.mobile || "정보 없음";
-			const provider = profile_obj.provider;
+			const provider = profile_obj.provider || NID[1];
 
 			// 제공 플랫폼 별 UI 컴포넌트 세팅
 			if (provider === "NAVER") setNaverLoginStatus(userName, userNickName, userEmail);

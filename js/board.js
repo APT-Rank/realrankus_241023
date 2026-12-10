@@ -488,18 +488,63 @@ function complex_blog(complex_id, aptName){
 	})
 }
 
+function _rrPromptLoginModal(titleText, closeTarget, useTalkClose) {
+	if (typeof showLogin === "function") {
+		showLogin();
+		if (titleText) {
+			$("#loginModalLabel>.popupTitle").html(titleText);
+		}
+		if (closeTarget) {
+			if (useTalkClose && typeof closeTalkModal === "function") {
+				closeTalkModal(closeTarget);
+			} else if (typeof closeModal === "function") {
+				closeModal(closeTarget);
+			}
+		}
+		if (typeof openModal === "function") {
+			openModal("loginModal");
+		}
+		$(".modal-backdrop").css({ "width": "100%" });
+		return;
+	}
+
+	try {
+		if (window.parent && window.parent !== window && typeof window.parent.showLogin === "function") {
+			window.parent.showLogin();
+			if (titleText && window.parent.$) {
+				window.parent.$("#loginModalLabel>.popupTitle").html(titleText);
+			}
+			if (typeof window.parent.openModal === "function") {
+				window.parent.openModal("loginModal");
+			}
+			if (window.parent.$) {
+				window.parent.$(".modal-backdrop").css({ "width": "100%" });
+			}
+			return;
+		}
+	} catch (e) {
+		console.warn("_rrPromptLoginModal parent fallback failed", e);
+	}
+
+	if (typeof toastr !== "undefined") {
+		toastr.options = {
+			closeButton: false,
+			progressBar: false,
+			showMethod: 'fadeIn',
+			closeMethod: 'fadeOut',
+			positionClass: "toast-bottom-center",
+			timeOut: 1500
+		};
+		toastr.info(titleText || "로그인 후에 이용해 주세요!");
+	}
+}
+
 function complex_like_updown(category, complex_id, aptName){	
 	var current_region_id = selectedSubRegion
 	//var current_region_id = "test_region"
 
 	if(!login_status){
-		showLogin()
-		$("#loginModalLabel>.popupTitle").html("로그인 후에 좋아요를 해 주세요!")		
-		//$("#baseModal").modal('hide')
-		closeModal("baseModal")
-		//$('#loginModal').modal('show')
-		openModal("loginModal")
-		$(".modal-backdrop").css({"width":"100%"})
+		_rrPromptLoginModal("로그인 후에 좋아요를 해 주세요!", "baseModal", false);
 		return
 	}
 	if(temp_uid == "abcdefghijklmnopqrstuvwxyz"){
@@ -1425,11 +1470,7 @@ function read_comment(scroll_pos) {
 
 function _rrToggleLike(targetId, fieldPath) {
 	if (!login_status || !temp_uid || temp_uid === "" || temp_uid === "abcdefghijklmnopqrstuvwxyz") {
-		showLogin();
-		$("#loginModalLabel>.popupTitle").html("로그인 후에 공감(좋아요)을 해 주세요!");
-		closeTalkModal("commentListModal");
-		openModal("loginModal");
-		$(".modal-backdrop").css({ width: "100%" });
+		_rrPromptLoginModal("로그인 후에 공감(좋아요)을 해 주세요!", "commentListModal", true);
 		return;
 	}
 	if (!docRef || _rrTalkState.likeInFlight[targetId]) return;

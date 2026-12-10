@@ -629,8 +629,34 @@ function sendTelegram_message(comment) {
 
 let modalStack = []
 
+function invokeBootstrapModalSafely(modalId, action) {
+  try {
+    const $el = $(`#${modalId}`);
+    if (!$el || !$el.length) return false;
+    if (typeof $.fn.modal === "function") {
+      $el.modal(action);
+      return true;
+    }
+    if (window.bootstrap && window.bootstrap.Modal) {
+      const el = $el[0];
+      const inst = action === "hide"
+        ? window.bootstrap.Modal.getInstance(el)
+        : window.bootstrap.Modal.getOrCreateInstance(el);
+      if (inst && typeof inst[action] === "function") {
+        inst[action]();
+        return true;
+      }
+    }
+  } catch (e) {
+    console.warn(`invokeBootstrapModalSafely(${modalId}, ${action}) failed`, e);
+  }
+  return false;
+}
+
 function openModal(modalId) {
-  $(`#${modalId}`).modal('show');
+  if (!invokeBootstrapModalSafely(modalId, 'show')) {
+    return;
+  }
   if (!modalStack.includes(modalId)) {
     modalStack.push(modalId);
     history.pushState({ modal: modalId }, '', '#' + modalId);
@@ -681,7 +707,7 @@ function restoreBackdropLayer() {
 }
 
 function closeModal(modalId) {
-  $(`#${modalId}`).modal('hide');
+  invokeBootstrapModalSafely(modalId, 'hide');
 
   //modalID가 'appDownloadModal'인 경우, 세션스토리지 저장 및 backdrop 원위치 복원
   if (modalId === 'appDownloadModal') {
@@ -1724,18 +1750,20 @@ function switchLanguage() {
 
 window.name = 'opener';
 
-var naverLogin = new naver.LoginWithNaverId(
-  {
-    clientId: NAVER_CLIENT_KEY,
-    //callbackUrl: "http://127.0.0.1:5500/login/callback.html",
-    callbackUrl: "https://www.realrankus.com/login/callback.html",
-    isPopup: false,
-    loginButton: { color: "green", type: 3, height: 60 }
-  }
-);
+var naverLogin = (typeof naver !== "undefined" && naver && naver.LoginWithNaverId)
+  ? new naver.LoginWithNaverId(
+    {
+      clientId: NAVER_CLIENT_KEY,
+      //callbackUrl: "http://127.0.0.1:5500/login/callback.html",
+      callbackUrl: "https://www.realrankus.com/login/callback.html",
+      isPopup: false,
+      loginButton: { color: "green", type: 3, height: 60 }
+    }
+  )
+  : null;
 
 /* (4) 네아로 로그인 정보를 초기화하기 위하여 init을 호출 (#naverIdLogin DOM이 있는 경우에만 실행) */
-if (document.getElementById("naverIdLogin")) {
+if (naverLogin && document.getElementById("naverIdLogin")) {
   naverLogin.init();
 }
 

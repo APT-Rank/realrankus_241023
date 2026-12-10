@@ -336,7 +336,15 @@ $(document).ready(function () {
     notifyNativeAppLoadFailed();
   });
 
-  Kakao.init(kakaoKey);
+  if (typeof Kakao !== "undefined" && Kakao && typeof Kakao.init === "function") {
+    try {
+      if (typeof Kakao.isInitialized !== "function" || !Kakao.isInitialized()) {
+        Kakao.init(kakaoKey);
+      }
+    } catch (e) {
+      console.warn("Kakao.init failed", e);
+    }
+  }
 
   countUp(pageName);
 
