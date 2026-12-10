@@ -1004,7 +1004,9 @@ $(document).ready(function () {
         dw = boundedWidth - 600;
         dh = boundedHeight - $("#linkToAptrank_bottom").height();
         new_window_size = new naver.maps.Size(dw, dh);
-        defaultMap.setSize(new_window_size);
+        if (defaultMap && typeof defaultMap.setSize === "function") {
+          defaultMap.setSize(new_window_size);
+        }
 
         $("#dataList_wrapper").css({
           "margin-top": $("#titleBar").height() + $("#selections").height() + $("#weight").height() + $(".dong_selector").height() + 25,
@@ -5116,11 +5118,30 @@ function openHGNN(code) {
 }
 
 /**
+ * @function hideOffcanvasSafely
+ * @description Bootstrap(defer 로드)이 아직 준비되지 않은 초기 진입 시점에도 TypeError 없이 offcanvas를 닫습니다.
+ */
+function hideOffcanvasSafely() {
+  try {
+    if (typeof $.fn.offcanvas === "function") {
+      $(".offcanvas").offcanvas("hide");
+    } else if (window.bootstrap && window.bootstrap.Offcanvas) {
+      document.querySelectorAll(".offcanvas").forEach(function (el) {
+        var inst = window.bootstrap.Offcanvas.getInstance(el);
+        if (inst) inst.hide();
+      });
+    }
+  } catch (e) {
+    console.warn("hideOffcanvasSafely failed", e);
+  }
+}
+
+/**
  * @function showBlogGuide
  * @description 리얼랭커스 플랫폼 내 블로그 무료 등록(리얼포스팅) 기준과 카카오톡 신청 절차 안내를 공지 모달을 통해 렌더링합니다.
  */
 function showBlogGuide() {
-  $(".offcanvas").offcanvas("hide"); //offcanvas
+  hideOffcanvasSafely(); //offcanvas
 
   noticePop = true;
   var titleHtml = "<div class='popupTitle'> 리얼포스팅은요... </div>";
@@ -5150,7 +5171,7 @@ function showBlogGuide() {
  * @description 매월 데이터 업데이트 소식, 리얼랭커스 서비스 취지 및 투자 주의사항, 카카오톡 알림 및 앱 스토어 설치 링크 등이 포함된 공지사항 팝업을 빌드하여 보여줍니다.
  */
 function showNotice() {
-  $(".offcanvas").offcanvas("hide"); //offcanvas
+  hideOffcanvasSafely(); //offcanvas
 
   noticePop = true;
   var titleHtml = "<div class='popupTitle'> " + t('ui.notice.title', '리얼랭커스에서 알려드립니다') + " </div>";
