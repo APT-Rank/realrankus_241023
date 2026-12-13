@@ -984,8 +984,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   // 직사 태양광: 0.92로 정오 하이라이트 클리핑을 억제하고 그림자와의 명암 대비(Contrast)를 확보
   var sunLight = new THREE.DirectionalLight(0xfff3df, 0.92);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
+  var shadowRes = IS_MOBILE_PBR ? 2048 : 4096;
+  sunLight.shadow.mapSize.width = shadowRes;
+  sunLight.shadow.mapSize.height = shadowRes;
   sunLight.shadow.camera.near = 20;
   sunLight.shadow.camera.far = 2800;
   var d = 700; // 대단지(헬리오시티 등) 전체를 커버하는 넓은 그림자 뷰볼륨
@@ -993,7 +994,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
   sunLight.shadow.camera.bottom = -d;
-  sunLight.shadow.bias = -0.0003;
+  sunLight.shadow.bias = -0.00018;
+  sunLight.shadow.normalBias = 0.04;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -1219,6 +1221,26 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     }
     if (typeof syncArchitecturalTimeTextures === 'function') {
       syncArchitecturalTimeTextures(alt, isNightMode);
+    }
+    if (typeof photorealShaderUniforms !== 'undefined' && photorealShaderUniforms) {
+      photorealShaderUniforms.uSunDir.value.set(
+        activeCelestialDir.x,
+        Math.max(0.08, activeCelestialDir.y),
+        activeCelestialDir.z
+      ).normalize();
+      if (isNightMode) {
+        photorealShaderUniforms.uTimePhase.value = 2.0;
+        photorealShaderUniforms.uSkyHorizonColor.value.setHex(0x1e3a5f);
+        photorealShaderUniforms.uSkyZenithColor.value.setHex(0x091124);
+      } else if (alt < 0.22) {
+        photorealShaderUniforms.uTimePhase.value = 1.0;
+        photorealShaderUniforms.uSkyHorizonColor.value.setHex(0xfb923c);
+        photorealShaderUniforms.uSkyZenithColor.value.setHex(0x6d28d9);
+      } else {
+        photorealShaderUniforms.uTimePhase.value = 0.0;
+        photorealShaderUniforms.uSkyHorizonColor.value.setHex(0x93c5fd);
+        photorealShaderUniforms.uSkyZenithColor.value.setHex(0x2563eb);
+      }
     }
 
     renderShinkaiSky(currentHour);
@@ -1898,6 +1920,11 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     // 5. 생활권 반경원 (250m, 500m, 1km) 지형 드레이핑
     if (typeof drapeRadiusRings === 'function') {
       drapeRadiusRings();
+    }
+
+    // 6. 단지 내 조경·공원 3D 수목(InstancedMesh) 지형 고도 정렬
+    if (typeof updateLandscapeTreesTerrain === 'function') {
+      updateLandscapeTreesTerrain();
     }
 
     if (typeof invalidateDirectSunlight === 'function') {
@@ -3636,10 +3663,106 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     envMapIntensity: 0.55
   });
 
+  // =========================================================================
+  // ★ 포토리얼 건축 파사드 셰이더 (인테리어 패럴랙스 + 유리 프레넬 반사 + 태양광 글린트 + 슬래브 Micro-AO) ★
+  // =========================================================================
+  var photorealShaderUniforms = {
+    uSunDir: { value: new THREE.Vector3(0.35, 0.80, 0.48) },
+    uSkyHorizonColor: { value: new THREE.Color(0x93c5fd) },
+    uSkyZenithColor: { value: new THREE.Color(0x2563eb) },
+    uTimePhase: { value: 0.0 } // 0: day, 1: sunset, 2: night
+  };
+
+  function applyPhotorealFacadeShader(mat) {
+    if (!mat) return mat;
+    mat.onBeforeCompile = function (shader) {
+      shader.uniforms.uSunDir = photorealShaderUniforms.uSunDir;
+      shader.uniforms.uSkyHorizonColor = photorealShaderUniforms.uSkyHorizonColor;
+      shader.uniforms.uSkyZenithColor = photorealShaderUniforms.uSkyZenithColor;
+      shader.uniforms.uTimePhase = photorealShaderUniforms.uTimePhase;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vPhotoWorldPos;\nvarying vec3 vPhotoWorldNormal;'
+        )
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvec4 _photoWp = modelMatrix * vec4(transformed, 1.0);\nvPhotoWorldPos = _photoWp.xyz;\nvPhotoWorldNormal = normalize(mat3(modelMatrix) * objectNormal);'
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          [
+            '#include <common>',
+            'uniform vec3 uSunDir;',
+            'uniform vec3 uSkyHorizonColor;',
+            'uniform vec3 uSkyZenithColor;',
+            'uniform float uTimePhase;',
+            'varying vec3 vPhotoWorldPos;',
+            'varying vec3 vPhotoWorldNormal;',
+            'float _photoHash21(vec2 p) {',
+            '  p = fract(p * vec2(123.34, 456.21));',
+            '  p += dot(p, p + 45.32);',
+            '  return fract(p.x * p.y);',
+            '}'
+          ].join('\n')
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          [
+            'vec3 _pN = normalize(vPhotoWorldNormal);',
+            'vec3 _pV = normalize(cameraPosition - vPhotoWorldPos);',
+            'float _ndotv = max(dot(_pN, _pV), 0.001);',
+            // roughnessMap에서 유리창(0.07~0.16)과 콘크리트 외벽(0.75~0.92)을 자동 분리
+            'float _glassMask = smoothstep(0.38, 0.16, roughnessFactor);',
+            'if (_glassMask > 0.01) {',
+            '  vec3 _pT = normalize(cross(vec3(0.0, 1.0, 0.0), _pN) + vec3(0.0001, 0.0, 0.0001));',
+            '  float _uCoord = dot(vPhotoWorldPos, _pT) / 3.4;',
+            '  float _vCoord = vPhotoWorldPos.y / 2.85;',
+            '  vec2 _roomCell = floor(vec2(_uCoord, _vCoord));',
+            '  vec2 _roomUv = fract(vec2(_uCoord, _vCoord));',
+            '  float _vx = dot(_pV, _pT);',
+            '  float _vy = _pV.y;',
+            // 시선 각도에 따라 창 안쪽 1.5m 깊이의 실내 천장·벽·커튼이 이동하는 인테리어 패럴랙스
+            '  vec2 _parUv = _roomUv - vec2(_vx, _vy) * (0.30 / max(_ndotv, 0.28));',
+            '  float _roomRnd = _photoHash21(_roomCell);',
+            '  float _curtain = smoothstep(0.14, 0.04, abs(_parUv.x - 0.08)) + smoothstep(0.14, 0.04, abs(_parUv.x - 0.92));',
+            '  float _depthShade = mix(0.45, 0.95, clamp(_parUv.y, 0.0, 1.0));',
+            '  vec3 _dayInterior = mix(vec3(0.10, 0.14, 0.20), vec3(0.24, 0.26, 0.30), _depthShade * (0.65 + 0.35 * _roomRnd));',
+            '  _dayInterior = mix(_dayInterior, vec3(0.55, 0.56, 0.58), clamp(_curtain * 0.45, 0.0, 0.45));',
+            // 물리 프레넬(Schlick) 하늘 반사 + 태양광 유리 글린트
+            '  float _fresnel = pow(1.0 - _ndotv, 3.2);',
+            '  vec3 _pR = reflect(-_pV, _pN);',
+            '  vec3 _skyRefl = mix(uSkyHorizonColor, uSkyZenithColor, clamp(_pR.y * 0.85 + 0.25, 0.0, 1.0));',
+            '  float _sunGlint = pow(max(dot(_pR, normalize(uSunDir)), 0.0), 42.0) * (1.0 - smoothstep(1.2, 1.9, uTimePhase));',
+            '  vec3 _glintCol = mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.65, 0.32), clamp(uTimePhase, 0.0, 1.0));',
+            '  float _dayFactor = 1.0 - smoothstep(1.1, 1.9, uTimePhase);',
+            '  vec3 _glassCol = mix(gl_FragColor.rgb, _dayInterior, 0.42 * _dayFactor);',
+            '  _glassCol = mix(_glassCol, _skyRefl, clamp(0.14 + _fresnel * 0.56, 0.0, 0.72) * (0.35 + 0.65 * _dayFactor));',
+            '  _glassCol += _glintCol * _sunGlint * 0.68;',
+            '  gl_FragColor.rgb = mix(gl_FragColor.rgb, _glassCol, _glassMask);',
+            '}',
+            // 콘크리트 외벽: 층간 슬래브 하단 미세 음영(Micro-AO)으로 입체감 강화
+            'float _wallMask = 1.0 - _glassMask;',
+            'if (_wallMask > 0.01) {',
+            '  float _floorFrac = fract(vPhotoWorldPos.y / 2.85);',
+            '  float _slabAO = mix(0.89, 1.0, smoothstep(0.0, 0.20, 1.0 - _floorFrac));',
+            '  gl_FragColor.rgb *= mix(1.0, _slabAO, _wallMask);',
+            '}',
+            '#include <dithering_fragment>'
+          ].join('\n')
+        );
+    };
+    mat.customProgramCacheKey = function () { return 'photoreal_apt_facade_v1'; };
+    return mat;
+  }
+
   function makeAptSidePBRMat(tintColor, styleIdx, variantIdx) {
     var pbr = aptFacadePBRStyles[styleIdx % aptFacadePBRStyles.length];
     var vi = variantIdx || 0;
-    return new THREE.MeshStandardMaterial({
+    return applyPhotorealFacadeShader(new THREE.MeshStandardMaterial({
       color: tintColor.clone(),
       map: pbr.mapDay,
       bumpMap: pbr.bumpMap,
@@ -3651,10 +3774,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       emissive: new THREE.Color(0xffd699),
       emissiveMap: pbr.emissiveVariants[vi],
       emissiveIntensity: 0.0
-    });
+    }));
   }
 
-  var aptSideBaseMat = new THREE.MeshStandardMaterial({
+  var aptSideBaseMat = applyPhotorealFacadeShader(new THREE.MeshStandardMaterial({
     color: 0xf1f5f9,
     map: stoneBasePBR.mapDay,
     bumpMap: stoneBasePBR.bumpMap,
@@ -3666,7 +3789,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     emissive: new THREE.Color(0xffd596),
     emissiveMap: stoneBasePBR.emissiveMapNight,
     emissiveIntensity: 0.0
-  });
+  }));
   // 5가지 입면 스타일 × (low/mid/high) × 2가지 야간 오프셋 공유 풀
   var aptSideStyleMats = [0, 1, 2, 3, 4].map(function (si) {
     return {
@@ -5481,7 +5604,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
     }
 
-    // D-1. 공원 (2D 입간판)
+    // D-1. 공원 (2D 입간판 + 3D 수목 군락 중심 수집)
     var parkArr = data["공원정보"] || data["대형공원정보"];
     if (parkArr && parkArr.length) {
       parkArr.slice(0, 5).forEach(function (it) {
@@ -5491,6 +5614,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
             var pp = createLandmarkPin3D('🌳', it[0], getDistanceString(pPos), 0x10b981, '#34d399');
             pp.position.copy(pPos);
             infraGroups.park.add(pp);
+            parkTreeCenters.push({ x: pPos.x, z: pPos.z });
           }
         }
       });
@@ -5500,6 +5624,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var pp1 = createLandmarkPin3D('🌳', "탄천 수변생태공원", getDistanceString(hTancheon), 0x10b981, '#34d399');
         pp1.position.copy(hTancheon);
         infraGroups.park.add(pp1);
+        parkTreeCenters.push({ x: hTancheon.x, z: hTancheon.z });
       }
 
       var hSeokchonLake = toWorldPos(37.5085, 127.1030);
@@ -5507,6 +5632,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var pp2 = createLandmarkPin3D('🌲', "석촌호수 (송파나루공원)", getDistanceString(hSeokchonLake), 0x059669, '#10b981');
         pp2.position.copy(hSeokchonLake);
         infraGroups.park.add(pp2);
+        parkTreeCenters.push({ x: hSeokchonLake.x, z: hSeokchonLake.z });
       }
     }
 
@@ -5571,7 +5697,214 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   }
 
   // 초기 주변 입지 3D 오브젝트 빌드
+  var parkTreeCenters = [];
+  var landscapeTreeData = [];
+  var landscapeTreeTrunkInst = null;
+  var landscapeTreeCrownInst = null;
   buildSurroundingInfrastructure();
+
+  // --- 8-C. 포토리얼 단지 조경 & 공원 3D 수목 (InstancedMesh 2 Draw Calls) ---
+  function buildMergedTreeCrownGeometry() {
+    // 3개의 유기적 다면체 엽관(Lobe)을 1개 BufferGeometry로 병합 + 상하 버텍스 AO 음영
+    var lobes = [
+      { r: 1.85, x: 0.0, y: 4.1, z: 0.0, sx: 1.05, sy: 0.92, sz: 1.05 },
+      { r: 1.38, x: 0.95, y: 3.45, z: 0.55, sx: 1.0, sy: 0.85, sz: 1.0 },
+      { r: 1.28, x: -0.85, y: 3.55, z: -0.50, sx: 1.0, sy: 0.88, sz: 1.0 }
+    ];
+    var posArr = [];
+    var normArr = [];
+    var colArr = [];
+    lobes.forEach(function (lb) {
+      var g = new THREE.IcosahedronGeometry(lb.r, 1);
+      var nonIdx = g.index ? g.toNonIndexed() : g;
+      nonIdx.computeVertexNormals();
+      var p = nonIdx.attributes.position;
+      var n = nonIdx.attributes.normal;
+      for (var i = 0; i < p.count; i++) {
+        var vx = p.getX(i) * lb.sx + lb.x;
+        var vy = p.getY(i) * lb.sy + lb.y;
+        var vz = p.getZ(i) * lb.sz + lb.z;
+        posArr.push(vx, vy, vz);
+        normArr.push(n.getX(i), n.getY(i), n.getZ(i));
+        // 수관 하단은 어둡게(0.66), 상단 햇빛 면은 화사하게(1.12)
+        var ao = Math.max(0.64, Math.min(1.12, 0.66 + ((vy - 2.2) / 3.6) * 0.46));
+        colArr.push(ao, ao, ao);
+      }
+      if (nonIdx !== g) nonIdx.dispose();
+      g.dispose();
+    });
+    var merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+    merged.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+    return merged;
+  }
+
+  function isPointClearOfPrimaryBuildings(wx, wz, padM) {
+    var lx = wx;
+    var ly = -wz;
+    for (var i = 0; i < primaryBuildingFootprints.length; i++) {
+      var fp = primaryBuildingFootprints[i];
+      if (lx < fp.minX - padM || lx > fp.maxX + padM || ly < fp.minY - padM || ly > fp.maxY + padM) {
+        continue;
+      }
+      if (isPointInPolygon2D(lx, ly, fp.pts)) return false;
+      // 4방향 패딩 체크로 건물 벽면 밀착 침투 방지
+      if (
+        isPointInPolygon2D(lx + padM, ly, fp.pts) ||
+        isPointInPolygon2D(lx - padM, ly, fp.pts) ||
+        isPointInPolygon2D(lx, ly + padM, fp.pts) ||
+        isPointInPolygon2D(lx, ly - padM, fp.pts)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function updateLandscapeTreesTerrain() {
+    if (!landscapeTreeTrunkInst || !landscapeTreeCrownInst || !landscapeTreeData.length) return;
+    var dummy = new THREE.Object3D();
+    var isTerrainActive = !!(terrainEnabled && terrainDemState === 'ready');
+    for (var i = 0; i < landscapeTreeData.length; i++) {
+      var td = landscapeTreeData[i];
+      var gy = isTerrainActive ? getTerrainY(td.x, td.z) : 0;
+      dummy.position.set(td.x, gy - 0.15, td.z);
+      dummy.rotation.set(0, td.rotY, 0);
+      dummy.scale.set(td.scale, td.scale * td.scaleY, td.scale);
+      dummy.updateMatrix();
+      landscapeTreeTrunkInst.setMatrixAt(i, dummy.matrix);
+      landscapeTreeCrownInst.setMatrixAt(i, dummy.matrix);
+    }
+    landscapeTreeTrunkInst.instanceMatrix.needsUpdate = true;
+    landscapeTreeCrownInst.instanceMatrix.needsUpdate = true;
+  }
+
+  function buildPhotorealLandscapeTrees() {
+    if (!isFinite(complexMinX) || !isFinite(complexMaxX)) return;
+    var seed = 82431;
+    function tRand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    var targetComplexTrees = IS_MOBILE_PBR ? 85 : 170;
+    var maxParkTrees = IS_MOBILE_PBR ? 55 : 110;
+    var pad = 28;
+    var spanX = Math.max(80, (complexMaxX - complexMinX) + pad * 2);
+    var spanZ = Math.max(80, (complexMaxZ - complexMinZ) + pad * 2);
+    var minX = complexMinX - pad;
+    var minZ = complexMinZ - pad;
+
+    function isFarEnoughFromOtherTrees(x, z, minDistSq) {
+      for (var k = 0; k < landscapeTreeData.length; k++) {
+        var dx = landscapeTreeData[k].x - x;
+        var dz = landscapeTreeData[k].z - z;
+        if (dx * dx + dz * dz < minDistSq) return false;
+      }
+      return true;
+    }
+
+    // 1) 단지 내부 조경 및 외곽 가로수 군락 배치
+    var attempts = 0;
+    while (landscapeTreeData.length < targetComplexTrees && attempts < targetComplexTrees * 14) {
+      attempts++;
+      var cx = minX + tRand() * spanX;
+      var cz = minZ + tRand() * spanZ;
+      if (!isPointClearOfPrimaryBuildings(cx, cz, 5.2)) continue;
+      if (!isFarEnoughFromOtherTrees(cx, cz, 32)) continue;
+
+      // 자연스러운 군락(1~3그루) 형성
+      var clusterN = 1 + Math.floor(tRand() * 3);
+      for (var ci = 0; ci < clusterN && landscapeTreeData.length < targetComplexTrees; ci++) {
+        var tx = ci === 0 ? cx : cx + (tRand() - 0.5) * 14;
+        var tz = ci === 0 ? cz : cz + (tRand() - 0.5) * 14;
+        if (ci > 0 && (!isPointClearOfPrimaryBuildings(tx, tz, 4.8) || !isFarEnoughFromOtherTrees(tx, tz, 20))) continue;
+        landscapeTreeData.push({
+          x: tx,
+          z: tz,
+          scale: 0.78 + tRand() * 0.62,
+          scaleY: 0.88 + tRand() * 0.30,
+          rotY: tRand() * Math.PI * 2,
+          toneIdx: Math.floor(tRand() * 5)
+        });
+      }
+    }
+
+    // 2) 주변 공원 수목 군락 배치
+    var parkAdded = 0;
+    for (var pi = 0; pi < parkTreeCenters.length && parkAdded < maxParkTrees; pi++) {
+      var pc = parkTreeCenters[pi];
+      var perPark = Math.min(18, Math.ceil(maxParkTrees / Math.max(1, parkTreeCenters.length)));
+      for (var pti = 0; pti < perPark * 3 && parkAdded < maxParkTrees; pti++) {
+        var ang = tRand() * Math.PI * 2;
+        var rad = 6 + Math.sqrt(tRand()) * 36;
+        var px = pc.x + Math.cos(ang) * rad;
+        var pz = pc.z + Math.sin(ang) * rad;
+        if (px * px + pz * pz > (groundRadius - 40) * (groundRadius - 40)) continue;
+        if (!isPointClearOfPrimaryBuildings(px, pz, 6.0)) continue;
+        if (!isFarEnoughFromOtherTrees(px, pz, 26)) continue;
+        landscapeTreeData.push({
+          x: px,
+          z: pz,
+          scale: 0.92 + tRand() * 0.78,
+          scaleY: 0.90 + tRand() * 0.32,
+          rotY: tRand() * Math.PI * 2,
+          toneIdx: Math.floor(tRand() * 5)
+        });
+        parkAdded++;
+      }
+    }
+
+    if (!landscapeTreeData.length) return;
+
+    var trunkGeom = new THREE.CylinderGeometry(0.18, 0.34, 2.9, 6);
+    trunkGeom.translate(0, 1.45, 0);
+    var trunkMat = new THREE.MeshStandardMaterial({
+      color: 0x5c4433,
+      roughness: 0.95,
+      metalness: 0.0,
+      envMapIntensity: 0.18
+    });
+
+    var crownGeom = buildMergedTreeCrownGeometry();
+    var crownMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.22
+    });
+
+    var count = landscapeTreeData.length;
+    landscapeTreeTrunkInst = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
+    landscapeTreeCrownInst = new THREE.InstancedMesh(crownGeom, crownMat, count);
+    landscapeTreeTrunkInst.castShadow = true;
+    landscapeTreeTrunkInst.receiveShadow = true;
+    landscapeTreeCrownInst.castShadow = true;
+    landscapeTreeCrownInst.receiveShadow = true;
+
+    // 한국 조경수 자연 녹음 팔레트 (느티나무·소나무·단풍·이팝나무 톤)
+    var foliagePalette = [
+      new THREE.Color(0x3f6e3a),
+      new THREE.Color(0x2f5a38),
+      new THREE.Color(0x4d7e3f),
+      new THREE.Color(0x5b8644),
+      new THREE.Color(0x446a3f)
+    ];
+    for (var ti = 0; ti < count; ti++) {
+      landscapeTreeCrownInst.setColorAt(ti, foliagePalette[landscapeTreeData[ti].toneIdx % foliagePalette.length]);
+    }
+    if (landscapeTreeCrownInst.instanceColor) {
+      landscapeTreeCrownInst.instanceColor.needsUpdate = true;
+    }
+
+    updateLandscapeTreesTerrain();
+    scene.add(landscapeTreeTrunkInst);
+    scene.add(landscapeTreeCrownInst);
+  }
+
+  buildPhotorealLandscapeTrees();
 
   // --- 9. Raycaster & Interactive Hover/Tooltip ---
   var raycaster = new THREE.Raycaster();
