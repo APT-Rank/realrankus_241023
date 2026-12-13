@@ -245,7 +245,6 @@
       "  <div class='predModalDialog'>",
       "    <div class='predModalHeader'>",
       "      <div class='predModalHeaderLeft'>",
-      "        <span class='predModalBadge'>AI GLI 예측</span>",
       "        <h5 id='predModalTitle' class='predModalTitle'>가격예측 분석</h5>",
       "        <span id='predModalModeTag' class='predModalModeTag' style='display:none;'></span>",
       "      </div>",
