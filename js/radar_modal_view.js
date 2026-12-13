@@ -43,23 +43,103 @@ var radar_priceChartsRenderedMap = {};
 var radar_priceChartsRange = { sVal: 0, eVal: 0 };
 
 var radarColorCode = {
-  '백화점': '#6A5A94',
-  '아울렛': '#8B4F2E',
-  '마트': '#D4AF00',
-  '상권': '#A24034',
-  '은행': '#1D3C74',
-  '병원': '#448B85',
-  '대형병원': '#336970',
-  '공원': '#517D3A',
-  '대형공원': '#355E35',
-  '혐오시설': '#8B2F2F',
-  '지하철역': '#3F5682',
-  '초등학교': '#C49B00',
-  '중학교': '#6D872C',
-  '학원가': '#6A4792',
-  '주점': '#7A2F4A',
-  '모텔': '#544F4D'
+  '백화점': '#7C3AED',
+  '아울렛': '#EA580C',
+  '마트': '#D97706',
+  '상권': '#E11D48',
+  '은행': '#1E40AF',
+  '병원': '#14B8A6',
+  '대형병원': '#0F766E',
+  '공원': '#22C55E',
+  '대형공원': '#15803D',
+  '혐오시설': '#DC2626',
+  '지하철역': '#2563EB',
+  '초등학교': '#EAB308',
+  '중학교': '#16A34A',
+  '학원가': '#9333EA',
+  '주점': '#BE185D',
+  '모텔': '#64748B'
 };
+
+// 2026-12-14: 안 B — 16종 시설 모던 기하학 SVG 아이콘(24x24) 및 통합 필/도트 마커 빌더
+var RADAR_MODERN_ICONS = {
+  '지하철역': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14"/><circle cx="8.5" cy="14" r="1" fill="#ffffff" stroke="none"/><circle cx="15.5" cy="14" r="1" fill="#ffffff" stroke="none"/><path d="M8 20l2-3m6 3l-2-3"/></svg>',
+  '백화점': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  '아울렛': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L3 13V4h9l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="8.5" r="1.2" fill="#ffffff" stroke="none"/></svg>',
+  '마트': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19.5" r="1.3" fill="#ffffff" stroke="none"/><circle cx="17" cy="19.5" r="1.3" fill="#ffffff" stroke="none"/><path d="M3 4h2.5l2.2 11h10.5l2-8H6.5"/></svg>',
+  '상권': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>',
+  '초등학교': '<svg viewBox="0 0 24 24"><text x="12" y="16.8" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="Noto Sans KR, Pretendard Variable, sans-serif">초</text></svg>',
+  '중학교': '<svg viewBox="0 0 24 24"><text x="12" y="16.8" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="Noto Sans KR, Pretendard Variable, sans-serif">중</text></svg>',
+  '학원가': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+  '은행': '<svg viewBox="0 0 24 24"><text x="12" y="17.2" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800" font-family="Noto Sans KR, Pretendard Variable, sans-serif">₩</text></svg>',
+  '병원': '<svg viewBox="0 0 24 24" fill="#ffffff"><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/></svg>',
+  '대형병원': '<svg viewBox="0 0 24 24"><text x="12" y="17.2" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800" font-family="Noto Sans KR, Pretendard Variable, sans-serif">H</text></svg>',
+  '공원': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4C11 4 6 9 6 16c0 1.5.5 2.5 1.5 3.5C9 19.5 15 19 18 13c1.5-3 1.5-6.5 0-9z"/><path d="M6 19l6-6"/></svg>',
+  '대형공원': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l-6 9h3.5L5 18h14l-4.5-6H18L12 3z"/><path d="M12 18v3"/></svg>',
+  '혐오시설': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2.5 19.5h19L12 3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.8" r="0.9" fill="#ffffff" stroke="none"/></svg>',
+  '주점': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1 6a4 4 0 0 1-8 0L7 4z"/><path d="M12 14v6m-3.5 0h7"/></svg>',
+  '모텔': '<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v11m18-4v4M3 14h18v-3a2 2 0 0 0-2-2H8v5"/><circle cx="6" cy="10.5" r="1.2" fill="#ffffff" stroke="none"/></svg>'
+};
+
+function escapeRadarHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildRadarPillMarkerHtml(colorKey, classes, labelText) {
+  var color = radarColorCode[colorKey] || '#334155';
+  var iconSvg = RADAR_MODERN_ICONS[colorKey] || '';
+  var safeLabel = escapeRadarHtml(labelText);
+  return (
+    '<div class="radar-marker-anchor ' + classes + '">' +
+      '<div class="radar-pill-wrap" title="' + safeLabel + '">' +
+        '<div class="radar-pill-body">' +
+          '<span class="radar-pill-icon" style="background:' + color + ';">' + iconSvg + '</span>' +
+          '<span class="radar-pill-label">' + safeLabel + '</span>' +
+        '</div>' +
+        '<div class="radar-pill-pointer"></div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function buildRadarDotMarkerHtml(colorKey, classes, labelText) {
+  var color = radarColorCode[colorKey] || '#64748b';
+  var iconSvg = RADAR_MODERN_ICONS[colorKey] || '';
+  var safeLabel = escapeRadarHtml(labelText);
+  return (
+    '<div class="radar-marker-anchor ' + classes + '">' +
+      '<div class="radar-dot-wrap" title="' + safeLabel + '">' +
+        '<span class="radar-dot-tooltip">' + safeLabel + '</span>' +
+        '<span class="radar-dot-circle" style="background:' + color + ';">' + iconSvg + '</span>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function renderRadarLegendDot(colorKey) {
+  var color = radarColorCode[colorKey] || '#64748b';
+  return '<span class="radar-legend-dot" style="background:' + color + ';"></span>';
+}
+
+// 2026-12-14: 모바일/터치 환경에서 보조 시설 미니 도트 탭 시 툴팁 토글
+if (typeof $ === 'function') {
+  $(document).on('click', '.radar-dot-wrap', function (e) {
+    e.stopPropagation();
+    var wasActive = $(this).hasClass('is-active');
+    $('.radar-dot-wrap.is-active').removeClass('is-active');
+    if (!wasActive) {
+      $(this).addClass('is-active');
+    }
+  });
+  $(document).on('click', function () {
+    $('.radar-dot-wrap.is-active').removeClass('is-active');
+  });
+}
 
 /**
  * @function normalizeHistoryArray
@@ -974,7 +1054,7 @@ function renderRadarModalView(aptData) {
         <div>
           <input class='form-check-input check-facility check_trans_child' type='checkbox' id='check_nearestStation' checked>
         </div>
-        <div class='popContent'>${t("ui.report.nearest_station_label", "가장 가까운 역")}</div>
+        <div class='popContent'>${renderRadarLegendDot('지하철역')}${t("ui.report.nearest_station_label", "가장 가까운 역")}</div>
         <div class='popResult'>${nearestStation}</div>
       </div>
     `;
@@ -1036,7 +1116,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_departmentStore' checked></div>
-      <div class='popContent'>${t("ui.report.dept_store_3km_label", "3km 이내 백화점")}</div>
+      <div class='popContent'>${renderRadarLegendDot('백화점')}${t("ui.report.dept_store_3km_label", "3km 이내 백화점")}</div>
       <div class='popResult'>${departmentStore_3km}</div>
     </div>
   `;
@@ -1044,7 +1124,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_mall' checked></div>
-      <div class='popContent'>${t("ui.report.outlet_5km_label", "5km 이내 아울렛/몰")}</div>
+      <div class='popContent'>${renderRadarLegendDot('아울렛')}${t("ui.report.outlet_5km_label", "5km 이내 아울렛/몰")}</div>
       <div class='popResult'>${OutletMall_5km}</div>
     </div>
   `;
@@ -1052,7 +1132,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_mart' checked></div>
-      <div class='popContent'>${t("ui.report.mart_1km_label", "1km 이내 대형마트")}</div>
+      <div class='popContent'>${renderRadarLegendDot('마트')}${t("ui.report.mart_1km_label", "1km 이내 대형마트")}</div>
       <div class='popResult'>${bigMart_1km}</div>
     </div>
   `;
@@ -1060,7 +1140,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_market' checked></div>
-      <div class='popContent'>${t("ui.report.market_300m_label", "300m 이내 상권")}</div>
+      <div class='popContent'>${renderRadarLegendDot('상권')}${t("ui.report.market_300m_label", "300m 이내 상권")}</div>
       <div class='popResult'>${market_infra}</div>
     </div>
   `;
@@ -1068,7 +1148,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_bank'></div>
-      <div class='popContent'>${t("ui.report.bank_500m_label", "500m 이내 은행")}</div>
+      <div class='popContent'>${renderRadarLegendDot('은행')}${t("ui.report.bank_500m_label", "500m 이내 은행")}</div>
       <div class='popResult'>${bank_500m}</div>
     </div>
   `;
@@ -1076,7 +1156,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_hospital'></div>
-      <div class='popContent'>${t("ui.report.hospital_500m_label", "500m 이내 병원")}</div>
+      <div class='popContent'>${renderRadarLegendDot('병원')}${t("ui.report.hospital_500m_label", "500m 이내 병원")}</div>
       <div class='popResult'>${hospital_500m}</div>
     </div>
   `;
@@ -1084,7 +1164,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_big_hospital' checked></div>
-      <div class='popContent'>${t("ui.report.big_hospital_5km_label", "5km 이내 대형병원")}</div>
+      <div class='popContent'>${renderRadarLegendDot('대형병원')}${t("ui.report.big_hospital_5km_label", "5km 이내 대형병원")}</div>
       <div class='popResult'>${bigHospital_5km}</div>
     </div>
   `;
@@ -1092,7 +1172,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_park'></div>
-      <div class='popContent'>${t("ui.report.park_500m_label", "500m 이내 공원")}</div>
+      <div class='popContent'>${renderRadarLegendDot('공원')}${t("ui.report.park_500m_label", "500m 이내 공원")}</div>
       <div class='popResult'>${park_500m}</div>
     </div>
   `;
@@ -1100,7 +1180,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_big_park'></div>
-      <div class='popContent'>${t("ui.report.big_park_1km_label", "1km 이내 대형공원")}</div>
+      <div class='popContent'>${renderRadarLegendDot('대형공원')}${t("ui.report.big_park_1km_label", "1km 이내 대형공원")}</div>
       <div class='popResult'>${big_park_1km}</div>
     </div>
   `;
@@ -1108,7 +1188,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_infra_child' type='checkbox' id='check_harmful'></div>
-      <div class='popContent'>${t("ui.report.harmful_3km_label", "3km 이내 혐오시설")}</div>
+      <div class='popContent'>${renderRadarLegendDot('혐오시설')}${t("ui.report.harmful_3km_label", "3km 이내 혐오시설")}</div>
       <div class='popResult'>${harmful_3km}</div>
     </div>
   `;
@@ -1141,7 +1221,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_edu_child' type='checkbox' id='check_pSchool' checked></div>
-      <div class='popContent'>${t("ui.report.pSchool_distance_label", "초등학교 거리")}</div>
+      <div class='popContent'>${renderRadarLegendDot('초등학교')}${t("ui.report.pSchool_distance_label", "초등학교 거리")}</div>
       <div class='popResult'>${minDistance.toLocaleString() + "~" + maxDistance.toLocaleString()}m</div>
     </div>
   `;
@@ -1163,7 +1243,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_edu_child' type='checkbox' id='check_mSchool' checked></div>
-      <div class='popContent'>${t("ui.report.mSchool_achievement_label", "중학교 보통 학력 이상")}</div>
+      <div class='popContent'>${renderRadarLegendDot('중학교')}${t("ui.report.mSchool_achievement_label", "중학교 보통 학력 이상")}</div>
       <div class='popResult'>${mSchool_edu}</div>
     </div>
   `;
@@ -1171,7 +1251,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_edu_child' type='checkbox' id='check_academy' checked></div>
-      <div class='popContent'>${t("ui.academies_300m", "300m 이내 학원가")}</div>
+      <div class='popContent'>${renderRadarLegendDot('학원가')}${t("ui.academies_300m", "300m 이내 학원가")}</div>
       <div class='popResult'>${academy_edu}</div>
     </div>
   `;
@@ -1180,7 +1260,7 @@ function renderRadarModalView(aptData) {
   detailHtml += `
     <div class='popSubTableRadar'>
       <div><input class='form-check-input check-facility check_edu_child' type='checkbox' id='check_drink'></div>
-      <div class='popContent'>${t("ui.harmful_facility_300m", "300m 이내 유흥시설/모텔")}</div>
+      <div class='popContent'>${renderRadarLegendDot('주점')}${t("ui.harmful_facility_300m", "300m 이내 유흥시설/모텔")}</div>
       <div class='popResult'>${(drink_pub + daran_pub + motel) + tCountSuffix}</div>
     </div>
   `;
@@ -1609,8 +1689,8 @@ function initRadarModalMap(aptData) {
         position: pos,
         map: map,
         icon: {
-          content: "<div class='distance_index " + add_class + "'>" + radius_str + "</div>",
-          anchor: new naver.maps.Point(12, 12)
+          content: "<div class='distance_index radar-distance-pill radar-distance-pill--radius " + add_class + "'>" + radius_str + "</div>",
+          anchor: new naver.maps.Point(18, 10)
         }
       });
       radar_distance_markers.push(distMarker);
@@ -1717,47 +1797,22 @@ function initRadarModalMap(aptData) {
     loc_name: aptData['아파트명']
   });
 
-  // 지하철역 마커 (createMetroMarker)
+  // 지하철역 마커 (안 B: 통합 필 마커)
   if (aptData["역세권여부"] != undefined && aptData["역세권여부"] != "" && aptData["역지점좌표"]) {
     var metro_coordi_x = aptData["역지점좌표"][1];
     var metro_coordi_y = aptData["역지점좌표"][0];
     var metro_name = (isEn && aptData["closest_station"]) ? aptData["closest_station"] : (aptData["가까운역이름"] || "");
-
-    var metro_svg = `
-      <svg version="1.1" class='trans_marker metro_station' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-        viewBox="-10 -10 120 180" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
-      <defs>
-      <style>
-      .metro_1{fill:${radarColorCode['지하철역']}; stroke:#ffffff; stroke-miterlimit:10; stroke-width:${stroke_width};}
-      .metro_2{fill:none;}
-      .metro_3{fill:#fff;}
-      </style>
-      </defs>
-      <path class="metro_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-      <polygon class="metro_2" points="54.68 82.67 51.61 87.14 82.28 87.14 79.21 82.67 54.68 82.67"/>
-      <path class="metro_3" d="M97.59,87.14H88.38l-3.07-4.47h7.3a4.86,4.86,0,0,0,5-4.72V24.53a4.71,4.71,0,0,0-2.87-4.27Q66.95,8,39.16,20.26a4.71,4.71,0,0,0-2.87,4.27V78a4.86,4.86,0,0,0,5,4.72h6.28l-3.07,4.47h-8.2a2.73,2.73,0,0,0,0,5.45h4.46L37.6,97.17a2.73,2.73,0,0,0,4.5,3.09l5.26-7.67H85.5l5.26,7.67a2.73,2.73,0,0,0,4.5-3.09l-3.14-4.58h5.47a2.73,2.73,0,0,0,0-5.45ZM55.5,21.07a1.23,1.23,0,0,1,1.23-1.23H77.16a1.23,1.23,0,0,1,1.23,1.23v3.54a1.23,1.23,0,0,1-1.23,1.23H56.73a1.23,1.23,0,0,1-1.23-1.23ZM43.65,34.78a3.5,3.5,0,0,1,3.5-3.49h39.6a3.49,3.49,0,0,1,3.49,3.49V49.59a3.49,3.49,0,0,1-3.49,3.49H47.15a3.5,3.5,0,0,1-3.5-3.49Zm0,35a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,43.65,69.77ZM51.1,87.14l3.07-4.47H78.7l3.07,4.47ZM79,69.77a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,79,69.77Z"/>
-      </svg>
-    `;
-
+    var metro_label = metro_name + (isEn ? " Station" : "역");
     var metroDestination = new naver.maps.LatLng(Number(metro_coordi_y), Number(metro_coordi_x));
 
     new naver.maps.Marker({
       position: metroDestination,
       icon: {
-        content: metro_svg,
-        size: new naver.maps.Size(24, 37),
-        anchor: new naver.maps.Point(icon_size_width / 2, icon_size_height / 2),
-        origin: new naver.maps.Point(Number(metro_coordi_y), Number(metro_coordi_x)),
+        content: buildRadarPillMarkerHtml('지하철역', 'trans_marker metro_station', metro_label),
+        anchor: new naver.maps.Point(0, 0)
       },
       zIndex: 190,
       map: map
-    });
-
-    RadarCustomOverlay({
-      map: map,
-      position: metroDestination,
-      name: metro_name + (isEn ? " Station" : "역"),
-      class: "trans_marker metro_station"
     });
 
     radar_metro_line = new naver.maps.Polyline({
@@ -1776,15 +1831,16 @@ function initRadarModalMap(aptData) {
       position: metro_midpoint,
       map: map,
       icon: {
-        content: "<div class='distance_index trans_marker' style='color:#fff; background:" + radarColorCode['지하철역'] + "'>" + metro_dist + "</div>",
-        anchor: new naver.maps.Point(12, 12)
+        content: "<div class='distance_index radar-distance-pill radar-distance-pill--line trans_marker' style='background:" + radarColorCode['지하철역'] + "'>" + metro_dist + "</div>",
+        anchor: new naver.maps.Point(20, 10)
       }
     });
   }
 
-  // 인프라 마커 (createInfraMarker)
-  function createFacilityMarker(arr, colorKey, className, svgInner, zIndex, isSmall, nameSuffix) {
+  // 인프라/시설 마커 (안 B: 주요 시설은 통합 필, 보조 시설은 미니 서클 도트 + hover/tap 툴팁)
+  function createFacilityMarker(arr, colorKey, className, zIndex, isSmall, nameSuffix, groupClass) {
     if (!arr) return;
+    var resolvedGroup = groupClass || 'infra_marker';
     for (var k in arr) {
       var item = arr[k];
       var name = item[0];
@@ -1795,65 +1851,30 @@ function initRadarModalMap(aptData) {
 
       var cy = Number(coord[0]);
       var cx = Number(coord[1]);
-      var w = isSmall ? icon_size_width_small : icon_size_width;
-      var h = isSmall ? icon_size_height_small : icon_size_height;
-
-      // 2026-11-07: 내부 요소 클래스 접미사를 className에 맞게 치환하고 흰색 fill 보장
-      var resolvedInner = (svgInner || '')
-        .replace(/class="(?:department_store|infra_mall|infra_mart|mall|mart|park|big_park|hospital|big_hospital|bank|harmful|drink|motel)_2"/g, `class="${className}_2"`);
-
-      var svgContent = `
-        <svg version="1.1" class='infra_marker ${className}' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-          viewBox="-10 -10 120 180" xml:space="preserve" width="${w}" height="${h}">
-        <defs>
-        <style>
-        .${className}_1{fill:${radarColorCode[colorKey]}; stroke:#FFFFFF; stroke-miterlimit:10; stroke-width:${stroke_width};}
-        .${className}_2, .department_store_2, .infra_mart_2, .infra_mall_2, .mart_2, .mall_2, .park_2, .big_park_2, .hospital_2, .big_hospital_2, .bank_2, .harmful_2{fill:#ffffff !important;}
-        .park_3{fill:none !important;}
-        </style>
-        </defs>
-        <path class="${className}_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-        ${resolvedInner}
-        </svg>
-      `;
-
       var pos = new naver.maps.LatLng(cy, cx);
+      var classes = resolvedGroup + ' ' + className;
+      var markerHtml = isSmall
+        ? buildRadarDotMarkerHtml(colorKey, classes, name)
+        : buildRadarPillMarkerHtml(colorKey, classes, name);
+
       new naver.maps.Marker({
         position: pos,
         icon: {
-          content: svgContent,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(w / 2, h / 2),
-          origin: new naver.maps.Point(cy, cx)
+          content: markerHtml,
+          anchor: new naver.maps.Point(0, 0)
         },
         zIndex: zIndex || 150,
         map: map
       });
-
-      RadarCustomOverlay({
-        map: map,
-        position: pos,
-        name: name,
-        class: "infra_marker " + className
-      });
     }
   }
 
-  // 백화점, 아울렛, 마트 공통 카트 아이콘 (2026-11-07: 마트 마커 아이콘 흰색 보장 fill="#ffffff" 명시)
-  var deptSvgInner = `
-    <ellipse class="department_store_2" fill="#ffffff" cx="91.59" cy="94.77" rx="8.16" ry="7.35"/>
-    <path class="department_store_2" fill="#ffffff" d="M50.46,87.42c-4.51,0-8.16,3.3-8.16,7.35s3.66,7.35,8.16,7.35,8.16-3.3,8.16-7.35C58.78,90.72,55.12,87.42,50.46,87.42Z"/>
-    <path class="department_store_2" fill="#ffffff" d="M55.12,68.62H85.68a8.34,8.34,0,0,0,7.18-3.81l14.65-23.72a3.74,3.74,0,0,0,.56-1.78A3.89,3.89,0,0,0,104,35.64H43.13L39.2,28.28H25.82V35.5H34L48.77,63.55l-5.49,9a6.18,6.18,0,0,0-1,3.55c0,4.07,3.66,7.35,8.16,7.35H99.75V76.1H52.29a.91.91,0,0,1-1-.88.84.84,0,0,1,.15-.51ZM88.57,56.39V44.12a1,1,0,0,1,2,0v14a1,1,0,0,1-2,0Zm-11.16,0V44.12a1,1,0,0,1,2,0v14a1,1,0,0,1-2,0Zm-11.17,0V44.12a1,1,0,0,1,2,0v14a1,1,0,0,1-2,0Zm-11.17,0V44.12a1,1,0,0,1,2,0v14a1,1,0,0,1-2,0Z"/>
-  `;
-  createFacilityMarker(aptData["백화점정보"], '백화점', 'department_store', deptSvgInner, 180, false);
+  // 백화점, 아울렛몰, 대형마트 (주요 시설 -> 통합 필)
+  createFacilityMarker(aptData["백화점정보"], '백화점', 'department_store', 180, false);
+  createFacilityMarker(aptData["아울렛몰정보"], '아울렛', 'mall', 180, false);
+  createFacilityMarker(aptData["대형마트정보"], '마트', 'mart', 180, false);
 
-  // 아울렛몰
-  createFacilityMarker(aptData["아울렛몰정보"], '아울렛', 'mall', deptSvgInner, 180, false);
-
-  // 대형마트
-  createFacilityMarker(aptData["대형마트정보"], '마트', 'mart', deptSvgInner, 180, false);
-
-  // 상권 (폴리곤 및 마커)
+  // 상권 (폴리곤 및 통합 필 마커)
   radar_market_polygons = [];
   var market_arr = aptData["상권좌표"];
   var market_area_arr = aptData["상권영역"];
@@ -1861,116 +1882,44 @@ function initRadarModalMap(aptData) {
     for (var k in market_arr) {
       var mLocName = tSafe('ui.radar_map.commercial_district', '상권');
       var mCoords = radarConvertToLatLngArray(market_area_arr[k]);
-      var mPolygon = radarDrawPolygon(mCoords, { map: map, strokeColor: radarColorCode['상권'], fillColor: radarColorCode['상권'], fillOpacity: 0.2 });
+      var mPolygon = radarDrawPolygon(mCoords, { map: map, strokeColor: radarColorCode['상권'], fillColor: radarColorCode['상권'], fillOpacity: 0.16 });
       radar_market_polygons.push(mPolygon);
 
       var mPos = new naver.maps.LatLng(Number(market_arr[k][0]), Number(market_arr[k][1]));
-      var mSvg = `
-        <svg version="1.1" class='infra_marker market' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-          viewBox="-10 -10 120 180" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
-        <defs><style>.market_1{fill:${radarColorCode['상권']}; stroke:#FFFFFF; stroke-miterlimit:10; stroke-width:${stroke_width};}.market_2{fill:#fff;}</style></defs>
-        <path class="market_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-        <path class="market_2" d="M97.77,71.6A2,2,0,0,0,99.13,71l1.81-1.82a1.92,1.92,0,0,0-2.71-2.71l-1.81,1.81a1.92,1.92,0,0,0,1.35,3.28Z"/>
-        <path class="market_2" d="M109.51,47.16l-8.89-20.75a9.57,9.57,0,0,0-8.8-5.8H42.07a9.57,9.57,0,0,0-8.8,5.8L24.38,47.16a1.92,1.92,0,0,0,1.76,2.68h.8v.57a6.77,6.77,0,0,0,2,4.73A6.67,6.67,0,0,0,31,56.57V86.5a5,5,0,0,0,4.83,5l-.72,4.36A1.91,1.91,0,0,0,37,98.12H57a1.94,1.94,0,0,0,1.46-.67,1.88,1.88,0,0,0,.43-1.56l-3.62-22.1a1.92,1.92,0,0,0-1.9-1.61H40.65a1.91,1.91,0,0,0-1.89,1.61L36.47,87.71h-.4a1.21,1.21,0,0,1-1.21-1.21V57.09h1.93a6.64,6.64,0,0,0,4.73-2l0,0,0,0a6.67,6.67,0,0,0,4.73,2h3.17a6.63,6.63,0,0,0,4.72-2l0,0,0,0a6.68,6.68,0,0,0,4.72,2h3.17a6.64,6.64,0,0,0,4.73-2l0,0,0,0a6.64,6.64,0,0,0,4.73,2h3.17a6.72,6.72,0,0,0,4.72-2l0,0,0,0a6.63,6.63,0,0,0,4.72,2h3.17a6.67,6.67,0,0,0,4.73-2l0,0,0,0a6.69,6.69,0,0,0,4.73,2h.23v3.42H93.79a3.38,3.38,0,0,0-3.38,3.38v.55H89.26v-1a3,3,0,0,0-3-3H71.39a3,3,0,0,0-3,3v24H63.32a1.92,1.92,0,0,0,0,3.84h32.8a5,5,0,0,0,5-5V82.21a1.92,1.92,0,0,0-3.84,0V86.3a1.16,1.16,0,0,1-.35.83,1.19,1.19,0,0,1-.86.35H89.26V74.93h1.19a3.37,3.37,0,0,0,3.34,3h10.8A3.39,3.39,0,0,0,108,74.57V63.89a3.38,3.38,0,0,0-3.38-3.38h-3.42V57A6.68,6.68,0,0,0,107,50.41v-.57h.8a1.92,1.92,0,0,0,1.6-.86A2,2,0,0,0,109.51,47.16ZM42.28,76h9.43l3,18.26H39.28Zm48.13-4.93H89.26V68.28h1.15Zm13.72-6.74v9.76H94.25V64.35ZM92.33,46H29.05L36.8,27.93a5.72,5.72,0,0,1,5.27-3.48H91.82a5.72,5.72,0,0,1,5.27,3.48L104.84,46Z"/>
-        <path class="market_2" d="M48.81,80.68H45.18a1.92,1.92,0,0,0,0,3.84h3.63a1.92,1.92,0,1,0,0-3.84Z"/>
-        <path class="market_2" d="M48.81,85.9H45.18a1.92,1.92,0,0,0,0,3.84h3.63a1.92,1.92,0,1,0,0-3.84Z"/>
-        </svg>
-      `;
       new naver.maps.Marker({
         position: mPos,
         icon: {
-          content: mSvg,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(icon_size_width / 2, icon_size_height / 2),
-          origin: new naver.maps.Point(mPos.lat(), mPos.lng())
+          content: buildRadarPillMarkerHtml('상권', 'infra_marker market', mLocName),
+          anchor: new naver.maps.Point(0, 0)
         },
         zIndex: 150,
         map: map
       });
-
-      RadarCustomOverlay({
-        map: map,
-        position: mPos,
-        name: mLocName,
-        class: "infra_marker market"
-      });
     }
   }
 
-  // 은행
-  var bankSvgInner = `
-    <path class="bank_2" fill="#ffffff" d="M74,78.72a.28.28,0,0,0,.53,0l1-5.64H72.83Z"/>
-    <path class="bank_2" fill="#ffffff" d="M59.39,78.7a.27.27,0,0,0,.52,0l1.2-5.64H58.45Z"/>
-    <polygon class="bank_2" fill="#ffffff" points="66.8 64.08 65.88 70.41 68.2 70.41 66.97 64.08 66.8 64.08"/>
-    <path class="bank_2" fill="#ffffff" d="M97.61,61.87A44.14,44.14,0,0,0,83.72,47h0L77.08,42.5c.94-2,3-6.42,5-10.54a6.05,6.05,0,0,0-1.17-6.83,8,8,0,0,0-7.37-2.22l-2.6.51a4.34,4.34,0,0,1-3.23-.62l-2.93-1.95a8.28,8.28,0,0,0-6-1.2l-.62.11a7.61,7.61,0,0,0-4.8,2.89,6.09,6.09,0,0,0-1,5.07L56.12,43l-5.95,4a44.14,44.14,0,0,0-13.89,14.9,38.65,38.65,0,0,0-5,18.83v.91c0,9.79,9,17.75,20,17.75H82.6c11,0,20-8,20-17.75V80.7A38.65,38.65,0,0,0,97.61,61.87Z"/>
-  `;
-  createFacilityMarker(aptData["은행정보"], '은행', 'bank', bankSvgInner, 100, true);
+  // 은행, 병원, 대형병원, 공원, 대형공원, 혐오시설
+  createFacilityMarker(aptData["은행정보"], '은행', 'bank', 100, true);
+  createFacilityMarker(aptData["병원정보"], '병원', 'hospital', 100, true);
+  createFacilityMarker(aptData["종합병원정보"], '대형병원', 'big_hospital', 160, false);
+  createFacilityMarker(aptData["공원정보"], '공원', 'park', 100, true);
+  createFacilityMarker(aptData["대형공원정보"], '대형공원', 'big_park', 160, false);
+  createFacilityMarker(aptData["혐오시설정보"], '혐오시설', 'harmful', 120, true, isEn ? " Facility" : "시설");
 
-  // 병원
-  var hospSvgInner = `
-    <path class="hospital_2" fill="#ffffff" d="M101.44,43.12h-18v-18a1,1,0,0,0-1-1h-31a1,1,0,0,0-1,1v18h-18a1,1,0,0,0-1,1v31a1,1,0,0,0,1,1h18v18a1,1,0,0,0,1,1h31a1,1,0,0,0,1-1v-18h18a1,1,0,0,0,1-1v-31A1,1,0,0,0,101.44,43.12Z"/>
-  `;
-  createFacilityMarker(aptData["병원정보"], '병원', 'hospital', hospSvgInner, 100, true);
-
-  // 대형병원
-  var bigHospSvgInner = `
-    <path class="big_hospital_2" fill="#ffffff" d="M100,43.82H82.75V26.58a1,1,0,0,0-1-1H52.1a1,1,0,0,0-1,1V43.82H33.9a1,1,0,0,0-1,1V74.47a1,1,0,0,0,1,1H51.14V92.66a1,1,0,0,0,1,1H81.79a1,1,0,0,0,1-1V75.42H100a1,1,0,0,0,1-1V44.78A1,1,0,0,0,100,43.82Z"/>
-  `;
-  createFacilityMarker(aptData["종합병원정보"], '대형병원', 'big_hospital', bigHospSvgInner, 160, false);
-
-  // 공원 (2026-11-07: map_control_radar.js 100% 동일 전체 경로 및 polygon 복원으로 중앙 정렬 수정)
-  var parkSvgInner = `
-    <path class="park_2" fill="#ffffff" d="M98.49,25.5a3.66,3.66,0,0,0-2.88-1c-1.5.13-37,3.5-50.65,17.18-12.81,12.82-11.54,29-5.51,37.81L40,80l1.38,1.3c-.33.64-.66,1.28-1,1.93A123.55,123.55,0,0,0,34.5,98.49c-1.15,3.64,4.56,5.2,5.71,1.57A112.46,112.46,0,0,1,46,85.38,26.92,26.92,0,0,0,59.6,88.94,31.88,31.88,0,0,0,82.32,79C96,65.36,99.37,29.87,99.53,28.37A3.62,3.62,0,0,0,98.49,25.5Zm-6.71,9.36A61.11,61.11,0,0,0,77.45,44,125.26,125.26,0,0,0,57.7,65.31a131.45,131.45,0,0,0-7.76,11.4c-1.47,2.45-5.3.22-3.84-2.25.85-1.42,1.76-2.81,2.67-4.18A158.91,158.91,0,0,1,64.56,50.16c7.11-7.65,15.33-14.88,25-19.13a2.27,2.27,0,0,1,3,.79A2.24,2.24,0,0,1,91.78,34.86Z"/>
-    <polygon class="park_3" fill="none" points="54.4 66.67 51.33 71.14 82 71.14 78.93 66.67 54.4 66.67"/>
-  `;
-  createFacilityMarker(aptData["공원정보"], '공원', 'park', parkSvgInner, 100, true);
-
-  // 대형공원 (2026-11-07: map_control_radar.js 100% 동일 3개 경로 전체 복원으로 중앙 정렬 수정)
-  var bigParkSvgInner = `
-    <path class="big_park_2" fill="#ffffff" d="M49.87,16.68A20.75,20.75,0,0,0,29.12,37.43v25.4a20.75,20.75,0,0,0,19,20.67V68.17l-10-10a1.75,1.75,0,0,1,2.48-2.48l7.49,7.49V51.56l-10-10a1.75,1.75,0,0,1,2.48-2.47l7.49,7.49V34.08a1.75,1.75,0,0,1,3.5,0V46.62l7.49-7.5a1.75,1.75,0,0,1,2.48,2.47l-10,10V63.23l7.49-7.5a1.75,1.75,0,0,1,2.48,2.48l-10,10V83.5h0a20.76,20.76,0,0,0,19-20.67V37.43A20.75,20.75,0,0,0,49.87,16.68Z"/>
-    <path class="big_park_2" fill="#ffffff" d="M97.52,44.49A19.15,19.15,0,0,0,70.63,47.6V62.83a20.86,20.86,0,0,1-1.18,6.91,19.12,19.12,0,0,0,14.42,8.82V67l-7.53-7.54A1.75,1.75,0,0,1,78.81,57L83.87,62V51.24a1.75,1.75,0,0,1,3.5,0V62L92.44,57h0a1.73,1.73,0,0,1,2.47,0,1.75,1.75,0,0,1,0,2.47L87.37,67v11.6A19.15,19.15,0,0,0,97.52,44.49Z"/>
-    <path class="big_park_2" fill="#ffffff" d="M111.94,96.26H87.37V78.56c-.57,0-1.15.09-1.73.09s-1.18,0-1.77-.09v17.7H51.62V83.5c-.58,0-1.16.09-1.75.09s-1.17,0-1.75-.09V96.26H21.94a1.75,1.75,0,1,0,0,3.5h90a1.75,1.75,0,0,0,0-3.5Z"/>
-  `;
-  createFacilityMarker(aptData["대형공원정보"], '대형공원', 'big_park', bigParkSvgInner, 160, false);
-
-  // 혐오시설
-  var harmfulSvgInner = `
-    <path class="harmful_2" fill="#ffffff" d="M97.63,59.21,67.86,29.44a1.28,1.28,0,0,0-1.82,0v0L36.25,59.21a1.3,1.3,0,0,0,0,1.83L66,90.82a1.28,1.28,0,0,0,1.81,0h0L97.63,61A1.29,1.29,0,0,0,97.63,59.21ZM66.94,78.49a3.34,3.34,0,1,1,3.34-3.34A3.33,3.33,0,0,1,66.94,78.49ZM70.28,66.8H63.61L61.94,43.43H72Z"/>
-  `;
-  createFacilityMarker(aptData["혐오시설정보"], '혐오시설', 'harmful', harmfulSvgInner, 120, true, isEn ? " Facility" : "시설");
-
-  // 교육 마커 (createEduMarker)
+  // 교육 마커 (안 B: 초·중학교·학원가 통합 필 / 주점·모텔 미니 도트)
   // 초등학교
   if (aptData["초등학교좌표"] && aptData["초등학교명"]) {
     var pSchool_name = (isEn) ? aptData["초등학교명"].replace("초등학교", " Elementary School") : aptData["초등학교명"];
     var pSchoolDestination = new naver.maps.LatLng(Number(aptData["초등학교좌표"][0]), Number(aptData["초등학교좌표"][1]));
 
-    var pSchoolSvg = `
-      <svg version="1.1" class='edu_marker pSchool' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-        viewBox="-10 -10 120 180" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
-      <defs><style>.pSchool_1{fill:${radarColorCode['초등학교']}; stroke:#ffffff; stroke-miterlimit:10; stroke-width:${stroke_width};}.pSchool_2{fill:#ffffff;}</style></defs>
-      <path class="pSchool_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-      <path class="pSchool_2" d="M104.94,97.12V69.64a6.55,6.55,0,0,0-3.9-5.92l-32.4-15V42.24H94.35a2.93,2.93,0,0,0,3-2.85V22a2.93,2.93,0,0,0-3-2.85H65.21a2.94,2.94,0,0,0-3,2.85V48.76L32,63.68a6.55,6.55,0,0,0-3.74,5.84v27.6H18.94v5h96v-5Zm-19.43-27a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H86.51a1,1,0,0,1-1-1Zm0,15a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H86.51a1,1,0,0,1-1-1Zm-19.41-28a7.19,7.19,0,1,1-7.19,7.18A7.19,7.19,0,0,1,66.1,57.12Zm-29.59,13a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H37.51a1,1,0,0,1-1-1Zm0,15a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H37.51a1,1,0,0,1-1-1Zm19,11v-19a1,1,0,0,1,1-1H75.65a1,1,0,0,1,1,1v19a1,1,0,0,1-1,1H56.54A1,1,0,0,1,55.54,96.12Z"/>
-      </svg>
-    `;
-
     new naver.maps.Marker({
       position: pSchoolDestination,
       icon: {
-        content: pSchoolSvg,
-        size: new naver.maps.Size(24, 37),
-        anchor: new naver.maps.Point(icon_size_width / 2, icon_size_height / 2),
-        origin: new naver.maps.Point(pSchoolDestination.lat(), pSchoolDestination.lng())
+        content: buildRadarPillMarkerHtml('초등학교', 'edu_marker pSchool', pSchool_name),
+        anchor: new naver.maps.Point(0, 0)
       },
-      zIndex: 160,
+      zIndex: 165,
       map: map
-    });
-
-    RadarCustomOverlay({
-      map: map,
-      position: pSchoolDestination,
-      name: pSchool_name,
-      class: "edu_marker pSchool"
     });
 
     radar_pSchool_line = new naver.maps.Polyline({
@@ -1988,8 +1937,8 @@ function initRadarModalMap(aptData) {
       position: pMidpoint,
       map: map,
       icon: {
-        content: "<div class='distance_index edu_marker pSchool' style='color:#fff; background:" + radarColorCode['초등학교'] + "'>" + pDist + "</div>",
-        anchor: new naver.maps.Point(12, 12)
+        content: "<div class='distance_index radar-distance-pill radar-distance-pill--line edu_marker pSchool' style='background:" + radarColorCode['초등학교'] + "'>" + pDist + "</div>",
+        anchor: new naver.maps.Point(20, 10)
       }
     });
   }
@@ -2007,32 +1956,14 @@ function initRadarModalMap(aptData) {
       if (isEn) mSchool_name = mSchool_name.replace("중학교", " Middle School");
 
       var mDest = new naver.maps.LatLng(mCy, mCx);
-      var mSvg = `
-        <svg version="1.1" class='edu_marker mSchool' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-          viewBox="-10 -10 120 180" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
-        <defs><style>.mSchool_1{fill:${radarColorCode['중학교']}; stroke:#FFFFFF; stroke-miterlimit:10; stroke-width:${stroke_width};}.mSchool_2{fill:#fff;}</style></defs>
-        <path class="mSchool_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-        <path class="mSchool_2" d="M104.94,97.12V69.64a6.55,6.55,0,0,0-3.9-5.92l-32.4-15V42.24H94.35a2.93,2.93,0,0,0,3-2.85V22a2.93,2.93,0,0,0-3-2.85H65.21a2.94,2.94,0,0,0-3,2.85V48.76L32,63.68a6.55,6.55,0,0,0-3.74,5.84v27.6H18.94v5h96v-5Zm-19.43-27a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H86.51a1,1,0,0,1-1-1Zm0,15a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H86.51a1,1,0,0,1-1-1Zm-19.41-28a7.19,7.19,0,1,1-7.19,7.18A7.19,7.19,0,0,1,66.1,57.12Zm-29.59,13a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H37.51a1,1,0,0,1-1-1Zm0,15a1,1,0,0,1,1-1h7.43a1,1,0,0,1,1,1v7a1,1,0,0,1-1,1H37.51a1,1,0,0,1-1-1Zm19,11v-19a1,1,0,0,1,1-1H75.65a1,1,0,0,1,1,1v19a1,1,0,0,1-1,1H56.54A1,1,0,0,1,55.54,96.12Z"/>
-        </svg>
-      `;
-
       new naver.maps.Marker({
         position: mDest,
         icon: {
-          content: mSvg,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(icon_size_width / 2, icon_size_height / 2),
-          origin: new naver.maps.Point(mDest.lat(), mDest.lng())
+          content: buildRadarPillMarkerHtml('중학교', 'edu_marker mSchool', mSchool_name),
+          anchor: new naver.maps.Point(0, 0)
         },
         zIndex: 160,
         map: map
-      });
-
-      RadarCustomOverlay({
-        map: map,
-        position: mDest,
-        name: mSchool_name,
-        class: "edu_marker mSchool"
       });
 
       var mLine = new naver.maps.Polyline({
@@ -2051,8 +1982,8 @@ function initRadarModalMap(aptData) {
         position: mMidpoint,
         map: map,
         icon: {
-          content: "<div class='distance_index edu_marker mSchool' style='color:#fff; background:" + radarColorCode['중학교'] + "'>" + mDist + "</div>",
-          anchor: new naver.maps.Point(12, 12)
+          content: "<div class='distance_index radar-distance-pill radar-distance-pill--line edu_marker mSchool' style='background:" + radarColorCode['중학교'] + "'>" + mDist + "</div>",
+          anchor: new naver.maps.Point(20, 10)
         }
       });
       radar_mSchoolDistanceLabels.push(mDistMarker);
@@ -2061,7 +1992,7 @@ function initRadarModalMap(aptData) {
     }
   }
 
-  // 학원가 (폴리곤 및 마커)
+  // 학원가 (폴리곤 및 통합 필 마커)
   radar_academy_polygons = [];
   var academy_arr = aptData["학원가좌표_1km"] || aptData["학원가좌표_300m"];
   var academy_area_arr = aptData["학원가영역_1km"] || aptData["학원가영역_300m"];
@@ -2069,58 +2000,26 @@ function initRadarModalMap(aptData) {
     for (var k in academy_arr) {
       var aLocName = tSafe("ui.radar_map.academy_district", "학원가");
       var aCoords = radarConvertToLatLngArray(academy_area_arr[k]);
-      var aPolygon = radarDrawPolygon(aCoords, { map: map, strokeColor: radarColorCode['학원가'], fillColor: radarColorCode['학원가'], fillOpacity: 0.2 });
+      var aPolygon = radarDrawPolygon(aCoords, { map: map, strokeColor: radarColorCode['학원가'], fillColor: radarColorCode['학원가'], fillOpacity: 0.16 });
       radar_academy_polygons.push(aPolygon);
 
       var aPos = new naver.maps.LatLng(Number(academy_arr[k][0]), Number(academy_arr[k][1]));
-      var aSvg = `
-        <svg version="1.1" class='edu_marker academy' xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
-          viewBox="-10 -10 120 180" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
-        <defs><style>.academy_1{fill:${radarColorCode['학원가']}; stroke:#FFFFFF; stroke-miterlimit:10; stroke-width:${stroke_width};}.academy_2{fill:#fff;}</style></defs>
-        <path class="academy_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-        <path class="academy_2" d="M43.16,42.22H42.8a2.16,2.16,0,0,0,0,4.32h.36a2.16,2.16,0,0,0,0-4.32Z"/>
-        <path class="academy_2" d="M49.73,46.54H71.62a2.16,2.16,0,0,0,0-4.32H49.73a2.16,2.16,0,0,0,0,4.32Z"/>
-        <path class="academy_2" d="M69,61.23a2.16,2.16,0,0,0-2.16-2.16H48.53a2.16,2.16,0,0,0,0,4.32H66.8A2.16,2.16,0,0,0,69,61.23Z"/>
-        <path class="academy_2" d="M63,75.92H54.27a2.16,2.16,0,0,0,0,4.32H63a2.16,2.16,0,1,0,0-4.32Z"/>
-        <path class="academy_2" d="M106.39,24.88,93.87,19A2.16,2.16,0,0,0,91,20.09L84.53,34l-3.16-9.3a2.17,2.17,0,0,0-2.05-1.46H36.83a2.16,2.16,0,0,0-1.67.79L26.74,34.34a2.16,2.16,0,0,0-.37,2.06l20.9,61.38a2.15,2.15,0,0,0,2,1.47h54.43a2.58,2.58,0,0,0,.39,0l.12,0,.18-.05.08,0,.17-.08a2.39,2.39,0,0,0,.22-.12l.11-.08a2.11,2.11,0,0,0,.23-.19l.06-.06a2.65,2.65,0,0,0,.21-.26.21.21,0,0,1,0-.06c.06-.1.11-.2.16-.3l0-.07a1.91,1.91,0,0,0,.1-.34.13.13,0,0,0,0-.06,2.21,2.21,0,0,0,0-.37v-.06a2.2,2.2,0,0,0,0-.36s0-.06,0-.09a1.6,1.6,0,0,0,0-.21L93,58.76l14.46-31A2.15,2.15,0,0,0,106.39,24.88ZM89.77,32.62c.55-1.17,2.27-.15,1.73,1-.67,1.42-1.34,2.83-2,4.25q-7,14.88-14,29.75c-.55,1.16-2.27.15-1.73-1q1-2.13,2-4.26Q82.78,47.5,89.77,32.62ZM77.63,77.56l-5,3.4-.61-6Zm23.09,17.37H50.86L31.43,37.87H41.62a2.16,2.16,0,0,0,2-3.07l-3.36-7.27H77.77l4.12,12.09L67.52,70.46a2.09,2.09,0,0,0-.19,1.13h0L68.68,85a2.19,2.19,0,0,0,1.24,1.74,2.23,2.23,0,0,0,.91.2,2.17,2.17,0,0,0,1.22-.38L83.2,79h0a2.17,2.17,0,0,0,.74-.87l6.39-13.7Zm-.09-62.81-8.6-4,2-4.24,8.59,4Z"/>
-        </svg>
-      `;
-
       new naver.maps.Marker({
         position: aPos,
         icon: {
-          content: aSvg,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(icon_size_width / 2, icon_size_height / 2),
-          origin: new naver.maps.Point(aPos.lat(), aPos.lng())
+          content: buildRadarPillMarkerHtml('학원가', 'edu_marker academy', aLocName),
+          anchor: new naver.maps.Point(0, 0)
         },
         zIndex: 160,
         map: map
       });
-
-      RadarCustomOverlay({
-        map: map,
-        position: aPos,
-        name: aLocName,
-        class: "edu_marker academy"
-      });
     }
   }
 
-  // 유흥주점
+  // 유흥주점 & 모텔 (보조 시설 -> 미니 서클 도트)
   var drink_pub_arr = (aptData["유흥주점정보"] || []).concat(aptData["단란주점정보"] || []);
-  var pubSvgInner = `
-    <path class="drink_2" fill="#ffffff" d="M96.76,54.19,96.64,54a28,28,0,0,1-5.29-16.47V22.74a3.91,3.91,0,0,0-3.72-4.07H82a3.91,3.91,0,0,0-3.71,4.07V37.56A28,28,0,0,1,73,54l-.12.16A31.43,31.43,0,0,0,66.9,72.65V97.5a3.91,3.91,0,0,0,3.73,4.06H99a3.9,3.9,0,0,0,3.71-4.06V72.65A31.43,31.43,0,0,0,96.76,54.19ZM81.15,22.74a.86.86,0,0,1,.81-.9h5.67a.86.86,0,0,1,.82.9v8.58h-7.3ZM69.8,72.65a28.07,28.07,0,0,1,5.3-16.48l.11-.15a31.41,31.41,0,0,0,5.94-18.46V34.49h7.3v3.07A31.42,31.42,0,0,0,94.38,56l.12.16a28.06,28.06,0,0,1,5.29,16.48v2H94.3c0-.26,0-.5,0-.75,0-5.75-4.27-10.43-9.53-10.43s-9.54,4.68-9.54,10.43c0,.25,0,.49,0,.75H69.8Zm0,10.7V76.8h7.77l-.23-1.27a8.48,8.48,0,0,1-.15-1.59c0-4.59,3.42-8.31,7.6-8.31s7.61,3.72,7.61,8.31a8.64,8.64,0,0,1-.15,1.59L92,76.8h7.77v6.55Z"/>
-    <path class="drink_2" fill="#ffffff" d="M84.8,67.67a6,6,0,0,0-5.74,6.26,7,7,0,0,0,.11,1.21,5.66,5.66,0,0,0,11.25,0,7.1,7.1,0,0,0,.11-1.22A6,6,0,0,0,84.8,67.67Zm3.72,7.07a3.75,3.75,0,0,1-7.45,0,4.25,4.25,0,0,1-.07-.8,3.81,3.81,0,1,1,7.59,0A4.43,4.43,0,0,1,88.52,74.74Z"/>
-    <path class="drink_2" fill="#ffffff" d="M60,38H35.32l-.4.9C33.66,41.74,31.19,51,31.2,59.44c0,9.35,6.62,17.07,15,17.88V91.9l-9.19,6-.12.08a3,3,0,0,0-.91,3.17,2.59,2.59,0,0,0,2.46,1.93H56.86a2.6,2.6,0,0,0,2.46-1.93A3,3,0,0,0,58.41,98L49.09,91.9V77.32c8.4-.81,15-8.51,15-17.88,0-8.09-2.39-17.54-3.73-20.55Zm-4.23,62H39.56l8.08-5.31ZM34.11,58.38a62.4,62.4,0,0,1,3.08-17.22H58.1a65,65,0,0,1,3.07,17.22Z"/>
-  `;
-  createFacilityMarker(drink_pub_arr, '주점', 'drink', pubSvgInner, 100, true);
-
-  // 모텔
-  var motelSvgInner = `
-    <path class="motel_2" fill="#ffffff" d="M114.67,53h-7.75a1.55,1.55,0,0,0-1.55,1.55h0V64a10,10,0,0,0-6.94-2.8H55a5.08,5.08,0,0,0,.37-1.88V58a5,5,0,0,0-5-5H35.33a5,5,0,0,0-5,5v1.26a5,5,0,0,0,.74,2.6A10,10,0,0,0,27.86,64V42.26a1.54,1.54,0,0,0-1.55-1.55H19.22a1.54,1.54,0,0,0-1.55,1.55h0V90.57a1.54,1.54,0,0,0,1.55,1.55h7.09a1.54,1.54,0,0,0,1.55-1.55v-7.5h77.51v7.5a1.54,1.54,0,0,0,1.55,1.55h7.75a1.54,1.54,0,0,0,1.55-1.55v-36A1.55,1.55,0,0,0,114.67,53ZM24.76,89h-4V43.81h4Zm8.69-31a1.88,1.88,0,0,1,1.88-1.88H50.41A1.88,1.88,0,0,1,52.29,58v1.26a1.9,1.9,0,0,1-1.88,1.88H35.33a1.89,1.89,0,0,1-1.88-1.88ZM27.86,71.21a6.94,6.94,0,0,1,6.94-6.94H98.43a7,7,0,0,1,6.94,6.94v1.6H27.86ZM113.12,89h-4.65V56.15h4.65Z"/>
-  `;
-  createFacilityMarker(aptData["모텔정보"], '모텔', 'motel', motelSvgInner, 100, true);
+  createFacilityMarker(drink_pub_arr, '주점', 'drink', 100, true, '', 'edu_marker');
+  createFacilityMarker(aptData["모텔정보"], '모텔', 'motel', 100, true, '', 'edu_marker');
 
   // 초기 비활성화 카테고리 숨김 (map_control_radar.js 100% 동일)
   $(".bank").hide();
