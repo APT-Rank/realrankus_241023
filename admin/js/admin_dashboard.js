@@ -692,9 +692,44 @@
         if (refreshBtn) refreshBtn.click();
       });
     }
+    // Mobile top-right hamburger menu for nav-links
+    const btnMobileNavMenu = document.getElementById("btnMobileNavMenu");
+    const adminNavLinks = document.getElementById("adminNavLinks");
+    const setMobileNavMenuOpen = (open) => {
+      if (!btnMobileNavMenu || !adminNavLinks) return;
+      adminNavLinks.classList.toggle("is-menu-open", !!open);
+      btnMobileNavMenu.classList.toggle("is-open", !!open);
+      btnMobileNavMenu.setAttribute("aria-expanded", open ? "true" : "false");
+      const icon = btnMobileNavMenu.querySelector("i");
+      if (icon) {
+        icon.className = open ? "fa-solid fa-xmark" : "fa-solid fa-bars";
+      }
+    };
+    if (btnMobileNavMenu && adminNavLinks) {
+      btnMobileNavMenu.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setMobileNavMenuOpen(!adminNavLinks.classList.contains("is-menu-open"));
+      });
+      adminNavLinks.addEventListener("click", (ev) => {
+        if (ev.target.closest(".nav-pill")) {
+          setMobileNavMenuOpen(false);
+        }
+      });
+      document.addEventListener("click", (ev) => {
+        if (!adminNavLinks.classList.contains("is-menu-open")) return;
+        if (!adminNavLinks.contains(ev.target) && !btnMobileNavMenu.contains(ev.target)) {
+          setMobileNavMenuOpen(false);
+        }
+      });
+    }
+
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") setMobileFilterSheetOpen(false);
+      if (ev.key === "Escape") {
+        setMobileFilterSheetOpen(false);
+        setMobileNavMenuOpen(false);
+      }
     });
+    window.requestAnimationFrame(syncTopbarHeightVar);
     const svcSelect = document.getElementById("serviceFilter");
     if (svcSelect) {
       svcSelect.addEventListener("change", () => {

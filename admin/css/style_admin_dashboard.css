@@ -1412,6 +1412,7 @@ button.insight-chip.is-clickable .insight-arrow {
 .mobile-filter-backdrop,
 .mobile-floating-filter,
 .mobile-scroll-top-btn,
+.mobile-nav-hamburger,
 .insight-accordion-toggle {
   display: none;
 }
@@ -1486,6 +1487,76 @@ button.insight-chip.is-clickable .insight-arrow {
 
 /* Mobile (<= 768px): Bottom floating filter capsule + slide-up sheet + insight accordion + scroll-top */
 @media (max-width: 768px) {
+  .topbar-inner {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    gap: 10px;
+  }
+
+  .brand {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-nav-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+  }
+
+  .mobile-nav-hamburger:active,
+  .mobile-nav-hamburger.is-open {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .nav-links {
+    display: none !important;
+    position: fixed;
+    top: calc(var(--topbar-height, 54px) + 6px);
+    right: 10px;
+    z-index: 230;
+    width: 210px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.36);
+  }
+
+  .nav-links.is-menu-open {
+    display: flex !important;
+  }
+
+  .nav-links .nav-pill {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
   .dashboard-sidebar {
     margin: 0;
     padding: 8px 10px;

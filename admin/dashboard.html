@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261213_04" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261213_05" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -43,7 +43,10 @@
           <span class="brand-title">리얼랭커스 관제센터</span>
           <span class="brand-sub" id="adminEmailBadge"></span>
         </div>
-        <nav class="nav-links">
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
           <a href="./dashboard.html" class="nav-pill active"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
           <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
           <a href="./admin_db_up.html" class="nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
@@ -627,7 +630,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261213_03"></script>
+  <script src="./js/admin_dashboard.js?v=20261213_04"></script>
 </body>
 
 </html>
