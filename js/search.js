@@ -486,10 +486,13 @@ function showSearchBar(){
     else{
       input = $('#regionInputSearch').val()
     }
-    regionInput = $('#inputUnifiedSearch').val()
-    if(regionInput.length >= 1){
-      for(var i = 0 ; i < itemNum ; i++){
-        var searchName = regSortData.data[i]["시도"]
+    regionInput = $('#inputUnifiedSearch').val() || ""
+    if(regionInput.length >= 1 && typeof regSortData !== "undefined" && regSortData && Array.isArray(regSortData.data)){
+      var regionCount = regSortData.data.length;
+      for(var i = 0 ; i < regionCount ; i++){
+        var row = regSortData.data[i];
+        var searchName = row && row["시도"] ? String(row["시도"]) : "";
+        if (!searchName) continue;
 
         if(searchName.indexOf(input) >= 0){
           //var addon_html = "<div class='searchedListBox' onClick='searchingUpdate(\"" + code + "\",\"" + sido + "\",\"" + gungu + "\")'>";

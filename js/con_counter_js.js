@@ -11,43 +11,58 @@ const firebaseConfig = {
   measurementId: "G-LSBHV7N1ND"
 };
 
-const default_db = firebase.initializeApp(firebaseConfig);
-//const analytics = getAnalytics(default_db);
+var default_db = null;
+var sub01_db = null;
+var sub02_db = null;
+var sub03_db = null;
+var sub04_db = null;
+var sub05_db = null;
+var sub06_db = null;
+var requestReport_db = null;
+var db_list = [];
+var comment_db = null;
+var database = null;
+var dbRef = null;
+var docRef = "";
 
-const sub01_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub01.firebaseio.com/"
-}, 'sub01_db');
+if (typeof firebase !== "undefined" && firebase && typeof firebase.initializeApp === "function") {
+  try {
+    default_db = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    sub01_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub01.firebaseio.com/"
+    }, 'sub01_db');
+    sub02_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub02.firebaseio.com/"
+    }, 'sub02_db');
+    sub03_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub03.firebaseio.com/"
+    }, 'sub03_db');
+    sub04_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub04.firebaseio.com/"
+    }, 'sub04_db');
+    sub05_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub05.firebaseio.com/"
+    }, 'sub05_db');
+    sub06_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-sub06.firebaseio.com/"
+    }, 'sub06_db');
+    requestReport_db = firebase.initializeApp({
+      databaseURL: "https://realrankus-report.firebaseio.com/"
+    }, 'requestReport_db');
 
-const sub02_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub02.firebaseio.com/"
-}, 'sub02_db');
+    db_list = [sub01_db, sub02_db, sub03_db, sub04_db, sub05_db];
 
-const sub03_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub03.firebaseio.com/"
-}, 'sub03_db');
-
-const sub04_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub04.firebaseio.com/"
-}, 'sub04_db');
-
-const sub05_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub05.firebaseio.com/"
-}, 'sub05_db');
-
-const sub06_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-sub06.firebaseio.com/"
-}, 'sub06_db');
-
-const requestReport_db = firebase.initializeApp({
-  databaseURL: "https://realrankus-report.firebaseio.com/"
-}, 'requestReport_db');
-
-var db_list = [sub01_db, sub02_db, sub03_db, sub04_db, sub05_db]
-
-var comment_db = firebase.firestore()
-var database = firebase.database()
-var dbRef = firebase.database().ref();
-var docRef = ""
+    if (typeof firebase.firestore === "function") {
+      comment_db = firebase.firestore();
+    }
+    if (typeof firebase.database === "function") {
+      database = firebase.database();
+      dbRef = database.ref();
+    }
+  } catch (e) {
+    console.warn("con_counter_js firebase init failed", e);
+  }
+}
 
 var today = new Date()
 var today_year = today.getFullYear();
@@ -61,6 +76,7 @@ function dateReturn(n) {
 }
 
 function checkCounter() {
+  if (!dbRef) return;
   var AppleLogging = localStorage.getItem("AppleLogging");
   if (AppleLogging) { }
   else {
@@ -172,15 +188,29 @@ function addDB() {
 }
 
 function countUp(pageName) {
-  const updates = {};
-  updates["DailyConnection/" + today_str + "/" + pageName + "/DayCount"] = firebase.database.ServerValue.increment(1);
-  firebase.database().ref().update(updates);
+  if (typeof firebase === "undefined" || !firebase || !firebase.apps || !firebase.apps.length || typeof firebase.database !== "function") {
+    return;
+  }
+  try {
+    const updates = {};
+    updates["DailyConnection/" + today_str + "/" + pageName + "/DayCount"] = firebase.database.ServerValue.increment(1);
+    firebase.database().ref().update(updates);
+  } catch (e) {
+    console.warn("countUp failed", e);
+  }
 }
 
 function regionCountUp(pageName, regionName) {
-  const updates = {};
-  updates["DailyConnection/" + today_str + "/" + pageName + "/region/" + regionName] = firebase.database.ServerValue.increment(1);
-  firebase.database().ref().update(updates);
+  if (typeof firebase === "undefined" || !firebase || !firebase.apps || !firebase.apps.length || typeof firebase.database !== "function") {
+    return;
+  }
+  try {
+    const updates = {};
+    updates["DailyConnection/" + today_str + "/" + pageName + "/region/" + regionName] = firebase.database.ServerValue.increment(1);
+    firebase.database().ref().update(updates);
+  } catch (e) {
+    console.warn("regionCountUp failed", e);
+  }
 }
 
 checkCounter()

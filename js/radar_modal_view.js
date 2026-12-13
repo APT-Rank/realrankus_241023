@@ -630,29 +630,31 @@ window.radar_icon_show_hide = radar_icon_show_hide;
 window.icon_show_hide = radar_icon_show_hide;
 
 // 2026-11-07: 이벤트 위임 바인딩 (radarMap_backup.html 100% 동일 규격: 웹 #dataList 및 모바일 #radarDataList 공통 지원)
-$(document).on('click', '.check-facility', function (e) {
-  e.stopPropagation();
-});
+if (typeof $ === "function") {
+  $(document).on('click', '.check-facility', function (e) {
+    e.stopPropagation();
+  });
 
-$(document).on('click', '.popSubTableRadar', function (e) {
-  if ($(e.target).is('.check-facility')) return;
-  const $checkbox = $(this).find('.check-facility');
-  if ($checkbox.length > 0) {
-    const newState = !$checkbox.prop('checked');
-    $checkbox.prop('checked', newState);
-    $checkbox.trigger('change');
-  }
-});
+  $(document).on('click', '.popSubTableRadar', function (e) {
+    if ($(e.target).is('.check-facility')) return;
+    const $checkbox = $(this).find('.check-facility');
+    if ($checkbox.length > 0) {
+      const newState = !$checkbox.prop('checked');
+      $checkbox.prop('checked', newState);
+      $checkbox.trigger('change');
+    }
+  });
 
-$(document).on('click', '.popTitleRadar', function (e) {
-  if ($(e.target).is('.check-facility')) return;
-  const $checkbox = $(this).find('.check-facility');
-  if ($checkbox.length > 0) {
-    const newState = !$checkbox.prop('checked');
-    $checkbox.prop('checked', newState);
-    $checkbox.trigger('change');
-  }
-});
+  $(document).on('click', '.popTitleRadar', function (e) {
+    if ($(e.target).is('.check-facility')) return;
+    const $checkbox = $(this).find('.check-facility');
+    if ($checkbox.length > 0) {
+      const newState = !$checkbox.prop('checked');
+      $checkbox.prop('checked', newState);
+      $checkbox.trigger('change');
+    }
+  });
+}
 
 $(document).on('change', '.check-facility', function () {
   const id = $(this).attr('id');

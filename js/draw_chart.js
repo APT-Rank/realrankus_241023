@@ -54,8 +54,31 @@ function hasValidChartLayout(canvas) {
   return true;
 }
 
+function showChartUnavailableNotice(canvas) {
+  if (!canvas || !canvas.parentElement) return;
+  var parent = canvas.parentElement;
+  var chartWrapper = canvas.closest ? canvas.closest('.detail-chart-loading') : null;
+  if (chartWrapper) {
+    chartWrapper.classList.remove('is-chart-loading');
+  }
+  if (parent.querySelector('.chart-unavailable-notice')) return;
+  var msg = (typeof window !== 'undefined' && window.LANG === 'en')
+    ? 'Unable to load chart. Please refresh and try again.'
+    : '차트를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.';
+  var notice = document.createElement('div');
+  notice.className = 'chart-unavailable-notice';
+  notice.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:90px;padding:12px;text-align:center;font-size:12px;color:#64748b;background:#f8fafc;border-radius:8px;';
+  notice.textContent = msg;
+  canvas.style.display = 'none';
+  parent.appendChild(notice);
+}
+
 function instantiateScoreChart(canvas, config) {
-  if (!canvas || !canvas.isConnected || typeof Chart === 'undefined') return null;
+  if (!canvas || !canvas.isConnected) return null;
+  if (typeof Chart === 'undefined') {
+    showChartUnavailableNotice(canvas);
+    return null;
+  }
   var existing = typeof Chart.getChart === 'function' ? Chart.getChart(canvas) : null;
   if (existing) {
     existing.destroy();
@@ -517,6 +540,12 @@ function drawSimulSubChart(score, avgScore, label1, label2, color1, color2, clas
 }
 
 function drawRankChart(rankMonth, rankData, totalRank){
+  var canvas = document.getElementById("rankChart");
+  if (!canvas) return;
+  if (typeof Chart === 'undefined') {
+    showChartUnavailableNotice(canvas);
+    return;
+  }
   var label = rankMonth
   var data = rankData
   var align_number = 'start'  
@@ -528,7 +557,7 @@ function drawRankChart(rankMonth, rankData, totalRank){
     align_number = 'start'
   }
 
-  var ctx = document.getElementById("rankChart").getContext('2d');
+  var ctx = canvas.getContext('2d');
   var myChart = new Chart(ctx, {
     type: 'line',    
     plugins:[ChartDataLabels],    
@@ -605,6 +634,12 @@ function drawRankChart(rankMonth, rankData, totalRank){
 }
 
 function drawRankChart_op(rankMonth, rankData, totalRank){
+  var canvas = document.getElementById("rankChart");
+  if (!canvas) return;
+  if (typeof Chart === 'undefined') {
+    showChartUnavailableNotice(canvas);
+    return;
+  }
   var label = rankMonth
   var data = rankData
   var align_number = 'start'  
@@ -616,7 +651,7 @@ function drawRankChart_op(rankMonth, rankData, totalRank){
     align_number = 'start'
   }
 
-  var ctx = document.getElementById("rankChart").getContext('2d');
+  var ctx = canvas.getContext('2d');
   var myChart = new Chart(ctx, {
     type: 'line',
     plugins:[ChartDataLabels],    
@@ -1090,6 +1125,10 @@ var priceChartEnhancerPlugin = {
 function drawPriceChartSingle(duration, fullSeries, sIdx, eIdx, id_name, priceMax, n) {
   var canvas = document.getElementById(id_name);
   if (!canvas) return;
+  if (typeof Chart === 'undefined') {
+    showChartUnavailableNotice(canvas);
+    return;
+  }
   var ctx = canvas.getContext('2d');
 
   if (typeof Chart.getChart === 'function') {
@@ -1129,8 +1168,14 @@ function drawPriceChartSingle(duration, fullSeries, sIdx, eIdx, id_name, priceMa
             var width = area.right - area.left;
             var xStart = xScale.getPixelForValue(range.start);
             var xEnd = xScale.getPixelForValue(range.end);
+            if (!isFinite(xStart) || !isFinite(xEnd) || !isFinite(width) || width <= 0) {
+              return palette.accent;
+            }
             var rStart = Math.max(0, Math.min(1, (xStart - area.left) / width));
             var rEnd = Math.max(rStart, Math.min(1, (xEnd - area.left) / width));
+            if (!isFinite(rStart) || !isFinite(rEnd)) {
+              return palette.accent;
+            }
 
             var grad = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
             if (rStart > 0.001) {

@@ -2310,20 +2310,22 @@ document.addEventListener("focusin", function (e) {
 	}
 }, true);
 
-$(document).on("click", ".rrTalkOverlay", function (e) {
-	if (e.target === this) {
-		closeTalkModal(this.id);
-	}
-});
-
-$(document).on("keydown", function (e) {
-	if (e.key !== "Escape") return;
-	var openIds = ["commentModal", "commentModifyModal", "commentListModal"];
-	for (var i = 0; i < openIds.length; i++) {
-		var el = document.getElementById(openIds[i]);
-		if (el && el.classList.contains("is-open")) {
-			closeTalkModal(openIds[i]);
-			break;
+if (typeof $ === "function") {
+	$(document).on("click", ".rrTalkOverlay", function (e) {
+		if (e.target === this) {
+			closeTalkModal(this.id);
 		}
-	}
-});
+	});
+
+	$(document).on("keydown", function (e) {
+		if (e.key !== "Escape") return;
+		var openIds = ["commentModal", "commentModifyModal", "commentListModal"];
+		for (var i = 0; i < openIds.length; i++) {
+			var el = document.getElementById(openIds[i]);
+			if (el && el.classList.contains("is-open")) {
+				closeTalkModal(openIds[i]);
+				break;
+			}
+		}
+	});
+}

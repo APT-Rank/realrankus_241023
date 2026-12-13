@@ -6,7 +6,9 @@ var btn_timer = setInterval(function () {
 }, 3000);
 */
 
-$("#complex_compare_search").hide()
+if (typeof $ === "function") {
+  $("#complex_compare_search").hide();
+}
 
 var compareOption = "";
 for (i = 1; i < regions.length; i++) {
@@ -600,7 +602,9 @@ function closeComplexSearch(compareNum, code) {
   }, 350, '', function () {
     $("#compareInputSearch" + compareNum).val("")
     loadComplexList(compareNum, code)
-    $("#complex_compare_search").hide()
+    if (typeof $ === "function") {
+  $("#complex_compare_search").hide();
+}
     compareInput = ""
   }
   );

@@ -6805,7 +6805,7 @@ function showGraphChart() {
 }
 
 // Intercept rearrange notice update
-var originalShowAPTRearrangeBar = showAPTRearrangeBar;
+var originalShowAPTRearrangeBar = typeof showAPTRearrangeBar === 'function' ? showAPTRearrangeBar : null;
 showAPTRearrangeBar = function () {
   if (typeof originalShowAPTRearrangeBar === 'function') {
     originalShowAPTRearrangeBar();
@@ -6816,7 +6816,7 @@ showAPTRearrangeBar = function () {
   }
 };
 
-var originalShowRegionRearrangeBar = showRegionRearrangeBar;
+var originalShowRegionRearrangeBar = typeof showRegionRearrangeBar === 'function' ? showRegionRearrangeBar : null;
 showRegionRearrangeBar = function () {
   if (typeof originalShowRegionRearrangeBar === 'function') {
     originalShowRegionRearrangeBar();

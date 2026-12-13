@@ -807,15 +807,29 @@ async function sleep(ms) {
 }
 
 function countUp(pageName) {
-  const updates = {};
-  updates["DailyConnection/" + today_str + "/" + pageName + "/DayCount"] = firebase.database.ServerValue.increment(1);
-  firebase.database().ref().update(updates);
+  if (typeof firebase === "undefined" || !firebase || !firebase.apps || !firebase.apps.length || typeof firebase.database !== "function") {
+    return;
+  }
+  try {
+    const updates = {};
+    updates["DailyConnection/" + today_str + "/" + pageName + "/DayCount"] = firebase.database.ServerValue.increment(1);
+    firebase.database().ref().update(updates);
+  } catch (e) {
+    console.warn("countUp failed", e);
+  }
 }
 
 function regionCountUp(pageName, regionName) {
-  const updates = {};
-  updates["DailyConnection/" + today_str + "/" + pageName + "/region/" + regionName] = firebase.database.ServerValue.increment(1);
-  firebase.database().ref().update(updates);
+  if (typeof firebase === "undefined" || !firebase || !firebase.apps || !firebase.apps.length || typeof firebase.database !== "function") {
+    return;
+  }
+  try {
+    const updates = {};
+    updates["DailyConnection/" + today_str + "/" + pageName + "/region/" + regionName] = firebase.database.ServerValue.increment(1);
+    firebase.database().ref().update(updates);
+  } catch (e) {
+    console.warn("regionCountUp failed", e);
+  }
 }
 
 function setGrade(score) {

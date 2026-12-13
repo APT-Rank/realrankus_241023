@@ -692,6 +692,18 @@ function req_regionOff(index){
 }
 
 function req_showMap(coord_y, coord_x){
+  if (typeof naver === "undefined" || !naver || !naver.maps || typeof naver.maps.LatLng !== "function") {
+    console.warn("req_showMap skipped: Naver Maps SDK not loaded");
+    var mapEl = document.getElementById("req_map");
+    if (mapEl) {
+      var isEnLang = (typeof isEn !== "undefined" && isEn) || (typeof window !== "undefined" && window.LANG === "en");
+      var msg = isEnLang
+        ? "Unable to load map. Please refresh and try again."
+        : "지도를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.";
+      mapEl.innerHTML = "<div style='display:flex;align-items:center;justify-content:center;width:100%;height:300px;padding:16px;text-align:center;font-size:13px;color:#64748b;background:#f8fafc;border-radius:8px;'>" + msg + "</div>";
+    }
+    return;
+  }
   dh = 300
 
   //현재 브라우저 창 너비 구하기  
