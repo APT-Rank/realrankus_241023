@@ -72,7 +72,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08; // 신카이 특유의 눈부신 애니메이션 발광감
+  renderer.toneMappingExposure = 0.92; // 시간대별 동적 노출 기본값 (정오 백탁 억제)
   renderer.outputEncoding = THREE.sRGBEncoding;
   container.appendChild(renderer.domElement);
   container.style.touchAction = 'none';
@@ -599,7 +599,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     var eCtx = emC.getContext('2d');
     var bCtx = bumpC.getContext('2d');
 
-    dCtx.fillStyle = '#e8ecf2';
+    dCtx.fillStyle = '#d6dde8';
     dCtx.fillRect(0, 0, size, size);
     eCtx.fillStyle = '#000000';
     eCtx.fillRect(0, 0, size, size);
@@ -701,8 +701,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   skyTexture.encoding = THREE.sRGBEncoding;
 
   // 1km 생활권의 건물과 이름표는 안개 없이 보이고, 지반 경계 이후부터 안개가 완만하게 적용되도록 설정
-  var horizonFogColor = new THREE.Color(0xd6e8f6);
-  scene.fog = new THREE.Fog(0xd6e8f6, 1000, 2600);
+  var horizonFogColor = new THREE.Color(0xc8ddf0);
+  scene.fog = new THREE.Fog(0xc8ddf0, 1350, 3000);
   var daySkyTexture = null;
   var twilightOverlay;
   var nightStarField = [];
@@ -792,7 +792,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       skyGrad.addColorStop(0.70, '#56bdfa'); // 청량한 터콰이즈
       skyGrad.addColorStop(0.88, '#9fe1fd'); // 밝은 대기 헤이즈
       skyGrad.addColorStop(1.0, '#dff3fe');  // 지평선 수채화 블룸
-      scene.fog.color.setHex(0xd6e8f6);
+      scene.fog.color.setHex(0xc8ddf0);
     }
     skyCtx.fillStyle = skyGrad;
     skyCtx.fillRect(0, 0, w, h);
@@ -919,7 +919,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     skyCtx.fill();
 
     skyTexture.needsUpdate = true;
-    scene.fog.color.setHex(isTwilight ? 0xf88c52 : 0xd6e8f6);
+    scene.fog.color.setHex(isTwilight ? 0xf88c52 : 0xc8ddf0);
     if (daySkyTexture) {
       scene.background = daySkyTexture;
       if (skyDome) skyDome.visible = false;
@@ -975,14 +975,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
   // --- 3. 조명 & 태양 일조 시뮬레이션 ---
   // 빛은 약간 부드럽게 완화하고 반사광(간접광)을 대폭 낮추어 건물 그림자가 짙고 강렬하게 드리워지도록 세팅
-  var hemiLight = new THREE.HemisphereLight(0x70b8ff, 0xf1f5f9, 0.36);
+  var hemiLight = new THREE.HemisphereLight(0x6db3f2, 0x94a3b8, 0.26);
   scene.add(hemiLight);
 
-  var ambientLight = new THREE.AmbientLight(0xd8edff, 0.12);
+  var ambientLight = new THREE.AmbientLight(0xd8edff, 0.06);
   scene.add(ambientLight);
 
-  // 직사 태양광: 1.05로 과도한 눈부심을 억제하고 그림자와의 명암 대비(Contrast)를 극대화
-  var sunLight = new THREE.DirectionalLight(0xfff7ea, 1.05);
+  // 직사 태양광: 0.92로 정오 하이라이트 클리핑을 억제하고 그림자와의 명암 대비(Contrast)를 확보
+  var sunLight = new THREE.DirectionalLight(0xfff3df, 0.92);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
   sunLight.shadow.mapSize.height = 2048;
@@ -1163,6 +1163,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       hemiLight.intensity = 0.28;
       hemiLight.color.setHex(0x52648f);
       hemiLight.groundColor.setHex(0x28334d);
+      ambientLight.intensity = 0.12;
+      renderer.toneMappingExposure = 1.08;
     } else {
       moonSprite.visible = false;
       sunSprite.visible = true;
@@ -1175,22 +1177,29 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         hemiLight.intensity = 0.20;
         hemiLight.color.setHex(0xb26b91);
         hemiLight.groundColor.setHex(0xfcd34d);
+        ambientLight.intensity = 0.10;
+        renderer.toneMappingExposure = 1.04;
       } else if (alt < 0.30) {
         sunSpriteMat.color.setHex(0xfbbf24); // 황금빛
         sunSprite.scale.set(270, 270, 1); // 2배 크기 (기존 135 -> 270)
-        sunLight.intensity = 0.75;
+        sunLight.intensity = 0.72;
         sunLight.color.setHex(0xfbbf24);
-        hemiLight.intensity = 0.28;
+        hemiLight.intensity = 0.25;
         hemiLight.color.setHex(0x72b4f5);
-        hemiLight.groundColor.setHex(0xfef3c7);
+        hemiLight.groundColor.setHex(0xcbd5e1);
+        ambientLight.intensity = 0.08;
+        renderer.toneMappingExposure = 0.96;
       } else {
+        var highSunT = Math.max(0, Math.min(1, (alt - 0.30) / 0.45));
         sunSpriteMat.color.setHex(0xffffff); // 단정하고 깔끔한 아이콘 본래 색상
         sunSprite.scale.set(250, 250, 1); // 2배 크기 (기존 125 -> 250)
-        sunLight.intensity = 1.05; // 부드러운 직사광 (눈부심 억제)
-        sunLight.color.setHex(0xfff7ea);
-        hemiLight.intensity = 0.36; // 짙고 깊은 그림자 유지
-        hemiLight.color.setHex(0x70b8ff);
-        hemiLight.groundColor.setHex(0xf1f5f9);
+        sunLight.intensity = 0.92; // 자연스러운 직사광 (정오 하이라이트 클리핑 억제)
+        sunLight.color.setHex(0xfff3df);
+        hemiLight.intensity = 0.26; // 음영면 입체감 확보
+        hemiLight.color.setHex(0x6db3f2);
+        hemiLight.groundColor.setHex(0x94a3b8);
+        ambientLight.intensity = 0.06;
+        renderer.toneMappingExposure = 0.94 - highSunT * 0.08; // 0.94 -> 0.86 (정오 백탁 억제)
       }
     }
 
@@ -1565,9 +1574,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var groundMat = new THREE.MeshStandardMaterial({
     map: groundTex,
     normalScale: new THREE.Vector2(1.15, 1.15),
-    roughness: 0.80,
+    roughness: 0.84,
     metalness: 0.02,
-    envMapIntensity: 0.45
+    envMapIntensity: 0.16
   });
   var terrainNormalTex = null;
   var contextBuildingsMat = null;
@@ -1641,7 +1650,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     uvs.push(0.5, 0.5);
 
     for (var rIdx = 1; rIdx <= ringSegs; rIdx++) {
-      var rFrac = rIdx / ringSegs;
+      // 비선형 반경 분포(r^1.35): 단지 인접(0~450m) 지형 삼각형 밀도를 높여 경사면 건물 들뜸 오차 최소화
+      var rFrac = Math.pow(rIdx / ringSegs, 1.35);
       var r = radius * rFrac;
       for (var aIdx = 0; aIdx <= radialSegs; aIdx++) {
         var theta = (aIdx / radialSegs) * Math.PI * 2;
@@ -1799,6 +1809,31 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       var gy = dc ? getTerrainY(dc.x, dc.z) : 0;
       rm.position.y = rm.userData._origBaseY + gy;
     });
+    // 1-3. 주 단지·부대시설 경사지 기단부 옹벽 스커트(Foundation Skirt) 동적 연장
+    var isTerrainReadyNow = !!(terrainEnabled && terrainDemState === 'ready');
+    if (foundationSkirtMeshes && foundationSkirtMeshes.length) {
+      foundationSkirtMeshes.forEach(function (sm) {
+        if (!isTerrainReadyNow) {
+          sm.visible = false;
+          return;
+        }
+        var dongKey = sm.userData && sm.userData.dong;
+        var dc = dongKey && dongCenters[dongKey];
+        var centerGy = dc ? getTerrainY(dc.x, dc.z) : 0;
+        var minCornerGy = centerGy;
+        var fpts = (sm.userData && sm.userData.footprintPts) ? sm.userData.footprintPts : null;
+        if (fpts && fpts.length) {
+          for (var fi = 0; fi < fpts.length; fi++) {
+            var cgy = getTerrainY(fpts[fi].x, fpts[fi].z);
+            if (cgy < minCornerGy) minCornerGy = cgy;
+          }
+        }
+        var skirtH = Math.max(4.5, (centerGy - minCornerGy) + 4.0);
+        sm.position.y = centerGy + 0.08;
+        sm.scale.y = skirtH;
+        sm.visible = true;
+      });
+    }
     scene.traverse(function (obj) {
       if (obj.isSprite && obj.userData && obj.userData.isDongLabel) {
         if (obj.userData._origBaseY === undefined) obj.userData._origBaseY = obj.position.y;
@@ -1840,15 +1875,30 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       buildMergedOpenFreeMapContextBuildings(cachedOpenFreeMapBuildings);
     }
 
-    // 4. 인프라 라벨/마커
+    // 4. 인프라 라벨/마커 + 거리선/상권·학원가 구역 지형 드레이핑
     Object.keys(infraGroups).forEach(function (cat) {
       var grp = infraGroups[cat];
       if (!grp || !grp.children) return;
       grp.children.forEach(function (ch) {
+        if (ch.userData && ch.userData.isTerrainDashline) {
+          ch.position.y = 0;
+          if (typeof drapeDashline === 'function') drapeDashline(ch);
+          return;
+        }
+        if (ch.userData && ch.userData.isTerrainZoneArea) {
+          ch.position.y = 0;
+          if (typeof drapeGroundZoneArea === 'function') drapeGroundZoneArea(ch);
+          return;
+        }
         if (ch.userData._origBaseY === undefined) ch.userData._origBaseY = ch.position.y;
         ch.position.y = ch.userData._origBaseY + getTerrainY(ch.position.x, ch.position.z);
       });
     });
+
+    // 5. 생활권 반경원 (250m, 500m, 1km) 지형 드레이핑
+    if (typeof drapeRadiusRings === 'function') {
+      drapeRadiusRings();
+    }
 
     if (typeof invalidateDirectSunlight === 'function') {
       invalidateDirectSunlight(true);
@@ -1966,8 +2016,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     if (!neighborHighlightMats[colorHex]) {
       neighborHighlightMats[colorHex] = new THREE.MeshStandardMaterial({
         color: colorHex,
-        roughness: 0.72,
-        metalness: 0.04
+        roughness: 0.82,
+        metalness: 0.04,
+        envMapIntensity: 0.28
       });
     }
     return neighborHighlightMats[colorHex];
@@ -2255,6 +2306,15 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       shape.closePath();
 
       var skirtDepth = 3.5;
+      if (terrainEnabled && terrainDemState === 'ready') {
+        var cGy = getTerrainY(cx, -cy);
+        var minCornerGy = cGy;
+        for (var lpi = 0; lpi < localPts.length; lpi++) {
+          var pGy = getTerrainY(localPts[lpi].x, -localPts[lpi].y);
+          if (pGy < minCornerGy) minCornerGy = pGy;
+        }
+        skirtDepth = Math.max(6.5, (cGy - minCornerGy) + 4.5);
+      }
       var geom = new THREE.ExtrudeGeometry(shape, { depth: h + skirtDepth, bevelEnabled: false });
       geom.rotateX(-Math.PI / 2);
       geom.translate(0, -skirtDepth, 0);
@@ -2410,7 +2470,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       emissiveIntensity: currentArchTimePhase === 'night' ? 0.38 : (currentArchTimePhase === 'sunset' ? 0.14 : 0.0),
       roughness: 0.84,
       metalness: 0.04,
-      envMapIntensity: currentArchTimePhase === 'night' ? 0.35 : 0.55
+      envMapIntensity: currentArchTimePhase === 'night' ? 0.35 : (currentArchTimePhase === 'sunset' ? 0.48 : 0.28)
     });
     contextBuildingsMat = contextMat;
     contextBuildingsMesh = new THREE.Mesh(mergedGeom, contextMat);
@@ -2650,9 +2710,50 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
                 var srcLayer = lyr['source-layer'] || '';
                 var id = lyr.id;
                 try {
-                  if (!normalMapLabelsVisible && lyr.type === 'symbol') {
-                    mlMap.setLayoutProperty(id, 'visibility', 'none');
-                    continue;
+                  if (lyr.type === 'symbol') {
+                    if (!normalMapLabelsVisible) {
+                      mlMap.setLayoutProperty(id, 'visibility', 'none');
+                      continue;
+                    }
+                    // 지도 위 모든 텍스트 크기를 위치 유지한 채 1/2로 축소 (MapLibre top-level zoom 규칙 준수)
+                    if (lyr.layout && lyr.layout['text-field'] !== undefined) {
+                      var curTextSize = lyr.layout['text-size'];
+                      var scaledTextSize = null;
+                      if (curTextSize === undefined) {
+                        scaledTextSize = 8;
+                      } else if (typeof curTextSize === 'number') {
+                        scaledTextSize = Math.max(4, curTextSize * 0.5);
+                      } else if (curTextSize && typeof curTextSize === 'object' && Array.isArray(curTextSize.stops)) {
+                        scaledTextSize = Object.assign({}, curTextSize, {
+                          stops: curTextSize.stops.map(function (stItem) {
+                            return [stItem[0], typeof stItem[1] === 'number' ? Math.max(4, stItem[1] * 0.5) : stItem[1]];
+                          })
+                        });
+                      } else if (Array.isArray(curTextSize) && curTextSize.length >= 4) {
+                        var op = curTextSize[0];
+                        if (op === 'interpolate' || op === 'interpolate-hcl' || op === 'interpolate-lab') {
+                          scaledTextSize = curTextSize.slice();
+                          for (var si = 4; si < scaledTextSize.length; si += 2) {
+                            if (typeof scaledTextSize[si] === 'number') {
+                              scaledTextSize[si] = Math.max(4, scaledTextSize[si] * 0.5);
+                            }
+                          }
+                        } else if (op === 'step') {
+                          scaledTextSize = curTextSize.slice();
+                          if (typeof scaledTextSize[2] === 'number') {
+                            scaledTextSize[2] = Math.max(4, scaledTextSize[2] * 0.5);
+                          }
+                          for (var sj = 4; sj < scaledTextSize.length; sj += 2) {
+                            if (typeof scaledTextSize[sj] === 'number') {
+                              scaledTextSize[sj] = Math.max(4, scaledTextSize[sj] * 0.5);
+                            }
+                          }
+                        }
+                      }
+                      if (scaledTextSize !== null) {
+                        mlMap.setLayoutProperty(id, 'text-size', scaledTextSize);
+                      }
+                    }
                   }
                   if (srcLayer === 'water' || srcLayer === 'waterway' || /water/i.test(id)) {
                     if (lyr.type === 'fill') {
@@ -3300,26 +3401,26 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
   // --- 6. 주변 건물 (Neighbor Buildings): 건축 매스 PBR 파사드 (옥상 단색 분리) ---
   var neighborTopMat = new THREE.MeshStandardMaterial({
-    color: 0xe5e7eb,
-    roughness: 0.82,
+    color: 0xd4dbe5,
+    roughness: 0.86,
     metalness: 0.02,
-    envMapIntensity: 0.45,
+    envMapIntensity: 0.24,
     transparent: true,
-    opacity: 0.78
+    opacity: 0.80
   });
   var neighborMat = new THREE.MeshStandardMaterial({
-    color: 0xe5e7eb,
+    color: 0xdbe2ec,
     map: neighborFacadePBR.map,
     bumpMap: neighborFacadePBR.bumpMap,
     bumpScale: 0.14,
     emissive: new THREE.Color(0xffd28a),
     emissiveMap: neighborFacadePBR.emissiveMap,
     emissiveIntensity: 0.0,
-    roughness: 0.74,
-    metalness: 0.05,
-    envMapIntensity: 0.55,
+    roughness: 0.78,
+    metalness: 0.04,
+    envMapIntensity: 0.28,
     transparent: true,
-    opacity: 0.78
+    opacity: 0.80
   });
   var neighborMatPair = [neighborTopMat, neighborMat];
 
@@ -3403,8 +3504,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     }
 
     var height = getNeighborBuildingHeight(n);
-    var geom = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+    var neighborSkirt = 10.0; // 경사지에서도 주변 건물 하단이 공중에 뜨지 않도록 지하 기단부 10m 연장
+    var geom = new THREE.ExtrudeGeometry(shape, { depth: height + neighborSkirt, bevelEnabled: false });
     geom.rotateX(-Math.PI / 2);
+    geom.translate(0, -neighborSkirt, 0);
     normalizeExtrudeSideUVs(geom);
     geom.computeBoundingBox();
 
@@ -3447,6 +3550,13 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var interactiveFloors = [];
   var auxBuildingMeshes = [];
   var rooftopDetailMeshes = [];
+  var foundationSkirtMeshes = [];
+  var foundationSkirtMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    roughness: 0.90,
+    metalness: 0.04,
+    envMapIntensity: 0.24
+  });
   var dongLabelSprites = [];
   var dongLabelsUserVisible = true;
   var auxBuildingMat = new THREE.MeshStandardMaterial({
@@ -3641,7 +3751,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     var targetBaseMap = phase === 'night' ? stoneBasePBR.mapNight : (phase === 'sunset' ? stoneBasePBR.mapSunset : stoneBasePBR.mapDay);
     var aptEmissiveInt = phase === 'night' ? 1.35 : (phase === 'sunset' ? (0.14 + twilightT * 0.52) : 0.0);
     var baseEmissiveInt = phase === 'night' ? 1.15 : (phase === 'sunset' ? (0.18 + twilightT * 0.55) : 0.0);
-    var aptEnvInt = phase === 'night' ? 0.65 : (phase === 'sunset' ? 1.25 : 1.15);
+    var aptEnvInt = phase === 'night' ? 0.65 : (phase === 'sunset' ? 1.15 : 0.78);
 
     for (var si = 0; si < aptSideStyleMats.length; si++) {
       var styleGroup = aptSideStyleMats[si];
@@ -3668,7 +3778,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       aptSideBaseMat.needsUpdate = true;
     }
     aptSideBaseMat.emissiveIntensity = baseEmissiveInt;
-    aptSideBaseMat.envMapIntensity = phase === 'night' ? 0.55 : (phase === 'sunset' ? 1.05 : 0.95);
+    aptSideBaseMat.envMapIntensity = phase === 'night' ? 0.55 : (phase === 'sunset' ? 1.00 : 0.68);
 
     if (auxBuildingMat.map !== targetBaseMap) {
       auxBuildingMat.map = targetBaseMap;
@@ -3677,16 +3787,23 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
     if (neighborMat) {
       neighborMat.emissiveIntensity = phase === 'night' ? 0.42 : (phase === 'sunset' ? twilightT * 0.22 : 0.0);
-      neighborMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.65 : 0.55);
+      neighborMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.52 : 0.28);
     }
     if (contextBuildingsMat) {
       contextBuildingsMat.emissiveIntensity = phase === 'night' ? 0.38 : (phase === 'sunset' ? twilightT * 0.20 : 0.0);
-      contextBuildingsMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.60 : 0.55);
+      contextBuildingsMat.envMapIntensity = phase === 'night' ? 0.35 : (phase === 'sunset' ? 0.48 : 0.28);
     }
     if (groundMat) {
-      if (phase === 'night') groundMat.color.setHex(0x8896b0);
-      else if (phase === 'sunset') groundMat.color.setHex(0xf4dcc8);
-      else groundMat.color.setHex(0xffffff);
+      if (phase === 'night') {
+        groundMat.color.setHex(0x8896b0);
+        groundMat.envMapIntensity = 0.25;
+      } else if (phase === 'sunset') {
+        groundMat.color.setHex(0xf4dcc8);
+        groundMat.envMapIntensity = 0.24;
+      } else {
+        groundMat.color.setHex(0xf5f7fa);
+        groundMat.envMapIntensity = 0.16;
+      }
     }
 
     if (phase === 'night') {
@@ -3746,6 +3863,21 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     // 주거동이나 상가로서의 기능이 없는 초소형 파편 및 바늘탑 원인 구조물을 3D 씬에서 원천 배제합니다.
     if (approxFootprintArea < 25.0 || minSpan < 3.0) {
       sampleGeom.dispose();
+
+    // 경사지 건물 들뜸 방지용 기단부 석재 옹벽 스커트 (지형 고저차 ON 시 바닥 꼭짓점 최저 고도까지 자동 연장)
+    var skirtGeom = new THREE.ExtrudeGeometry(baseShape, { depth: 1.0, bevelEnabled: false });
+    skirtGeom.rotateX(-Math.PI / 2);
+    skirtGeom.translate(0, -1.0, 0);
+    var skirtMesh = new THREE.Mesh(skirtGeom, foundationSkirtMat);
+    skirtMesh.receiveShadow = true;
+    skirtMesh.visible = false;
+    skirtMesh.userData = {
+      dong: dongKey,
+      isFoundationSkirt: true,
+      footprintPts: (baseShape.transformedPts || []).map(function (pt) { return { x: pt.x, z: -pt.y }; })
+    };
+    scene.add(skirtMesh);
+    foundationSkirtMeshes.push(skirtMesh);
       return;
     }
 
@@ -3778,6 +3910,21 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     if (bBox.max.z > complexMaxZ) complexMaxZ = bBox.max.z;
 
     sampleGeom.dispose();
+
+    // 경사지 건물 들뜸 방지용 기단부 석재 옹벽 스커트 (지형 고저차 ON 시 바닥 꼭짓점 최저 고도까지 자동 연장)
+    var skirtGeom = new THREE.ExtrudeGeometry(baseShape, { depth: 1.0, bevelEnabled: false });
+    skirtGeom.rotateX(-Math.PI / 2);
+    skirtGeom.translate(0, -1.0, 0);
+    var skirtMesh = new THREE.Mesh(skirtGeom, foundationSkirtMat);
+    skirtMesh.receiveShadow = true;
+    skirtMesh.visible = false;
+    skirtMesh.userData = {
+      dong: dongKey,
+      isFoundationSkirt: true,
+      footprintPts: (baseShape.transformedPts || []).map(function (pt) { return { x: pt.x, z: -pt.y }; })
+    };
+    scene.add(skirtMesh);
+    foundationSkirtMeshes.push(skirtMesh);
 
     // 비주거 부대시설(관리소, 노인정, 경비실, 상가 등)은 층/라인 분할 및 베벨 없이 단일 매스로 압출해 폴리곤 절감
     var auxNameRe = /(경비|관리|노인|경로당|주차|상가|유치원|어린이집|근린|펌프|전기|변전|발전|기계|보일러|창고|쓰레기|분리|화장실|주민|커뮤니티|복지|문고|독서|헬스|테니스|정자|공공|문주|스포츠|체육)/;
@@ -4285,13 +4432,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
   // --- 8-1. Constant Screen-Size Camera-Facing 2D Billboards (Method 1) ---
   // 카메라 거리(Zoom) 및 각도와 무관하게 항상 카메라 정면을 바라보며 화면 픽셀 크기를 일정하게 유지하는 고해상도 2D 빌보드 라벨 시스템
-  function registerConstantScreenBillboard(sprite, baseHeightPx, aspect, useBaseHeight) {
+  function registerConstantScreenBillboard(sprite, baseHeightPx, aspect, useBaseHeight, sizeScale) {
     if (!sprite) return;
     constantScreenBillboards.push({
       sprite: sprite,
       baseHeightPx: baseHeightPx || 34,
       aspect: aspect || 4.0,
-      useBaseHeight: !!useBaseHeight
+      useBaseHeight: !!useBaseHeight,
+      sizeScale: sizeScale || 1.0
     });
   }
 
@@ -4325,18 +4473,27 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   ];
 
   RADIUS_CONFIGS.forEach(function (cfg) {
-    // 1) 3D 수평 원형 링 메시 (바닥 지반 y=0.38에 완벽 밀착)
-    var ringGeom = new THREE.RingGeometry(cfg.radius - cfg.ringWidth / 2, cfg.radius + cfg.ringWidth / 2, 144);
+    // 1) 3D 수평 원형 링 메시 (지형 고저차 ON 시 정점별 DEM 드레이핑, OFF 시 y=0.38 밀착)
+    var ringGeom = new THREE.RingGeometry(cfg.radius - cfg.ringWidth / 2, cfg.radius + cfg.ringWidth / 2, 180);
     var ringMat = new THREE.MeshBasicMaterial({
       color: cfg.colorHex,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: cfg.opacity,
-      depthWrite: false
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
     });
     var ringMesh = new THREE.Mesh(ringGeom, ringMat);
     ringMesh.rotation.x = -Math.PI / 2;
     ringMesh.position.set(complexCenterX, 0.38, complexCenterZ);
+    ringMesh.renderOrder = 3;
+    ringMesh.userData = {
+      isRadiusRingMesh: true,
+      centerX: complexCenterX,
+      centerZ: complexCenterZ
+    };
     radiusRingsGroup.add(ringMesh);
 
     // 2) 2D 빌보드 거리 배지 (동남쪽 135도 각도 상에 일목요연하게 배치)
@@ -4383,10 +4540,48 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     var badgeSprite = new THREE.Sprite(spriteMat);
     badgeSprite.position.set(badgeX, 1.2, badgeZ);
     badgeSprite.scale.set(22, 5.6, 1);
+    badgeSprite.userData = {
+      isRadiusRingBadge: true,
+      _origBaseY: 1.2
+    };
     radiusRingsGroup.add(badgeSprite);
 
     registerConstantScreenBillboard(badgeSprite, 30, 280 / 72);
   });
+
+  function drapeRadiusRings() {
+    if (!radiusRingsGroup || !radiusRingsGroup.children) return;
+    var isTerrainActive = !!(terrainEnabled && terrainDemState === 'ready');
+    radiusRingsGroup.children.forEach(function (ch) {
+      if (ch.userData && ch.userData.isRadiusRingMesh && ch.geometry) {
+        var posAttr = ch.geometry.getAttribute('position');
+        if (!posAttr) return;
+        var cx = ch.userData.centerX || 0;
+        var cz = ch.userData.centerZ || 0;
+        for (var i = 0; i < posAttr.count; i++) {
+          if (isTerrainActive) {
+            var vx = posAttr.getX(i);
+            var vy = posAttr.getY(i);
+            // RingGeometry is rotated -PI/2 around X: local (vx, vy, vz) -> world (cx + vx, 0.38 + vz, cz - vy)
+            var gy = getTerrainY(cx + vx, cz - vy);
+            posAttr.setZ(i, gy + 1.15);
+          } else {
+            posAttr.setZ(i, 0);
+          }
+        }
+        posAttr.needsUpdate = true;
+        ch.geometry.computeBoundingSphere();
+      } else if (ch.userData && ch.userData.isRadiusRingBadge) {
+        var baseY = ch.userData._origBaseY !== undefined ? ch.userData._origBaseY : 1.2;
+        ch.position.y = isTerrainActive
+          ? (getTerrainY(ch.position.x, ch.position.z) + 2.8)
+          : baseY;
+      }
+    });
+  }
+  if (terrainEnabled && terrainDemState === 'ready') {
+    drapeRadiusRings();
+  }
 
   // --- 8. 주변 입지 인프라 3D 시각화 (초등학교, 중학교, 백화점/몰, 마트, 지하철역, 상권, 학원가, 병원, 공원, 은행, 주변건물 11종 세분화) ---
   var infraGroups = {
@@ -4599,45 +4794,121 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   }
 
   // 5. 2D 지상 랜드마크 핀 (카메라 정면 응시 + 화면 크기 일정 유지 2D 빌보드 뱃지 - Method 1)
-  function createLandmarkPin3D(icon, title, distStr, colorHex, lineColor) {
+  function createLandmarkPin3D(icon, title, distStr, colorHex, lineColor, opts) {
     var group = new THREE.Group();
 
     var col = colorHex || 0x38bdf8;
     var lineCol = lineColor || '#38bdf8';
+    var stemH = (opts && opts.stemHeight) ? opts.stemHeight : 14;
+    var sizeScale = (opts && opts.sizeScale) ? opts.sizeScale : 1.0;
+    var useLightBeam = !!(opts && opts.lightBeam);
+    var beaconR = (opts && opts.beaconRadius) ? opts.beaconRadius : 3.2;
 
-    // 1) 지면 접지 앵커 링 (Ground Anchor Beacon Ring)
-    var ringGeom = new THREE.RingGeometry(1.2, 3.2, 24);
-    var ringMat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: 0.75,
-      side: THREE.DoubleSide
-    });
-    var ring = new THREE.Mesh(ringGeom, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.2;
-    group.add(ring);
+    if (useLightBeam) {
+      // 1-A) 넓은 바닥 영역 채움 원판 (Subway Ground Beacon Area)
+      var areaGeom = new THREE.CircleGeometry(beaconR, 36);
+      var areaMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+      var areaDisc = new THREE.Mesh(areaGeom, areaMat);
+      areaDisc.rotation.x = -Math.PI / 2;
+      areaDisc.position.y = 0.65;
+      areaDisc.renderOrder = 3;
+      group.add(areaDisc);
 
-    // 내부 중심 화이트 점 (Center white beacon dot)
-    var dot = new THREE.Mesh(
-      new THREE.CircleGeometry(1.1, 16),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-    );
-    dot.rotation.x = -Math.PI / 2;
-    dot.position.y = 0.22;
-    group.add(dot);
+      // 외곽 강조 링
+      var outerRingGeom = new THREE.RingGeometry(beaconR * 0.80, beaconR * 1.02, 36);
+      var outerRingMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      var outerRing = new THREE.Mesh(outerRingGeom, outerRingMat);
+      outerRing.rotation.x = -Math.PI / 2;
+      outerRing.position.y = 0.70;
+      outerRing.renderOrder = 4;
+      group.add(outerRing);
 
-    // 2) 수직 앵커 지주 침 (Slim Vertical Anchor Stem)
-    var stemH = 14;
-    var stemGeom = new THREE.CylinderGeometry(0.35, 0.35, stemH, 8);
-    var stemMat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: 0.75
-    });
-    var stem = new THREE.Mesh(stemGeom, stemMat);
-    stem.position.y = stemH / 2;
-    group.add(stem);
+      // 내부 이중 링
+      var innerRingGeom = new THREE.RingGeometry(beaconR * 0.30, beaconR * 0.44, 28);
+      var innerRingMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.70,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      var innerRing = new THREE.Mesh(innerRingGeom, innerRingMat);
+      innerRing.rotation.x = -Math.PI / 2;
+      innerRing.position.y = 0.72;
+      innerRing.renderOrder = 4;
+      group.add(innerRing);
+
+      // 중심 코어 도트
+      var centerDot = new THREE.Mesh(
+        new THREE.CircleGeometry(beaconR * 0.17, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      centerDot.rotation.x = -Math.PI / 2;
+      centerDot.position.y = 0.75;
+      centerDot.renderOrder = 5;
+      group.add(centerDot);
+
+      // 2-A) 중심 코어 빛줄기 (굵은 수직 지주 코어)
+      var coreStemGeom = new THREE.CylinderGeometry(0.95, 1.55, stemH, 12);
+      var coreStemMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      var coreStem = new THREE.Mesh(coreStemGeom, coreStemMat);
+      coreStem.position.y = stemH / 2 + 0.65;
+      coreStem.renderOrder = 7;
+      group.add(coreStem);
+    } else {
+      // 1) 지면 접지 앵커 링 (Ground Anchor Beacon Ring)
+      var ringGeom = new THREE.RingGeometry(1.2, 3.2, 24);
+      var ringMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide
+      });
+      var ring = new THREE.Mesh(ringGeom, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.2;
+      group.add(ring);
+
+      // 내부 중심 화이트 점 (Center white beacon dot)
+      var dot = new THREE.Mesh(
+        new THREE.CircleGeometry(1.1, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      dot.rotation.x = -Math.PI / 2;
+      dot.position.y = 0.22;
+      group.add(dot);
+
+      // 2) 수직 앵커 지주 침 (Slim Vertical Anchor Stem)
+      var stemGeom = new THREE.CylinderGeometry(0.35, 0.35, stemH, 8);
+      var stemMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.75
+      });
+      var stem = new THREE.Mesh(stemGeom, stemMat);
+      stem.position.y = stemH / 2;
+      group.add(stem);
+    }
 
     // 3) 상단 2D 빌보드 라벨 뱃지 (Pill Badge Sprite - Constant Screen Size)
     var canvas = createPillBadgeCanvas(icon, title, distStr, lineCol);
@@ -4652,25 +4923,44 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       depthWrite: false
     });
     var sprite = new THREE.Sprite(spriteMat);
-    sprite.renderOrder = 999;
-    sprite.position.y = stemH + 3;
+    sprite.renderOrder = sizeScale > 1 ? 1005 : 999;
+    sprite.position.y = stemH + 3 * sizeScale;
     var aspect = canvas.width / canvas.height;
-    sprite.scale.set(10 * aspect, 10, 1);
+    sprite.scale.set(10 * aspect * sizeScale, 10 * sizeScale, 1);
     group.add(sprite);
 
     // 카메라 거리와 무관하게 화면상 일정 크기 유지 등록 (Method 1)
-    registerConstantScreenBillboard(sprite, 34, aspect);
+    registerConstantScreenBillboard(sprite, Math.round(34 * sizeScale), aspect, false, sizeScale);
 
     return group;
   }
 
-  // 6. 단지-시설 간 지상 보행 연결 점선 (Dashed Polyline)
+  // 6. 단지-시설 간 지상 보행 연결 점선 (Dashed Polyline, 지형 드레이핑 지원)
+  function drapeDashline(line) {
+    if (!line || !line.geometry || !line.userData || !line.userData.isTerrainDashline) return;
+    var ud = line.userData;
+    var posAttr = line.geometry.getAttribute('position');
+    if (!posAttr) return;
+    var isTerrainActive = !!(terrainEnabled && terrainDemState === 'ready');
+    var count = posAttr.count;
+    for (var i = 0; i < count; i++) {
+      var t = count > 1 ? (i / (count - 1)) : 0;
+      var wx = ud.startX + (ud.endX - ud.startX) * t;
+      var wz = ud.startZ + (ud.endZ - ud.startZ) * t;
+      var wy = isTerrainActive ? (getTerrainY(wx, wz) + 2.2) : 0.4;
+      posAttr.setXYZ(i, wx, wy, wz);
+    }
+    posAttr.needsUpdate = true;
+    line.geometry.computeBoundingSphere();
+    line.computeLineDistances();
+  }
+
   function createConnectingDashline(startVec, endVec, colorHex) {
     var curve = new THREE.LineCurve3(
       new THREE.Vector3(startVec.x, 0.4, startVec.z),
       new THREE.Vector3(endVec.x, 0.4, endVec.z)
     );
-    var geom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(24));
+    var geom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
     var mat = new THREE.LineDashedMaterial({
       color: colorHex || 0xec4899,
       linewidth: 3,
@@ -4679,11 +4969,93 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       gapSize: 5
     });
     var line = new THREE.Line(geom, mat);
-    line.computeLineDistances();
+    line.renderOrder = 4;
+    line.userData = {
+      isTerrainDashline: true,
+      startX: startVec.x,
+      startZ: startVec.z,
+      endX: endVec.x,
+      endZ: endVec.z
+    };
+    if (terrainEnabled && terrainDemState === 'ready') {
+      drapeDashline(line);
+    } else {
+      line.computeLineDistances();
+    }
     return line;
   }
 
-  // 7. 지반 위 발광 바닥 폴리곤 구역 (상권 & 학원가)
+  // 7. 지반 위 발광 바닥 폴리곤 구역 (상권 & 학원가, 지형 드레이핑 + 경계 리본 지원)
+  function drapeGroundZoneArea(group) {
+    if (!group || !group.userData || !group.userData.isTerrainZoneArea) return;
+    var ud = group.userData;
+    var isTerrainActive = !!(terrainEnabled && terrainDemState === 'ready');
+
+    // 7-1) 내부 채움 폴리곤 정점 고도 드레이핑
+    if (ud.fillMesh && ud.fillMesh.geometry) {
+      var fillPos = ud.fillMesh.geometry.getAttribute('position');
+      if (fillPos) {
+        for (var i = 0; i < fillPos.count; i++) {
+          var fx = fillPos.getX(i);
+          var fz = fillPos.getZ(i);
+          var fy = isTerrainActive ? (getTerrainY(fx, fz) + 1.05) : 0.25;
+          fillPos.setY(i, fy);
+        }
+        fillPos.needsUpdate = true;
+        ud.fillMesh.geometry.computeBoundingSphere();
+      }
+      ud.fillMesh.position.y = 0;
+    }
+
+    // 7-2) 세분화된 외곽 경계선(LineLoop) & 수직 반투명 경계 리본(Fence) 지형 드레이핑
+    var perim = ud.perimeterPts;
+    if (perim && perim.length >= 3) {
+      var n = perim.length;
+      if (ud.outlineLine && ud.outlineLine.geometry) {
+        var linePos = ud.outlineLine.geometry.getAttribute('position');
+        if (linePos && linePos.count === n) {
+          for (var p = 0; p < n; p++) {
+            var px = perim[p].x;
+            var pz = perim[p].z;
+            var py = isTerrainActive ? (getTerrainY(px, pz) + 1.45) : 0.27;
+            linePos.setXYZ(p, px, py, pz);
+          }
+          linePos.needsUpdate = true;
+          ud.outlineLine.geometry.computeBoundingSphere();
+        }
+        ud.outlineLine.position.y = 0;
+      }
+
+      if (ud.fenceMesh && ud.fenceMesh.geometry) {
+        var fencePos = ud.fenceMesh.geometry.getAttribute('position');
+        // 각 세그먼트마다 2개 정점 (하단, 상단), 마지막 닫힘 포함 (n + 1) * 2
+        if (fencePos && fencePos.count === (n + 1) * 2) {
+          var ribbonH = isTerrainActive ? 4.6 : 2.2;
+          for (var q = 0; q <= n; q++) {
+            var pt = perim[q % n];
+            var baseY = isTerrainActive ? (getTerrainY(pt.x, pt.z) + 0.3) : 0.26;
+            fencePos.setXYZ(q * 2, pt.x, baseY, pt.z);
+            fencePos.setXYZ(q * 2 + 1, pt.x, baseY + ribbonH, pt.z);
+          }
+          fencePos.needsUpdate = true;
+          ud.fenceMesh.geometry.computeBoundingSphere();
+        }
+        ud.fenceMesh.visible = isTerrainActive;
+        ud.fenceMesh.position.y = 0;
+      }
+    }
+
+    // 7-3) 중심 지주침/링/도트/배지 고도 정렬
+    if (ud.anchorParts && ud.anchorParts.length > 0) {
+      var centerGy = isTerrainActive ? getTerrainY(ud.centerLocalX, ud.centerLocalZ) : 0;
+      var groundPad = isTerrainActive ? 0.55 : 0;
+      ud.anchorParts.forEach(function (part) {
+        if (!part || !part.obj) return;
+        part.obj.position.y = part.baseY + centerGy + (part.isGroundDisc ? groundPad : 0);
+      });
+    }
+  }
+
   function createGroundPolygonArea(coordsLatLng, fillColorHex, strokeColorHex, badgeIcon, badgeTitle, badgeSub) {
     if (!coordsLatLng) return null;
     // GeoJSON Polygon 링 중첩 배열 unwrap: [[[lng, lat], ...]]
@@ -4732,6 +5104,28 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       return null;
     }
 
+    // 경계선 12m 단위 세분화 (지형 능선/경사를 부드럽게 추종)
+    var perimeterPts = [];
+    var stepLenM = 12;
+    for (var ei = 0; ei < validPts.length; ei++) {
+      var p0 = validPts[ei];
+      var p1 = validPts[(ei + 1) % validPts.length];
+      var x0 = p0.x, z0 = -p0.y;
+      var x1 = p1.x, z1 = -p1.y;
+      var dist = Math.hypot(x1 - x0, z1 - z0);
+      if (dist < 0.1) continue;
+      var segs = Math.max(1, Math.min(24, Math.ceil(dist / stepLenM)));
+      for (var s = 0; s < segs; s++) {
+        var t = s / segs;
+        perimeterPts.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t });
+      }
+    }
+    if (perimeterPts.length < 3) {
+      for (var k = 0; k < validPts.length; k++) {
+        perimeterPts.push({ x: validPts[k].x, z: -validPts[k].y });
+      }
+    }
+
     var polyGeom = new THREE.ShapeGeometry(shape);
     polyGeom.rotateX(-Math.PI / 2);
 
@@ -4740,25 +5134,71 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       transparent: true,
       opacity: 0.26,
       side: THREE.DoubleSide,
-      depthWrite: false
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
     });
     var mesh = new THREE.Mesh(polyGeom, polyMat);
     mesh.position.y = 0.25;
     mesh.renderOrder = 1;
     group.add(mesh);
 
-    var edges = new THREE.EdgesGeometry(polyGeom);
+    // 세분화된 지형 추종 외곽 경계선 (LineLoop)
+    var outlinePositions = new Float32Array(perimeterPts.length * 3);
+    for (var op = 0; op < perimeterPts.length; op++) {
+      outlinePositions[op * 3] = perimeterPts[op].x;
+      outlinePositions[op * 3 + 1] = 0.27;
+      outlinePositions[op * 3 + 2] = perimeterPts[op].z;
+    }
+    var outlineGeom = new THREE.BufferGeometry();
+    outlineGeom.setAttribute('position', new THREE.BufferAttribute(outlinePositions, 3));
     var lineMat = new THREE.LineBasicMaterial({
       color: strokeColorHex,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.9,
       linewidth: 2
     });
-    var line = new THREE.LineSegments(edges, lineMat);
-    line.position.y = 0.27;
-    line.renderOrder = 2;
-    group.add(line);
+    var outlineLine = new THREE.LineLoop(outlineGeom, lineMat);
+    outlineLine.renderOrder = 3;
+    group.add(outlineLine);
 
+    // 지형 고저차 ON 시 경사면/언덕에서도 구역 경계가 뚜렷하게 보이도록 수직 반투명 경계 리본 추가
+    var pCount = perimeterPts.length;
+    var fencePositions = new Float32Array((pCount + 1) * 2 * 3);
+    var fenceIndices = [];
+    for (var fi = 0; fi <= pCount; fi++) {
+      var fp = perimeterPts[fi % pCount];
+      fencePositions[(fi * 2) * 3] = fp.x;
+      fencePositions[(fi * 2) * 3 + 1] = 0.26;
+      fencePositions[(fi * 2) * 3 + 2] = fp.z;
+      fencePositions[(fi * 2 + 1) * 3] = fp.x;
+      fencePositions[(fi * 2 + 1) * 3 + 1] = 2.46;
+      fencePositions[(fi * 2 + 1) * 3 + 2] = fp.z;
+      if (fi < pCount) {
+        var b0 = fi * 2;
+        var t0 = fi * 2 + 1;
+        var b1 = (fi + 1) * 2;
+        var t1 = (fi + 1) * 2 + 1;
+        fenceIndices.push(b0, b1, t0, t0, b1, t1);
+      }
+    }
+    var fenceGeom = new THREE.BufferGeometry();
+    fenceGeom.setAttribute('position', new THREE.BufferAttribute(fencePositions, 3));
+    fenceGeom.setIndex(fenceIndices);
+    var fenceMat = new THREE.MeshBasicMaterial({
+      color: strokeColorHex,
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    var fenceMesh = new THREE.Mesh(fenceGeom, fenceMat);
+    fenceMesh.visible = false;
+    fenceMesh.renderOrder = 2;
+    group.add(fenceMesh);
+
+    var anchorParts = [];
     if (badgeTitle) {
       // ★ 2) 상권밀집구역, 주요학원가의 하단부에 다른 이름표와 같이 바닥으로 연결되는 선(지주침) 및 접지 링 추가 ★
       var col = new THREE.Color(strokeColorHex);
@@ -4776,6 +5216,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       ring.position.set(centerLocalX, 0.3, centerLocalZ);
       ring.renderOrder = 3;
       group.add(ring);
+      anchorParts.push({ obj: ring, baseY: 0.3, isGroundDisc: true });
 
       var dot = new THREE.Mesh(
         new THREE.CircleGeometry(1.1, 16),
@@ -4785,6 +5226,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       dot.position.set(centerLocalX, 0.32, centerLocalZ);
       dot.renderOrder = 4;
       group.add(dot);
+      anchorParts.push({ obj: dot, baseY: 0.32, isGroundDisc: true });
 
       // 2) 수직 앵커 지주 침 (Slim Vertical Anchor Stem - 다른 입간판과 동일한 실린더 지주 침)
       var stemH = 30.5;
@@ -4798,12 +5240,29 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       stem.position.set(centerLocalX, stemH / 2 + 0.3, centerLocalZ);
       stem.renderOrder = 10;
       group.add(stem);
+      anchorParts.push({ obj: stem, baseY: stemH / 2 + 0.3, isGroundDisc: false });
 
       // 3) 상단 이름표 라벨 (Y=32m, 최상단 renderOrder=999)
       var badge = createFloatingLabel(null, badgeTitle, null, strokeColorHex);
       badge.position.set(centerLocalX, 32, centerLocalZ);
       badge.renderOrder = 999;
       group.add(badge);
+      anchorParts.push({ obj: badge, baseY: 32, isGroundDisc: false });
+    }
+
+    group.userData = {
+      isTerrainZoneArea: true,
+      fillMesh: mesh,
+      outlineLine: outlineLine,
+      fenceMesh: fenceMesh,
+      perimeterPts: perimeterPts,
+      centerLocalX: centerLocalX,
+      centerLocalZ: centerLocalZ,
+      anchorParts: anchorParts
+    };
+
+    if (terrainEnabled && terrainDemState === 'ready') {
+      drapeGroundZoneArea(group);
     }
 
     return group;
@@ -4823,9 +5282,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var m = createSchool3DModel(pSchoolName, getDistanceString(pos));
         m.position.copy(pos);
         infraGroups.elementary.add(m);
-        infraHighlightPOIs.push({ category: 'elementary', x: pos.x, y: -pos.z, colorHex: 0x38bdf8 });
+        infraHighlightPOIs.push({ category: 'elementary', x: pos.x, y: -pos.z, colorHex: 0x3b82b6 });
 
-        var dash = createConnectingDashline(new THREE.Vector3(complexCenterX, 0, complexCenterZ), pos, 0x38bdf8);
+        var dash = createConnectingDashline(new THREE.Vector3(complexCenterX, 0, complexCenterZ), pos, 0x3b82b6);
         infraGroups.elementary.add(dash);
       }
     } else if (isHeliocity) {
@@ -4835,8 +5294,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var m1 = createSchool3DModel("서울가락초등학교", getDistanceString(hGarakCho));
         m1.position.copy(hGarakCho);
         infraGroups.elementary.add(m1);
-        infraHighlightPOIs.push({ category: 'elementary', x: hGarakCho.x, y: -hGarakCho.z, colorHex: 0x38bdf8 });
-        infraGroups.elementary.add(createConnectingDashline(new THREE.Vector3(complexCenterX, 0, complexCenterZ), hGarakCho, 0x38bdf8));
+        infraHighlightPOIs.push({ category: 'elementary', x: hGarakCho.x, y: -hGarakCho.z, colorHex: 0x3b82b6 });
+        infraGroups.elementary.add(createConnectingDashline(new THREE.Vector3(complexCenterX, 0, complexCenterZ), hGarakCho, 0x3b82b6));
       }
 
       var hHaenuriCho = toWorldPos(37.4962, 127.1102);
@@ -4844,7 +5303,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var m2 = createSchool3DModel("서울해누리초등학교", getDistanceString(hHaenuriCho));
         m2.position.copy(hHaenuriCho);
         infraGroups.elementary.add(m2);
-        infraHighlightPOIs.push({ category: 'elementary', x: hHaenuriCho.x, y: -hHaenuriCho.z, colorHex: 0x38bdf8 });
+        infraHighlightPOIs.push({ category: 'elementary', x: hHaenuriCho.x, y: -hHaenuriCho.z, colorHex: 0x3b82b6 });
       }
     }
 
@@ -4861,7 +5320,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
             var scm = createSchool3DModel(mName, getDistanceString(mPos));
             scm.position.copy(mPos);
             infraGroups.middle.add(scm);
-            infraHighlightPOIs.push({ category: 'middle', x: mPos.x, y: -mPos.z, colorHex: 0x0ea5e9 });
+            infraHighlightPOIs.push({ category: 'middle', x: mPos.x, y: -mPos.z, colorHex: 0x2b6cb0 });
           }
         }
       });
@@ -4871,7 +5330,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var ms1 = createSchool3DModel("가락중학교", getDistanceString(hGarakJung));
         ms1.position.copy(hGarakJung);
         infraGroups.middle.add(ms1);
-        infraHighlightPOIs.push({ category: 'middle', x: hGarakJung.x, y: -hGarakJung.z, colorHex: 0x0ea5e9 });
+        infraHighlightPOIs.push({ category: 'middle', x: hGarakJung.x, y: -hGarakJung.z, colorHex: 0x2b6cb0 });
       }
 
       var hHaenuriJung = toWorldPos(37.4962, 127.1102);
@@ -4879,7 +5338,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var ms2 = createSchool3DModel("해누리중학교", getDistanceString(hHaenuriJung));
         ms2.position.copy(hHaenuriJung);
         infraGroups.middle.add(ms2);
-        infraHighlightPOIs.push({ category: 'middle', x: hHaenuriJung.x, y: -hHaenuriJung.z, colorHex: 0x0ea5e9 });
+        infraHighlightPOIs.push({ category: 'middle', x: hHaenuriJung.x, y: -hHaenuriJung.z, colorHex: 0x2b6cb0 });
       }
     }
 
@@ -4981,13 +5440,14 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       refreshOpenFreeMapInfraColors();
     }
 
-    // C. 지하철역 (2D 입간판 & 보행선)
+    // C. 지하철역 (2D 입간판 & 보행선 — 1.5배 확대 + 높은 고도 + 넓은 하향 빛 기둥 & 바닥 영역)
+    var subwayPinOpts = { stemHeight: 72, sizeScale: 1.5, lightBeam: true, beaconRadius: 18 };
     var metroCoord = data["역지점좌표"];
     var metroName = data["가까운역이름"] || "지하철역";
     if (metroCoord && metroCoord[0] && metroCoord[1]) {
       var subPos = toWorldPos(Number(metroCoord[0]), Number(metroCoord[1]));
       if (isWithinVisibleRadius(subPos)) {
-        var spin = createLandmarkPin3D('🚇', metroName + "역", getDistanceString(subPos), 0xec4899, '#ec4899');
+        var spin = createLandmarkPin3D('🚇', metroName + "역", getDistanceString(subPos), 0xec4899, '#ec4899', subwayPinOpts);
         spin.position.copy(subPos);
         infraGroups.subway.add(spin);
 
@@ -4998,7 +5458,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       // 헬리오시티 직결 송파역 (8호선)
       var hSongpaStation = toWorldPos(37.4997, 127.1122);
       if (isWithinVisibleRadius(hSongpaStation)) {
-        var sp1 = createLandmarkPin3D('🚇', "송파역 (8호선 직결)", getDistanceString(hSongpaStation), 0xec4899, '#f472b6');
+        var sp1 = createLandmarkPin3D('🚇', "송파역 (8호선 직결)", getDistanceString(hSongpaStation), 0xec4899, '#f472b6', subwayPinOpts);
         sp1.position.copy(hSongpaStation);
         infraGroups.subway.add(sp1);
         infraGroups.subway.add(createConnectingDashline(new THREE.Vector3(complexCenterX, 0, complexCenterZ), hSongpaStation, 0xec4899));
@@ -5007,7 +5467,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       // 가락시장역 (3·8호선 환승)
       var hGarakStation = toWorldPos(37.4925, 127.1182);
       if (isWithinVisibleRadius(hGarakStation)) {
-        var sp2 = createLandmarkPin3D('🚇', "가락시장역 (3·8호선 환승)", getDistanceString(hGarakStation), 0xf97316, '#fb923c');
+        var sp2 = createLandmarkPin3D('🚇', "가락시장역 (3·8호선 환승)", getDistanceString(hGarakStation), 0xf97316, '#fb923c', subwayPinOpts);
         sp2.position.copy(hGarakStation);
         infraGroups.subway.add(sp2);
       }
@@ -5015,7 +5475,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       // 석촌역 (8·9호선 급행 환승)
       var hSeokchonStation = toWorldPos(37.5054, 127.1069);
       if (isWithinVisibleRadius(hSeokchonStation)) {
-        var sp3 = createLandmarkPin3D('🚇', "석촌역 (9호선 급행 환승)", getDistanceString(hSeokchonStation), 0xeab308, '#facc15');
+        var sp3 = createLandmarkPin3D('🚇', "석촌역 (9호선 급행 환승)", getDistanceString(hSeokchonStation), 0xeab308, '#facc15', subwayPinOpts);
         sp3.position.copy(hSeokchonStation);
         infraGroups.subway.add(sp3);
       }
@@ -6463,7 +6923,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         var dist = camPos.distanceTo(worldPos);
         dist = Math.max(10, Math.min(dist, 2500));
 
-        var screenHeight = item.useBaseHeight ? item.baseHeightPx : targetH;
+        var screenHeight = (item.useBaseHeight ? item.baseHeightPx : targetH) * (item.sizeScale || 1.0);
         var worldH = dist * fovFactor * (screenHeight / vHeight);
         var worldW = worldH * item.aspect;
 
