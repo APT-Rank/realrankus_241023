@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261210_01" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261213_04" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -54,9 +54,13 @@
       </div>
     </header>
 
-    <!-- 글로벌 날짜 & 새로고침 필터 바 -->
-    <section class="filter-bar">
+    <!-- 글로벌 날짜 & 새로고침 필터 바 (모바일에서는 하단 플로팅 바텀시트로 전환) -->
+    <section class="filter-bar" id="filterBar">
       <div class="filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-sliders"></i> 기간 및 서비스 필터</span>
+          <button type="button" class="btn-secondary-sm" id="btnCloseFilterSheet" aria-label="필터 닫기">닫기</button>
+        </div>
         <div class="date-presets" id="datePresets">
           <button type="button" class="preset-btn" data-range="today">오늘</button>
           <button type="button" class="preset-btn" data-range="yesterday">어제</button>
@@ -92,22 +96,35 @@
       </div>
     </section>
 
-    <!-- 메인 대시보드 영역 -->
+    <!-- 메인 대시보드 영역 (PC: 좌측 고정 사이드바 + 우측 본문 / 모바일: 상단 sticky 1줄 탭) -->
     <main class="main-wrap">
-      <!-- 자동 인사이트 배너 -->
-      <div class="insight-strip" id="insightStrip"></div>
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="대시보드 메뉴">
+          <div class="tabs-bar" id="viewTabs">
+            <button type="button" class="tab-btn active" data-tab="overview"><i class="fa-solid fa-gauge-high"></i><span>종합 브리핑</span></button>
+            <button type="button" class="tab-btn" data-tab="traffic"><i class="fa-solid fa-wave-square"></i><span>접속 / 지역 / 환경</span></button>
+            <button type="button" class="tab-btn" data-tab="viral"><i class="fa-solid fa-share-nodes"></i><span>공유 / 바이럴 확산</span></button>
+            <button type="button" class="tab-btn" data-tab="complex"><i class="fa-solid fa-building"></i><span>단지별 조회 / 관심</span></button>
+            <button type="button" class="tab-btn" data-tab="users"><i class="fa-solid fa-users"></i><span>사용자 / 예측권</span></button>
+            <button type="button" class="tab-btn" data-tab="pain"><i class="fa-solid fa-bullseye"></i><span>페인포인트 레이더</span></button>
+          </div>
+        </aside>
 
-      <!-- 6개 핵심 뷰 탭 -->
-      <div class="tabs-bar" id="viewTabs">
-        <button type="button" class="tab-btn active" data-tab="overview"> 종합 브리핑</button>
-        <button type="button" class="tab-btn" data-tab="traffic"> 접속 / 지역 / 환경</button>
-        <button type="button" class="tab-btn" data-tab="viral"> 공유 / 바이럴 확산</button>
-        <button type="button" class="tab-btn" data-tab="complex"> 단지별 조회 / 관심</button>
-        <button type="button" class="tab-btn" data-tab="users"> 사용자 / 예측권</button>
-        <button type="button" class="tab-btn" data-tab="pain"> 페인포인트 레이더</button>
-      </div>
+        <div class="dashboard-main-col">
+          <!-- 자동 인사이트 배너 (모바일 아코디언 기본 열림 + 클릭 시 연관 화면 이동) -->
+          <div class="insight-accordion" id="insightAccordion">
+            <button type="button" class="insight-accordion-toggle" id="btnToggleInsight" aria-expanded="true" aria-controls="insightStrip">
+              <span class="insight-accordion-title">
+                <i class="fa-solid fa-bolt"></i>
+                <span>자동 인사이트</span>
+                <span class="insight-count-badge" id="insightCountBadge">0</span>
+              </span>
+              <i class="fa-solid fa-chevron-up insight-accordion-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="insight-strip" id="insightStrip"></div>
+          </div>
 
-      <div class="dashboard-content" id="dashboardContent" aria-busy="false">
+          <div class="dashboard-content" id="dashboardContent" aria-busy="false">
         <div class="dashboard-skeleton" id="dashboardSkeleton" role="status" aria-live="polite" hidden>
           <div class="skeleton-message">데이터를 불러오는 중입니다...</div>
           <div class="skeleton-kpis" aria-hidden="true">
@@ -569,7 +586,25 @@
         </div>
       </section>
       </div>
+        </div>
+      </div>
     </main>
+
+    <!-- 모바일 전용 하단 플로팅 필터 캡슐 바 & 시트 백드롭 -->
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop"></div>
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 필터 바">
+      <button type="button" class="mobile-floating-summary" id="btnOpenFilterSheet">
+        <i class="fa-solid fa-sliders"></i>
+        <span id="mobileFilterSummary">최근 7일 / 전체 서비스</span>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
   </div>
 
   <!-- Firebase RTDB 보안 규칙 안내 모달 -->
@@ -592,7 +627,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261210_01"></script>
+  <script src="./js/admin_dashboard.js?v=20261213_03"></script>
 </body>
 
 </html>

@@ -535,13 +535,112 @@
     });
   }
 
+  function syncTopbarHeightVar() {
+    const topbar = document.querySelector(".topbar");
+    if (topbar) {
+      const h = Math.ceil(topbar.getBoundingClientRect().height || topbar.offsetHeight || 54);
+      document.documentElement.style.setProperty("--topbar-height", h + "px");
+    }
+    const sidebar = document.querySelector(".dashboard-sidebar");
+    if (sidebar && window.innerWidth <= 1024) {
+      const sh = Math.ceil(sidebar.getBoundingClientRect().height || sidebar.offsetHeight || 48);
+      document.documentElement.style.setProperty("--mobile-sidebar-height", sh + "px");
+    }
+  }
+
+  function syncMobileFilterSummary() {
+    const summaryEl = document.getElementById("mobileFilterSummary");
+    if (!summaryEl) return;
+    const activePreset = document.querySelector("#datePresets .preset-btn.active");
+    let dateLabel = "";
+    if (activePreset) {
+      dateLabel = activePreset.textContent.trim();
+    } else {
+      const s = (document.getElementById("startDate") || {}).value || state.startDate || "";
+      const e = (document.getElementById("endDate") || {}).value || state.endDate || "";
+      if (s && e) {
+        dateLabel = s === e ? s.slice(5) : s.slice(5) + "~" + e.slice(5);
+      } else {
+        dateLabel = "기간 선택";
+      }
+    }
+    const svcKey = state.selectedService || "ALL";
+    const svcLabel = svcKey === "ALL" ? "전체" : (MENU_LABELS[svcKey] || svcKey);
+    summaryEl.textContent = dateLabel + " / " + svcLabel;
+  }
+
+  function setMobileFilterSheetOpen(open) {
+    const bar = document.getElementById("filterBar");
+    const backdrop = document.getElementById("mobileFilterBackdrop");
+    const floating = document.getElementById("mobileFloatingFilter");
+    if (!bar) return;
+    bar.classList.toggle("is-sheet-open", !!open);
+    if (backdrop) backdrop.classList.toggle("is-open", !!open);
+    if (floating) floating.classList.toggle("is-sheet-open", !!open);
+  }
+
+  function switchDashboardTab(tab, options) {
+    if (!tab) return;
+    const opts = options || {};
+    Object.values(state.charts).forEach((chart) => {
+      try { chart.dispatchAction({ type: "hideTip" }); } catch (e) {}
+    });
+    state.activeTab = tab;
+    let activeBtn = null;
+    document.querySelectorAll("#viewTabs .tab-btn").forEach((b) => {
+      const isMatch = b.dataset.tab === tab;
+      b.classList.toggle("active", isMatch);
+      if (isMatch) activeBtn = b;
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    const targetPanel = document.getElementById("tab-" + tab);
+    if (targetPanel) targetPanel.classList.add("active");
+
+    if (activeBtn && window.innerWidth <= 1024 && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+    scheduleDashboardUpdate(resizeVisibleCharts);
+
+    if (opts.scrollTarget) {
+      window.requestAnimationFrame(() => {
+        const rawEl = document.querySelector(opts.scrollTarget);
+        const cardEl = rawEl ? (rawEl.closest(".panel-card") || rawEl) : targetPanel;
+        if (!cardEl) return;
+        const topbar = document.querySelector(".topbar");
+        const sidebar = document.querySelector(".dashboard-sidebar");
+        const offset = (topbar ? topbar.offsetHeight : 54) + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 14;
+        const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - offset);
+        window.scrollTo({ top, behavior: "smooth" });
+        cardEl.classList.remove("insight-target-flash");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("insight-target-flash");
+      });
+    } else if (opts.scrollTop) {
+      const mainCol = document.querySelector(".dashboard-main-col");
+      if (mainCol) {
+        const topbar = document.querySelector(".topbar");
+        const sidebar = document.querySelector(".dashboard-sidebar");
+        const offset = (topbar ? topbar.offsetHeight : 54) + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 10;
+        const targetTop = Math.max(0, mainCol.getBoundingClientRect().top + window.scrollY - offset);
+        if (window.scrollY > targetTop + 40) {
+          window.scrollTo({ top: targetTop, behavior: "smooth" });
+        }
+      }
+    }
+  }
+
   function bindUIEvents() {
+    syncTopbarHeightVar();
+    window.addEventListener("resize", syncTopbarHeightVar);
+
     // Date presets
     document.querySelectorAll("#datePresets .preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#datePresets .preset-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         applyPreset(btn.dataset.range);
+        syncMobileFilterSummary();
+        setMobileFilterSheetOpen(false);
       });
     });
 
@@ -554,6 +653,8 @@
       }
       document.querySelectorAll("#datePresets .preset-btn").forEach((b) => b.classList.remove("active"));
       loadRangeData(s, e, false);
+      syncMobileFilterSummary();
+      setMobileFilterSheetOpen(false);
     });
 
     document.getElementById("btnRefreshAll").addEventListener("click", () => {
@@ -565,22 +666,87 @@
       state.cache.usersLoaded = false;
       state.cache.complexMetaLoaded = false;
       loadRangeData(state.startDate, state.endDate, true);
+      setMobileFilterSheetOpen(false);
     });
+
+    // Mobile floating filter capsule & sheet
+    const btnOpenFilter = document.getElementById("btnOpenFilterSheet");
+    const btnCloseFilter = document.getElementById("btnCloseFilterSheet");
+    const filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    const btnMobileRefresh = document.getElementById("btnMobileRefresh");
+    if (btnOpenFilter) {
+      btnOpenFilter.addEventListener("click", () => {
+        const bar = document.getElementById("filterBar");
+        setMobileFilterSheetOpen(!(bar && bar.classList.contains("is-sheet-open")));
+      });
+    }
+    if (btnCloseFilter) {
+      btnCloseFilter.addEventListener("click", () => setMobileFilterSheetOpen(false));
+    }
+    if (filterBackdrop) {
+      filterBackdrop.addEventListener("click", () => setMobileFilterSheetOpen(false));
+    }
+    if (btnMobileRefresh) {
+      btnMobileRefresh.addEventListener("click", () => {
+        const refreshBtn = document.getElementById("btnRefreshAll");
+        if (refreshBtn) refreshBtn.click();
+      });
+    }
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") setMobileFilterSheetOpen(false);
+    });
+    const svcSelect = document.getElementById("serviceFilter");
+    if (svcSelect) {
+      svcSelect.addEventListener("change", () => {
+        syncMobileFilterSummary();
+      });
+    }
+    syncMobileFilterSummary();
 
     // Tabs
     document.querySelectorAll("#viewTabs .tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const tab = btn.dataset.tab;
-        Object.values(state.charts).forEach((chart) => chart.dispatchAction({ type: "hideTip" }));
-        state.activeTab = tab;
-        document.querySelectorAll("#viewTabs .tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-        const target = document.getElementById("tab-" + tab);
-        if (target) target.classList.add("active");
-        scheduleDashboardUpdate(resizeVisibleCharts);
+        switchDashboardTab(btn.dataset.tab, { scrollTop: true });
       });
     });
+
+    // Insight accordion toggle (mobile default open, collapsible)
+    const btnToggleInsight = document.getElementById("btnToggleInsight");
+    const insightAccordion = document.getElementById("insightAccordion");
+    if (btnToggleInsight && insightAccordion) {
+      btnToggleInsight.addEventListener("click", () => {
+        const collapsed = insightAccordion.classList.toggle("is-collapsed");
+        btnToggleInsight.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      });
+    }
+
+    // Mobile scroll-to-top floating button
+    const btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
+    if (btnMobileScrollTop) {
+      btnMobileScrollTop.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // Insight strip click navigation
+    const insightStrip = document.getElementById("insightStrip");
+    if (insightStrip) {
+      insightStrip.addEventListener("click", (ev) => {
+        const chip = ev.target.closest(".insight-chip[data-action], .insight-chip[data-tab]");
+        if (!chip) return;
+        const action = chip.dataset.action || "";
+        if (action === "securityModal") {
+          const secModal = document.getElementById("securityModal");
+          if (secModal) secModal.classList.add("open");
+          return;
+        }
+        const tab = chip.dataset.tab;
+        const target = chip.dataset.target || "";
+        if (tab) {
+          switchDashboardTab(tab, { scrollTarget: target || undefined, scrollTop: !target });
+        }
+      });
+    }
 
     // Logout
     document.getElementById("btnLogout").addEventListener("click", () => {
@@ -1188,6 +1354,7 @@
       chips.push({
         cls: "danger",
         icon: "fa-shield-halved",
+        action: "securityModal",
         text: `RTDB 읽기 권한 오류(${failedPaths.join(", ")}) — 상단 '보안 규칙' 버튼의 규칙을 Firebase Console에 반영해 주세요`,
       });
     }
@@ -1198,6 +1365,7 @@
       chips.push({
         cls,
         icon: pvDelta.dir === "up" ? "fa-arrow-trend-up" : "fa-arrow-trend-down",
+        tab: "traffic",
         text: `전체 접속량 이전 동기간 대비 ${pvDelta.text} (${fmtNum(cur.totalPv)}회)`,
       });
     }
@@ -1207,6 +1375,7 @@
       chips.push({
         cls: kFactor >= 1 ? "positive" : "info",
         icon: "fa-share-nodes",
+        tab: "viral",
         text: `가격예측 바이럴 K-Factor ${kFactor.toFixed(2)} (공유 ${fmtNum(cur.predShareCount)}건 → 지인 유입 ${fmtNum(cur.predVisitorCount)}명)`,
       });
     }
@@ -1216,6 +1385,8 @@
       chips.push({
         cls: "danger",
         icon: "fa-triangle-exclamation",
+        tab: "pain",
+        target: "#tbodyErrorLogs",
         text: `클라이언트/API 에러 ${fmtNum(errSum)}건 감지 — '페인포인트 레이더' 확인 필요`,
       });
     }
@@ -1225,6 +1396,8 @@
       chips.push({
         cls: "warning",
         icon: "fa-magnifying-glass-minus",
+        tab: "pain",
+        target: "#tbodyZeroSearch",
         text: `검색 실패(0건) ${fmtNum(zeroSum)}회 발생 — 누락 단지/동의어 보강 기회`,
       });
     }
@@ -1233,16 +1406,29 @@
       chips.push({
         cls: "info",
         icon: "fa-circle-info",
+        tab: "complex",
         text: "신규 트래커(AdminMetrics)는 배포 시점부터 자동 적재됩니다. 과거 단지 조회수는 '4. 단지별 조회'에서 레거시 스캔으로 확인하세요.",
       });
     }
 
+    const accordionEl = document.getElementById("insightAccordion");
+    const countBadgeEl = document.getElementById("insightCountBadge");
+    if (countBadgeEl) countBadgeEl.textContent = String(chips.length);
+    if (accordionEl) accordionEl.style.display = chips.length > 0 ? "" : "none";
+
     strip.innerHTML = chips
-      .map(
-        (c) =>
-          `<div class="insight-chip ${c.cls}"><span>${escapeHtml(c.text)}</span></div>`
-      )
+      .map((c) => {
+        const attrs = [
+          c.action ? `data-action="${escapeHtml(c.action)}"` : "",
+          c.tab ? `data-tab="${escapeHtml(c.tab)}"` : "",
+          c.target ? `data-target="${escapeHtml(c.target)}"` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return `<button type="button" class="insight-chip ${c.cls} is-clickable" ${attrs}><span>${escapeHtml(c.text)}</span><i class="fa-solid fa-chevron-right insight-arrow" aria-hidden="true"></i></button>`;
+      })
       .join("");
+    syncMobileFilterSummary();
   }
 
   // =========================================================================
