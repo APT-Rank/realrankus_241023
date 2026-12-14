@@ -1405,77 +1405,37 @@
             for (var ci = 0; ci < state.course.length; ci++) {
               if (state.course[ci] && state.course[ci].code) codes.push(state.course[ci].code);
             }
-            var form = new FormData();
-            form.append("type", "planner");
-            form.append("meta", JSON.stringify({
-              title: shareTitle,
-              description: "총 " + state.course.length + "단지, 예상 " + global.RealCrewRoute.formatDuration(totalMin) + " 소요, 이동 " + global.RealCrewRoute.formatDistance(totalDist) + " - 리얼랭커스",
-              lang: "ko",
-              payload: {
-                codes: codes,
-                d: state.dwellEnabled ? 1 : 0,
-                v: state.carOver600Enabled ? 1 : 0,
-                m: state.mode === "auto" ? "a" : "m",
-                r: regionLabel || ""
-              }
-            }));
-            if (blob) form.append("image", blob, "og.jpg");
-            var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
-            if (resp.ok) {
-              var resJson = await resp.json();
-              if (resJson && resJson.ok && resJson.shareUrl) {
-                shareUrl = resJson.shareUrl;
-                ogImageUrl = resJson.imageUrl || "";
-              }
-            }
+            var uploaded = global.RRShareHub
+              ? await global.RRShareHub.upload({
+                  type: "planner",
+                  title: shareTitle,
+                  description: "총 " + state.course.length + "단지, 예상 " + global.RealCrewRoute.formatDuration(totalMin) + " 소요, 이동 " + global.RealCrewRoute.formatDistance(totalDist) + " - 리얼랭커스",
+                  lang: "ko",
+                  payload: {
+                    codes: codes,
+                    d: state.dwellEnabled ? 1 : 0,
+                    v: state.carOver600Enabled ? 1 : 0,
+                    m: state.mode === "auto" ? "a" : "m",
+                    r: regionLabel || ""
+                  },
+                  imageBlob: blob,
+                  fallbackUrl: fallbackUrl
+                })
+              : { shareUrl: fallbackUrl, imageUrl: "" };
+            shareUrl = uploaded.shareUrl;
+            ogImageUrl = uploaded.imageUrl;
           } catch (_) {}
 
-          var openPlannerShareModal = function () {
-            var old = document.getElementById("rp-share-sheet-modal");
-            if (old && old.parentNode) old.parentNode.removeChild(old);
-            var wrap = document.createElement("div");
-            wrap.id = "rp-share-sheet-modal";
-            wrap.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;";
-            wrap.onclick = function (e) { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); };
-            var card = document.createElement("div");
-            card.style.cssText = "width:100%;max-width:360px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;";
-            card.innerHTML = "<div style='display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #eef2f6;'><span style='font-size:14px;font-weight:700;'>코스 공유하기</span><button type='button' id='rpShareClose' style='border:none;background:transparent;font-size:18px;color:#64748b;cursor:pointer;'>×</button></div>"
-              + (ogImageUrl ? "<div style='background:#f6f7f9;border-bottom:1px solid #eef2f6;'><img src='" + ogImageUrl + "' style='width:100%;aspect-ratio:1200/630;object-fit:cover;display:block;' /></div>" : "")
-              + "<div style='padding:14px 16px;display:flex;flex-direction:column;gap:10px;'>"
-              + "<div style='font-size:13px;font-weight:700;'>" + shareTitle + "</div>"
-              + "<div style='font-size:11.5px;color:#64748b;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;'>" + shareUrl + "</div>"
-              + (navigator.share ? "<button type='button' id='rpShareNative' style='width:100%;padding:10px;border-radius:8px;border:none;background:#E43B46;color:#fff;font-size:13px;font-weight:700;cursor:pointer;'>앱 선택해서 공유하기</button>" : "")
-              + "<button type='button' id='rpShareCopy' style='width:100%;padding:9px;border-radius:8px;border:1px solid #dce2eb;background:#f8fafc;color:#273247;font-size:12.5px;font-weight:700;cursor:pointer;'>링크 복사</button>"
-              + "</div>";
-            wrap.appendChild(card);
-            document.body.appendChild(wrap);
-            var closeFn = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
-            $("rpShareClose").onclick = closeFn;
-            if ($("rpShareNative")) {
-              $("rpShareNative").onclick = function () {
-                navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).then(closeFn).catch(function (e) { if (e && e.name === "AbortError") closeFn(); });
-              };
-            }
-            $("rpShareCopy").onclick = function () {
-              copyTextToClipboard(shareUrl).then(function () { showToast("단축 공유 링크가 복사되었습니다."); closeFn(); });
-            };
-          };
-
-          if (global.RRAnalytics && typeof global.RRAnalytics.trackShare === "function") {
-            global.RRAnalytics.trackShare("planner_short");
-          }
-
-          if (navigator.share) {
-            navigator.share({
+          if (global.RRShareHub) {
+            global.RRShareHub.track("planner_short");
+            await global.RRShareHub.openSheet({
               title: shareTitle,
               text: shareText,
-              url: shareUrl
-            }).catch(function (err) {
-              if (err && err.name === "AbortError") return;
-              openPlannerShareModal();
+              url: shareUrl,
+              imageUrl: ogImageUrl,
+              headerTitle: "코스 공유하기",
+              onCopied: function () { showToast("단축 공유 링크가 복사되었습니다."); }
             });
-          } else {
-            openPlannerShareModal();
           }
         } finally {
           finishBtn();

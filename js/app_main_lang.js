@@ -858,10 +858,6 @@ $(document).ready(function () {
       $(".modal-backdrop").css({ "z-index": "1000" });
     }
 
-    if (modalId == "compareModal") {
-      $("#baseModal").css({ "z-index": "1055" });
-      $(".modal-backdrop").css({ "z-index": "1000", width: "600px" });
-    }
     if (modalId == "toggleModal1") {
       $("#baseModal").css({ "z-index": "1055" });
       $(".modal-backdrop").css({ "z-index": "1000" });

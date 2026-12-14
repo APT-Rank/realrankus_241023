@@ -707,12 +707,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var skyTexture = new THREE.CanvasTexture(skyCanvas);
   skyTexture.encoding = THREE.sRGBEncoding;
 
-  // 2026-12-14: A안 정식 적용 (기존 sunlit_city_sky 파노라마 분리: 상단 하늘 + 360도 원통 스카이라인 + 도넛형 외곽 지반 + 카메라 거리 포그 제거)
-  var isBgTestMode = true;
-
-  // 1km 생활권의 건물과 이름표는 안개 없이 보이고, 지반 경계 이후부터 안개가 완만하게 적용되도록 설정
+  // 2026-12-14: A안 정식 적용 (상단 하늘 파노라마 + 360도 원통 스카이라인 + 도넛형 외곽 지반 + 카메라 거리 포그 제거)
   var horizonFogColor = new THREE.Color(0xc8ddf0);
-  scene.fog = isBgTestMode ? null : new THREE.Fog(0xc8ddf0, 1350, 3000);
+  scene.fog = null;
   var bgTestOuterApron = null;
   var bgTestApronCanvas = null;
   var bgTestApronTex = null;
@@ -720,7 +717,6 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var bgTestSkylineMat = null;
 
   function updateBgTestEnvironmentColors(isNight, isTwilight) {
-    if (!isBgTestMode) return;
     if (bgTestApronCanvas && bgTestApronTex) {
       var actx = bgTestApronCanvas.getContext('2d');
       var aw = bgTestApronCanvas.width;
@@ -815,9 +811,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
         }
       }
 
-      if (isBgTestMode) {
-        updateBgTestEnvironmentColors(true, false);
-      }
+      updateBgTestEnvironmentColors(true, false);
       skyTexture.needsUpdate = true;
       if (scene.fog) scene.fog.color.setHex(0x172747);
       scene.background = new THREE.Color(0x030817);
@@ -975,9 +969,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     skyCtx.arc(sunX, sunY, 360, 0, Math.PI * 2);
     skyCtx.fill();
 
-    if (isBgTestMode) {
-      updateBgTestEnvironmentColors(false, isTwilight);
-    }
+    updateBgTestEnvironmentColors(false, isTwilight);
 
     skyTexture.needsUpdate = true;
     if (scene.fog) scene.fog.color.setHex(isTwilight ? 0xf88c52 : 0xc8ddf0);
@@ -1023,7 +1015,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   // 카메라 줌에 상관없이 배경 이미지가 항상 동일한 원근/스케일로 유지되도록 scene.background(Equirectangular) 적용
   var skyTexLoader = new THREE.TextureLoader();
   skyTexLoader.load('assets/images/sunlit_city_sky_4096.jpg', function (loadedTex) {
-    if (isBgTestMode && loadedTex.image) {
+    if (loadedTex.image) {
       var img = loadedTex.image;
       var iw = img.naturalWidth || img.width || 4096;
       var ih = img.naturalHeight || img.height || 2048;
@@ -1730,8 +1722,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // 2026-12-14: 배경 테스트 모드(?bgTest=1) — A안: 도넛형 외곽 확장 지반(1.2km~2.46km) + 360도 원경 아파트·산 스카이라인 원통(반경 2,400m)
-  if (isBgTestMode) {
+  // 2026-12-14: A안 — 도넛형 외곽 확장 지반(1.2km~2.48km) + 360도 원경 아파트·산 스카이라인 원통(반경 2,400m)
+  {
     var skylineRadius = 2400;
     var skylineHeight = 185;
 

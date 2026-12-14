@@ -510,47 +510,28 @@ function shareRadarMapLink(event) {
       var shareDesc = (addr ? addr + ", " : "") + "주변 역, 학군, 병원, 공원 입지 환경 분석 - 리얼랭커스";
       var shareUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(cpxCode) + (gungu ? "&gungu=" + encodeURIComponent(gungu) : "");
 
-      var ogImageUrl = "";
-      try {
-        var form = new FormData();
-        form.append("type", "radar");
-        form.append("meta", JSON.stringify({
-          title: shareTitle,
-          description: shareDesc,
-          lang: "ko",
-          payload: { code: cpxCode, gungu: gungu, name: aptName }
-        }));
-        if (ogBlob) form.append("image", ogBlob, "og.jpg");
-        var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
-        if (resp.ok) {
-          var resJson = await resp.json();
-          if (resJson && resJson.ok && resJson.shareUrl) {
-            shareUrl = resJson.shareUrl;
-            ogImageUrl = resJson.imageUrl || "";
-          }
-        }
-      } catch (_) {}
+      var uploaded = window.RRShareHub
+        ? await window.RRShareHub.upload({
+            type: "radar",
+            title: shareTitle,
+            description: shareDesc,
+            lang: "ko",
+            payload: { code: cpxCode, gungu: gungu, name: aptName },
+            imageBlob: ogBlob,
+            fallbackUrl: shareUrl
+          })
+        : { shareUrl: shareUrl, imageUrl: "" };
 
       finishShare("");
-      if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === "function") {
-        window.RRAnalytics.trackShare("radar_short");
+      if (window.RRShareHub) {
+        window.RRShareHub.track("radar_short");
+        await window.RRShareHub.openSheet({
+          title: shareTitle,
+          text: shareDesc,
+          url: uploaded.shareUrl,
+          imageUrl: uploaded.imageUrl
+        });
       }
-      if (typeof window.openRealRankusShareSheet === "function") {
-        await window.openRealRankusShareSheet({ title: shareTitle, text: shareDesc, url: shareUrl, imageUrl: ogImageUrl });
-        return;
-      }
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
-          return;
-        } catch (se) {
-          if (se && se.name === "AbortError") return;
-        }
-      }
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(shareUrl).catch(function () {});
-      }
-      if (typeof toastr !== "undefined" && typeof toastr.info === "function") toastr.info("리얼레이더맵 단축 공유 링크가 복사되었습니다.");
     } catch (err) {
       console.error("[radarMap] share failed:", err);
       finishShare("공유 링크 생성 중 오류가 발생했습니다.");

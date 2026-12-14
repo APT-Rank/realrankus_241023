@@ -16,75 +16,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>리얼랭커스 FLY 단지 및 일조 분석</title>
-  <!-- 2026-12-14: 리얼fly맵 단축 공유 링크(/f/{id}) 모바일 앱 딥링크 및 미설치 웹 폴백 -->
-  <script>
-    (function () {
-      try {
-        var params = new URLSearchParams(window.location.search);
-        var sharedFly = window.__SHARED_FLY3D__ || null;
-        if (!sharedFly || !sharedFly.code) return;
-        if (params.get("embedded") === "1" || params.get("web") === "1") return;
-
-        var ua = (navigator.userAgent || "").toLowerCase();
-        var isIOS = /iphone|ipad|ipod/i.test(ua);
-        var isAndroid = /android/i.test(ua);
-        if (!isIOS && !isAndroid) return;
-
-        var isOurApp = Boolean(window.Android) || ua.indexOf("_ios_app") > -1 || ua.indexOf("aptrank") > -1;
-        if (isOurApp) return;
-
-        var isKakao = ua.indexOf("kakaotalk") > -1;
-        var isInApp = isKakao || ua.indexOf("naver") > -1 || ua.indexOf("fban") > -1 ||
-          ua.indexOf("fbav") > -1 || ua.indexOf("instagram") > -1 ||
-          ua.indexOf("line") > -1 || ua.indexOf("band") > -1 || ua.indexOf("everytime") > -1;
-
-        var targetUrl = window.location.href;
-        var sep = targetUrl.indexOf("?") > -1 ? "&" : "?";
-        var webFallbackUrl = targetUrl + sep + "web=1";
-        var query = "?flyCode=" + encodeURIComponent(sharedFly.code) + (sharedFly.region ? "&flyRegion=" + encodeURIComponent(sharedFly.region) : "");
-
-        if (params.get("inappfallback") === "1") {
-          var cleanUrl = targetUrl.replace(/([?&])inappfallback=1(&|$)/, "$1").replace(/[?&]$/, "");
-          var cleanWebUrl = cleanUrl + (cleanUrl.indexOf("?") > -1 ? "&" : "?") + "web=1";
-          var noProto = cleanWebUrl.replace(/^https?:\/\//i, "");
-          window.location.href = "intent://" + noProto + "#Intent;scheme=https;package=com.android.chrome;end;";
-          setTimeout(function () {
-            if (isKakao) window.location.href = "kakaotalk://inappbrowser/close";
-            else { try { window.close(); } catch (e) {} }
-          }, 250);
-          return;
-        }
-
-        if (isAndroid) {
-          var fallbackTarget = isInApp ? (targetUrl + sep + "inappfallback=1") : webFallbackUrl;
-          window.location.href =
-            "intent://main" + query +
-            "#Intent;scheme=realrankus;package=com.aptrank.app;S.URL=" +
-            encodeURIComponent(targetUrl) +
-            ";S.browser_fallback_url=" + encodeURIComponent(fallbackTarget) + ";end;";
-          if (isInApp) {
-            setTimeout(function () {
-              if (isKakao) window.location.href = "kakaotalk://inappbrowser/close";
-              else { try { window.close(); } catch (e) {} }
-            }, 500);
-          }
-        } else if (isIOS && isInApp) {
-          var clickedAt = Date.now();
-          window.location.href = "realrankus://main" + query;
-          setTimeout(function () {
-            if (Date.now() - clickedAt < 1500) {
-              if (isKakao) {
-                window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(webFallbackUrl);
-                setTimeout(function () { window.location.href = "kakaoweb://closeBrowser"; }, 200);
-              }
-            } else if (isKakao) {
-              window.location.href = "kakaoweb://closeBrowser";
-            }
-          }, 450);
-        }
-      } catch (e) {}
-    })();
-  </script>
+  <!-- 2026-12-14: 공용 모바일 앱 딥링크 및 미설치 웹(?web=1) 안전 폴백 -->
+  <script src="../js/app_deeplink.js?v=20261214_01"></script>
 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -1332,20 +1265,6 @@
         background: rgba(255, 255, 255, 0.78) !important;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
       }
-      .share-floating-anchor {
-        width: 36px !important;
-        height: 36px !important;
-      }
-      .share-floating-btn {
-        width: 36px !important;
-        min-width: 36px !important;
-        height: 36px !important;
-        font-size: 14px !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
-      }
-      .share-floating-btn.is-sharing {
-        width: 36px !important;
-      }
       .nav-toolbar .mobile-neighbor-toggle {
         display: flex;
         align-items: center;
@@ -2308,87 +2227,6 @@
     .capture-floating-btn:disabled {
       cursor: wait;
     }
-    .share-floating-anchor {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      flex-shrink: 0;
-    }
-    .share-floating-btn {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 44px;
-      min-width: 44px;
-      height: 44px;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
-      color: #1e293b;
-      font-size: 16px;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      z-index: 10;
-      transition: all 0.2s ease;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .share-floating-btn:hover {
-        background: #E43B46;
-        color: #ffffff;
-        border-color: #E43B46;
-        box-shadow: 0 4px 12px rgba(228, 59, 70, 0.35);
-      }
-    }
-    .share-floating-btn .btn_progress_wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: absolute;
-      inset: 0;
-      padding: 0;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .share-floating-btn .fly-share-status {
-      display: none;
-    }
-    .share-floating-btn.is-sharing {
-      width: 44px !important;
-      background: #E43B46 !important;
-      color: #ffffff !important;
-      border-color: #E43B46 !important;
-      box-shadow: 0 4px 12px rgba(228, 59, 70, 0.35) !important;
-      cursor: wait;
-      pointer-events: none;
-      z-index: 9999 !important;
-    }
-    .share-floating-btn.is-sharing .btn_icon_wrap {
-      opacity: 0;
-    }
-    .share-floating-btn.is-sharing .btn_progress_wrap {
-      opacity: 1;
-    }
-    .share-floating-spinner {
-      width: 16px;
-      height: 16px;
-      flex: 0 0 16px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: flyShareSpin 0.7s linear infinite;
-    }
-    @keyframes flyShareSpin {
-      to { transform: rotate(360deg); }
-    }
 
     /* Sun Metric Box */
     .sun-metric-box {
@@ -2559,7 +2397,7 @@
   <script src="./js/three.min.js"></script>
   <script src="./js/OrbitControls.js"></script>
   <script src="./js/regions_map.js?v=20261111_0835"></script>
-  <script src="./js/complex_3d_view.js?v=20261214_0037"></script>
+  <script src="./js/complex_3d_view.js?v=20261214_0038"></script>
 </head>
 <body>
 
@@ -4161,74 +3999,29 @@
                 var shareDesc = aptTitle + '의 3D 단지 배치와 주변 조망, 일조량을 입체적으로 확인하세요 - 리얼랭커스';
                 var shareUrl = 'https://www.realrankus.com/complex3d/index.html?code=' + encodeURIComponent(code || '') + (region ? '&region=' + encodeURIComponent(region) : '');
 
-                var ogImageUrl = '';
-                try {
-                  var form = new FormData();
-                  form.append('type', 'fly3d');
-                  form.append('meta', JSON.stringify({
-                    title: shareTitle,
-                    description: shareDesc,
-                    lang: 'ko',
-                    payload: { code: String(code || ''), region: String(region || ''), name: aptTitle }
-                  }));
-                  if (ogBlob) form.append('image', ogBlob, 'og.jpg');
-                  var resp = await fetch('https://www.realrankus.com/api/share-hub', { method: 'POST', body: form });
-                  if (resp.ok) {
-                    var resJson = await resp.json();
-                    if (resJson && resJson.ok && resJson.shareUrl) {
-                      shareUrl = resJson.shareUrl;
-                      ogImageUrl = resJson.imageUrl || '';
-                    }
-                  }
-                } catch (_) {}
-
-                var openFlyShareModal = function () {
-                  var old = document.getElementById('fly-share-sheet-modal');
-                  if (old && old.parentNode) old.parentNode.removeChild(old);
-                  var wrap = document.createElement('div');
-                  wrap.id = 'fly-share-sheet-modal';
-                  wrap.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
-                  wrap.onclick = function (e) { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); };
-                  var card = document.createElement('div');
-                  card.style.cssText = 'width:100%;max-width:360px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;';
-                  card.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #eef2f6;"><span style="font-size:14px;font-weight:700;">3D 조망 공유하기</span><button type="button" id="flyShareClose" style="border:none;background:transparent;font-size:18px;color:#64748b;cursor:pointer;">×</button></div>'
-                    + (ogImageUrl ? '<div style="background:#0f172a;border-bottom:1px solid #eef2f6;"><img src="' + ogImageUrl + '" style="width:100%;aspect-ratio:1200/630;object-fit:cover;display:block;" /></div>' : '')
-                    + '<div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">'
-                    + '<div style="font-size:13px;font-weight:700;">' + shareTitle + '</div>'
-                    + '<div style="font-size:11.5px;color:#64748b;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">' + shareUrl + '</div>'
-                    + (navigator.share ? '<button type="button" id="flyShareNative" style="width:100%;padding:10px;border-radius:8px;border:none;background:#E43B46;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">앱 선택해서 공유하기</button>' : '')
-                    + '<button type="button" id="flyShareCopy" style="width:100%;padding:9px;border-radius:8px;border:1px solid #dce2eb;background:#f8fafc;color:#273247;font-size:12.5px;font-weight:700;cursor:pointer;">링크 복사</button>'
-                    + '</div>';
-                  wrap.appendChild(card);
-                  document.body.appendChild(wrap);
-                  var closeFn = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
-                  document.getElementById('flyShareClose').onclick = closeFn;
-                  if (document.getElementById('flyShareNative')) {
-                    document.getElementById('flyShareNative').onclick = function () {
-                      navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl }).then(closeFn).catch(function (e) { if (e && e.name === 'AbortError') closeFn(); });
-                    };
-                  }
-                  document.getElementById('flyShareCopy').onclick = function () {
-                    if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(function () {});
-                    closeFn();
-                  };
-                };
+                var uploaded = window.RRShareHub
+                  ? await window.RRShareHub.upload({
+                      type: 'fly3d',
+                      title: shareTitle,
+                      description: shareDesc,
+                      lang: 'ko',
+                      payload: { code: String(code || ''), region: String(region || ''), name: aptTitle },
+                      imageBlob: ogBlob,
+                      fallbackUrl: shareUrl
+                    })
+                  : { shareUrl: shareUrl, imageUrl: '' };
 
                 finishFlyShare('');
-                if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === 'function') {
-                  window.RRAnalytics.trackShare('fly3d_short');
+                if (window.RRShareHub) {
+                  window.RRShareHub.track('fly3d_short');
+                  await window.RRShareHub.openSheet({
+                    title: shareTitle,
+                    text: shareDesc,
+                    url: uploaded.shareUrl,
+                    imageUrl: uploaded.imageUrl,
+                    headerTitle: '3D 조망 공유하기'
+                  });
                 }
-                if (navigator.share) {
-                  try {
-                    await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
-                    return;
-                  } catch (se) {
-                    if (se && se.name === 'AbortError') return;
-                    openFlyShareModal();
-                    return;
-                  }
-                }
-                openFlyShareModal();
               } catch (err) {
                 console.error('[complex3d] share failed:', err);
                 finishFlyShare('공유 링크 생성 중 오류가 발생했습니다.');
@@ -5779,6 +5572,7 @@
       });
     });
   </script>
-  <script defer src="../js/analytics_tracker.js?v=20261214_01"></script>
+  <script defer src="../js/share_hub_client.js?v=20261214_01"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261214_02"></script>
 </body>
 </html>

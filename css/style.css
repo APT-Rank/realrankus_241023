@@ -3577,29 +3577,7 @@
     user-select: none
   }
 
-  #complex_compare_search {
-    position: absolute;
-    display: grid;
-    grid-template-rows: 50px 50px 1fr;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 90%;
-    display: grid;
-    z-index: 3000;
-    opacity: 0
-  }
-
-  #complex_compare_search_bg {
-    position: absolute;
-    background-color: #000;
-    opacity: 0.6;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2999;
-  }
+  /* #complex_compare_search / #complex_compare_search_bg 규칙은 하단 통합 블록으로 일원화 */
 
   #compare_loading {
     display: grid;
@@ -4417,11 +4395,6 @@
     #compare2_option {
       grid-template-columns: 110px 1fr;
     }
-
-    #complex_compare_search {
-      width: 1000px;
-      left: calc(50% - 500px)
-    }
   }
 
   .map-btn-location {
@@ -4862,12 +4835,15 @@
 
 /* 통합 검색 모달 4행 고정 + top 기준 고정 (키보드 리사이즈 및 select 재래스터화 깜빡임 제거) */
 #complex_compare_search {
-  position: fixed !important;
-  top: 5vh !important;
-  bottom: 5vh !important;
-  height: auto !important;
-  display: grid !important;
-  grid-template-rows: 54px 50px 46px 1fr !important;
+  position: fixed;
+  top: 5vh;
+  bottom: 5vh;
+  left: 0;
+  width: 100%;
+  height: auto;
+  z-index: 3000;
+  display: grid;
+  grid-template-rows: 54px 50px 46px 1fr;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -4875,15 +4851,23 @@
 }
 
 #complex_compare_search.is-open {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+  #complex_compare_search {
+    width: 1000px;
+    left: calc(50% - 500px);
+  }
 }
 
 #complex_compare_search_bg {
-  position: fixed !important;
-  inset: 0 !important;
-  background-color: #0b1120 !important;
+  position: fixed;
+  inset: 0;
+  z-index: 2999;
+  background-color: #0b1120;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -4892,9 +4876,9 @@
 }
 
 #complex_compare_search_bg.is-open {
-  opacity: 0.78 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
+  opacity: 0.78;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 /* #compareFooter: modal-content 하단 고정 푸터 (모바일 이전/다음 단지 전환) */
