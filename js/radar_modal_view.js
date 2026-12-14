@@ -341,6 +341,13 @@ var RADAR_CAPTURE_BTN_INNER_HTML =
     '<span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>' +
   '</span>';
 
+var RADAR_SHARE_BTN_INNER_HTML =
+  '<span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>' +
+  '<span class="btn_progress_wrap">' +
+    '<div class="spinner-border spinner-border-sm" role="status"></div>' +
+    '<span class="volume-capture-status">공유 이미지 생성 중 (<span class="volume-capture-pct">0%</span>)</span>' +
+  '</span>';
+
 function ensureRadarCaptureButtonMarkup($btn) {
   if (!$btn || !$btn.length) return;
   if (!$btn.find('.btn_progress_wrap').length) {
@@ -370,12 +377,29 @@ function syncRadarCaptureButtonPosition(isMobileView, sheetTop) {
   // 기존 #info_check_card 내부 버튼이 남아있다면 제거
   $("#radarModalCaptureBtn").remove();
 
+  // 2026-12-14: 캡쳐 버튼 옆에 단축 URL + 동적 OG 공유하기 버튼(#radarMapShareBtn) 배치
+  var $shareBtn = $("#radarMapShareBtn");
+  if (!$shareBtn.length) {
+    $shareBtn = $('<button type="button" id="radarMapShareBtn" class="radar-map-floating-share-btn" onclick="shareRadarMapLink(event)" data-html2canvas-ignore="true" title="리얼레이더맵 단축 링크 공유하기">' + RADAR_SHARE_BTN_INNER_HTML + '</button>');
+    $(targetParent).append($shareBtn);
+  } else if (targetParent && $shareBtn[0].parentNode !== targetParent) {
+    $(targetParent).append($shareBtn);
+  }
+
   if (isMobileView) {
     var baseTop = (typeof sheetTop === 'number' && isFinite(sheetTop)) ? sheetTop : (radar_info_pos || (window.innerHeight * 2 / 3 + 10));
     $capBtn.addClass("mobile-sheet-top-right").css({
       'display': 'flex',
       'position': 'fixed',
       'right': '14px',
+      'bottom': 'auto',
+      'top': Math.max(80, baseTop - 62) + 'px',
+      'z-index': 200002
+    });
+    $shareBtn.addClass("mobile-sheet-top-right").css({
+      'display': 'flex',
+      'position': 'fixed',
+      'right': '68px',
       'bottom': 'auto',
       'top': Math.max(80, baseTop - 62) + 'px',
       'z-index': 200002
@@ -389,6 +413,126 @@ function syncRadarCaptureButtonPosition(isMobileView, sheetTop) {
       'top': 'auto',
       'z-index': 100002
     });
+    $shareBtn.removeClass("mobile-sheet-top-right").css({
+      'display': 'flex',
+      'position': 'fixed',
+      'right': '82px',
+      'bottom': '24px',
+      'top': 'auto',
+      'z-index': 100002
+    });
+  }
+}
+
+// 2026-12-14: 리얼레이더맵 공용 단축 URL(/r/{id}) + 1200x630 동적 OG 공유 (진행률 Pill 동일 적용)
+function shareRadarMapLink(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  var $btn = $("#radarMapShareBtn");
+  if (!$btn.length || $btn.hasClass("is-capturing")) return;
+  if (!$btn.find(".btn_progress_wrap").length) $btn.html(RADAR_SHARE_BTN_INNER_HTML);
+
+  var pctEl = $btn[0].querySelector(".volume-capture-pct");
+  var pct = 10;
+  $btn.addClass("is-capturing");
+  if (pctEl) pctEl.textContent = pct + "%";
+  var pctTimer = setInterval(function () {
+    if (pct < 86) {
+      pct += Math.max(2, Math.round((86 - pct) * 0.14));
+      if (pctEl) pctEl.textContent = pct + "%";
+    }
+  }, 180);
+
+  var finishShare = function (msg) {
+    clearInterval(pctTimer);
+    if (pctEl) pctEl.textContent = "100%";
+    setTimeout(function () {
+      $btn.removeClass("is-capturing");
+      if (pctEl) pctEl.textContent = "0%";
+      if (msg) {
+        if (typeof toastr !== "undefined" && typeof toastr.info === "function") toastr.info(msg);
+        else alert(msg);
+      }
+    }, 260);
+  };
+
+  var curData = (typeof currentRadarAptData !== "undefined" && currentRadarAptData) ? currentRadarAptData : null;
+  var cpxCode = curData ? String(curData["검색코드"] || "") : "";
+  var aptName = curData ? String(curData["아파트명"] || "") : (typeof apt_name !== "undefined" ? String(apt_name || "") : "리얼레이더맵");
+  var addr = curData ? String(curData["법정동주소"] || "") : "";
+  var gungu = (curData && curData["gungu"]) ? String(curData["gungu"]) : (typeof selectedSubRegion !== "undefined" ? String(selectedSubRegion || "") : "");
+
+  var uploadAndShare = async function (capturedCanvas) {
+    try {
+      var ogBlob = null;
+      if (capturedCanvas && capturedCanvas.width > 0 && capturedCanvas.height > 0) {
+        var ogC = document.createElement("canvas");
+        ogC.width = 1200;
+        ogC.height = 630;
+        var octx = ogC.getContext("2d");
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, 1200, 630);
+        var scale = Math.min(1200 / capturedCanvas.width, 630 / capturedCanvas.height);
+        var dw = Math.round(capturedCanvas.width * scale);
+        var dh = Math.round(capturedCanvas.height * scale);
+        octx.drawImage(capturedCanvas, Math.round((1200 - dw) / 2), Math.round((630 - dh) / 2), dw, dh);
+        ogBlob = await new Promise(function (resolve) {
+          if (typeof ogC.toBlob === "function") ogC.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.85);
+          else resolve(null);
+        });
+      }
+
+      var shareTitle = aptName + " 입지 레이더 분석";
+      var shareDesc = (addr ? addr + ", " : "") + "주변 역, 학군, 병원, 공원 입지 환경 분석 - 리얼랭커스";
+      var shareUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(cpxCode) + (gungu ? "&gungu=" + encodeURIComponent(gungu) : "");
+
+      try {
+        var form = new FormData();
+        form.append("type", "radar");
+        form.append("meta", JSON.stringify({
+          title: shareTitle,
+          description: shareDesc,
+          lang: "ko",
+          payload: { code: cpxCode, gungu: gungu, name: aptName }
+        }));
+        if (ogBlob) form.append("image", ogBlob, "og.jpg");
+        var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
+        if (resp.ok) {
+          var resJson = await resp.json();
+          if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+        }
+      } catch (_) {}
+
+      if (navigator.share && window.innerWidth <= 820) {
+        try {
+          await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
+          finishShare("");
+          return;
+        } catch (se) {
+          if (se && se.name === "AbortError") { finishShare(""); return; }
+        }
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(shareUrl).catch(function () {});
+      } else if (typeof CopyToClipboard === "function") {
+        CopyToClipboard(shareUrl, "");
+      }
+      finishShare("리얼레이더맵 단축 공유 링크가 복사되었습니다.");
+    } catch (err) {
+      console.error("[radarMap] share failed:", err);
+      finishShare("공유 링크 생성 중 오류가 발생했습니다.");
+    }
+  };
+
+  if (typeof captureRadarMapView === "function") {
+    captureRadarMapView(null, {
+      onCaptured: function (canvas) { uploadAndShare(canvas); },
+      onError: function () { uploadAndShare(null); }
+    });
+  } else {
+    uploadAndShare(null);
   }
 }
 
@@ -406,7 +550,7 @@ function moveRadarInfoWindow() {
   $('#info_OnOff').toggleClass('rotated');
   $('#radarDataList_wrapper, #dataList_wrapper').stop(true, true).animate({ top: moving_dest }, 350);
 
-  var $mobileCapBtn = $('#radarMapCaptureBtn.mobile-sheet-top-right');
+  var $mobileCapBtn = $('#radarMapCaptureBtn.mobile-sheet-top-right, #radarMapShareBtn.mobile-sheet-top-right');
   if ($mobileCapBtn.length) {
     $mobileCapBtn.stop(true, true).animate({ top: Math.max(80, moving_dest - 62) }, 350);
   }
@@ -945,7 +1089,7 @@ function renderRadarModalView(aptData) {
       window.closeRadarModal();
     } else {
       $("#radarModal").fadeOut(350, function () {
-        $("#radarDataList_wrapper, #dataList_wrapper, #radarMapCaptureBtn").hide();
+        $("#radarDataList_wrapper, #dataList_wrapper, #radarMapCaptureBtn, #radarMapShareBtn").hide();
       });
     }
   });

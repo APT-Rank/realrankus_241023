@@ -59,9 +59,18 @@
       startComplex = { code: urlStartCode };
     }
 
-    // 2026-11-22: 공유 링크 파라미터(?share=1&c=...&d=...&v=...&m=...&r=지역명) 파싱
+    // 2026-11-22 & 2026-12-14: 단축 공유 링크(window.__SHARED_REALPLANNER__) 또는 레거시 파라미터(?share=1&c=...) 파싱
     var shareSpec = null;
-    if (urlParams.get("share") === "1" && urlParams.get("c")) {
+    if (window.__SHARED_REALPLANNER__ && Array.isArray(window.__SHARED_REALPLANNER__.codes) && window.__SHARED_REALPLANNER__.codes.length > 0) {
+      var sp = window.__SHARED_REALPLANNER__;
+      shareSpec = {
+        codes: sp.codes.map(function (s) { return String(s || "").trim(); }).filter(Boolean).slice(0, 30),
+        dwellEnabled: sp.d !== 0 && sp.dwellEnabled !== false,
+        carOver600Enabled: sp.v === 1 || sp.carOver600Enabled === true,
+        mode: (sp.m === "a" || sp.mode === "auto") ? "auto" : "manual",
+        regionLabel: String(sp.r || sp.regionLabel || "").trim().slice(0, 40)
+      };
+    } else if (urlParams.get("share") === "1" && urlParams.get("c")) {
       var rawCodes = urlParams.get("c").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
       if (rawCodes.length > 0) {
         shareSpec = {

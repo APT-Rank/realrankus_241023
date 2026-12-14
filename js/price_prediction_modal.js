@@ -332,6 +332,13 @@
       "        </div>",
       "      </div>",
       "    </div>",
+      "    <button type='button' id='predLinkShareFab' class='predLinkShareFab' title='가격예측 단축 링크 공유하기' aria-label='단축 링크 공유하기' data-html2canvas-ignore='true'>",
+      "      <span class='btn_icon_wrap'><i class='fa-solid fa-share-nodes'></i></span>",
+      "      <span class='btn_progress_wrap'>",
+      "        <span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>",
+      "        <span class='pred-share-status'>공유 이미지 생성 중 (<span class='pred-share-pct'>0%</span>)</span>",
+      "      </span>",
+      "    </button>",
       "    <button type='button' id='predShareFab' class='predShareFab' title='카카오톡 이미지카드 공유 (+3회 충전)' aria-label='카카오톡 이미지카드 공유' data-html2canvas-ignore='true'>",
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-comment'></i></span>",
       "      <span class='btn_progress_wrap'>",
@@ -361,6 +368,12 @@
     if (captureBtn) {
       captureBtn.addEventListener("click", function () {
         capturePricePredictionA4(captureBtn);
+      });
+    }
+    var linkShareFab = document.getElementById("predLinkShareFab");
+    if (linkShareFab) {
+      linkShareFab.addEventListener("click", function () {
+        sharePricePredictionShortLink(linkShareFab);
       });
     }
     var shareFab = document.getElementById("predShareFab");
@@ -2640,7 +2653,7 @@
       cloneDialog.classList.add("is-capture-clone");
 
       // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라/공유 플로팅 버튼, 미리보기/조회권/잠금 오버레이, 모바일 평형상세정보 토글)
-      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predUnlockGate", "#predChartBlurMask", "#predDetailToggleBtn"].forEach(function (sel) {
+      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predLinkShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predUnlockGate", "#predChartBlurMask", "#predDetailToggleBtn"].forEach(function (sel) {
         var el = cloneDialog.querySelector(sel);
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
@@ -3363,6 +3376,95 @@
     }
   }
 
+  // 2026-12-14: 가격예측 공용 단축 URL(/p/{id}) + 1200x848 동적 OG 공유 (진행률 Pill 동일 적용)
+  async function sharePricePredictionShortLink(triggerBtn) {
+    if (!predState.payload) return;
+    if (triggerBtn && triggerBtn.getAttribute("data-sharing") === "true") return;
+    var typeObj = getActiveTypeObj();
+    if (!typeObj) return;
+
+    var pctEl = triggerBtn ? triggerBtn.querySelector(".pred-share-pct") : null;
+    var pct = 10;
+    var pctTimer = null;
+    if (triggerBtn) {
+      triggerBtn.setAttribute("data-sharing", "true");
+      triggerBtn.classList.add("is-sharing");
+      if (pctEl) pctEl.textContent = pct + "%";
+      pctTimer = setInterval(function () {
+        if (pct < 86) {
+          pct += Math.max(2, Math.round((86 - pct) * 0.14));
+          if (pctEl) pctEl.textContent = pct + "%";
+        }
+      }, 180);
+    }
+
+    var finishLinkShare = function (msg) {
+      clearInterval(pctTimer);
+      if (pctEl) pctEl.textContent = "100%";
+      setTimeout(function () {
+        if (triggerBtn) {
+          triggerBtn.classList.remove("is-sharing");
+          triggerBtn.removeAttribute("data-sharing");
+        }
+        if (pctEl) pctEl.textContent = "0%";
+        if (msg) {
+          if (typeof toastr !== "undefined" && typeof toastr.info === "function") toastr.info(msg);
+          else alert(msg);
+        }
+      }, 260);
+    };
+
+    try {
+      var payload = predState.payload;
+      var cpxCode = String(payload.complex_code || "");
+      var aptName = String(payload.complex_name || "");
+      var areaLabel = String(typeObj.pyung_type || "");
+      var gungu = String((predState.complexInfo && predState.complexInfo.gungu) || (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "") || "");
+
+      var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
+      var shareTitle = aptName + (areaLabel ? (" " + areaLabel) : "") + " AI 가격 예측";
+      var shareDesc = aptName + "의 입지, 거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스";
+      var shareUrl = "https://www.realrankus.com/?predCode=" + encodeURIComponent(cpxCode) + (gungu ? "&predGungu=" + encodeURIComponent(gungu) : "") + (areaLabel ? "&predArea=" + encodeURIComponent(areaLabel) : "");
+
+      try {
+        var form = new FormData();
+        form.append("type", "pred");
+        form.append("meta", JSON.stringify({
+          title: shareTitle,
+          description: shareDesc,
+          lang: (typeof isEn !== "undefined" && isEn) ? "en" : "ko",
+          payload: { code: cpxCode, gungu: gungu, area: areaLabel, name: aptName }
+        }));
+        if (shareBlob) form.append("image", shareBlob, "og.jpg");
+        var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
+        if (resp.ok) {
+          var resJson = await resp.json();
+          if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+        }
+      } catch (_) {}
+
+      if (navigator.share && window.innerWidth <= 820) {
+        try {
+          await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
+          finishLinkShare("");
+          return;
+        } catch (se) {
+          if (se && se.name === "AbortError") { finishLinkShare(""); return; }
+        }
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(shareUrl).catch(function () {});
+      } else if (typeof CopyToClipboard === "function") {
+        CopyToClipboard(shareUrl, "");
+      }
+      finishLinkShare("가격예측 단축 공유 링크가 복사되었습니다.");
+    } catch (err) {
+      console.error("[PricePrediction] sharePricePredictionShortLink error:", err);
+      finishLinkShare("공유 링크 생성 중 오류가 발생했습니다.");
+    }
+  }
+
+  window.sharePricePredictionShortLink = sharePricePredictionShortLink;
   window.sharePricePredictionKakaoCard = sharePricePredictionKakaoCard;
   window.capturePricePredictionA4 = capturePricePredictionA4;
   window.closePricePredictionModal = closePricePredictionModal;

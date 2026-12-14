@@ -1,12 +1,72 @@
 /**
- * [2026-12-14] 리얼랭커스 최대 5단지 비교 단축 URL(/c/{id}) + 동적 OG 카드 Cloudflare Worker
- * - POST /api/compare-share : 비교 메타 JSON + 1200x630 JPEG OG 카드를 R2(compare/{id}.json, .jpg)에 저장하고 7자리 단축 URL 반환
- * - GET  /c/img/{id}.jpg    : R2 OG 카드 이미지를 캐시 헤더와 함께 서빙
- * - GET  /c/{id}, /en/c/{id}: R2 메타를 읽어 index.html의 OG 태그를 HTMLRewriter로 동적 치환하고 window.__SHARED_COMPARE__ 주입
+ * [2026-12-14] 리얼랭커스 5대 서비스 공용 단축 URL + 동적 OG 카드 Cloudflare Worker
+ * - 지원 서비스:
+ *   1) compare : /c/{id}, /en/c/{id}     -> /index.html (+ window.__SHARED_COMPARE__)
+ *   2) planner : /realplanner/s/{id}     -> /realplanner/index.html (+ window.__SHARED_REALPLANNER__)
+ *   3) radar   : /r/{id}                 -> /radarMap.html (+ window.__SHARED_RADAR__)
+ *   4) fly3d   : /f/{id}                 -> /complex3d/index.html (+ window.__SHARED_FLY3D__)
+ *   5) pred    : /p/{id}                 -> /index.html (+ window.__SHARED_PRED__)
+ * - 저장소: R2 (realrankus-share-cards)
+ *   - 이미지: share-img/{type}/{id}.jpg  (R2 Lifecycle Rule로 30일 후 자동삭제)
+ *   - 메타:   share-meta/{type}/{id}.json (영구 보존, 30일 후 이미지 만료 시 기본 썸네일 폴백)
  */
 
 const MAX_IMAGE_BYTES = 650 * 1024;
 const SHORT_ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+const SERVICE_CONFIG = {
+  compare: {
+    originPath: "/index.html",
+    enOriginPath: "/en/index.html",
+    baseHref: "/",
+    enBaseHref: "/en/",
+    windowVar: "__SHARED_COMPARE__",
+    defaultTitle: "[단지 비교] 리얼랭커스",
+    defaultDesc: "주거, 교통, 인프라, 교육, 실거래가 비교 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/c/",
+    enShortPrefix: "/en/c/",
+  },
+  planner: {
+    originPath: "/realplanner/index.html",
+    baseHref: "/realplanner/",
+    windowVar: "__SHARED_REALPLANNER__",
+    defaultTitle: "리얼플래너 현장 답사 코스",
+    defaultDesc: "도보/차량 이동 동선과 아파트 임장 코스를 한눈에 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/realplanner/thumbnail_rp.jpg",
+    shortPrefix: "/realplanner/s/",
+  },
+  radar: {
+    originPath: "/radarMap.html",
+    baseHref: "/",
+    windowVar: "__SHARED_RADAR__",
+    defaultTitle: "리얼레이더맵 입지 분석",
+    defaultDesc: "주변 역, 학군, 병원, 공원 입지 환경을 반경별로 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/r/",
+  },
+  fly3d: {
+    originPath: "/complex3d/index.html",
+    baseHref: "/complex3d/",
+    windowVar: "__SHARED_FLY3D__",
+    defaultTitle: "리얼fly맵 3D 단지 조망",
+    defaultDesc: "3D 지도에서 단지 배치와 주변 조망을 입체적으로 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/f/",
+  },
+  pred: {
+    originPath: "/index.html",
+    enOriginPath: "/en/index.html",
+    baseHref: "/",
+    enBaseHref: "/en/",
+    windowVar: "__SHARED_PRED__",
+    defaultTitle: "리얼랭커스 AI 가격 예측",
+    defaultDesc: "입지/거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/p/",
+    enShortPrefix: "/en/p/",
+  },
+};
 
 function buildCorsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -28,10 +88,7 @@ function buildCorsHeaders(request, env) {
 function jsonResponse(data, status, cors) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...cors,
-    },
+    headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
   });
 }
 
@@ -39,7 +96,7 @@ function sanitizeText(raw, maxLen) {
   return String(raw || "")
     .replace(/[<>"'\r\n\t]/g, "")
     .trim()
-    .slice(0, maxLen || 120);
+    .slice(0, maxLen || 140);
 }
 
 function computeShortId(seedStr) {
@@ -69,100 +126,208 @@ function safeJsonForScript(obj) {
     .replace(/\u2029/g, "\\u2029");
 }
 
+async function handleShareUpload(request, env, cors, forcedType) {
+  const siteOrigin = String(env.SITE_ORIGIN || "https://www.realrankus.com").replace(/\/+$/, "");
+  const form = await request.formData();
+  const type = forcedType || String(form.get("type") || "").trim().toLowerCase();
+  const cfg = SERVICE_CONFIG[type];
+  if (!cfg) {
+    return jsonResponse({ ok: false, error: "invalid_type" }, 400, cors);
+  }
+
+  const metaRaw = form.get("meta");
+  if (!metaRaw || typeof metaRaw !== "string") {
+    return jsonResponse({ ok: false, error: "missing_meta" }, 400, cors);
+  }
+  const parsed = JSON.parse(metaRaw);
+  const lang = parsed.lang === "en" ? "en" : "ko";
+  const payload = parsed.payload && typeof parsed.payload === "object" ? parsed.payload : parsed;
+
+  const seed = `${type}|${lang}|${JSON.stringify(payload).slice(0, 1200)}`;
+  const id = computeShortId(seed);
+
+  const cleanMeta = {
+    id,
+    type,
+    lang,
+    title: sanitizeText(parsed.title || cfg.defaultTitle, 120),
+    description: sanitizeText(parsed.description || cfg.defaultDesc, 220),
+    payload,
+    createdAt: Date.now(),
+  };
+
+  // 메타 JSON 저장 (compare 하위호환 포함)
+  const metaKey = type === "compare" ? `compare/${id}.json` : `share-meta/${type}/${id}.json`;
+  await env.SHARE_BUCKET.put(metaKey, JSON.stringify(cleanMeta), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" },
+  });
+
+  // OG 이미지 저장 (30일 자동삭제 대상 prefix: share-img/ 또는 compare/img/)
+  let hasImage = false;
+  const imageFile = form.get("image");
+  if (imageFile && typeof imageFile.arrayBuffer === "function") {
+    const bytes = await imageFile.arrayBuffer();
+    if (bytes.byteLength >= 1024 && bytes.byteLength <= MAX_IMAGE_BYTES) {
+      const imgKey = type === "compare" ? `compare/img/${id}.jpg` : `share-img/${type}/${id}.jpg`;
+      await env.SHARE_BUCKET.put(imgKey, bytes, {
+        httpMetadata: {
+          contentType: "image/jpeg",
+          cacheControl: "public, max-age=86400",
+        },
+      });
+      hasImage = true;
+    }
+  }
+
+  const shortPrefix = (lang === "en" && cfg.enShortPrefix) ? cfg.enShortPrefix : cfg.shortPrefix;
+  const shareUrl = `${siteOrigin}${shortPrefix}${id}`;
+  const imageUrl = hasImage
+    ? (type === "compare" ? `${siteOrigin}/c/img/${id}.jpg` : `${siteOrigin}/s-img/${type}/${id}.jpg`)
+    : `${siteOrigin}${cfg.fallbackThumb}`;
+
+  return jsonResponse({ ok: true, id, type, shareUrl, imageUrl }, 200, cors);
+}
+
+async function handleShortPage(request, env, type, id, isEnRoute) {
+  const cfg = SERVICE_CONFIG[type];
+  const siteOrigin = String(env.SITE_ORIGIN || "https://www.realrankus.com").replace(/\/+$/, "");
+  const originPath = (isEnRoute && cfg.enOriginPath) ? cfg.enOriginPath : cfg.originPath;
+  const baseHref = (isEnRoute && cfg.enBaseHref) ? cfg.enBaseHref : cfg.baseHref;
+
+  const originResp = await fetch(`${siteOrigin}${originPath}`, {
+    headers: { "User-Agent": request.headers.get("User-Agent") || "RealRankus-Share-OG" },
+  });
+
+  const metaKey = type === "compare" ? `compare/${id}.json` : `share-meta/${type}/${id}.json`;
+  const metaObj = await env.SHARE_BUCKET.get(metaKey);
+  if (!metaObj) {
+    return originResp;
+  }
+
+  const meta = await metaObj.json();
+  const dynamicTitle = meta.title || cfg.defaultTitle;
+  const dynamicPageTitle = `${dynamicTitle} - ${isEnRoute ? "RealRankus" : "리얼랭커스"}`;
+  const dynamicDesc = meta.description || cfg.defaultDesc;
+  const imageUrl = type === "compare"
+    ? `${siteOrigin}/c/img/${id}.jpg`
+    : `${siteOrigin}/s-img/${type}/${id}.jpg`;
+  const shortPrefix = (isEnRoute && cfg.enShortPrefix) ? cfg.enShortPrefix : cfg.shortPrefix;
+  const canonicalUrl = `${siteOrigin}${shortPrefix}${id}`;
+
+  const injected = meta.payload && typeof meta.payload === "object"
+    ? Object.assign({ id: meta.id, lang: meta.lang }, meta.payload)
+    : meta;
+
+  let hasOgImageTag = false;
+  let hasTwitterCardTag = false;
+
+  const rewriter = new HTMLRewriter()
+    .on("head", {
+      element(el) {
+        el.prepend(
+          `<base href="${baseHref}" /><script>window.${cfg.windowVar} = ${safeJsonForScript(injected)};</script>`,
+          { html: true }
+        );
+      },
+    })
+    .on("title", {
+      element(el) { el.setInnerContent(dynamicPageTitle); },
+    })
+    .on('meta[property="og:title"]', {
+      element(el) { el.setAttribute("content", dynamicTitle); },
+    })
+    .on('meta[name="twitter:title"]', {
+      element(el) { el.setAttribute("content", dynamicTitle); },
+    })
+    .on('meta[property="og:description"]', {
+      element(el) { el.setAttribute("content", dynamicDesc); },
+    })
+    .on('meta[name="twitter:description"]', {
+      element(el) { el.setAttribute("content", dynamicDesc); },
+    })
+    .on('meta[name="description"]', {
+      element(el) { el.setAttribute("content", dynamicDesc); },
+    })
+    .on('meta[property="og:image"]', {
+      element(el) {
+        hasOgImageTag = true;
+        el.setAttribute("content", imageUrl);
+      },
+    })
+    .on('meta[name="twitter:image"]', {
+      element(el) { el.setAttribute("content", imageUrl); },
+    })
+    .on('meta[name="twitter:card"]', {
+      element(el) {
+        hasTwitterCardTag = true;
+        el.setAttribute("content", "summary_large_image");
+      },
+    })
+    .on('meta[property="og:url"]', {
+      element(el) { el.setAttribute("content", canonicalUrl); },
+    })
+    .on('meta[name="twitter:url"]', {
+      element(el) { el.setAttribute("content", canonicalUrl); },
+    })
+    .on("head", {
+      element(el) {
+        el.onEndTag((endTag) => {
+          let extra = "";
+          if (!hasOgImageTag) {
+            extra += `<meta property="og:title" content="${dynamicTitle}" />`
+              + `<meta property="og:description" content="${dynamicDesc}" />`
+              + `<meta property="og:image" content="${imageUrl}" />`
+              + `<meta property="og:url" content="${canonicalUrl}" />`;
+          }
+          if (!hasTwitterCardTag) {
+            extra += `<meta name="twitter:card" content="summary_large_image" />`
+              + `<meta name="twitter:title" content="${dynamicTitle}" />`
+              + `<meta name="twitter:description" content="${dynamicDesc}" />`
+              + `<meta name="twitter:image" content="${imageUrl}" />`;
+          }
+          if (extra) endTag.before(extra, { html: true });
+        });
+      },
+    });
+
+  return rewriter.transform(originResp);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const cors = buildCorsHeaders(request, env);
-    const prefix = String(env.COMPARE_PREFIX || "compare").replace(/[^a-zA-Z0-9_-]/g, "") || "compare";
     const siteOrigin = String(env.SITE_ORIGIN || "https://www.realrankus.com").replace(/\/+$/, "");
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
     }
 
-    // 1) 단축 공유 생성: POST /api/compare-share
+    // 1) 공용 업로드 API & 기존 compare-share 하위호환
+    if (request.method === "POST" && url.pathname === "/api/share-hub") {
+      try {
+        return await handleShareUpload(request, env, cors, null);
+      } catch (err) {
+        return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) }, 500, cors);
+      }
+    }
     if (request.method === "POST" && url.pathname === "/api/compare-share") {
       try {
-        const form = await request.formData();
-        const metaRaw = form.get("meta");
-        if (!metaRaw || typeof metaRaw !== "string") {
-          return jsonResponse({ ok: false, error: "missing_meta" }, 400, cors);
-        }
-        const parsed = JSON.parse(metaRaw);
-        const codes = Array.isArray(parsed.codes)
-          ? parsed.codes.map((c) => String(c || "").trim()).filter(Boolean).slice(0, 5)
-          : [];
-        const gungus = Array.isArray(parsed.gungus)
-          ? parsed.gungus.map((g) => String(g || "").trim()).slice(0, 5)
-          : [];
-        if (codes.length === 0) {
-          return jsonResponse({ ok: false, error: "empty_codes" }, 400, cors);
-        }
-
-        const lang = parsed.lang === "en" ? "en" : "ko";
-        const base = Math.max(0, Math.min(codes.length - 1, Number(parsed.base) || 0));
-        const band = sanitizeText(parsed.band || "all", 16) || "all";
-        const tab = sanitizeText(parsed.tab || "all", 16) || "all";
-        const diff = parsed.diff ? 1 : 0;
-
-        const seed = `${codes.join(",")}|${base}|${band}|${diff}|${lang}`;
-        const id = computeShortId(seed);
-
-        const cleanMeta = {
-          id,
-          codes,
-          gungus,
-          base,
-          band,
-          tab,
-          diff,
-          lang,
-          title: sanitizeText(parsed.title || "[단지 비교] 리얼랭커스", 120),
-          description: sanitizeText(parsed.description || "주거, 교통, 인프라, 교육, 실거래가 한눈에 비교 - 리얼랭커스", 220),
-          createdAt: Date.now(),
-        };
-
-        await env.SHARE_BUCKET.put(`${prefix}/${id}.json`, JSON.stringify(cleanMeta), {
-          httpMetadata: { contentType: "application/json; charset=utf-8" },
-        });
-
-        let hasImage = false;
-        const imageFile = form.get("image");
-        if (imageFile && typeof imageFile.arrayBuffer === "function") {
-          const bytes = await imageFile.arrayBuffer();
-          if (bytes.byteLength >= 1024 && bytes.byteLength <= MAX_IMAGE_BYTES) {
-            await env.SHARE_BUCKET.put(`${prefix}/img/${id}.jpg`, bytes, {
-              httpMetadata: {
-                contentType: "image/jpeg",
-                cacheControl: "public, max-age=86400",
-              },
-            });
-            hasImage = true;
-          }
-        }
-
-        const sharePath = lang === "en" ? `/en/c/${id}` : `/c/${id}`;
-        const shareUrl = `${siteOrigin}${sharePath}`;
-        const imageUrl = hasImage
-          ? `${siteOrigin}/c/img/${id}.jpg`
-          : `${siteOrigin}/thumbnail_5.jpg`;
-
-        return jsonResponse({ ok: true, id, shareUrl, imageUrl }, 200, cors);
+        return await handleShareUpload(request, env, cors, "compare");
       } catch (err) {
         return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) }, 500, cors);
       }
     }
 
-    // 2) OG 카드 이미지 서빙: GET /c/img/{id}.jpg (30일 자동삭제 후에는 기본 썸네일로 안전 폴백)
-    const imgMatch = url.pathname.match(/^\/c\/img\/([a-zA-Z0-9]{5,12})\.jpg$/);
-    if (request.method === "GET" && imgMatch) {
-      const id = imgMatch[1];
-      let obj = await env.SHARE_BUCKET.get(`${prefix}/img/${id}.jpg`);
+    // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    if (request.method === "GET" && hubImgMatch) {
+      const type = hubImgMatch[1];
+      const id = hubImgMatch[2];
+      const cfg = SERVICE_CONFIG[type];
+      const obj = await env.SHARE_BUCKET.get(`share-img/${type}/${id}.jpg`);
       if (!obj) {
-        obj = await env.SHARE_BUCKET.get(`${prefix}/${id}.jpg`);
-      }
-      if (!obj) {
-        return Response.redirect(`${siteOrigin}/thumbnail_5.jpg`, 302);
+        return Response.redirect(`${siteOrigin}${cfg.fallbackThumb}`, 302);
       }
       const headers = new Headers(cors);
       headers.set("Content-Type", "image/jpeg");
@@ -171,101 +336,48 @@ export default {
       return new Response(obj.body, { status: 200, headers });
     }
 
-    // 3) 단축 공유 페이지: GET /c/{id} 또는 /en/c/{id}
-    const pageMatch = url.pathname.match(/^(\/en)?\/c\/([a-zA-Z0-9]{5,12})\/?$/);
-    if (request.method === "GET" && pageMatch) {
-      const isEnRoute = pageMatch[1] === "/en";
-      const id = pageMatch[2];
-      const originPageUrl = `${siteOrigin}${isEnRoute ? "/en/index.html" : "/index.html"}`;
-      const originResp = await fetch(originPageUrl, {
-        headers: { "User-Agent": request.headers.get("User-Agent") || "RealRankus-Compare-OG" },
-      });
-
-      const metaObj = await env.SHARE_BUCKET.get(`${prefix}/${id}.json`);
-      if (!metaObj) {
-        return originResp;
-      }
-
-      const meta = await metaObj.json();
-      const dynamicTitle = meta.title || "[단지 비교] 리얼랭커스";
-      const dynamicPageTitle = `${dynamicTitle} - ${isEnRoute ? "RealRankus" : "리얼랭커스"}`;
-      const dynamicDesc = meta.description || "주거, 교통, 인프라, 교육, 실거래가 비교 - 리얼랭커스";
-      const imageUrl = `${siteOrigin}/c/img/${id}.jpg`;
-      const canonicalUrl = `${siteOrigin}${isEnRoute ? "/en" : ""}/c/${id}`;
-      const injectedPayload = {
-        id: meta.id,
-        codes: meta.codes,
-        gungus: meta.gungus,
-        base: meta.base,
-        band: meta.band,
-        tab: meta.tab,
-        diff: meta.diff,
-        lang: meta.lang,
-      };
-      const baseHref = isEnRoute ? "/en/" : "/";
-
-      return new HTMLRewriter()
-        .on("head", {
-          element(el) {
-            // /c/{id} 경로에서도 상대경로(./js/..., ./css/...)가 정상 로드되도록 base 태그 및 초기 상태 주입
-            el.prepend(`<base href="${baseHref}" /><script>window.__SHARED_COMPARE__ = ${safeJsonForScript(injectedPayload)};</script>`, { html: true });
-          },
-        })
-        .on("title", {
-          element(el) {
-            el.setInnerContent(dynamicPageTitle);
-          },
-        })
-        .on('meta[property="og:title"]', {
-          element(el) {
-            el.setAttribute("content", dynamicTitle);
-          },
-        })
-        .on('meta[name="twitter:title"]', {
-          element(el) {
-            el.setAttribute("content", dynamicTitle);
-          },
-        })
-        .on('meta[property="og:description"]', {
-          element(el) {
-            el.setAttribute("content", dynamicDesc);
-          },
-        })
-        .on('meta[name="twitter:description"]', {
-          element(el) {
-            el.setAttribute("content", dynamicDesc);
-          },
-        })
-        .on('meta[name="description"]', {
-          element(el) {
-            el.setAttribute("content", dynamicDesc);
-          },
-        })
-        .on('meta[property="og:image"]', {
-          element(el) {
-            el.setAttribute("content", imageUrl);
-          },
-        })
-        .on('meta[name="twitter:card"]', {
-          element(el) {
-            el.setAttribute("content", "summary_large_image");
-          },
-        })
-        .on('meta[property="og:url"]', {
-          element(el) {
-            el.setAttribute("content", canonicalUrl);
-          },
-        })
-        .on('meta[name="twitter:url"]', {
-          element(el) {
-            el.setAttribute("content", canonicalUrl);
-          },
-        })
-        .transform(originResp);
+    const cmpImgMatch = url.pathname.match(/^\/c\/img\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    if (request.method === "GET" && cmpImgMatch) {
+      const id = cmpImgMatch[1];
+      let obj = await env.SHARE_BUCKET.get(`compare/img/${id}.jpg`);
+      if (!obj) obj = await env.SHARE_BUCKET.get(`compare/${id}.jpg`);
+      if (!obj) return Response.redirect(`${siteOrigin}/thumbnail_5.jpg`, 302);
+      const headers = new Headers(cors);
+      headers.set("Content-Type", "image/jpeg");
+      headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+      headers.set("ETag", obj.httpEtag);
+      return new Response(obj.body, { status: 200, headers });
     }
 
-    if (request.method === "GET" && url.pathname === "/api/compare-share/health") {
-      return jsonResponse({ ok: true, service: "realrankus-compare-share-og" }, 200, cors);
+    // 3) 서비스별 단축 URL 진입
+    const cmpPage = url.pathname.match(/^(\/en)?\/c\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && cmpPage) {
+      return handleShortPage(request, env, "compare", cmpPage[2], cmpPage[1] === "/en");
+    }
+
+    const plannerPage = url.pathname.match(/^\/realplanner\/s\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && plannerPage) {
+      return handleShortPage(request, env, "planner", plannerPage[1], false);
+    }
+
+    const radarPage = url.pathname.match(/^\/r\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && radarPage) {
+      return handleShortPage(request, env, "radar", radarPage[1], false);
+    }
+
+    const flyPage = url.pathname.match(/^\/f\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && flyPage) {
+      return handleShortPage(request, env, "fly3d", flyPage[1], false);
+    }
+
+    const predPage = url.pathname.match(/^(\/en)?\/p\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && predPage) {
+      return handleShortPage(request, env, "pred", predPage[2], predPage[1] === "/en");
+    }
+
+    // 4) 헬스체크
+    if (request.method === "GET" && (url.pathname === "/api/share-hub/health" || url.pathname === "/api/compare-share/health")) {
+      return jsonResponse({ ok: true, service: "realrankus-share-hub", services: Object.keys(SERVICE_CONFIG) }, 200, cors);
     }
 
     return fetch(request);

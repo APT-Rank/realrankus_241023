@@ -2217,6 +2217,57 @@
     .capture-floating-btn:disabled {
       cursor: wait;
     }
+    .share-floating-btn {
+      min-width: 44px;
+      height: 44px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      color: #1e293b;
+      font-size: 15px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s ease;
+    }
+    .share-floating-btn .btn_progress_wrap {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 12px;
+    }
+    .share-floating-btn.is-sharing {
+      background: #E43B46 !important;
+      color: #ffffff !important;
+      border-color: #E43B46 !important;
+      pointer-events: none;
+    }
+    .share-floating-btn.is-sharing .btn_icon_wrap {
+      display: none;
+    }
+    .share-floating-btn.is-sharing .btn_progress_wrap {
+      display: inline-flex;
+    }
+    .share-floating-spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: flyShareSpin 0.7s linear infinite;
+    }
+    @keyframes flyShareSpin {
+      to { transform: rotate(360deg); }
+    }
 
     /* Sun Metric Box */
     .sun-metric-box {
@@ -2454,6 +2505,10 @@
     </label>
     <button type="button" class="capture-floating-btn" id="btn-capture-screenshot" title="스크린캡쳐 (PNG 저장)" aria-label="스크린캡쳐">
       <i class="fa-solid fa-camera"></i>
+    </button>
+    <button type="button" class="share-floating-btn" id="btn-share-fly3d" title="리얼fly맵 단축 링크 공유하기" aria-label="공유하기">
+      <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+      <span class="btn_progress_wrap"><span class="share-floating-spinner"></span><span class="fly-share-status">공유 이미지 생성 중 (<span class="fly-share-pct">0%</span>)</span></span>
     </button>
   </div>
 
@@ -2974,8 +3029,9 @@
 
     window.addEventListener('DOMContentLoaded', function () {
       var urlParams = new URLSearchParams(window.location.search);
-      var urlCode = urlParams.get('code') || urlParams.get('searchCode');
-      var urlRegion = urlParams.get('region');
+      var sharedFly = window.__SHARED_FLY3D__ || null;
+      var urlCode = (sharedFly && sharedFly.code) || urlParams.get('code') || urlParams.get('searchCode');
+      var urlRegion = (sharedFly && sharedFly.region) || urlParams.get('region');
       var code = urlCode;
       var region = urlRegion;
       if (window.location.search && window.history && typeof window.history.replaceState === 'function') {
@@ -3683,6 +3739,7 @@
                     '#control-panel-expandable > div:nth-child(3)',
                     '#dong-selection-panel',
                     '#btn-capture-screenshot',
+                    '#btn-share-fly3d',
                     '#btn-pov-capture-screenshot',
                     '#btn-pov-mobile-capture',
                     '.mobile-neighbor-toggle',
@@ -3906,6 +3963,125 @@
           if (btnCaptureScreenshot) {
             btnCaptureScreenshot.addEventListener('click', function () {
               captureScreenAsPng(btnCaptureScreenshot);
+            });
+          }
+
+          // 2026-12-14: 리얼fly맵(3D) 단축 URL(/f/{id}) + 1200x630 동적 OG 공유 (진행률 Pill 적용)
+          var btnShareFly3d = document.getElementById('btn-share-fly3d');
+          if (btnShareFly3d) {
+            btnShareFly3d.addEventListener('click', async function () {
+              if (btnShareFly3d.classList.contains('is-sharing')) return;
+              var pctEl = btnShareFly3d.querySelector('.fly-share-pct');
+              var pct = 12;
+              btnShareFly3d.classList.add('is-sharing');
+              if (pctEl) pctEl.textContent = pct + '%';
+              var pctTimer = setInterval(function () {
+                if (pct < 86) {
+                  pct += Math.max(2, Math.round((86 - pct) * 0.16));
+                  if (pctEl) pctEl.textContent = pct + '%';
+                }
+              }, 160);
+
+              var finishFlyShare = function (toastMsg) {
+                clearInterval(pctTimer);
+                if (pctEl) pctEl.textContent = '100%';
+                setTimeout(function () {
+                  btnShareFly3d.classList.remove('is-sharing');
+                  if (pctEl) pctEl.textContent = '0%';
+                  if (toastMsg) {
+                    var t = document.createElement('div');
+                    t.textContent = toastMsg;
+                    t.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99999;background:#1e293b;color:#fff;padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.28);';
+                    document.body.appendChild(t);
+                    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2400);
+                  }
+                }, 260);
+              };
+
+              try {
+                var cpxNameEl = document.getElementById('complex_name_display');
+                var aptTitle = (cpxNameEl && cpxNameEl.textContent ? cpxNameEl.textContent.trim() : '') || '아파트 단지';
+                var ogBlob = null;
+
+                // 현재 3D WebGL 캔버스 프레임 캡쳐 -> 1200x630 OG 카드 합성
+                var frameUrl = (viewInstance && typeof viewInstance.captureWebGLFrame === 'function')
+                  ? viewInstance.captureWebGLFrame(1200, 630, 1)
+                  : null;
+                if (frameUrl) {
+                  ogBlob = await new Promise(function (resolve) {
+                    var img = new Image();
+                    img.onload = function () {
+                      var c = document.createElement('canvas');
+                      c.width = 1200;
+                      c.height = 630;
+                      var ctx = c.getContext('2d');
+                      ctx.fillStyle = '#0f172a';
+                      ctx.fillRect(0, 0, 1200, 630);
+                      ctx.drawImage(img, 0, 0, 1200, 630);
+                      // 하단 그라데이션 + 단지명 브랜드 오버레이
+                      var grad = ctx.createLinearGradient(0, 470, 0, 630);
+                      grad.addColorStop(0, 'rgba(15,23,42,0)');
+                      grad.addColorStop(1, 'rgba(15,23,42,0.85)');
+                      ctx.fillStyle = grad;
+                      ctx.fillRect(0, 470, 1200, 160);
+                      ctx.fillStyle = '#E43B46';
+                      ctx.fillRect(48, 512, 132, 30);
+                      ctx.fillStyle = '#FFFFFF';
+                      ctx.font = '700 16px "Noto Sans KR", "Malgun Gothic", sans-serif';
+                      ctx.fillText('REAL FLY 3D', 64, 533);
+                      ctx.font = '700 34px "Noto Sans KR", "Malgun Gothic", sans-serif';
+                      ctx.fillText(aptTitle, 48, 588);
+                      ctx.font = '600 18px "Noto Sans KR", "Malgun Gothic", sans-serif';
+                      ctx.textAlign = 'right';
+                      ctx.fillStyle = '#E2E8F0';
+                      ctx.fillText('realrankus.com', 1152, 588);
+                      ctx.textAlign = 'left';
+                      if (typeof c.toBlob === 'function') c.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.86);
+                      else resolve(null);
+                    };
+                    img.onerror = function () { resolve(null); };
+                    img.src = frameUrl;
+                  });
+                }
+
+                var shareTitle = aptTitle + ' 3D 단지 조망';
+                var shareDesc = aptTitle + '의 3D 단지 배치와 주변 조망, 일조량을 입체적으로 확인하세요 - 리얼랭커스';
+                var shareUrl = 'https://www.realrankus.com/complex3d/index.html?code=' + encodeURIComponent(code || '') + (region ? '&region=' + encodeURIComponent(region) : '');
+
+                try {
+                  var form = new FormData();
+                  form.append('type', 'fly3d');
+                  form.append('meta', JSON.stringify({
+                    title: shareTitle,
+                    description: shareDesc,
+                    lang: 'ko',
+                    payload: { code: String(code || ''), region: String(region || ''), name: aptTitle }
+                  }));
+                  if (ogBlob) form.append('image', ogBlob, 'og.jpg');
+                  var resp = await fetch('https://www.realrankus.com/api/share-hub', { method: 'POST', body: form });
+                  if (resp.ok) {
+                    var resJson = await resp.json();
+                    if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+                  }
+                } catch (_) {}
+
+                if (navigator.share && window.innerWidth <= 820) {
+                  try {
+                    await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
+                    finishFlyShare('');
+                    return;
+                  } catch (se) {
+                    if (se && se.name === 'AbortError') { finishFlyShare(''); return; }
+                  }
+                }
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                  await navigator.clipboard.writeText(shareUrl).catch(function () {});
+                }
+                finishFlyShare('리얼fly맵 단축 공유 링크가 복사되었습니다.');
+              } catch (err) {
+                console.error('[complex3d] share failed:', err);
+                finishFlyShare('공유 링크 생성 중 오류가 발생했습니다.');
+              }
             });
           }
 
@@ -4672,6 +4848,8 @@
                 if (navDock) navDock.style.display = isMobilePOVViewport() ? 'none' : '';
                 var capFloatBtn = document.getElementById('btn-capture-screenshot');
                 if (capFloatBtn) capFloatBtn.style.display = 'none';
+                var shareFloatBtn = document.getElementById('btn-share-fly3d');
+                if (shareFloatBtn) shareFloatBtn.style.display = 'none';
 
                 if (layerNb && viewInstance && typeof viewInstance.getNeighborsVisible === 'function') {
                   layerNb.checked = viewInstance.getNeighborsVisible();
@@ -4736,6 +4914,8 @@
             if (dongGroup) dongGroup.style.display = '';
             var capFloatBtn = document.getElementById('btn-capture-screenshot');
             if (capFloatBtn) capFloatBtn.style.display = '';
+            var shareFloatBtn = document.getElementById('btn-share-fly3d');
+            if (shareFloatBtn) shareFloatBtn.style.display = '';
 
             var cpReset = document.getElementById('cp-btn-reset');
             var cpTop = document.getElementById('cp-btn-top');

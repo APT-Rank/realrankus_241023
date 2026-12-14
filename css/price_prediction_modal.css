@@ -1692,6 +1692,57 @@
   .predShareFab.is-sharing .btn_progress_wrap {
     display: inline-flex;
   }
+  /* 2026-12-14: 가격예측 일반 단축 링크 공유하기 원형 버튼 (캡쳐/카카오 옆 배치 + 진행률 Pill) */
+  .predLinkShareFab {
+    position: absolute;
+    right: 128px;
+    bottom: 20px;
+    z-index: 33;
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    border: 1px solid #dce2eb;
+    background: #ffffff;
+    color: #273247;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+    transition: width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.24s ease, transform 0.15s ease;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .predLinkShareFab:hover {
+    transform: translateY(-2px);
+    background: #f8fafc;
+  }
+  .predLinkShareFab .btn_icon_wrap {
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .predLinkShareFab .btn_progress_wrap {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .predLinkShareFab.is-sharing {
+    width: auto;
+    padding: 0 14px;
+    pointer-events: none;
+    z-index: 36;
+  }
+  .predLinkShareFab.is-sharing .btn_icon_wrap {
+    display: none;
+  }
+  .predLinkShareFab.is-sharing .btn_progress_wrap {
+    display: inline-flex;
+  }
   @media (max-width: 860px) {
     .predTicketChip {
       font-size: 11px;
@@ -1706,6 +1757,16 @@
     }
     .predShareFab .btn_icon_wrap {
       font-size: 16px;
+    }
+    .predLinkShareFab {
+      right: 116px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+    }
+    .predLinkShareFab .btn_icon_wrap {
+      font-size: 15px;
     }
   }
 

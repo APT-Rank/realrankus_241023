@@ -607,6 +607,37 @@ $(document).ready(function () {
       if (typeof checkAndOpenSharedCompare === "function") {
         checkAndOpenSharedCompare();
       }
+      // 2026-12-14: 가격예측 단축 공유 링크(/p/{id} -> window.__SHARED_PRED__) 복원
+      if (window.__SHARED_PRED__ && window.__SHARED_PRED__.code && typeof openPricePredictionModal === "function" && !window._sharedPredHandled) {
+        window._sharedPredHandled = true;
+        var spPred = window.__SHARED_PRED__;
+        var pGungu = spPred.gungu || "";
+        if (!pGungu && searchingData && Array.isArray(searchingData.data)) {
+          for (var pi = 0; pi < searchingData.data.length; pi++) {
+            if (String(searchingData.data[pi]["검색코드"]) === String(spPred.code)) {
+              pGungu = searchingData.data[pi]["gungu"] || "";
+              break;
+            }
+          }
+        }
+        if (pGungu && typeof firebase !== "undefined" && firebase.database) {
+          firebase.database().ref().child("complex_info").child(String(pGungu)).child(String(spPred.code)).get()
+            .then(function (snap) {
+              if (snap && snap.exists && snap.exists()) {
+                var cInfo = snap.val();
+                if (cInfo) {
+                  openPricePredictionModal(cInfo, {
+                    areaLabel: spPred.area || "",
+                    isSharedEntry: true
+                  });
+                }
+              }
+            })
+            .catch(function (err) {
+              console.warn("[SharedPred] load failed:", err && err.message);
+            });
+        }
+      }
       regionMapData = (results[1] && results[1].data) ? results[1].data : [];
 
       for (var i in regionMapData) {

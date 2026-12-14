@@ -1131,54 +1131,279 @@
       });
     }
 
+    function renderPlannerOgCanvas(shareTitle, totalMin, totalDist) {
+      var canvas = document.createElement("canvas");
+      var W = 1200, H = 630;
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext("2d");
+      var F = '"Noto Sans KR", "Pretendard Variable", "Spoqa Han Sans Neo", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+      function rr(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      ctx.fillStyle = "#F6F7F9";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#E43B46";
+      ctx.fillRect(0, 0, W, 8);
+
+      // 상단 배지 & 제목
+      ctx.fillStyle = "#E43B46";
+      rr(56, 40, 186, 34, 6);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 18px " + F;
+      ctx.fillText("REALPLANNER", 78, 64);
+
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 20px " + F;
+      ctx.fillText("리얼랭커스 현장 답사 코스", 258, 64);
+
+      ctx.fillStyle = "#1E293B";
+      ctx.font = "700 36px " + F;
+      ctx.fillText(shareTitle.slice(0, 28), 56, 126);
+
+      // KPI 3칸
+      var kpis = [
+        ["총 답사 단지", state.course.length + "개 단지"],
+        ["예상 소요시간", global.RealCrewRoute.formatDuration(totalMin)],
+        ["총 이동거리", global.RealCrewRoute.formatDistance(totalDist)]
+      ];
+      kpis.forEach(function (kp, idx) {
+        var kx = 56 + idx * 368;
+        ctx.fillStyle = "#FFFFFF";
+        rr(kx, 152, 348, 76, 10);
+        ctx.fill();
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = "#64748B";
+        ctx.font = "600 15px " + F;
+        ctx.fillText(kp[0], kx + 20, 180);
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "700 24px " + F;
+        ctx.fillText(kp[1], kx + 20, 212);
+      });
+
+      // 좌측 단지 순번 리스트 카드
+      ctx.fillStyle = "#FFFFFF";
+      rr(56, 248, 600, 304, 12);
+      ctx.fill();
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.stroke();
+
+      var maxList = Math.min(state.course.length, 7);
+      for (var i = 0; i < maxList; i++) {
+        var c = state.course[i];
+        var ly = 286 + i * 38;
+        ctx.fillStyle = "#E43B46";
+        ctx.beginPath();
+        ctx.arc(88, ly - 6, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 13px " + F;
+        ctx.textAlign = "center";
+        ctx.fillText(String(i + 1), 88, ly - 1);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "700 18px " + F;
+        var nm = String(c.name || "");
+        if (nm.length > 22) nm = nm.slice(0, 21) + "…";
+        ctx.fillText(nm, 114, ly);
+      }
+      if (state.course.length > maxList) {
+        ctx.fillStyle = "#64748B";
+        ctx.font = "600 15px " + F;
+        ctx.fillText("외 " + (state.course.length - maxList) + "개 단지 포함", 114, 536);
+      }
+
+      // 우측 실제 위경도 좌표 기반 동선 미니맵
+      ctx.fillStyle = "#FFFFFF";
+      rr(676, 248, 468, 304, 12);
+      ctx.fill();
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.stroke();
+
+      var pts = state.course.filter(function (x) { return isFinite(Number(x.lat)) && isFinite(Number(x.lng)); });
+      if (pts.length >= 2) {
+        var minLat = Math.min.apply(null, pts.map(function (p) { return Number(p.lat); }));
+        var maxLat = Math.max.apply(null, pts.map(function (p) { return Number(p.lat); }));
+        var minLng = Math.min.apply(null, pts.map(function (p) { return Number(p.lng); }));
+        var maxLng = Math.max.apply(null, pts.map(function (p) { return Number(p.lng); }));
+        var spanLng = Math.max(0.002, maxLng - minLng);
+        var spanLat = Math.max(0.002, maxLat - minLat);
+        var mapX = function (lng) { return 720 + ((Number(lng) - minLng) / spanLng) * 380; };
+        var mapY = function (lat) { return 508 - ((Number(lat) - minLat) / spanLat) * 216; };
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#C95B63";
+        ctx.lineWidth = 4;
+        pts.forEach(function (p, idx) {
+          var px = mapX(p.lng), py = mapY(p.lat);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        pts.forEach(function (p, idx) {
+          var px = mapX(p.lng), py = mapY(p.lat);
+          ctx.fillStyle = idx === 0 ? "#E43B46" : "#2B3648";
+          ctx.beginPath();
+          ctx.arc(px, py, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "700 12px " + F;
+          ctx.textAlign = "center";
+          ctx.fillText(String(idx + 1), px, py + 4);
+          ctx.textAlign = "left";
+        });
+      }
+
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 18px " + F;
+      ctx.fillText("지도에서 전체 동선 및 단지별 상세 확인 →", 56, 594);
+      ctx.fillStyle = "#1E293B";
+      ctx.font = "700 18px " + F;
+      ctx.textAlign = "right";
+      ctx.fillText("realrankus.com/realplanner", W - 56, 594);
+      ctx.textAlign = "left";
+
+      return canvas;
+    }
+
     function handleShareCourse() {
       if (!state.course || state.course.length === 0) {
         showToast("먼저 답사 코스를 생성해 주세요.");
         return;
       }
+      var shareBtnEl = $("btnShareCourse");
+      if (shareBtnEl && shareBtnEl.dataset.busy === "1") return;
+
+      var origBtnHtml = shareBtnEl ? shareBtnEl.innerHTML : "";
+      var pct = 10;
+      var pctTimer = null;
+      if (shareBtnEl) {
+        shareBtnEl.dataset.busy = "1";
+        shareBtnEl.classList.add("is-busy");
+        shareBtnEl.innerHTML = "<span class='rc-share-spinner'></span><span class='rc-share-status'>공유 이미지 생성 중 (10%)</span>";
+        pctTimer = setInterval(function () {
+          if (pct < 88) {
+            pct += Math.max(2, Math.round((88 - pct) * 0.18));
+            var st = shareBtnEl.querySelector(".rc-share-status");
+            if (st) st.textContent = "공유 이미지 생성 중 (" + pct + "%)";
+          }
+        }, 150);
+      }
+
+      var finishBtn = function () {
+        clearInterval(pctTimer);
+        if (shareBtnEl) {
+          var st = shareBtnEl.querySelector(".rc-share-status");
+          if (st) st.textContent = "공유 이미지 생성 중 (100%)";
+          setTimeout(function () {
+            shareBtnEl.classList.remove("is-busy");
+            shareBtnEl.dataset.busy = "0";
+            shareBtnEl.innerHTML = origBtnHtml;
+          }, 260);
+        }
+      };
+
       var ensureAddrPromise = (state.course[0] && !state.course[0].address && typeof global.RealCrewData.enrichCourseDetails === "function")
         ? global.RealCrewData.enrichCourseDetails([state.course[0]]).catch(function () {})
         : Promise.resolve();
 
-      ensureAddrPromise.then(function () {
-        var regionLabel = extractShareRegionLabel();
-        var shareUrl = buildCourseShareUrl(regionLabel);
-        var totalDist = 0;
-        var totalMoveMin = 0;
-        for (var i = 0; i < state.segments.length; i++) {
-          var seg = state.segments[i];
-          totalDist += seg.distanceMeters || 0;
-          totalMoveMin += seg.displayMinutes != null ? seg.displayMinutes : (seg.durationMinutes || 0);
-        }
-        var dwellMin = state.dwellEnabled ? state.course.length * 15 : 0;
-        var totalMin = totalMoveMin + dwellMin;
-        var namesPreview = state.course.slice(0, 5).map(function (c, idx) {
-          return toCircled(idx + 1) + " " + c.name;
-        }).join(" → ") + (state.course.length > 5 ? " 외 " + (state.course.length - 5) + "곳" : "");
+      ensureAddrPromise.then(async function () {
+        try {
+          var regionLabel = extractShareRegionLabel();
+          var fallbackUrl = buildCourseShareUrl(regionLabel);
+          var totalDist = 0;
+          var totalMoveMin = 0;
+          for (var i = 0; i < state.segments.length; i++) {
+            var seg = state.segments[i];
+            totalDist += seg.distanceMeters || 0;
+            totalMoveMin += seg.displayMinutes != null ? seg.displayMinutes : (seg.durationMinutes || 0);
+          }
+          var dwellMin = state.dwellEnabled ? state.course.length * 15 : 0;
+          var totalMin = totalMoveMin + dwellMin;
+          var namesPreview = state.course.slice(0, 5).map(function (c, idx) {
+            return toCircled(idx + 1) + " " + c.name;
+          }).join(" → ") + (state.course.length > 5 ? " 외 " + (state.course.length - 5) + "곳" : "");
 
-        var shareTitle = regionLabel
-          ? (regionLabel + " 현장 답사 코스")
-          : ("현장 답사 코스 (총 " + state.course.length + "단지)");
-        var shareText =
-          namesPreview + "\n" +
-          "총 " + state.course.length + "단지 / 예상 " + global.RealCrewRoute.formatDuration(totalMin) +
-          " 소요 / 이동 " + global.RealCrewRoute.formatDistance(totalDist);
+          var shareTitle = regionLabel
+            ? (regionLabel + " 현장 답사 코스")
+            : ("현장 답사 코스 (총 " + state.course.length + "단지)");
+          var shareText =
+            namesPreview + "\n" +
+            "총 " + state.course.length + "단지 / 예상 " + global.RealCrewRoute.formatDuration(totalMin) +
+            " 소요 / 이동 " + global.RealCrewRoute.formatDistance(totalDist);
 
-        if (navigator.share) {
-          navigator.share({
-            title: shareTitle,
-            text: shareText,
-            url: shareUrl
-          }).catch(function (err) {
-            if (err && err.name === "AbortError") return;
+          // 1200x630 동적 OG 카드 생성 + 공용 Share Hub 업로드 -> 단축 URL(/realplanner/s/{id})
+          var shareUrl = fallbackUrl;
+          try {
+            var ogCanvas = renderPlannerOgCanvas(shareTitle, totalMin, totalDist);
+            var blob = await new Promise(function (resolve) {
+              if (typeof ogCanvas.toBlob === "function") ogCanvas.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.86);
+              else resolve(null);
+            });
+            var codes = [];
+            for (var ci = 0; ci < state.course.length; ci++) {
+              if (state.course[ci] && state.course[ci].code) codes.push(state.course[ci].code);
+            }
+            var form = new FormData();
+            form.append("type", "planner");
+            form.append("meta", JSON.stringify({
+              title: shareTitle,
+              description: "총 " + state.course.length + "단지, 예상 " + global.RealCrewRoute.formatDuration(totalMin) + " 소요, 이동 " + global.RealCrewRoute.formatDistance(totalDist) + " - 리얼랭커스",
+              lang: "ko",
+              payload: {
+                codes: codes,
+                d: state.dwellEnabled ? 1 : 0,
+                v: state.carOver600Enabled ? 1 : 0,
+                m: state.mode === "auto" ? "a" : "m",
+                r: regionLabel || ""
+              }
+            }));
+            if (blob) form.append("image", blob, "og.jpg");
+            var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
+            if (resp.ok) {
+              var resJson = await resp.json();
+              if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+            }
+          } catch (_) {}
+
+          if (navigator.share) {
+            navigator.share({
+              title: shareTitle,
+              text: shareText,
+              url: shareUrl
+            }).catch(function (err) {
+              if (err && err.name === "AbortError") return;
+              copyTextToClipboard(shareUrl)
+                .then(function () { showToast("단축 공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
+                .catch(function () { showToast("공유 링크를 복사하지 못했습니다."); });
+            });
+          } else {
             copyTextToClipboard(shareUrl)
-              .then(function () { showToast("공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
+              .then(function () { showToast("단축 공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
               .catch(function () { showToast("공유 링크를 복사하지 못했습니다."); });
-          });
-        } else {
-          copyTextToClipboard(shareUrl)
-            .then(function () { showToast("공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
-            .catch(function () { showToast("공유 링크를 복사하지 못했습니다."); });
+          }
+        } finally {
+          finishBtn();
         }
       });
     }
