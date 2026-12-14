@@ -1317,8 +1317,17 @@ table.data-table tbody tr:hover {
 
 .dashboard-sidebar {
   position: sticky;
-  top: calc(var(--topbar-height, 56px) + 14px);
+  top: calc(var(--topbar-height, 56px) + var(--filterbar-height, 54px) + 14px);
   z-index: 40;
+}
+
+@media (min-width: 769px) {
+  #filterBar {
+    position: sticky;
+    top: var(--topbar-height, 56px);
+    z-index: 95;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
 }
 
 .dashboard-sidebar .tabs-bar {
@@ -1438,6 +1447,24 @@ button.insight-chip.is-clickable .insight-arrow {
 
   #dashboardApp {
     padding-top: calc(var(--topbar-height, 54px) + var(--mobile-sidebar-height, 48px));
+  }
+
+  @media (min-width: 769px) {
+    #filterBar {
+      position: fixed;
+      top: var(--topbar-height, 54px);
+      left: 0;
+      right: 0;
+      z-index: 108;
+    }
+
+    #dashboardApp {
+      padding-top: calc(var(--topbar-height, 54px) + var(--filterbar-height, 54px) + var(--mobile-sidebar-height, 48px));
+    }
+
+    .dashboard-sidebar {
+      top: calc(var(--topbar-height, 54px) + var(--filterbar-height, 54px));
+    }
   }
 
   .dashboard-shell {

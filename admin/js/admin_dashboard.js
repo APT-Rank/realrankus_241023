@@ -558,6 +558,13 @@
       const h = Math.ceil(topbar.getBoundingClientRect().height || topbar.offsetHeight || 54);
       document.documentElement.style.setProperty("--topbar-height", h + "px");
     }
+    const filterBar = document.getElementById("filterBar");
+    if (filterBar && window.innerWidth > 768) {
+      const fh = Math.ceil(filterBar.getBoundingClientRect().height || filterBar.offsetHeight || 54);
+      document.documentElement.style.setProperty("--filterbar-height", fh + "px");
+    } else {
+      document.documentElement.style.setProperty("--filterbar-height", "0px");
+    }
     const sidebar = document.querySelector(".dashboard-sidebar");
     if (sidebar && window.innerWidth <= 1024) {
       const sh = Math.ceil(sidebar.getBoundingClientRect().height || sidebar.offsetHeight || 48);
@@ -624,8 +631,10 @@
         const cardEl = rawEl ? (rawEl.closest(".panel-card") || rawEl) : targetPanel;
         if (!cardEl) return;
         const topbar = document.querySelector(".topbar");
+        const filterBar = document.getElementById("filterBar");
         const sidebar = document.querySelector(".dashboard-sidebar");
-        const offset = (topbar ? topbar.offsetHeight : 54) + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 14;
+        const filterH = window.innerWidth > 768 && filterBar ? filterBar.offsetHeight : 0;
+        const offset = (topbar ? topbar.offsetHeight : 54) + filterH + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 14;
         const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - offset);
         window.scrollTo({ top, behavior: "smooth" });
         cardEl.classList.remove("insight-target-flash");
@@ -636,8 +645,10 @@
       const mainCol = document.querySelector(".dashboard-main-col");
       if (mainCol) {
         const topbar = document.querySelector(".topbar");
+        const filterBar = document.getElementById("filterBar");
         const sidebar = document.querySelector(".dashboard-sidebar");
-        const offset = (topbar ? topbar.offsetHeight : 54) + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 10;
+        const filterH = window.innerWidth > 768 && filterBar ? filterBar.offsetHeight : 0;
+        const offset = (topbar ? topbar.offsetHeight : 54) + filterH + (window.innerWidth <= 1024 && sidebar ? sidebar.offsetHeight : 0) + 10;
         const targetTop = Math.max(0, mainCol.getBoundingClientRect().top + window.scrollY - offset);
         if (window.scrollY > targetTop + 40) {
           window.scrollTo({ top: targetTop, behavior: "smooth" });
