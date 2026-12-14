@@ -488,6 +488,7 @@ function shareRadarMapLink(event) {
       var shareDesc = (addr ? addr + ", " : "") + "주변 역, 학군, 병원, 공원 입지 환경 분석 - 리얼랭커스";
       var shareUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(cpxCode) + (gungu ? "&gungu=" + encodeURIComponent(gungu) : "");
 
+      var ogImageUrl = "";
       try {
         var form = new FormData();
         form.append("type", "radar");
@@ -501,25 +502,30 @@ function shareRadarMapLink(event) {
         var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
         if (resp.ok) {
           var resJson = await resp.json();
-          if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+          if (resJson && resJson.ok && resJson.shareUrl) {
+            shareUrl = resJson.shareUrl;
+            ogImageUrl = resJson.imageUrl || "";
+          }
         }
       } catch (_) {}
 
-      if (navigator.share && window.innerWidth <= 820) {
+      finishShare("");
+      if (typeof window.openRealRankusShareSheet === "function") {
+        await window.openRealRankusShareSheet({ title: shareTitle, text: shareDesc, url: shareUrl, imageUrl: ogImageUrl });
+        return;
+      }
+      if (navigator.share) {
         try {
           await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
-          finishShare("");
           return;
         } catch (se) {
-          if (se && se.name === "AbortError") { finishShare(""); return; }
+          if (se && se.name === "AbortError") return;
         }
       }
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         await navigator.clipboard.writeText(shareUrl).catch(function () {});
-      } else if (typeof CopyToClipboard === "function") {
-        CopyToClipboard(shareUrl, "");
       }
-      finishShare("리얼레이더맵 단축 공유 링크가 복사되었습니다.");
+      if (typeof toastr !== "undefined" && typeof toastr.info === "function") toastr.info("리얼레이더맵 단축 공유 링크가 복사되었습니다.");
     } catch (err) {
       console.error("[radarMap] share failed:", err);
       finishShare("공유 링크 생성 중 오류가 발생했습니다.");

@@ -3426,6 +3426,7 @@
       var shareDesc = aptName + "의 입지, 거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스";
       var shareUrl = "https://www.realrankus.com/?predCode=" + encodeURIComponent(cpxCode) + (gungu ? "&predGungu=" + encodeURIComponent(gungu) : "") + (areaLabel ? "&predArea=" + encodeURIComponent(areaLabel) : "");
 
+      var ogImageUrl = "";
       try {
         var form = new FormData();
         form.append("type", "pred");
@@ -3439,25 +3440,30 @@
         var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
         if (resp.ok) {
           var resJson = await resp.json();
-          if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+          if (resJson && resJson.ok && resJson.shareUrl) {
+            shareUrl = resJson.shareUrl;
+            ogImageUrl = resJson.imageUrl || "";
+          }
         }
       } catch (_) {}
 
-      if (navigator.share && window.innerWidth <= 820) {
+      finishLinkShare("");
+      if (typeof window.openRealRankusShareSheet === "function") {
+        await window.openRealRankusShareSheet({ title: shareTitle, text: shareDesc, url: shareUrl, imageUrl: ogImageUrl });
+        return;
+      }
+      if (navigator.share) {
         try {
           await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
-          finishLinkShare("");
           return;
         } catch (se) {
-          if (se && se.name === "AbortError") { finishLinkShare(""); return; }
+          if (se && se.name === "AbortError") return;
         }
       }
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         await navigator.clipboard.writeText(shareUrl).catch(function () {});
-      } else if (typeof CopyToClipboard === "function") {
-        CopyToClipboard(shareUrl, "");
       }
-      finishLinkShare("가격예측 단축 공유 링크가 복사되었습니다.");
+      if (typeof toastr !== "undefined" && typeof toastr.info === "function") toastr.info("가격예측 단축 공유 링크가 복사되었습니다.");
     } catch (err) {
       console.error("[PricePrediction] sharePricePredictionShortLink error:", err);
       finishLinkShare("공유 링크 생성 중 오류가 발생했습니다.");

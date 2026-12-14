@@ -1354,6 +1354,7 @@
 
           // 1200x630 동적 OG 카드 생성 + 공용 Share Hub 업로드 -> 단축 URL(/realplanner/s/{id})
           var shareUrl = fallbackUrl;
+          var ogImageUrl = "";
           try {
             var ogCanvas = renderPlannerOgCanvas(shareTitle, totalMin, totalDist);
             var blob = await new Promise(function (resolve) {
@@ -1382,9 +1383,43 @@
             var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
             if (resp.ok) {
               var resJson = await resp.json();
-              if (resJson && resJson.ok && resJson.shareUrl) shareUrl = resJson.shareUrl;
+              if (resJson && resJson.ok && resJson.shareUrl) {
+                shareUrl = resJson.shareUrl;
+                ogImageUrl = resJson.imageUrl || "";
+              }
             }
           } catch (_) {}
+
+          var openPlannerShareModal = function () {
+            var old = document.getElementById("rp-share-sheet-modal");
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+            var wrap = document.createElement("div");
+            wrap.id = "rp-share-sheet-modal";
+            wrap.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+            wrap.onclick = function (e) { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+            var card = document.createElement("div");
+            card.style.cssText = "width:100%;max-width:360px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;";
+            card.innerHTML = "<div style='display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #eef2f6;'><span style='font-size:14px;font-weight:700;'>코스 공유하기</span><button type='button' id='rpShareClose' style='border:none;background:transparent;font-size:18px;color:#64748b;cursor:pointer;'>×</button></div>"
+              + (ogImageUrl ? "<div style='background:#f6f7f9;border-bottom:1px solid #eef2f6;'><img src='" + ogImageUrl + "' style='width:100%;aspect-ratio:1200/630;object-fit:cover;display:block;' /></div>" : "")
+              + "<div style='padding:14px 16px;display:flex;flex-direction:column;gap:10px;'>"
+              + "<div style='font-size:13px;font-weight:700;'>" + shareTitle + "</div>"
+              + "<div style='font-size:11.5px;color:#64748b;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;'>" + shareUrl + "</div>"
+              + (navigator.share ? "<button type='button' id='rpShareNative' style='width:100%;padding:10px;border-radius:8px;border:none;background:#E43B46;color:#fff;font-size:13px;font-weight:700;cursor:pointer;'>앱 선택해서 공유하기</button>" : "")
+              + "<button type='button' id='rpShareCopy' style='width:100%;padding:9px;border-radius:8px;border:1px solid #dce2eb;background:#f8fafc;color:#273247;font-size:12.5px;font-weight:700;cursor:pointer;'>링크 복사</button>"
+              + "</div>";
+            wrap.appendChild(card);
+            document.body.appendChild(wrap);
+            var closeFn = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+            $("rpShareClose").onclick = closeFn;
+            if ($("rpShareNative")) {
+              $("rpShareNative").onclick = function () {
+                navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).then(closeFn).catch(function (e) { if (e && e.name === "AbortError") closeFn(); });
+              };
+            }
+            $("rpShareCopy").onclick = function () {
+              copyTextToClipboard(shareUrl).then(function () { showToast("단축 공유 링크가 복사되었습니다."); closeFn(); });
+            };
+          };
 
           if (navigator.share) {
             navigator.share({
@@ -1393,14 +1428,10 @@
               url: shareUrl
             }).catch(function (err) {
               if (err && err.name === "AbortError") return;
-              copyTextToClipboard(shareUrl)
-                .then(function () { showToast("단축 공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
-                .catch(function () { showToast("공유 링크를 복사하지 못했습니다."); });
+              openPlannerShareModal();
             });
           } else {
-            copyTextToClipboard(shareUrl)
-              .then(function () { showToast("단축 공유 링크가 복사되었습니다. 링크를 열면 동일한 코스가 표시됩니다."); })
-              .catch(function () { showToast("공유 링크를 복사하지 못했습니다."); });
+            openPlannerShareModal();
           }
         } finally {
           finishBtn();
