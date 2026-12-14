@@ -16,6 +16,71 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/spoqa-han-sans/3.2.1/css/SpoqaHanSansNeo.min.css" rel="stylesheet" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <title>리얼랭커스 평면도</title>
+  <script>
+    // 2026-12-14: 3D 평면도 공유 링크(/fp/{id} 또는 ?code=) 진입 시 모바일 앱 실행 + 미설치 웹(?web=1) 안전 폴백
+    (function () {
+      var ua = navigator.userAgent.toLowerCase();
+      var isIOS = /iphone|ipad|ipod/i.test(ua);
+      var isAndroid = /android/i.test(ua);
+      var isOurApp = (typeof window !== "undefined" && Boolean(window.Android)) ||
+        ua.indexOf("_ios_app") > -1 ||
+        ua.indexOf("aptrank") > -1;
+      var hasShared = (typeof window !== "undefined" && window.__SHARED_FLOORPLAN__ && window.__SHARED_FLOORPLAN__.code) ||
+        (location.search && location.search.indexOf("code=") > -1);
+      var isEmbed = location.search && location.search.indexOf("embed=1") > -1;
+      if (!hasShared || isOurApp || isEmbed || location.search.indexOf("web=1") > -1) return;
+
+      var isKakao = ua.indexOf("kakaotalk") > -1;
+      var isInApp = isKakao || ua.indexOf("naver") > -1 || ua.indexOf("fban") > -1 ||
+        ua.indexOf("fbav") > -1 || ua.indexOf("instagram") > -1 || ua.indexOf("line") > -1 ||
+        ua.indexOf("band") > -1 || ua.indexOf("everytime") > -1;
+
+      var targetUrl = location.href;
+      if (isAndroid && location.search.indexOf("inappfallback=1") > -1) {
+        var cleanUrl = targetUrl.replace(/([?&])inappfallback=1(&|$)/, "$1").replace(/[?&]$/, "");
+        var cleanWebUrl = cleanUrl + (cleanUrl.indexOf("?") > -1 ? "&" : "?") + "web=1";
+        var noProto = cleanWebUrl.replace(/^https?:\/\//i, "");
+        if (window.history && window.history.replaceState) {
+          try { window.history.replaceState(null, "", cleanUrl); } catch (e) {}
+        }
+        location.href = "intent://" + noProto + "#Intent;scheme=https;package=com.android.chrome;end;";
+        setTimeout(function () {
+          if (isKakao) location.href = "kakaotalk://inappbrowser/close";
+          else { try { window.close(); } catch (e) {} }
+        }, 200);
+        return;
+      }
+
+      if (isAndroid) {
+        var sep = targetUrl.indexOf("?") > -1 ? "&" : "?";
+        var fallbackUrl = targetUrl + sep + (isInApp ? "inappfallback=1" : "web=1");
+        location.href = "intent://main#Intent;scheme=realrankus;package=com.aptrank.app;S.URL=" +
+          encodeURIComponent(targetUrl) + ";S.browser_fallback_url=" + encodeURIComponent(fallbackUrl) + ";end;";
+        if (isInApp) {
+          setTimeout(function () {
+            if (isKakao) location.href = "kakaotalk://inappbrowser/close";
+            else { try { window.close(); } catch (e) {} }
+          }, 900);
+        }
+      } else if (isIOS && isInApp) {
+        var clickedAt = +new Date();
+        var iosWebUrl = targetUrl + (targetUrl.indexOf("?") > -1 ? "&" : "?") + "web=1";
+        location.href = "realrankus://main?url=" + encodeURIComponent(targetUrl);
+        setTimeout(function () {
+          if (+new Date() - clickedAt < 1500) {
+            if (isKakao) {
+              location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(iosWebUrl);
+              setTimeout(function () { location.href = "kakaoweb://closeBrowser"; }, 200);
+            } else {
+              try { window.open(iosWebUrl, "_blank"); } catch (e) {}
+            }
+          } else if (isKakao) {
+            location.href = "kakaoweb://closeBrowser";
+          }
+        }, 450);
+      }
+    })();
+  </script>
   <script type="importmap">
     {
       "imports": {
@@ -945,6 +1010,135 @@
     .btn-capture-desktop:active {
       transform: scale(0.94);
     }
+    /* 2026-12-14: 평면도보기 캡쳐 버튼 하단 공유하기 버튼 (PC/모바일 고정 앵커 + 진행률 Pill 확장) */
+    @keyframes fpShareSpin { to { transform: rotate(360deg); } }
+    .fp-share-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      min-width: 14px;
+      min-height: 14px;
+      flex: 0 0 14px;
+      flex-shrink: 0;
+      border: 2px solid rgba(39, 50, 71, 0.22);
+      border-top-color: #273247;
+      border-radius: 50%;
+      animation: fpShareSpin 0.75s linear infinite;
+    }
+    .btn-share-desktop {
+      position: fixed;
+      right: 18px;
+      bottom: 28px;
+      z-index: 25;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border-radius: 23px;
+      background: #ffffff;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      color: #273247;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      white-space: nowrap;
+      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease;
+      outline: none;
+    }
+    .btn-share-desktop:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .btn-share-desktop .fp-share-ico {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      flex-shrink: 0;
+      opacity: 1;
+      transition: opacity 0.14s ease;
+    }
+    .btn-share-desktop .fp-share-prog,
+    .mr-share-btn .fp-share-prog {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #273247;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.14s ease;
+    }
+    .btn-share-desktop.is-sharing {
+      width: 214px;
+      pointer-events: none;
+      cursor: default;
+    }
+    .btn-share-desktop.is-sharing .fp-share-ico,
+    .mr-share-btn.is-sharing .fp-share-ico {
+      opacity: 0;
+    }
+    .btn-share-desktop.is-sharing .fp-share-prog,
+    .mr-share-btn.is-sharing .fp-share-prog {
+      opacity: 1;
+    }
+    .mr-share-anchor {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      align-self: center;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .mr-share-btn {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 21px;
+      padding: 0;
+      background: #ffffff;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #273247;
+      overflow: hidden;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease;
+    }
+    .mr-share-btn .fp-share-ico {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      flex-shrink: 0;
+      opacity: 1;
+      transition: opacity 0.14s ease;
+    }
+    .mr-share-btn.is-sharing {
+      width: 208px;
+      z-index: 40;
+      pointer-events: none;
+      cursor: default;
+    }
     .capture-flash {
       position: fixed;
       inset: 0;
@@ -1041,6 +1235,7 @@
     @media (max-width: 768px) {
       .desktop-collapse-btn { display: none !important; }
       .btn-capture-desktop { display: none !important; }
+      .btn-share-desktop { display: none !important; }
       .mobile-right-tools { display: flex; }
       .mobile-quickbar { display: none !important; }
       .sheet-backdrop { display: none !important; }
@@ -1309,8 +1504,18 @@
     </div>
     <label class="mr-label-card" for="mr-labels-chk"><input type="checkbox" id="mr-labels-chk" checked /><span>이름표시</span></label>
     <button type="button" class="mr-capture-btn" id="mr-capture" title="화면 캡처" aria-label="화면 캡처"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <div class="mr-share-anchor">
+      <button type="button" class="mr-share-btn" id="mr-share" title="평면도 공유" aria-label="평면도 공유">
+        <span class="fp-share-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>
+        <span class="fp-share-prog"><span class="fp-share-spinner"></span><span class="fp-share-status">썸네일 생성 중입니다 (<span class="fp-share-pct">0%</span>)</span></span>
+      </button>
+    </div>
   </div>
   <button type="button" id="btn-capture-desktop" class="btn-capture-desktop" title="화면 캡처 저장" aria-label="화면 캡처 저장"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button type="button" id="btn-share-desktop" class="btn-share-desktop" title="평면도 공유하기" aria-label="평면도 공유하기">
+    <span class="fp-share-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>
+    <span class="fp-share-prog"><span class="fp-share-spinner"></span><span class="fp-share-status">썸네일 생성 중입니다 (<span class="fp-share-pct">0%</span>)</span></span>
+  </button>
   <div class="mobile-quickbar" id="mobile-quickbar">
     <button class="mq-btn mq-btn-primary" id="mq-open-sheet">평형 / 메뉴</button>
   </div>
@@ -5145,8 +5350,9 @@
 
         const urlJson = new URLSearchParams(window.location.search).get("json");
         const qs = new URLSearchParams(window.location.search);
-        const urlCode = qs.get("code");
-        const urlType = qs.get("type");
+        const sharedFp = (typeof window !== "undefined" && window.__SHARED_FLOORPLAN__) || null;
+        const urlCode = qs.get("code") || (sharedFp && sharedFp.code ? String(sharedFp.code) : "");
+        const urlType = qs.get("type") || (sharedFp && sharedFp.type ? String(sharedFp.type) : "");
         if (urlJson) {
           loadFloorplanUrl(urlJson, `불러옴: ${urlJson}`);
         } else if (urlCode) {
@@ -5426,7 +5632,8 @@
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     }
-    async function captureFloorplanScreenshot() {
+    async function captureFloorplanScreenshot(opts) {
+      const returnShareBlob = Boolean(opts && opts.returnShareBlob);
       try {
         if (document.fonts && document.fonts.load) {
           await Promise.allSettled([
@@ -5740,6 +5947,32 @@
         ctx.fillStyle = "#E43B46";
         ctx.font = `800 14.5px ${FONT}`;
         ctx.fillText("리얼랭커스", W - 20 - domW, botY + BOT_H / 2);
+        if (returnShareBlob) {
+          const ogCanvas = document.createElement("canvas");
+          ogCanvas.width = 1200;
+          ogCanvas.height = 630;
+          const octx = ogCanvas.getContext("2d");
+          octx.fillStyle = "#f8fafc";
+          octx.fillRect(0, 0, 1200, 630);
+          const scale = Math.min(1200 / W, 630 / H);
+          const dw = Math.round(W * scale);
+          const dh = Math.round(H * scale);
+          const dx = Math.round((1200 - dw) / 2);
+          const dy = Math.round((630 - dh) / 2);
+          octx.drawImage(out, 0, 0, W, H, dx, dy, dw, dh);
+          const blob = await new Promise((resolve) => {
+            if (typeof ogCanvas.toBlob === "function") ogCanvas.toBlob((b) => resolve(b), "image/jpeg", 0.86);
+            else resolve(null);
+          });
+          return {
+            blob,
+            code: selectedComplexCode || "",
+            typeId,
+            cpxName,
+            exM2,
+            pyeong
+          };
+        }
         // Shutter flash + toast + PNG download
         const flashEl = document.getElementById("capture-flash");
         if (flashEl) {
@@ -5864,6 +6097,136 @@
     const dtCaptureBtn = document.getElementById("btn-capture-desktop");
     if (mrCaptureBtn) mrCaptureBtn.onclick = () => { captureFloorplanScreenshot(); mrCaptureBtn.blur(); };
     if (dtCaptureBtn) dtCaptureBtn.onclick = () => { captureFloorplanScreenshot(); dtCaptureBtn.blur(); };
+
+    // 2026-12-14: 3D 평면도 공용 단축 URL(/fp/{id}) + 1200x630 동적 OG 공유 + 진행률 Pill
+    async function shareFloorplanShortLink(triggerBtn) {
+      if (triggerBtn && triggerBtn.getAttribute("data-sharing") === "true") return;
+      const pctEl = triggerBtn ? triggerBtn.querySelector(".fp-share-pct") : null;
+      let pct = 10;
+      let pctTimer = null;
+      if (triggerBtn) {
+        triggerBtn.setAttribute("data-sharing", "true");
+        triggerBtn.classList.add("is-sharing");
+        if (pctEl) pctEl.textContent = pct + "%";
+        pctTimer = setInterval(() => {
+          if (pct < 86) {
+            pct += Math.max(2, Math.round((86 - pct) * 0.14));
+            if (pctEl) pctEl.textContent = pct + "%";
+          }
+        }, 160);
+      }
+
+      const finishFpShare = (msg) => {
+        clearInterval(pctTimer);
+        if (pctEl) pctEl.textContent = "100%";
+        setTimeout(() => {
+          if (triggerBtn) {
+            triggerBtn.classList.remove("is-sharing");
+            triggerBtn.removeAttribute("data-sharing");
+          }
+          if (pctEl) pctEl.textContent = "0%";
+          if (msg) {
+            const toastEl = document.getElementById("loading-toast");
+            const toastTxt = document.getElementById("loading-toast-text");
+            if (toastEl && toastTxt) {
+              toastTxt.textContent = msg;
+              toastEl.classList.add("show");
+              setTimeout(() => toastEl.classList.remove("show"), 2200);
+            }
+          }
+        }, 260);
+      };
+
+      try {
+        const cap = await captureFloorplanScreenshot({ returnShareBlob: true });
+        const cpxCode = (cap && cap.code) || selectedComplexCode || "";
+        const typeId = (cap && cap.typeId) || (currentData?.type_id || "");
+        const cpxName = (cap && cap.cpxName) || "아파트";
+        const areaInfo = (cap && cap.pyeong && cap.pyeong !== "-") ? ` (${cap.pyeong}평)` : "";
+        const shareTitle = `${cpxName} ${typeId !== "-" ? typeId : ""} 3D 평면도`.replace(/\s+/g, " ").trim();
+        const shareDesc = `${cpxName}${areaInfo} 3D 평면도와 공간 제원을 입체적으로 확인하세요 - 리얼랭커스`;
+        let shareUrl = `https://www.realrankus.com/floorplan3d/?code=${encodeURIComponent(cpxCode)}${typeId && typeId !== "-" ? "&type=" + encodeURIComponent(typeId) : ""}`;
+        let ogImageUrl = "";
+
+        try {
+          const form = new FormData();
+          form.append("type", "floorplan");
+          form.append("meta", JSON.stringify({
+            title: shareTitle,
+            description: shareDesc,
+            lang: "ko",
+            payload: { code: cpxCode, type: typeId !== "-" ? typeId : "", name: cpxName }
+          }));
+          if (cap && cap.blob) form.append("image", cap.blob, "og.jpg");
+          const resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });
+          if (resp.ok) {
+            const resJson = await resp.json();
+            if (resJson && resJson.ok && resJson.shareUrl) {
+              shareUrl = resJson.shareUrl;
+              ogImageUrl = resJson.imageUrl || "";
+            }
+          }
+        } catch (_) {}
+
+        finishFpShare("");
+        if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === "function") {
+          window.RRAnalytics.trackShare("floorplan_short");
+        }
+
+        const openFpShareModal = () => {
+          const old = document.getElementById("fp-share-sheet-modal");
+          if (old && old.parentNode) old.parentNode.removeChild(old);
+          const wrap = document.createElement("div");
+          wrap.id = "fp-share-sheet-modal";
+          wrap.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:16px;";
+          wrap.onclick = (e) => { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+          const card = document.createElement("div");
+          card.style.cssText = "width:100%;max-width:360px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;";
+          card.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #eef2f6;"><span style="font-size:14px;font-weight:700;">3D 평면도 공유하기</span><button type="button" id="fpShareClose" style="border:none;background:transparent;font-size:18px;color:#64748b;cursor:pointer;">×</button></div>`
+            + (ogImageUrl ? `<div style="background:#f8fafc;border-bottom:1px solid #eef2f6;"><img src="${ogImageUrl}" style="width:100%;aspect-ratio:1200/630;object-fit:cover;display:block;" /></div>` : "")
+            + `<div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">`
+            + `<div style="font-size:13px;font-weight:700;">${shareTitle}</div>`
+            + `<div style="font-size:11.5px;color:#64748b;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">${shareUrl}</div>`
+            + (navigator.share ? `<button type="button" id="fpShareNative" style="width:100%;padding:10px;border-radius:8px;border:none;background:#E43B46;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">앱 선택해서 공유하기</button>` : "")
+            + `<button type="button" id="fpShareCopy" style="width:100%;padding:9px;border-radius:8px;border:1px solid #dce2eb;background:#f8fafc;color:#273247;font-size:12.5px;font-weight:700;cursor:pointer;">링크 복사</button>`
+            + `</div>`;
+          wrap.appendChild(card);
+          document.body.appendChild(wrap);
+          const closeFn = () => { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+          document.getElementById("fpShareClose").onclick = closeFn;
+          const nativeBtn = document.getElementById("fpShareNative");
+          if (nativeBtn) {
+            nativeBtn.onclick = () => {
+              navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl }).then(closeFn).catch((e) => { if (e && e.name === "AbortError") closeFn(); });
+            };
+          }
+          document.getElementById("fpShareCopy").onclick = () => {
+            if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
+            closeFn();
+          };
+        };
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
+            return;
+          } catch (se) {
+            if (se && se.name === "AbortError") return;
+            openFpShareModal();
+            return;
+          }
+        }
+        openFpShareModal();
+      } catch (err) {
+        console.error("[floorplan3d] share failed:", err);
+        finishFpShare("공유 링크 생성 중 오류가 발생했습니다.");
+      }
+    }
+
+    const mrShareBtn = document.getElementById("mr-share");
+    const dtShareBtn = document.getElementById("btn-share-desktop");
+    if (mrShareBtn) mrShareBtn.onclick = () => { shareFloorplanShortLink(mrShareBtn); mrShareBtn.blur(); };
+    if (dtShareBtn) dtShareBtn.onclick = () => { shareFloorplanShortLink(dtShareBtn); dtShareBtn.blur(); };
 
     let lastAspectSign = window.innerWidth >= window.innerHeight;
     window.addEventListener("resize", () => {
@@ -6308,6 +6671,6 @@
     initCatalog();
     animate();
   </script>
-  <script defer src="../js/analytics_tracker.js?v=20261209_02"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261214_02"></script>
 </body>
 </html>

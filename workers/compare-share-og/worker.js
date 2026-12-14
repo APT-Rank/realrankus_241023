@@ -70,6 +70,15 @@ const SERVICE_CONFIG = {
     shortPrefix: "/p/",
     enShortPrefix: "/en/p/",
   },
+  floorplan: {
+    originPath: "/floorplan3d/index.html",
+    baseHref: "/floorplan3d/",
+    windowVar: "__SHARED_FLOORPLAN__",
+    defaultTitle: "리얼랭커스 3D 평면도",
+    defaultDesc: "아파트 3D 평면도와 공간 제원을 입체적으로 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/fp/",
+  },
 };
 
 function buildCorsHeaders(request, env) {
@@ -324,7 +333,7 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan)\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && hubImgMatch) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
@@ -377,6 +386,11 @@ export default {
     const predPage = url.pathname.match(/^(\/en)?\/p\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && predPage) {
       return handleShortPage(request, env, "pred", predPage[2], predPage[1] === "/en");
+    }
+
+    const fpPage = url.pathname.match(/^\/fp\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && fpPage) {
+      return handleShortPage(request, env, "floorplan", fpPage[1], false);
     }
 
     // 4) 헬스체크

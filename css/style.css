@@ -6394,8 +6394,18 @@
   transition: opacity 0.14s ease;
 }
 
+.radar-map-floating-share-btn .btn_progress_wrap .spinner-border {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
+  flex: 0 0 15px;
+  flex-shrink: 0;
+  border-width: 2px;
+}
+
 .radar-map-floating-share-btn.is-capturing {
-  width: 196px !important;
+  width: 218px !important;
   height: 52px !important;
   padding: 0 !important;
   pointer-events: none !important;

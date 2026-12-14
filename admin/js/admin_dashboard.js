@@ -149,6 +149,7 @@
     radar_short: "리얼레이더맵 공유",
     planner_short: "리얼플래너 공유",
     fly3d_short: "리얼fly맵 3D 공유",
+    floorplan_short: "3D 평면도 공유",
     talk_kakao: "단지톡 카카오 공유",
     talk_copy: "단지톡 링크 복사",
     kakao: "카카오톡 공유",
