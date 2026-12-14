@@ -616,7 +616,8 @@ $(document).ready(function () {
       if (typeof checkAndOpenSharedCompare === "function") {
         checkAndOpenSharedCompare();
       }
-      // 2026-12-14: 가격예측 단축 공유 링크(/p/{id} -> window.__SHARED_PRED__) 또는 ?predCode= 딥링크 복원
+      // 2026-12-14: 가격예측 단축 공유 링크(/p/{id} -> window.__SHARED_PRED__) 또는 ?predCode= 딥링크 예약
+      // 메인 지도·지역 데이터 초기화 순서를 깨지 않도록 예약만 해두고, updateRegion() 완료 후 로딩 해제와 함께 모달 표시
       if (!window._sharedPredHandled && typeof window.launchPricePredictionModal === "function") {
         var spPred = (window.__SHARED_PRED__ && window.__SHARED_PRED__.code) ? window.__SHARED_PRED__ : null;
         if (!spPred) {
@@ -642,7 +643,6 @@ $(document).ready(function () {
           var spName = String(spPred.name || "");
           var spGungu = String(spPred.gungu || "").trim();
 
-          // searchingData에서 해당 단지의 정확한 군구 코드(gungu) 및 단지명 보완 조회
           if (searchingData && Array.isArray(searchingData.data)) {
             for (var spi = 0; spi < searchingData.data.length; spi++) {
               if (String(searchingData.data[spi]["검색코드"]) === spCode) {
@@ -665,29 +665,13 @@ $(document).ready(function () {
             });
           }
 
-          var openSharedPredWithRanking = function (districtData) {
-            try { $("#pageLoadingBack").remove(); } catch (_) {}
-            window.launchPricePredictionModal(spCode, spAreaIdx, spArea, {
-              fromSharedLink: true,
-              aptName: spName,
-              rankingData: (districtData && Array.isArray(districtData.data)) ? districtData : undefined
-            });
+          window.__pendingShortPred = {
+            code: spCode,
+            area: spArea,
+            areaIdx: spAreaIdx,
+            name: spName,
+            gungu: spGungu
           };
-
-          // 해당 단지가 속한 시군구 JSON을 먼저 로드해 rankingData로 전달 (초기 aptData 미로드/타지역 불일치 방지)
-          if (spGungu && typeof fetchMonthlyJsonWithFallback === "function") {
-            fetchMonthlyJsonWithFallback(selectedMonth, spGungu + ".json", update_ver)
-              .then(function (districtJson) {
-                openSharedPredWithRanking(districtJson);
-              })
-              .catch(function () {
-                openSharedPredWithRanking(null);
-              });
-          } else {
-            setTimeout(function () {
-              openSharedPredWithRanking(null);
-            }, 350);
-          }
         }
       }
       regionMapData = (results[1] && results[1].data) ? results[1].data : [];
@@ -2659,13 +2643,43 @@ function updateTable(month, region) {
         }
       }
       complex_list_like_status();
-      if (!openedDetailFromMarker) {
+      var pendingShortPred = window.__pendingShortPred || null;
+      if (pendingShortPred) {
+        window.__pendingShortPred = null;
+      }
+      if (!openedDetailFromMarker && !pendingShortPred) {
         $("#pageLoadingBack").remove();
       }
       showHideListFiltered(aptData);
       notifyNativeAppReady();
       if (typeof window.rrScheduleAdjacentRegionPrefetch === "function") {
         window.rrScheduleAdjacentRegionPrefetch(month, region);
+      }
+
+      // 2026-12-14: 메인 지도/목록 초기화가 모두 끝난 뒤, 예약된 가격예측 공유 모달 표시 (로딩 화면 유지 후 자연스럽게 전환)
+      if (pendingShortPred && pendingShortPred.code && typeof window.launchPricePredictionModal === "function") {
+        var inCurrentAptData = aptData && Array.isArray(aptData.data) && aptData.data.some(function (row) {
+          return String(row["검색코드"]) === pendingShortPred.code;
+        });
+        var launchReadyShortPred = function (districtData) {
+          $("#pageLoadingBack").remove();
+          window.launchPricePredictionModal(pendingShortPred.code, pendingShortPred.areaIdx, pendingShortPred.area, {
+            fromSharedLink: true,
+            aptName: pendingShortPred.name,
+            rankingData: (districtData && Array.isArray(districtData.data)) ? districtData : undefined
+          });
+        };
+        if (inCurrentAptData || !pendingShortPred.gungu || typeof window.rrFetchMonthlyJson !== "function") {
+          launchReadyShortPred(null);
+        } else {
+          window.rrFetchMonthlyJson(selectedMonth, pendingShortPred.gungu + ".json", update_ver)
+            .then(function (districtJson) {
+              launchReadyShortPred(districtJson);
+            })
+            .catch(function () {
+              launchReadyShortPred(null);
+            });
+        }
       }
     }, function (error) {
       if (requestId !== latestRegionDataRequestId) return;
