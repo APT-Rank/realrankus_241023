@@ -443,6 +443,8 @@ function showCompareModalShell() {
   try { $("#pageLoadingBack").remove(); } catch (_) {}
 
   compareState.modalOpen = true;
+  compareState._justOpened = true;
+  compareState._wasLoading = false;
   modalEl.setAttribute("aria-hidden", "false");
   modalEl.onclick = function (e) {
     if (e.target === modalEl) closeCompareModal();
@@ -1324,30 +1326,73 @@ function syncCompareModalWidth() {
   }
 }
 
+var _compareRevealTimer = null;
+
 function renderCompareView() {
   var root = document.getElementById("compare5_root");
   if (!root) return;
 
+  if (_compareRevealTimer) {
+    clearTimeout(_compareRevealTimer);
+    _compareRevealTimer = null;
+  }
+
   syncCompareModalWidth();
   var anyLoading = compareState.slots.some(function (s) { return s.loading; });
   var isMob = isCompareMobileViewport();
+  var wasLoading = Boolean(compareState._wasLoading);
+  var justOpened = Boolean(compareState._justOpened);
+  compareState._wasLoading = anyLoading;
+  compareState._justOpened = false;
 
-  var html = "";
-  if (compareState.isSharedView) {
-    html += "<div class='cmp5-shared-banner' data-html2canvas-ignore='true'>"
-      + "<span class='cmp5-shared-pill'>" + (isCompareEn() ? "Shared Comparison" : "공유된 비교 결과") + "</span>"
-      + "<span class='cmp5-shared-desc'>" + (isCompareEn() ? "Viewing shared complexes" : "공유 링크로 전달된 비교 화면입니다") + "</span>"
-      + "</div>";
+  var buildHtml = function () {
+    var html = "";
+    if (compareState.isSharedView) {
+      html += "<div class='cmp5-shared-banner' data-html2canvas-ignore='true'>"
+        + "<span class='cmp5-shared-pill'>" + (isCompareEn() ? "Shared Comparison" : "공유된 비교 결과") + "</span>"
+        + "<span class='cmp5-shared-desc'>" + (isCompareEn() ? "Viewing shared complexes" : "공유 링크로 전달된 비교 화면입니다") + "</span>"
+        + "</div>";
+    }
+    html += isMob ? renderMobileCompareHtml(anyLoading) : renderPCCompareHtml(anyLoading);
+    return html;
+  };
+
+  var commitAndReveal = function (shouldFadeIn) {
+    root.innerHTML = buildHtml();
+    renderCompareFooter(isMob, anyLoading);
+
+    if (shouldFadeIn && !anyLoading) {
+      var bodyEl = root.querySelector(".cmp5-body, .cmp5-mob-body");
+      if (bodyEl) {
+        bodyEl.classList.add("is-entering");
+        void bodyEl.offsetHeight;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (bodyEl && bodyEl.parentNode) {
+              bodyEl.classList.remove("is-entering");
+            }
+          });
+        });
+      }
+    }
+  };
+
+  // 로딩 완료 전환 시: 스피너를 먼저 부드럽게 페이드아웃(160ms)한 뒤 카드를 페이드인(380ms)
+  if (wasLoading && !anyLoading) {
+    var loaderEl = root.querySelector(".cmp5-loading-box");
+    if (loaderEl) {
+      loaderEl.classList.add("is-fading-out");
+      _compareRevealTimer = setTimeout(function () {
+        _compareRevealTimer = null;
+        commitAndReveal(true);
+      }, 170);
+      return;
+    }
+    commitAndReveal(true);
+    return;
   }
 
-  if (isMob) {
-    html += renderMobileCompareHtml(anyLoading);
-  } else {
-    html += renderPCCompareHtml(anyLoading);
-  }
-
-  root.innerHTML = html;
-  renderCompareFooter(isMob, anyLoading);
+  commitAndReveal(justOpened && !anyLoading);
 }
 
 function renderCompareFooter(isMob, anyLoading) {
