@@ -1068,20 +1068,57 @@ function getCompareActionIconsHtml(isSmall) {
   var sz = isSmall ? "is-sm" : "";
   var en = isCompareEn();
   var html = "<div class='cmp5-icon-group' data-html2canvas-ignore='true'>";
-  // 적색 원형 이미지 캡쳐 버튼
+  // 적색 원형 이미지 캡쳐 버튼 (클릭 시 Pill 확장 + 진행률 %)
   html += "<button type='button' class='cmp5-circle-btn is-capture " + sz + "' onclick='captureCompareReport(this)' title='" + (en ? "Save image" : "비교 이미지 캡쳐 저장") + "' aria-label='Capture'>"
-    + "<i class='fa-solid fa-camera'></i>"
+    + "<span class='cmp5-btn-icon'><i class='fa-solid fa-camera'></i></span>"
+    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Saving (" : "이미지 저장 중 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
     + "</button>";
-  // 화이트 원형 공유 버튼
+  // 화이트 원형 공유 버튼 (클릭 시 Pill 확장 + 공유 이미지 생성 중 진행률)
   html += "<button type='button' class='cmp5-circle-btn is-share " + sz + "' onclick='shareCompareLink(\"link\", this)' title='" + (en ? "Copy share link" : "단축 공유 링크 복사") + "' aria-label='Share'>"
-    + "<i class='fa-solid fa-share-nodes'></i>"
+    + "<span class='cmp5-btn-icon'><i class='fa-solid fa-share-nodes'></i></span>"
+    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating share (" : "공유 이미지 생성 중 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
     + "</button>";
-  // 카카오 원형 공유 버튼
+  // 카카오 원형 공유 버튼 (클릭 시 Pill 확장 + 공유 이미지 생성 중 진행률)
   html += "<button type='button' class='cmp5-circle-btn is-kakao " + sz + "' onclick='shareCompareLink(\"kakao\", this)' title='" + (en ? "Share via KakaoTalk" : "카카오톡 공유하기") + "' aria-label='KakaoTalk'>"
-    + "<svg viewBox='0 0 24 24' width='" + (isSmall ? "14" : "16") + "' height='" + (isSmall ? "14" : "16") + "' fill='currentColor'><path d='M12 3C6.48 3 2 6.48 2 10.76c0 2.75 1.83 5.16 4.58 6.53l-.96 3.55c-.08.3.26.54.52.37l4.18-2.77c.55.08 1.11.12 1.68.12 5.52 0 10-3.48 10-7.8C22 6.48 17.52 3 12 3z'/></svg>"
+    + "<span class='cmp5-btn-icon'><svg viewBox='0 0 24 24' width='" + (isSmall ? "14" : "16") + "' height='" + (isSmall ? "14" : "16") + "' fill='currentColor'><path d='M12 3C6.48 3 2 6.48 2 10.76c0 2.75 1.83 5.16 4.58 6.53l-.96 3.55c-.08.3.26.54.52.37l4.18-2.77c.55.08 1.11.12 1.68.12 5.52 0 10-3.48 10-7.8C22 6.48 17.52 3 12 3z'/></svg></span>"
+    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating share (" : "공유 이미지 생성 중 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
     + "</button>";
   html += "</div>";
   return html;
+}
+
+function startCompareButtonProgress(btnEl) {
+  if (!btnEl) return { set: function () {}, stop: function () {} };
+  var pctEl = btnEl.querySelector(".cmp5-btn-pct");
+  var currentPct = 8;
+  btnEl.dataset.busy = "1";
+  btnEl.classList.add("is-busy");
+  if (pctEl) pctEl.textContent = currentPct + "%";
+
+  var timer = setInterval(function () {
+    if (currentPct < 88) {
+      currentPct += Math.max(1, Math.round((88 - currentPct) * 0.16));
+      if (pctEl) pctEl.textContent = currentPct + "%";
+    }
+  }, 160);
+
+  return {
+    set: function (p) {
+      if (p > currentPct) {
+        currentPct = Math.min(100, Math.round(p));
+        if (pctEl) pctEl.textContent = currentPct + "%";
+      }
+    },
+    stop: function () {
+      clearInterval(timer);
+      if (pctEl) pctEl.textContent = "100%";
+      setTimeout(function () {
+        btnEl.classList.remove("is-busy");
+        btnEl.dataset.busy = "0";
+        if (pctEl) pctEl.textContent = "0%";
+      }, 260);
+    }
+  };
 }
 
 function renderCompareView() {
@@ -2286,7 +2323,8 @@ function buildFallbackShareUrl() {
   return baseOrigin + qs;
 }
 
-async function createCompareShortShare() {
+async function createCompareShortShare(onProgress) {
+  var reportProgress = typeof onProgress === "function" ? onProgress : function () {};
   var slots = compareState.slots.filter(function (s) { return !!s.data; });
   var en = isCompareEn();
   var titleNames = slots.length <= 2
@@ -2298,7 +2336,10 @@ async function createCompareShortShare() {
   }).join(", ") + (slots.length > 3 ? (en ? (" +" + (slots.length - 3)) : (" 외 " + (slots.length - 3) + "곳")) : "")
     + (en ? " | RealRankus" : " | 주거, 교통, 인프라, 교육, 실거래가 비교 - 리얼랭커스");
 
+  reportProgress(28);
+  await new Promise(function (r) { requestAnimationFrame(r); });
   var ogCanvas = renderCompareOgCardCanvas("");
+  reportProgress(55);
   var blob = await new Promise(function (resolve) {
     if (typeof ogCanvas.toBlob === "function") {
       ogCanvas.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.85);
@@ -2306,6 +2347,7 @@ async function createCompareShortShare() {
       resolve(null);
     }
   });
+  reportProgress(70);
 
   var meta = {
     codes: slots.map(function (s) { return s.code; }),
@@ -2330,6 +2372,7 @@ async function createCompareShortShare() {
       method: "POST",
       body: form
     });
+    reportProgress(92);
     if (resp.ok) {
       var resJson = await resp.json();
       if (resJson && resJson.ok && resJson.shareUrl) {
@@ -2354,11 +2397,12 @@ async function createCompareShortShare() {
 }
 
 async function shareCompareLink(mode, btnEl) {
-  if (btnEl) btnEl.disabled = true;
+  if (btnEl && btnEl.dataset.busy === "1") return;
   var en = isCompareEn();
+  var prog = startCompareButtonProgress(btnEl);
   try {
-    showCompareToast(en ? "Creating share link..." : "공유 링크를 생성하는 중...");
-    var res = await createCompareShortShare();
+    var res = await createCompareShortShare(function (p) { prog.set(p); });
+    prog.set(100);
 
     if (mode === "kakao") {
       if (typeof Kakao !== "undefined" && Kakao.Share && typeof Kakao.Share.sendDefault === "function") {
@@ -2400,7 +2444,7 @@ async function shareCompareLink(mode, btnEl) {
     await copyCompareText(res.shareUrl);
     showCompareToast(en ? "Share link copied!" : "비교 공유 링크가 복사되었습니다!");
   } finally {
-    if (btnEl) btnEl.disabled = false;
+    prog.stop();
   }
 }
 
@@ -2426,15 +2470,12 @@ async function captureCompareReport(btnEl) {
     showCompareToast(en ? "Capture library not loaded." : "캡쳐 기능을 불러오지 못했습니다.");
     return;
   }
-  if (btnEl) {
-    if (btnEl.dataset.busy === "1") return;
-    btnEl.dataset.busy = "1";
-    btnEl.innerHTML = "<div class='spinner-border spinner-border-sm text-white' role='status'></div>";
-  }
+  if (btnEl && btnEl.dataset.busy === "1") return;
+  var prog = startCompareButtonProgress(btnEl);
 
   var stageWrap = null;
   try {
-    showCompareToast(en ? "Generating comparison image..." : "비교 리포트 이미지를 생성 중입니다...");
+    prog.set(22);
 
     // 모바일에서도 깔끔한 PC 5열 매트릭스 전체 규격으로 오프스크린 렌더링
     stageWrap = document.createElement("div");
@@ -2445,6 +2486,7 @@ async function captureCompareReport(btnEl) {
     document.body.appendChild(stageWrap);
 
     await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+    prog.set(42);
 
     var rawCanvas = await html2canvas(stageWrap, {
       scale: 2,
@@ -2454,6 +2496,7 @@ async function captureCompareReport(btnEl) {
       width: captureWidth,
       windowWidth: captureWidth
     });
+    prog.set(84);
 
     // 상/하단 리얼랭커스 표준 워터마크 합성
     var padX = 36;
@@ -2492,6 +2535,7 @@ async function captureCompareReport(btnEl) {
     ctx.fillText("realrankus.com", finalCanvas.width - padX, footY);
     ctx.textAlign = "left";
 
+    prog.set(95);
     var firstName = (compareState.slots[0] && compareState.slots[0].name ? compareState.slots[0].name : "단지").replace(/[\\/:*?"<>|\s]+/g, "_");
     var filename = (en ? "RealRankus_Compare_" : "리얼랭커스_단지비교_") + firstName + "_" + compareState.slots.length + "_" + fileStamp + ".png";
     var base64Data = finalCanvas.toDataURL("image/png");
@@ -2523,16 +2567,14 @@ async function captureCompareReport(btnEl) {
       document.body.removeChild(a);
     }
 
+    prog.set(100);
     showCompareToast(en ? "Comparison image saved!" : "비교 리포트 이미지를 저장했습니다.");
   } catch (err) {
     console.error("[complex_compare] capture failed:", err);
     showCompareToast(en ? "Failed to capture image." : "이미지 캡쳐 중 오류가 발생했습니다.");
   } finally {
     if (stageWrap && stageWrap.parentNode) stageWrap.parentNode.removeChild(stageWrap);
-    if (btnEl) {
-      btnEl.dataset.busy = "0";
-      btnEl.innerHTML = "<i class='fa-solid fa-camera'></i>";
-    }
+    prog.stop();
   }
 }
 
