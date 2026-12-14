@@ -496,6 +496,8 @@ function closeCompareModal(fromPopState) {
     compareState.modalHistoryPushed = false;
     try {
       if (window.history && window.history.state && window.history.state.compareModalOpen) {
+        compareState.ignoreNextPopState = true;
+        setTimeout(function () { compareState.ignoreNextPopState = false; }, 400);
         window.history.back();
       }
     } catch (_) {}
@@ -2452,6 +2454,8 @@ function closeComplexSearch(fromPopState) {
     compareState.searchHistoryPushed = false;
     try {
       if (window.history && window.history.state && window.history.state.compareSearchModal) {
+        compareState.ignoreNextPopState = true;
+        setTimeout(function () { compareState.ignoreNextPopState = false; }, 400);
         window.history.back();
       }
     } catch (_) {}
@@ -2462,6 +2466,10 @@ function closeComplexSearch(fromPopState) {
 
 // 모바일/브라우저 Back 버튼으로 검색 팝업 또는 비교 모달 닫기
 window.addEventListener("popstate", function () {
+  if (compareState.ignoreNextPopState) {
+    compareState.ignoreNextPopState = false;
+    return;
+  }
   if (compareState.searchOpen) {
     closeComplexSearch(true);
     return;

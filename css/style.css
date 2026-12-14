@@ -4836,14 +4836,17 @@
 /* 통합 검색 모달 4행 고정 + top 기준 고정 (키보드 리사이즈 및 select 재래스터화 깜빡임 제거) */
 #complex_compare_search {
   position: fixed;
-  top: 5vh;
-  bottom: 5vh;
+  top: 6vh;
+  bottom: 6vh;
   left: 0;
   width: 100%;
   height: auto;
   z-index: 3000;
   display: grid;
   grid-template-rows: 54px 50px 46px 1fr;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -4903,11 +4906,12 @@
 
 @media (max-width: 767px) {
   #complex_compare_search {
-    top: 0 !important;
+    top: 32px !important;
     bottom: 0 !important;
     left: 0 !important;
     width: 100% !important;
     height: auto !important;
+    border-radius: 16px 16px 0 0 !important;
   }
   #compareModal.cmp5-modal-overlay {
     padding: 0;
