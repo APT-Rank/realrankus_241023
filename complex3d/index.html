@@ -2627,12 +2627,9 @@
     <button type="button" class="capture-floating-btn" id="btn-capture-screenshot" title="스크린캡쳐 (PNG 저장)" aria-label="스크린캡쳐">
       <i class="fa-solid fa-camera"></i>
     </button>
-    <div class="share-floating-anchor" id="wrap-share-fly3d">
-      <button type="button" class="share-floating-btn" id="btn-share-fly3d" title="리얼fly맵 단축 링크 공유하기" aria-label="공유하기">
-        <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
-        <span class="btn_progress_wrap"><span class="share-floating-spinner"></span><span class="fly-share-status">썸네일 생성 중 (<span class="fly-share-pct">0%</span>)</span></span>
-      </button>
-    </div>
+    <button type="button" class="capture-floating-btn" id="btn-share-fly3d" title="리얼fly맵 단축 링크 공유하기" aria-label="공유하기">
+      <i class="fa-solid fa-share-nodes"></i>
+    </button>
   </div>
 
   <!-- Controls -->
@@ -4090,36 +4087,28 @@
             });
           }
 
-          // 2026-12-14: 리얼fly맵(3D) 단축 URL(/f/{id}) + 1200x630 동적 OG 공유 (진행률 Pill 적용)
+          // 2026-12-14: 리얼fly맵(3D) 단축 URL(/f/{id}) + 1200x630 동적 OG 공유 (카메라 캡쳐 버튼과 완전 동일한 로딩 인터랙션)
           var btnShareFly3d = document.getElementById('btn-share-fly3d');
           if (btnShareFly3d) {
             btnShareFly3d.addEventListener('click', async function () {
-              if (btnShareFly3d.classList.contains('is-sharing')) return;
-              var pctEl = btnShareFly3d.querySelector('.fly-share-pct');
-              var pct = 12;
-              btnShareFly3d.classList.add('is-sharing');
-              if (pctEl) pctEl.textContent = pct + '%';
-              var pctTimer = setInterval(function () {
-                if (pct < 86) {
-                  pct += Math.max(2, Math.round((86 - pct) * 0.16));
-                  if (pctEl) pctEl.textContent = pct + '%';
-                }
-              }, 160);
+              if (btnShareFly3d.classList.contains('is-capturing')) return;
+              var shareIconEl = btnShareFly3d.querySelector('i');
+              btnShareFly3d.classList.add('is-capturing');
+              btnShareFly3d.disabled = true;
+              if (shareIconEl) shareIconEl.className = 'fa-solid fa-spinner fa-spin';
 
               var finishFlyShare = function (toastMsg) {
-                clearInterval(pctTimer);
-                if (pctEl) pctEl.textContent = '100%';
-                setTimeout(function () {
-                  btnShareFly3d.classList.remove('is-sharing');
-                  if (pctEl) pctEl.textContent = '0%';
-                  if (toastMsg) {
-                    var t = document.createElement('div');
-                    t.textContent = toastMsg;
-                    t.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99999;background:#1e293b;color:#fff;padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.28);';
-                    document.body.appendChild(t);
-                    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2400);
-                  }
-                }, 260);
+                if (shareIconEl) shareIconEl.className = 'fa-solid fa-share-nodes';
+                btnShareFly3d.classList.remove('is-capturing');
+                btnShareFly3d.disabled = false;
+                if (typeof btnShareFly3d.blur === 'function') btnShareFly3d.blur();
+                if (toastMsg) {
+                  var t = document.createElement('div');
+                  t.textContent = toastMsg;
+                  t.style.cssText = 'position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99999;background:#1e293b;color:#fff;padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.28);';
+                  document.body.appendChild(t);
+                  setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2400);
+                }
               };
 
               try {
