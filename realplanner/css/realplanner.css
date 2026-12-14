@@ -912,11 +912,22 @@ body.is-embedded .rc-back-btn {
 }
 
 /* 2026-11-22: 좌측 하단 요약 바 우측 공유하기 버튼 */
+.rc-share-anchor {
+  position: relative;
+  width: 64px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
 .rc-share-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
+  width: 64px;
   height: 30px;
   padding: 0 11px;
   border-radius: 8px;
@@ -926,8 +937,9 @@ body.is-embedded .rc-back-btn {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  white-space: nowrap;
+  z-index: 15;
+  transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.15s ease, border-color 0.15s ease;
 }
 
 .rc-share-btn:hover {
@@ -941,12 +953,15 @@ body.is-embedded .rc-back-btn {
 }
 
 .rc-share-btn.is-busy {
+  width: 186px;
   background: #E43B46;
   border-color: #E43B46;
   color: #ffffff;
   pointer-events: none;
   border-radius: 9999px;
   padding: 0 12px;
+  z-index: 40;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
 }
 
 .rc-share-spinner {

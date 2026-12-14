@@ -1665,6 +1665,7 @@
 
   global.RealPlannerExport = {
     exportCourseScreenshot: exportCourseScreenshot,
-    exportCoursePdf: exportCoursePdf
+    exportCoursePdf: exportCoursePdf,
+    captureMapSnapshot: captureMapSnapshot
   };
 })(window);

@@ -1255,6 +1255,20 @@
         background: rgba(255, 255, 255, 0.78) !important;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
       }
+      .share-floating-anchor {
+        width: 36px !important;
+        height: 36px !important;
+      }
+      .share-floating-btn {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        font-size: 14px !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
+      }
+      .share-floating-btn.is-sharing {
+        width: 186px !important;
+      }
       .nav-toolbar .mobile-neighbor-toggle {
         display: flex;
         align-items: center;
@@ -2217,7 +2231,17 @@
     .capture-floating-btn:disabled {
       cursor: wait;
     }
+    .share-floating-anchor {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
     .share-floating-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44px;
       min-width: 44px;
       height: 44px;
       box-sizing: border-box;
@@ -2232,30 +2256,39 @@
       -webkit-backdrop-filter: blur(16px);
       box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
       color: #1e293b;
-      font-size: 15px;
+      font-size: 16px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.22s ease;
+      overflow: hidden;
+      z-index: 10;
+      transition: width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, color 0.2s ease;
     }
     .share-floating-btn .btn_progress_wrap {
-      display: none;
+      display: flex;
       align-items: center;
+      justify-content: center;
+      position: absolute;
+      inset: 0;
       gap: 6px;
       font-size: 12px;
       font-weight: 700;
       padding: 0 12px;
+      opacity: 0;
+      pointer-events: none;
     }
     .share-floating-btn.is-sharing {
+      width: 196px !important;
       background: #E43B46 !important;
       color: #ffffff !important;
       border-color: #E43B46 !important;
       pointer-events: none;
+      z-index: 9999 !important;
     }
     .share-floating-btn.is-sharing .btn_icon_wrap {
-      display: none;
+      opacity: 0;
     }
     .share-floating-btn.is-sharing .btn_progress_wrap {
-      display: inline-flex;
+      opacity: 1;
     }
     .share-floating-spinner {
       width: 13px;
@@ -2506,10 +2539,12 @@
     <button type="button" class="capture-floating-btn" id="btn-capture-screenshot" title="스크린캡쳐 (PNG 저장)" aria-label="스크린캡쳐">
       <i class="fa-solid fa-camera"></i>
     </button>
-    <button type="button" class="share-floating-btn" id="btn-share-fly3d" title="리얼fly맵 단축 링크 공유하기" aria-label="공유하기">
-      <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
-      <span class="btn_progress_wrap"><span class="share-floating-spinner"></span><span class="fly-share-status">공유 이미지 생성 중 (<span class="fly-share-pct">0%</span>)</span></span>
-    </button>
+    <div class="share-floating-anchor" id="wrap-share-fly3d">
+      <button type="button" class="share-floating-btn" id="btn-share-fly3d" title="리얼fly맵 단축 링크 공유하기" aria-label="공유하기">
+        <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+        <span class="btn_progress_wrap"><span class="share-floating-spinner"></span><span class="fly-share-status">공유 이미지 생성 중 (<span class="fly-share-pct">0%</span>)</span></span>
+      </button>
+    </div>
   </div>
 
   <!-- Controls -->
@@ -3739,6 +3774,7 @@
                     '#control-panel-expandable > div:nth-child(3)',
                     '#dong-selection-panel',
                     '#btn-capture-screenshot',
+                    '#wrap-share-fly3d',
                     '#btn-share-fly3d',
                     '#btn-pov-capture-screenshot',
                     '#btn-pov-mobile-capture',
@@ -4883,7 +4919,7 @@
                 if (navDock) navDock.style.display = isMobilePOVViewport() ? 'none' : '';
                 var capFloatBtn = document.getElementById('btn-capture-screenshot');
                 if (capFloatBtn) capFloatBtn.style.display = 'none';
-                var shareFloatBtn = document.getElementById('btn-share-fly3d');
+                var shareFloatBtn = document.getElementById('wrap-share-fly3d') || document.getElementById('btn-share-fly3d');
                 if (shareFloatBtn) shareFloatBtn.style.display = 'none';
 
                 if (layerNb && viewInstance && typeof viewInstance.getNeighborsVisible === 'function') {
@@ -4949,7 +4985,7 @@
             if (dongGroup) dongGroup.style.display = '';
             var capFloatBtn = document.getElementById('btn-capture-screenshot');
             if (capFloatBtn) capFloatBtn.style.display = '';
-            var shareFloatBtn = document.getElementById('btn-share-fly3d');
+            var shareFloatBtn = document.getElementById('wrap-share-fly3d') || document.getElementById('btn-share-fly3d');
             if (shareFloatBtn) shareFloatBtn.style.display = '';
 
             var cpReset = document.getElementById('cp-btn-reset');

@@ -1131,7 +1131,7 @@
       });
     }
 
-    function renderPlannerOgCanvas(shareTitle, totalMin, totalDist) {
+    function renderPlannerOgCanvas(shareTitle, totalMin, totalDist, mapCanvas) {
       var canvas = document.createElement("canvas");
       var W = 1200, H = 630;
       canvas.width = W;
@@ -1229,50 +1229,75 @@
         ctx.fillText("외 " + (state.course.length - maxList) + "개 단지 포함", 114, 536);
       }
 
-      // 우측 실제 위경도 좌표 기반 동선 미니맵
-      ctx.fillStyle = "#FFFFFF";
+      // 우측 실제 네이버 지도 + 경로/마커 스냅샷 (미지원 시 좌표 벡터 미니맵 폴백)
+      ctx.save();
       rr(676, 248, 468, 304, 12);
+      ctx.fillStyle = "#FFFFFF";
       ctx.fill();
-      ctx.strokeStyle = "#E2E8F0";
-      ctx.stroke();
+      ctx.clip();
 
-      var pts = state.course.filter(function (x) { return isFinite(Number(x.lat)) && isFinite(Number(x.lng)); });
-      if (pts.length >= 2) {
-        var minLat = Math.min.apply(null, pts.map(function (p) { return Number(p.lat); }));
-        var maxLat = Math.max.apply(null, pts.map(function (p) { return Number(p.lat); }));
-        var minLng = Math.min.apply(null, pts.map(function (p) { return Number(p.lng); }));
-        var maxLng = Math.max.apply(null, pts.map(function (p) { return Number(p.lng); }));
-        var spanLng = Math.max(0.002, maxLng - minLng);
-        var spanLat = Math.max(0.002, maxLat - minLat);
-        var mapX = function (lng) { return 720 + ((Number(lng) - minLng) / spanLng) * 380; };
-        var mapY = function (lat) { return 508 - ((Number(lat) - minLat) / spanLat) * 216; };
+      if (mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0) {
+        var mScale = Math.max(468 / mapCanvas.width, 304 / mapCanvas.height);
+        var dw = mapCanvas.width * mScale;
+        var dh = mapCanvas.height * mScale;
+        ctx.drawImage(mapCanvas, 676 + (468 - dw) / 2, 248 + (304 - dh) / 2, dw, dh);
+      } else {
+        // 벡터 미니맵 폴백 (배경 격자 + 경로선 + 1개 이상 마커)
+        ctx.fillStyle = "#EEF2F7";
+        ctx.fillRect(676, 248, 468, 304);
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 1;
+        for (var gx = 716; gx < 1144; gx += 48) {
+          ctx.beginPath(); ctx.moveTo(gx, 248); ctx.lineTo(gx, 552); ctx.stroke();
+        }
+        for (var gy = 284; gy < 552; gy += 48) {
+          ctx.beginPath(); ctx.moveTo(676, gy); ctx.lineTo(1144, gy); ctx.stroke();
+        }
+        var pts = state.course.filter(function (x) { return isFinite(Number(x.lat)) && isFinite(Number(x.lng)); });
+        if (pts.length >= 1) {
+          var minLat = Math.min.apply(null, pts.map(function (p) { return Number(p.lat); }));
+          var maxLat = Math.max.apply(null, pts.map(function (p) { return Number(p.lat); }));
+          var minLng = Math.min.apply(null, pts.map(function (p) { return Number(p.lng); }));
+          var maxLng = Math.max.apply(null, pts.map(function (p) { return Number(p.lng); }));
+          var spanLng = Math.max(0.002, maxLng - minLng);
+          var spanLat = Math.max(0.002, maxLat - minLat);
+          var mapX = function (lng) { return pts.length === 1 ? 910 : (724 + ((Number(lng) - minLng) / spanLng) * 372); };
+          var mapY = function (lat) { return pts.length === 1 ? 400 : (508 - ((Number(lat) - minLat) / spanLat) * 216); };
 
-        ctx.beginPath();
-        ctx.strokeStyle = "#C95B63";
-        ctx.lineWidth = 4;
-        pts.forEach(function (p, idx) {
-          var px = mapX(p.lng), py = mapY(p.lat);
-          if (idx === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
+          if (pts.length >= 2) {
+            ctx.beginPath();
+            ctx.strokeStyle = "#E43B46";
+            ctx.lineWidth = 4;
+            pts.forEach(function (p, idx) {
+              var px = mapX(p.lng), py = mapY(p.lat);
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+          }
 
-        pts.forEach(function (p, idx) {
-          var px = mapX(p.lng), py = mapY(p.lat);
-          ctx.fillStyle = idx === 0 ? "#E43B46" : "#2B3648";
-          ctx.beginPath();
-          ctx.arc(px, py, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#FFFFFF";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = "700 12px " + F;
-          ctx.textAlign = "center";
-          ctx.fillText(String(idx + 1), px, py + 4);
-          ctx.textAlign = "left";
-        });
+          pts.forEach(function (p, idx) {
+            var px = mapX(p.lng), py = mapY(p.lat);
+            ctx.fillStyle = idx === 0 ? "#E43B46" : "#2B3648";
+            ctx.beginPath();
+            ctx.arc(px, py, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "700 12px " + F;
+            ctx.textAlign = "center";
+            ctx.fillText(String(idx + 1), px, py + 4);
+            ctx.textAlign = "left";
+          });
+        }
       }
+      ctx.restore();
+      rr(676, 248, 468, 304, 12);
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
       ctx.fillStyle = "#64748B";
       ctx.font = "600 18px " + F;
@@ -1352,11 +1377,22 @@
             "총 " + state.course.length + "단지 / 예상 " + global.RealCrewRoute.formatDuration(totalMin) +
             " 소요 / 이동 " + global.RealCrewRoute.formatDistance(totalDist);
 
-          // 1200x630 동적 OG 카드 생성 + 공용 Share Hub 업로드 -> 단축 URL(/realplanner/s/{id})
+          // 1200x630 동적 OG 카드 생성 (실제 네이버 지도 + 마커 캡쳐 포함) + 공용 Share Hub 업로드
           var shareUrl = fallbackUrl;
           var ogImageUrl = "";
           try {
-            var ogCanvas = renderPlannerOgCanvas(shareTitle, totalMin, totalDist);
+            var snappedMapCanvas = null;
+            if (global.RealPlannerExport && typeof global.RealPlannerExport.captureMapSnapshot === "function") {
+              try {
+                if (global.RealCrewMap) {
+                  if (typeof global.RealCrewMap.renderMarkers === "function") global.RealCrewMap.renderMarkers();
+                  if (typeof global.RealCrewMap.renderRoute === "function") global.RealCrewMap.renderRoute(state.segments, -1);
+                }
+                var snapRes = await global.RealPlannerExport.captureMapSnapshot(null, 1.0);
+                if (snapRes && snapRes.canvas) snappedMapCanvas = snapRes.canvas;
+              } catch (_) {}
+            }
+            var ogCanvas = renderPlannerOgCanvas(shareTitle, totalMin, totalDist, snappedMapCanvas);
             var blob = await new Promise(function (resolve) {
               if (typeof ogCanvas.toBlob === "function") ogCanvas.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.86);
               else resolve(null);

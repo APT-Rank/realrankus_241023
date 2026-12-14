@@ -31,7 +31,9 @@
     (function () {
       try {
         var params = new URLSearchParams(window.location.search);
-        if (params.get("share") !== "1" || params.get("embedded") === "1") return;
+        var sharedRp = window.__SHARED_REALPLANNER__ || null;
+        var isSharedEntry = (params.get("share") === "1") || !!(sharedRp && Array.isArray(sharedRp.codes) && sharedRp.codes.length > 0);
+        if (!isSharedEntry || params.get("embedded") === "1") return;
         if (params.get("web") === "1") return;
 
         var ua = (navigator.userAgent || "").toLowerCase();
@@ -50,7 +52,17 @@
         var targetUrl = window.location.href;
         var sep = targetUrl.indexOf("?") > -1 ? "&" : "?";
         var webFallbackUrl = targetUrl + sep + "web=1";
-        var encodedShareQuery = encodeURIComponent(window.location.search.replace(/^\?/, ""));
+        var rawShareQuery = window.location.search.replace(/^\?/, "");
+        if (!rawShareQuery && sharedRp && Array.isArray(sharedRp.codes)) {
+          rawShareQuery =
+            "share=1" +
+            "&c=" + encodeURIComponent(sharedRp.codes.join(",")) +
+            "&d=" + (sharedRp.d !== 0 ? "1" : "0") +
+            "&v=" + (sharedRp.v === 1 ? "1" : "0") +
+            "&m=" + (sharedRp.m === "a" ? "a" : "m") +
+            (sharedRp.r ? "&r=" + encodeURIComponent(sharedRp.r) : "");
+        }
+        var encodedShareQuery = encodeURIComponent(rawShareQuery);
 
         if (params.get("inappfallback") === "1") {
           var cleanUrl = targetUrl
@@ -253,10 +265,12 @@
               <span class="rc-summary-label">소요</span>
             </div>
           </div>
-          <!-- 2026-11-22: 현재 코스 공유하기 버튼 -->
-          <button type="button" id="btnShareCourse" class="rc-share-btn" title="현재 답사 코스 링크 공유하기">
-            <i class="fa-solid fa-share-nodes"></i><span>공유</span>
-          </button>
+          <!-- 2026-11-22 & 2026-12-14: 현재 코스 공유하기 버튼 (고정 폭 앵커로 확장 시 좌측 밀림 방지) -->
+          <div class="rc-share-anchor">
+            <button type="button" id="btnShareCourse" class="rc-share-btn" title="현재 답사 코스 링크 공유하기">
+              <i class="fa-solid fa-share-nodes"></i><span>공유</span>
+            </button>
+          </div>
         </div>
         <div class="rc-summary-sub">
           <span class="rc-summary-dist">
