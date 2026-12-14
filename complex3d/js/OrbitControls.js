@@ -620,6 +620,8 @@
 
 			function handleTouchMoveRotate( event ) {
 
+				if ( ! event.touches || event.touches.length === 0 ) return;
+
 				if ( event.touches.length == 1 ) {
 
 					rotateEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
@@ -643,6 +645,8 @@
 
 			function handleTouchMovePan( event ) {
 
+				if ( ! event.touches || event.touches.length === 0 ) return;
+
 				if ( event.touches.length == 1 ) {
 
 					panEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
@@ -663,12 +667,18 @@
 
 			function handleTouchMoveDolly( event ) {
 
+				if ( ! event.touches || event.touches.length < 2 ) return;
+
 				const dx = event.touches[ 0 ].pageX - event.touches[ 1 ].pageX;
 				const dy = event.touches[ 0 ].pageY - event.touches[ 1 ].pageY;
 				const distance = Math.sqrt( dx * dx + dy * dy );
 				dollyEnd.set( 0, distance );
-				dollyDelta.set( 0, Math.pow( dollyEnd.y / dollyStart.y, scope.zoomSpeed ) );
-				dollyOut( dollyDelta.y );
+				if ( dollyStart.y > 0 ) {
+
+					dollyDelta.set( 0, Math.pow( dollyEnd.y / dollyStart.y, scope.zoomSpeed ) );
+					dollyOut( dollyDelta.y );
+
+				}
 				dollyStart.copy( dollyEnd );
 
 			}

@@ -32,6 +32,9 @@
     navigator.serviceWorker.register('serviceWorker_cc.js')
       .then((reg) => {
         console.log('Service Worker Registered!', reg);
+      })
+      .catch((err) => {
+        console.warn('Service Worker Registration skipped:', err);
       });
     }
   </script>

@@ -1017,12 +1017,12 @@ $(document).ready(function () {
 
   currentMenu = "aptrank"; //offcanvas
 
-  setOffcanvasMenu(); //offcanvas
+  if (typeof setOffcanvasMenu === "function") setOffcanvasMenu(); //offcanvas
 
-  setBottomMenu();
-  setAppDownloadModal();
+  if (typeof setBottomMenu === "function") setBottomMenu();
+  if (typeof setAppDownloadModal === "function") setAppDownloadModal();
 
-  requestReportModal();
+  if (typeof requestReportModal === "function") requestReportModal();
 
   $("#searchingBox").css({
     height: window.innerHeight - ($("#titleBar").height() + $("#selections").height() + $("#weight").height() + 39 + $("#linkToAptrank_bottom").height()),
