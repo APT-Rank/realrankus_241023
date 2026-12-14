@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ */
 function shortRegionName(rName){
   split_rName = rName.split(" ")
   if(split_rName[1] == "성남시" || split_rName[1] == "안양시" || split_rName[1] == "안산시" || split_rName[1] == "고양시" || split_rName[1] == "수원시" || split_rName[1] == "용인시"

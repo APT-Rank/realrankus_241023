@@ -1,4 +1,11 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-08: stabilize complex visit and like loading
+ * - 2026-12-09: unify complex detail sections and fix chart loading animation / manage error logs and harden login tracking
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ * - 2026-12-14: Modernize radarMap icons to Pill and minimal dot markers (Option B) / 리얼플래너·레이더맵·fly맵·가격예측 공용 단축 URL + 동적 OG(30일 자동삭제) + 진행률 Pill 공유 확장 / 5대 서비스 공유 시 OS 앱 선택 공유창(navigator.share) 우선 실행 및 OG 미리보기 공유 모달 폴백 적용 / 리얼레이더맵 공유 버튼 52x52 규격 통일, 캡쳐 버튼 동시 실행 분리, 실제 레이더맵 OG 이미지 생성 및 세로 들림 수정 / 5대 서비스 전체 공유하기 버튼 로딩 문구를 '썸네일 생성 중입니다'로 통일 / 신규 5대 서비스 공유하기 이벤트 전체 RRAnalytics 및 Admin 대시보드 연동
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-02: 폰트 체계 정리
  */

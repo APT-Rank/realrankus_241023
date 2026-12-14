@@ -1,3 +1,8 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-08: stabilize social login callbacks
+ * - 2026-12-09: manage error logs and harden login tracking
+ */
 function showLoginLoading(){
 	var titleHtml = "<div class='popupTitle'>로그인</div>";      
 	var detailHtml = `

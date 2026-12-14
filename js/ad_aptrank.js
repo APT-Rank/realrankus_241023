@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-09: R2 cache architecture, immutable per-pyeong filter, area presets, and modal stability
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-09)]
  * - 2026-12-09: load_parrtnership 비동기 전환에 맞춰 show_partnership()에 partData 미로드 방어 코드 추가
  */

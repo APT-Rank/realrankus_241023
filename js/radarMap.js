@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-09: align chart style and real-price rows by pyeong band / manage error logs and harden login tracking
+ */
 var isEn = (window.parent && window.parent.LANG === 'en') || (window.opener && window.opener.LANG === 'en') || (sessionStorage.getItem('LANG') === 'en');
 
 var formatOptionDate = (dateStr) => {

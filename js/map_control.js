@@ -1,4 +1,10 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: calm clear-white visit/Talk rotating marker badges with TTL Firebase cache / center visit/Talk badge over marker and alternate with First Talk prompt / change marker visit/Talk badge rotation interval to 60 seconds
+ * - 2026-12-08: streamline visit counter storage and reads
+ * - 2026-12-09: R2 cache architecture, immutable per-pyeong filter, area presets, and modal stability
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-09)]
  * - 2026-12-07: 마커 방문자 및 랭커스톡 배지 순환 표시(60초 주기) 및 TTL 캐시 적용
  * - 2026-12-08: 최근 30일 방문자 수 조회 경량화

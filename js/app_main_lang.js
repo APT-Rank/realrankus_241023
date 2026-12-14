@@ -1,4 +1,13 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: open Price Prediction to all users and add slim AI forecast promo banner / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
+ * - 2026-12-08: restore original parent/child loader flow with identical visual design / stabilize complex visit and like loading
+ * - 2026-12-09: unify complex detail sections and fix chart loading animation / R2 cache architecture, immutable per-pyeong filter, area presets, and modal stability / manage error logs and harden login tracking
+ * - 2026-12-10: delay promo strip until list loads, sync mobile filter heights, stack admin error details on mobile / guard offcanvas hide and map resize against uninitialized libraries / guard SDK/modal/login calls, recover empty profile cache, and add master email
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ * - 2026-12-14: 최대 5단지 비교 UI 리팩토링, 이미지 캡쳐 및 단축 URL(/c/{id}) OG 공유 추가 / 리얼플래너·레이더맵·fly맵·가격예측 공용 단축 URL + 동적 OG(30일 자동삭제) + 진행률 Pill 공유 확장 / 가격예측 단축 공유 링크(/p/{id}, ?predCode=) 복원 시 launchPricePredictionModal 직접 호출 및 평형 매칭 수정 / 단지비교 공유 링크 진입 시 무한로딩 방지 다단계 Failsafe 및 재시도 UI 추가
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-09)]
  * - 2026-12-02: 단일 데이터셋 그라데이션 가격 차트 리디자인 및 Chart.js 3.9.1 업그레이드 / 실거래가/주택 테이블 리디자인(가격예측 컬럼 추가) 및 로그인 모달 z-index 수정 / 가격예측 모달(BIZ+GLI+Macro 엔진, 3D 임베드, Worker 보안 게이트웨이) 연동 추가 / 2026년 12월 업데이트 반영 및 가격예측 모달·차트 애니메이션 개선 / 가격예측 모달 모바일 UI, LOOCV·1년 백테스트, 3D 뷰 초기화 및 차트 애니메이션 개선 / 가격예측 준비중 게이트, 폰트 체계 정리, baseModal 톤앤매너 통일 및 차트 라벨 가림 수정 / 가격예측 허용 이메일 추가 및 캐시부스트 갱신
  * - 2026-12-03: 가격예측 공개 출시(Firebase 조회권, R2 카카오 이미지 카드 공유, 다크 CTA 배너) / baseModal 하단 버튼 간격 및 우측 원형 아이콘 디자인 통일

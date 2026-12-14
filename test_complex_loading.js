@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-08: stabilize complex visit and like loading / streamline visit counter storage and reads
+ */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

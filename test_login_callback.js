@@ -1,3 +1,8 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-08: stabilize social login callbacks
+ * - 2026-12-09: manage error logs and harden login tracking
+ */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

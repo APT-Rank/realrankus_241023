@@ -1,3 +1,11 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add mobile-first UX and Naver OAuth login for admin dashboard / switch admin login and dashboard to modern clear white theme / eliminate mobile horizontal overflow and switch font to Noto Sans KR / fix mobile select height, chart legend spacing, and KO/EN region labels / add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin
+ * - 2026-12-09: surface RTDB permission errors, scope AdminMetrics writes, and complete rules snippet / improve error diagnostics and mobile charts / manage error logs and harden login tracking / add dashboard loading skeletons
+ * - 2026-12-10: delay promo strip until list loads, sync mobile filter heights, stack admin error details on mobile
+ * - 2026-12-13: fixed sidebar, mobile floating filter sheet, clickable insights, and scroll-top button / collapse mobile nav-links into top-right hamburger menu
+ * - 2026-12-14: 신규 5대 서비스 공유하기 이벤트 전체 RRAnalytics 및 Admin 대시보드 연동
+ */
 (function () {
   "use strict";
 

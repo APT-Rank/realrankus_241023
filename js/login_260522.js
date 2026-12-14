@@ -1,4 +1,11 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / isolate admin dashboard in /admin and add all-services analytics tracker
+ * - 2026-12-08: stabilize social login callbacks
+ * - 2026-12-09: manage error logs and harden login tracking
+ * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-02: 로그인 모달 z-index 수정 / 가격예측 모달(BIZ+GLI+Macro 엔진, 3D 임베드, Worker 보안 게이트웨이) 연동 추가
  * - 2026-12-05: BIZ 지도 인터랙션 및 데이터 로딩 안정화

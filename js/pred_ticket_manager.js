@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / isolate admin dashboard in /admin and add all-services analytics tracker
+ * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-03: Firebase 기반 가격예측 조회권(티켓) 관리 모듈 신규 추가 / 카카오 공유 카드에 실예측가 반영 및 차트+시나리오 카드 캡처 적용 / 평형 잠금해제 키 점(.) 치환으로 Firebase RTDB 잘못된 키 오류 수정 / 카카오 공유 상태/문구 다듬기, 전체 A4 공유 카드 이미지 복원 및 공유 링크 평형 전환 잠금 / 동일 평형 하위 타입을 단일 조회권으로 그룹화하고 타 평형 전환 시에만 차감
  * - 2026-12-06: 가격예측 모달 부분 블러·명시적 조회권 차감·월간 무료 재열람 및 F12 우회 차단 적용

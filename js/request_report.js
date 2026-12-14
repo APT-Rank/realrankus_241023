@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ */
 function tSafe(key, fallback) {
   return (typeof t === 'function') ? t(key, fallback) : fallback;
 }

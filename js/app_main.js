@@ -1,4 +1,10 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: open Price Prediction to all users and add slim AI forecast promo banner / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
+ * - 2026-12-08: restore original parent/child loader flow with identical visual design / stabilize complex visit and like loading
+ * - 2026-12-09: manage error logs and harden login tracking
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-02: 단일 데이터셋 그라데이션 가격 차트 리디자인 및 Chart.js 3.9.1 업그레이드 / 실거래가/주택 테이블 리디자인(가격예측 컬럼 추가) 및 로그인 모달 z-index 수정 / 가격예측 모달(BIZ+GLI+Macro 엔진, 3D 임베드, Worker 보안 게이트웨이) 연동 추가 / 가격예측 모달 모바일 UI, LOOCV·1년 백테스트, 3D 뷰 초기화 및 차트 애니메이션 개선 / 가격예측 준비중 게이트, 폰트 체계 정리, baseModal 톤앤매너 통일 및 차트 라벨 가림 수정 / 가격예측 허용 이메일 추가 및 캐시부스트 갱신
  */

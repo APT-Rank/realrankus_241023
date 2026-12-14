@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin / add purple Admin PWA icon and fix mobile RankusTalk modal z-index stacking
+ */
 /* RealRankus Admin PWA Service Worker (Network-First, Scope: /admin/) */
 const CACHE_NAME = "rr-admin-v2";
 const SHELL_ASSETS = [

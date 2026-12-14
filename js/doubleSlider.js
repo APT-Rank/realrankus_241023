@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-09: R2 cache architecture, immutable per-pyeong filter, area presets, and modal stability
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-09)]
  * - 2026-12-09: 평형 필터 10/20/30/40/전체 캡슐 프리셋 선택(selectAreaPreset) 및 슬라이더 양방향 동기화(syncAreaPresetButtons) 추가
  */

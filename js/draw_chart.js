@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-09: unify complex detail sections and fix chart loading animation / R2 cache architecture, immutable per-pyeong filter, area presets, and modal stability
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-09)]
  * - 2026-12-02: 단일 데이터셋 그라데이션 가격 차트 리디자인 및 Chart.js 3.9.1 업그레이드 / 2026년 12월 업데이트 반영 및 가격예측 모달·차트 애니메이션 개선 / 가격예측 모달 모바일 UI, LOOCV·1년 백테스트, 3D 뷰 초기화 및 차트 애니메이션 개선 / 차트 라벨 가림 수정
  * - 2026-12-09: 수평 점수 막대 차트 좌에서 우 전용 애니메이션 고정 및 모달 표시 후 지연 마운트 적용 / hidden.bs.modal 시 연결된 대기 캔버스 보호

@@ -1,3 +1,7 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-09: unify complex detail sections and fix chart loading animation
+ */
 /**
  * 2026-12-09: 리얼랭커스 본 서비스(baseModal) 및 레이더맵(radarMap.html / #radarModal)
  * 주거 평형 표, 실거래가 카드, 매매가변동 카드/차트 단일 공용 모듈 (Single Source of Truth)

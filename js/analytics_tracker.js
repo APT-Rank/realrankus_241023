@@ -1,3 +1,9 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker
+ * - 2026-12-09: surface RTDB permission errors, scope AdminMetrics writes, and complete rules snippet / improve error diagnostics and mobile charts / manage error logs and harden login tracking
+ * - 2026-12-14: 신규 5대 서비스 공유하기 이벤트 전체 RRAnalytics 및 Admin 대시보드 연동
+ */
 /**
  * RealRankus All-Services Growth & Pain-Point Analytics Tracker
  * - Works on ALL services (with or without Firebase JS SDK loaded!)

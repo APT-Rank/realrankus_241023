@@ -1,3 +1,10 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: upgrade to procedural PBR facades (day/sunset/night), IBL env maps, and 3D rooftop modeling / guard syncArchitecturalTimeTextures before PBR materials initialize / add DEM terrain normal map, anisotropy, and context building PBR/Fake-AO/skirts / remove diagonal rooftop grid/facade mapping on apartments and surrounding buildings / align rooftop parapets/penthouse to per-line max floors on stepped buildings and fix 1-floor facade UV / normalize arc-length side UVs, vary night window lights, and unify seamless loading screen / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
+ * - 2026-12-08: add infra labels toggle, normal map text toggle, and mobile dong/infra label toggles
+ * - 2026-12-10: remove rooftop penthouse boxes and add camera-distance dynamic dong label decluttering / anchor dong labels above roofs and eliminate camera-move label flickering with hysteresis fade
+ * - 2026-12-14: complex3d: 지형 드레이핑, 기단부 옹벽 스커트, 정오 컬러 튜닝, 지하철역/학교 시각화 개선 / complex3d: 포토리얼 유리 인테리어 패럴랙스 셰이더, 3D 조경 수목, 4K 그림자 적용
+ */
 /**
  * ==========================================================================
  * RealRankers 3D Complex View & Solar Simulation Engine (Complex3dView)

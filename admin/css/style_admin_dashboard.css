@@ -1,3 +1,10 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add mobile-first UX and Naver OAuth login for admin dashboard / switch admin login and dashboard to modern clear white theme / eliminate mobile horizontal overflow and switch font to Noto Sans KR / fix mobile select height, chart legend spacing, and KO/EN region labels
+ * - 2026-12-09: improve error diagnostics and mobile charts / manage error logs and harden login tracking / add dashboard loading skeletons
+ * - 2026-12-10: delay promo strip until list loads, sync mobile filter heights, stack admin error details on mobile
+ * - 2026-12-13: fixed sidebar, mobile floating filter sheet, clickable insights, and scroll-top button / collapse mobile nav-links into top-right hamburger menu / use fixed 3x2 grid for mobile dashboard menu tabs
+ */
 /* RealRankus Private Admin Monitoring Dashboard — Modern Clear White Theme (Price Prediction Modal Style) */
 :root {
   --bg-canvas: #f8fafc;

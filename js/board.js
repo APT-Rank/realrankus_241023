@@ -1,3 +1,10 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / fix 8 comment bugs, block XSS, optimize rendering, and redesign clear white UI / remove blog registration and display area from comment modal / eliminate double dark backdrop on RankusTalk modals / replace Bootstrap comment modals with standalone slide-up/down overlay / add popstate Back-button stack, FocusTrap shield, and loginModal coordination / calm clear-white visit/Talk rotating marker badges with TTL Firebase cache
+ * - 2026-12-08: stabilize complex visit and like loading
+ * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ */
 function complex_list_like_status(){
 	var current_region_id = selectedSubRegion
 	//var current_region_id = "test_region"

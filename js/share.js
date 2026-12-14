@@ -1,4 +1,13 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add popstate Back-button stack, FocusTrap shield, and loginModal coordination / keep bottom navigation bar always visible on PC regardless of window height
+ * - 2026-12-08: stabilize complex visit and like loading / streamline visit counter storage and reads
+ * - 2026-12-09: manage error logs and harden login tracking
+ * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email
+ * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
+ * - 2026-12-14: 5대 단축 공유 링크 모바일 앱 딥링크 및 미설치 웹(?web=1) 안전 폴백 통일
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-05: BIZ 지도 인터랙션 및 데이터 로딩 안정화 / 가격예측 평형 매칭 정확도 개선 및 최근 실거래가 표시 추가
  * - 2026-12-06: PC 웹 뷰포트 높이 가변 레이아웃 적용 및 하단 메뉴바 여백 유지
