@@ -11,11 +11,7 @@
  * - 공유/캡쳐: 적색 원형 카메라 캡쳐(html2canvas 오프스크린 고해상도 + Android/iOS/Web 저장), 단축 링크(/c/{id}) + 1200x630 OG 카드 생성 + 카카오톡 공유
  */
 
-(function () {
-  if (typeof $ === "function") {
-    $("#complex_compare_search").hide();
-  }
-})();
+// #complex_compare_search는 CSS(visibility:hidden + translate3d(0,100%,0))로 오프스크린 대기 (display:none 사용 시 첫 슬라이드업 모션 스킵 방지)
 
 var COMPARE_MAX_SLOTS = 5;
 var COMPARE_MIN_SLOTS = 2;
@@ -2330,7 +2326,8 @@ function openCompareSearchModal(replaceIdx) {
   $("#complex_compare_search_list_wrapper").scrollTop(0);
   compareState.searchOpen = true;
 
-  // 2단계: 모달 아래 -> 위 부드러운 슬라이드업 (키보드 리사이즈와 겹치지 않도록 분리)
+  // 2단계: 모달 아래 -> 위 부드러운 슬라이드업 (배경 페이드와 동일 프레임에 동기 시작)
+  void bgEl.offsetHeight;
   if (searchEl) void searchEl.offsetHeight;
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
@@ -2348,7 +2345,7 @@ function openCompareSearchModal(replaceIdx) {
     } catch (_) {}
   }
 
-  // 3단계: 슬라이드업 완료(340ms) 후 단지 리스트를 부드럽게 페이드인
+  // 3단계: 슬라이드업 완료(380ms) 후 단지 리스트를 부드럽게 페이드인
   _compareSearchListTimer = setTimeout(function () {
     _compareSearchListTimer = null;
     if (!compareState.searchOpen) return;
@@ -2370,7 +2367,7 @@ function openCompareSearchModal(replaceIdx) {
         try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} }
       }
     }
-  }, 340);
+  }, 380);
 }
 
 function populateCompareSearchGungu(sidoCode, selectGungu) {
