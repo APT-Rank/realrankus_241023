@@ -1325,12 +1325,12 @@
       if (shareBtnEl) {
         shareBtnEl.dataset.busy = "1";
         shareBtnEl.classList.add("is-busy");
-        shareBtnEl.innerHTML = "<span class='rc-share-spinner'></span><span class='rc-share-status'>공유 이미지 생성 중 (10%)</span>";
+        shareBtnEl.innerHTML = "<span class='rc-share-spinner'></span><span class='rc-share-status'>썸네일 생성 중입니다 (10%)</span>";
         pctTimer = setInterval(function () {
           if (pct < 88) {
             pct += Math.max(2, Math.round((88 - pct) * 0.18));
             var st = shareBtnEl.querySelector(".rc-share-status");
-            if (st) st.textContent = "공유 이미지 생성 중 (" + pct + "%)";
+            if (st) st.textContent = "썸네일 생성 중입니다 (" + pct + "%)";
           }
         }, 150);
       }
@@ -1339,7 +1339,7 @@
         clearInterval(pctTimer);
         if (shareBtnEl) {
           var st = shareBtnEl.querySelector(".rc-share-status");
-          if (st) st.textContent = "공유 이미지 생성 중 (100%)";
+          if (st) st.textContent = "썸네일 생성 중입니다 (100%)";
           setTimeout(function () {
             shareBtnEl.classList.remove("is-busy");
             shareBtnEl.dataset.busy = "0";

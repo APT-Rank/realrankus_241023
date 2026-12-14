@@ -336,7 +336,7 @@
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-share-nodes'></i></span>",
       "      <span class='btn_progress_wrap'>",
       "        <span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>",
-      "        <span class='pred-share-status'>공유 이미지 생성 중 (<span class='pred-share-pct'>0%</span>)</span>",
+      "        <span class='pred-share-status'>썸네일 생성 중입니다 (<span class='pred-share-pct'>0%</span>)</span>",
       "      </span>",
       "    </button>",
       "    <button type='button' id='predShareFab' class='predShareFab' title='카카오톡 이미지카드 공유 (+3회 충전)' aria-label='카카오톡 이미지카드 공유' data-html2canvas-ignore='true'>",
@@ -3321,7 +3321,7 @@
       var imageWidth = 1200;
       var imageHeight = 848;
       if (shareBlob) {
-        setShareStatus("공유 이미지 준비 중...");
+        setShareStatus("썸네일 생성 중입니다...");
         try {
           imageUrl = await window.PredTicketManager.uploadShareCardToR2(shareBlob, {
             searchCode: cpxCode,
