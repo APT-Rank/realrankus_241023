@@ -1046,16 +1046,24 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       overflow: hidden;
       white-space: nowrap;
-      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
       outline: none;
     }
     @media (hover: hover) {
-      .btn-share-desktop:hover,
-      .mr-share-btn:hover {
+      .btn-share-desktop:hover {
         background: rgba(30, 41, 59, 0.96);
         border-color: rgba(228, 59, 70, 0.75);
         color: #ffffff;
+        transform: translateY(-1px);
       }
+      .mr-share-btn:hover {
+        background: rgba(30, 41, 59, 0.96);
+        border-color: rgba(228, 59, 70, 0.72);
+        color: #ffffff;
+      }
+    }
+    .btn-share-desktop:active {
+      transform: scale(0.94);
     }
     .btn-share-desktop .fp-share-ico {
       display: flex;
@@ -1127,7 +1135,13 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       outline: none;
-      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    .mr-share-btn:active {
+      transform: scale(0.93);
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.5);
+      color: #ffffff;
     }
     .mr-share-btn .fp-share-ico {
       display: flex;
