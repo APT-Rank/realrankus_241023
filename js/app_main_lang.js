@@ -695,6 +695,12 @@ $(document).ready(function () {
     })
     .catch(function (err) {
       console.error("Initial monthly data load failed:", err);
+      if (typeof checkAndOpenSharedCompare === "function") {
+        checkAndOpenSharedCompare();
+      }
+      if (window._sharedCompareHandled) {
+        try { $("#pageLoadingBack").remove(); } catch (_) {}
+      }
       notifyNativeAppLoadFailed();
     });
 

@@ -474,6 +474,9 @@ function showCompareModalShell() {
     $("#compareModal").modal("show");
   }
 
+  // 초기 페이지 로딩 오버레이가 비교 모달을 가리지 않도록 즉시 제거
+  try { $("#pageLoadingBack").remove(); } catch (_) {}
+
   $("#compareModal").css({ "z-index": "1200" });
   $(".modal-backdrop").css({ width: "100%", "z-index": "1100" });
 
@@ -497,11 +500,81 @@ function showCompareModalShell() {
 }
 
 // =========================================================================
-// Firebase RTDB 병렬 데이터 로딩
+// Firebase RTDB 병렬 데이터 로딩 (타임아웃 / 자동 재시도 / 무한로딩 Failsafe)
 // =========================================================================
 
+var COMPARE_SLOT_TIMEOUT_MS = 7000;
+var COMPARE_SLOW_HINT_MS = 4500;
+var COMPARE_HARD_WATCHDOG_MS = 16000;
+var _compareFetchRunId = 0;
+var _compareSlowTimer = null;
+var _compareWatchdogTimer = null;
+
+function clearCompareFetchTimers() {
+  if (_compareSlowTimer) {
+    clearTimeout(_compareSlowTimer);
+    _compareSlowTimer = null;
+  }
+  if (_compareWatchdogTimer) {
+    clearTimeout(_compareWatchdogTimer);
+    _compareWatchdogTimer = null;
+  }
+}
+
+function fetchFirebaseSlotOnce(gungu, code, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (!settled) {
+        settled = true;
+        reject(new Error("COMPARE_SLOT_TIMEOUT"));
+      }
+    }, timeoutMs);
+
+    try {
+      firebase.database().ref().child("complex_info").child(gungu).child(code).get()
+        .then(function (snapshot) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(snapshot);
+        })
+        .catch(function (err) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        });
+    } catch (syncErr) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(syncErr);
+      }
+    }
+  });
+}
+
 function fetchSingleCompareSlot(slot) {
-  var cacheKey = slot.gungu + "::" + slot.code;
+  // gungu 누락 시 검색 데이터에서 1회 보완 조회
+  if ((!slot.gungu || !String(slot.gungu).trim()) && slot.code) {
+    var fallbackItem = findSearchingItemByCode(slot.code);
+    if (fallbackItem && fallbackItem["gungu"]) {
+      slot.gungu = String(fallbackItem["gungu"]);
+      if (!slot.sido && fallbackItem["sido"]) slot.sido = String(fallbackItem["sido"]);
+      if (!slot.name && fallbackItem["아파트명"]) slot.name = String(fallbackItem["아파트명"]);
+    }
+  }
+
+  var safeGungu = String(slot.gungu || "").trim();
+  var safeCode = String(slot.code || "").trim();
+  if (!safeGungu || !safeCode) {
+    slot.loading = false;
+    slot.error = true;
+    return Promise.resolve(slot);
+  }
+
+  var cacheKey = safeGungu + "::" + safeCode;
   if (compareState.cache[cacheKey]) {
     slot.data = compareState.cache[cacheKey];
     slot.name = getCompareAptDisplayName(slot.data, slot.name);
@@ -518,38 +591,116 @@ function fetchSingleCompareSlot(slot) {
   }
 
   slot.loading = true;
-  return firebase.database().ref().child("complex_info").child(slot.gungu).child(slot.code).get()
-    .then(function (snapshot) {
-      if (snapshot && snapshot.exists && snapshot.exists()) {
-        var val = snapshot.val();
-        if (val) {
-          compareState.cache[cacheKey] = val;
-          slot.data = val;
-          slot.name = getCompareAptDisplayName(val, slot.name);
-          slot.deals = buildSlotDeals(val);
-          slot.loading = false;
-          slot.error = false;
-          return slot;
+  slot.error = false;
+
+  var attemptFetch = function (attempt) {
+    return fetchFirebaseSlotOnce(safeGungu, safeCode, COMPARE_SLOT_TIMEOUT_MS)
+      .then(function (snapshot) {
+        if (snapshot && snapshot.exists && snapshot.exists()) {
+          var val = snapshot.val();
+          if (val) {
+            compareState.cache[cacheKey] = val;
+            slot.data = val;
+            slot.name = getCompareAptDisplayName(val, slot.name);
+            slot.deals = buildSlotDeals(val);
+            slot.loading = false;
+            slot.error = false;
+            return slot;
+          }
         }
-      }
-      slot.loading = false;
-      slot.error = true;
-      return slot;
-    })
-    .catch(function (err) {
-      console.warn("[complex_compare] load failed:", slot.code, err && err.message);
-      slot.loading = false;
-      slot.error = true;
-      return slot;
-    });
+        slot.loading = false;
+        slot.error = true;
+        return slot;
+      })
+      .catch(function (err) {
+        if (attempt < 1) {
+          return new Promise(function (res) { setTimeout(res, 900); }).then(function () {
+            return attemptFetch(attempt + 1);
+          });
+        }
+        console.warn("[complex_compare] load failed:", safeCode, err && err.message);
+        slot.loading = false;
+        slot.error = true;
+        return slot;
+      });
+  };
+
+  return attemptFetch(0);
 }
 
 function fetchAllCompareSlots() {
+  clearCompareFetchTimers();
+  var runId = ++_compareFetchRunId;
+  compareState.slowLoading = false;
   renderCompareView();
+
+  // 4.5초 이상 걸리면 지연 안내 + 수동 재시도 버튼 노출
+  _compareSlowTimer = setTimeout(function () {
+    if (runId !== _compareFetchRunId) return;
+    if (compareState.slots.some(function (s) { return s.loading; })) {
+      compareState.slowLoading = true;
+      renderCompareView();
+    }
+  }, COMPARE_SLOW_HINT_MS);
+
+  // 16초 하드 워치독: 어떤 예외 상황에서도 무한 스피너 강제 해제
+  _compareWatchdogTimer = setTimeout(function () {
+    if (runId !== _compareFetchRunId) return;
+    var forced = false;
+    compareState.slots.forEach(function (s) {
+      if (s.loading) {
+        s.loading = false;
+        if (!s.data) s.error = true;
+        forced = true;
+      }
+    });
+    compareState.slowLoading = false;
+    if (forced) {
+      console.warn("[complex_compare] watchdog released stuck loading state");
+      renderCompareView();
+    }
+  }, COMPARE_HARD_WATCHDOG_MS);
+
   Promise.all(compareState.slots.map(fetchSingleCompareSlot)).then(function () {
+    if (runId !== _compareFetchRunId) return;
+    clearCompareFetchTimers();
+    compareState.slowLoading = false;
     saveCompareSlotsToStorage();
     renderCompareView();
   });
+}
+
+function retryFailedCompareSlots() {
+  if (!Array.isArray(compareState.slots) || compareState.slots.length === 0) return;
+  compareState.slots.forEach(function (s) {
+    if (!s.data || s.error || s.loading) {
+      s.error = false;
+      s.loading = true;
+    }
+  });
+  fetchAllCompareSlots();
+}
+
+function renderCompareLoadingBoxHtml() {
+  var en = isCompareEn();
+  var html = "<div class='cmp5-loading-box'>";
+  html += "<div class='spinner-border text-secondary' role='status'></div>";
+  if (compareState.slowLoading) {
+    html += "<div class='cmp5-loading-hint'>" + (en ? "Taking longer than usual. Check network or retry." : "데이터 응답이 지연되고 있습니다.") + "</div>";
+    html += "<button type='button' class='cmp5-retry-btn' onclick='retryFailedCompareSlots()'><i class='fa-solid fa-rotate-right'></i> " + (en ? "Retry" : "다시 시도") + "</button>";
+  }
+  html += "</div>";
+  return html;
+}
+
+function renderCompareErrorBoxHtml() {
+  var en = isCompareEn();
+  return "<div class='cmp5-error-box'>"
+    + "<i class='fa-solid fa-circle-exclamation cmp5-error-ico'></i>"
+    + "<div class='cmp5-error-title'>" + (en ? "Failed to load complex data." : "비교 단지 정보를 불러오지 못했습니다.") + "</div>"
+    + "<div class='cmp5-error-desc'>" + (en ? "Network may be unstable. Please try again." : "네트워크가 불안정하거나 일시적인 오류입니다. 다시 시도해 주세요.") + "</div>"
+    + "<button type='button' class='cmp5-retry-btn' onclick='retryFailedCompareSlots()'><i class='fa-solid fa-rotate-right'></i> " + (en ? "Reload" : "다시 불러오기") + "</button>"
+    + "</div>";
 }
 
 // =========================================================================
@@ -1233,11 +1384,23 @@ function renderPCCompareHtml(anyLoading) {
   html += "</div>"; // sticky header end
 
   if (anyLoading) {
-    html += "<div class='cmp5-loading-box'><div class='spinner-border text-secondary' role='status'></div></div>";
+    html += renderCompareLoadingBoxHtml();
+    return html;
+  }
+
+  var hasAnyLoadedPC = slots.some(function (s) { return !!s.data; });
+  if (!hasAnyLoadedPC) {
+    html += renderCompareErrorBoxHtml();
     return html;
   }
 
   html += "<div class='cmp5-body'>";
+  if (slots.some(function (s) { return s.error || !s.data; })) {
+    html += "<div class='cmp5-partial-warn' data-html2canvas-ignore='true'>"
+      + "<span>" + (en ? "Some complexes failed to load." : "일부 단지 정보를 불러오지 못했습니다.") + "</span>"
+      + "<button type='button' class='cmp5-retry-btn is-sm' onclick='retryFailedCompareSlots()'><i class='fa-solid fa-rotate-right'></i> " + (en ? "Retry" : "다시 시도") + "</button>"
+      + "</div>";
+  }
 
   // 2) 종합 차트 (최소/최대 자동 보정 4대 가치 레이더맵 + 등급 vs 가격 산점도)
   if (compareState.sectionTab === "all" || compareState.sectionTab === "summary") {
@@ -1734,8 +1897,13 @@ function renderMobileCompareHtml(anyLoading) {
   html += "</div>";
   html += "</div>"; // sticky end
 
-  if (anyLoading || !base || !base.data || !target || !target.data) {
-    html += "<div class='cmp5-loading-box'><div class='spinner-border text-secondary' role='status'></div></div>";
+  if (anyLoading) {
+    html += renderCompareLoadingBoxHtml();
+    return html;
+  }
+
+  if (!base || !base.data || !target || !target.data) {
+    html += renderCompareErrorBoxHtml();
     return html;
   }
 
@@ -2836,3 +3004,19 @@ window.addEventListener("resize", function () {
     }
   }, 180);
 });
+
+// 2026-12-14: 공유 링크(/c/{id}, ?compare=) 초기 부트 Failsafe
+// Searching_list.json 로딩이 지연되거나 실패해도 4.5초 후 공유 비교 모달 자동 복원
+(function scheduleSharedCompareBootFailsafe() {
+  var hasCompareLink = Boolean(
+    (window.__SHARED_COMPARE__ && Array.isArray(window.__SHARED_COMPARE__.codes) && window.__SHARED_COMPARE__.codes.length > 0) ||
+    (window.location.search && window.location.search.indexOf("compare=") > -1)
+  );
+  if (!hasCompareLink) return;
+  setTimeout(function () {
+    if (!window._sharedCompareHandled && typeof checkAndOpenSharedCompare === "function") {
+      try { $("#pageLoadingBack").remove(); } catch (_) {}
+      checkAndOpenSharedCompare();
+    }
+  }, 4500);
+})();
