@@ -604,6 +604,9 @@ $(document).ready(function () {
       if (typeof rebuildSearchingDataIndex === "function") {
         rebuildSearchingDataIndex(searchingData.data);
       }
+      if (typeof checkAndOpenSharedCompare === "function") {
+        checkAndOpenSharedCompare();
+      }
       regionMapData = (results[1] && results[1].data) ? results[1].data : [];
 
       for (var i in regionMapData) {
