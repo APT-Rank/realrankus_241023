@@ -4859,7 +4859,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease, visibility 0s linear 0.28s;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0.32s;
 }
 
 #complex_compare_search.is-open {
@@ -4867,7 +4867,7 @@
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease, visibility 0s linear 0s;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0s;
 }
 
 @media (min-width: 1024px) {
@@ -4913,6 +4913,31 @@
 #complex_compare_search_list_wrapper {
   min-height: 0;
   overflow-y: auto;
+  background: #ffffff;
+}
+
+#complex_compare_search_list {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#complex_compare_search_list.is-entering {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: none;
+}
+
+.cmp5-search-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 16px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 @media (max-width: 767px) {

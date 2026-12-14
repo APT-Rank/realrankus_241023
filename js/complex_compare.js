@@ -2261,10 +2261,16 @@ function promptCompareGuestLogin() {
 // 통합 전국 검색 모달 (+ 지역 탐색)
 // =========================================================================
 
+var _compareSearchListTimer = null;
+
 function openCompareSearchModal(replaceIdx) {
   if (compareState.isSharedView && (typeof login_status === "undefined" || !login_status)) {
     promptCompareGuestLogin();
     return;
+  }
+  if (_compareSearchListTimer) {
+    clearTimeout(_compareSearchListTimer);
+    _compareSearchListTimer = null;
   }
   compareState.searchReplaceIdx = replaceIdx;
   var en = isCompareEn();
@@ -2285,9 +2291,16 @@ function openCompareSearchModal(replaceIdx) {
   populateCompareSearchGungu(defSido, (replaceIdx !== null && compareState.slots[replaceIdx]) ? compareState.slots[replaceIdx].gungu : (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : ""));
 
   $("#compareInputSearch").val("");
-  renderCompareSearchByRegion();
 
-  // 단일 고정 백드롭 재사용 + CSS GPU 트랜지션(.is-open)으로 깜빡임 완전 제거
+  // 1단계: 슬라이드업 동안 메인 스레드가 막히지 않도록 경량 로딩 스피너만 먼저 표시
+  var listEl = document.getElementById("complex_compare_search_list");
+  if (listEl) {
+    listEl.classList.remove("is-entering");
+    listEl.innerHTML = "<div class='cmp5-search-loading'><div class='spinner-border spinner-border-sm text-secondary' role='status'></div><span>"
+      + (en ? "Loading complexes..." : "단지 목록을 불러오는 중...") + "</span></div>";
+  }
+
+  // 단일 고정 백드롭 재사용 + CSS 트랜지션(.is-open)
   var bgEl = document.getElementById("complex_compare_search_bg");
   if (!bgEl) {
     bgEl = document.createElement("div");
@@ -2299,6 +2312,7 @@ function openCompareSearchModal(replaceIdx) {
   if (searchEl) {
     searchEl.style.display = "";
     searchEl.style.opacity = "";
+    searchEl.style.visibility = "";
   }
   // Bootstrap #baseModal FocusTrap이 검색 팝업 입력창(#compareInputSearch)의 포커스를 가로채지 못하도록 캡처 단계에서 차단
   if (!window._cmp5FocusTrapBypassBound) {
@@ -2316,23 +2330,14 @@ function openCompareSearchModal(replaceIdx) {
   $("#complex_compare_search_list_wrapper").scrollTop(0);
   compareState.searchOpen = true;
 
-  // 모바일 키보드 즉시 표시를 위해 클릭 제스처 안에서 visibility를 먼저 열고 동기 focus() 실행 + 부드러운 슬라이드업
-  if (searchEl) {
-    searchEl.style.visibility = "visible";
-    void searchEl.offsetHeight;
-  }
-  var inpNow = document.getElementById("compareInputSearch");
-  if (inpNow) {
-    try { inpNow.focus({ preventScroll: true }); } catch (_) { try { inpNow.focus(); } catch (__) {} }
-  }
-
+  // 2단계: 모달 아래 -> 위 부드러운 슬라이드업 (키보드 리사이즈와 겹치지 않도록 분리)
+  if (searchEl) void searchEl.offsetHeight;
   requestAnimationFrame(function () {
-    if (!compareState.searchOpen) return;
-    bgEl.classList.add("is-open");
-    if (searchEl) {
-      searchEl.style.visibility = "";
-      searchEl.classList.add("is-open");
-    }
+    requestAnimationFrame(function () {
+      if (!compareState.searchOpen) return;
+      bgEl.classList.add("is-open");
+      if (searchEl) searchEl.classList.add("is-open");
+    });
   });
 
   // Back 버튼으로 검색 팝업만 닫히도록 히스토리 상태 추가
@@ -2343,14 +2348,29 @@ function openCompareSearchModal(replaceIdx) {
     } catch (_) {}
   }
 
-  // 일부 Android WebView에서 슬라이드 애니메이션 직후 포커스가 풀리는 경우 보강
-  setTimeout(function () {
+  // 3단계: 슬라이드업 완료(340ms) 후 단지 리스트를 부드럽게 페이드인
+  _compareSearchListTimer = setTimeout(function () {
+    _compareSearchListTimer = null;
     if (!compareState.searchOpen) return;
-    var inp = document.getElementById("compareInputSearch");
-    if (inp && document.activeElement !== inp) {
-      try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} }
+    if (listEl) listEl.classList.add("is-entering");
+    renderCompareSearchByRegion();
+    if (listEl) {
+      void listEl.offsetHeight;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (listEl && compareState.searchOpen) {
+            listEl.classList.remove("is-entering");
+          }
+        });
+      });
     }
-  }, 300);
+    if (!isCompareMobileViewport()) {
+      var inp = document.getElementById("compareInputSearch");
+      if (inp) {
+        try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} }
+      }
+    }
+  }, 340);
 }
 
 function populateCompareSearchGungu(sidoCode, selectGungu) {
@@ -2534,6 +2554,10 @@ function pickCompareSearchComplex(code, sido, gungu) {
 }
 
 function closeComplexSearch(fromPopState) {
+  if (_compareSearchListTimer) {
+    clearTimeout(_compareSearchListTimer);
+    _compareSearchListTimer = null;
+  }
   if (!compareState.searchOpen) return;
   compareState.searchOpen = false;
 
