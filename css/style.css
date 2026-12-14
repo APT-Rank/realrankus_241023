@@ -5456,10 +5456,10 @@
   pointer-events: none;
   background-image: linear-gradient(
     to right,
-    transparent calc(20% - 0.5px), #ffffff calc(20% - 0.5px), #ffffff calc(20% + 0.5px), transparent calc(20% + 0.5px),
-    transparent calc(40% - 0.5px), #ffffff calc(40% - 0.5px), #ffffff calc(40% + 0.5px), transparent calc(40% + 0.5px),
-    transparent calc(60% - 0.5px), #ffffff calc(60% - 0.5px), #ffffff calc(60% + 0.5px), transparent calc(60% + 0.5px),
-    transparent calc(80% - 0.5px), #ffffff calc(80% - 0.5px), #ffffff calc(80% + 0.5px), transparent calc(80% + 0.5px)
+    transparent 19.6%, #ffffff 19.6%, #ffffff 20.4%, transparent 20.4%,
+    transparent 39.6%, #ffffff 39.6%, #ffffff 40.4%, transparent 40.4%,
+    transparent 59.6%, #ffffff 59.6%, #ffffff 60.4%, transparent 60.4%,
+    transparent 79.6%, #ffffff 79.6%, #ffffff 80.4%, transparent 80.4%
   );
 }
 
@@ -6109,6 +6109,10 @@
 
 .cmp5-root.is-capture-clone .cmp5-sticky-col {
   position: static;
+}
+
+.cmp5-root.is-capture-clone .cmp5-bar-fill {
+  transition: none !important;
 }
 
 .compare-inline-toast {

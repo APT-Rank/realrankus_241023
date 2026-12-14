@@ -2578,6 +2578,58 @@ function copyCompareText(text) {
 // 이미지 캡쳐 (적색 원형 카메라 버튼 -> html2canvas 오프스크린 고해상도 저장)
 // =========================================================================
 
+async function rasterizeCompareStageSvgs(stageEl) {
+  var svgs = stageEl ? stageEl.querySelectorAll("svg") : [];
+  if (!svgs || !svgs.length) return;
+  var tasks = [];
+  for (var i = 0; i < svgs.length; i++) {
+    (function (svgEl) {
+      tasks.push(new Promise(function (resolve) {
+        try {
+          var vb = (svgEl.getAttribute("viewBox") || "0 0 400 268").trim().split(/\s+/);
+          var w = Number(vb[2]) || 400;
+          var h = Number(vb[3]) || 268;
+          var clone = svgEl.cloneNode(true);
+          clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+          clone.setAttribute("width", String(w));
+          clone.setAttribute("height", String(h));
+          clone.setAttribute("style", "font-family:" + COMPARE_FONT_STACK + ";");
+
+          var svgStr = new XMLSerializer().serializeToString(clone);
+          var svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var c = document.createElement("canvas");
+              c.width = w * 2;
+              c.height = h * 2;
+              var ctx = c.getContext("2d");
+              ctx.scale(2, 2);
+              ctx.drawImage(img, 0, 0, w, h);
+              var pngUrl = c.toDataURL("image/png");
+              var outImg = document.createElement("img");
+              outImg.src = pngUrl;
+              outImg.style.cssText = "width:100%;max-width:" + w + "px;height:auto;display:block;";
+              outImg.onload = function () {
+                if (svgEl.parentNode) svgEl.parentNode.replaceChild(outImg, svgEl);
+                resolve();
+              };
+              outImg.onerror = function () { resolve(); };
+            } catch (_) {
+              resolve();
+            }
+          };
+          img.onerror = function () { resolve(); };
+          img.src = svgDataUrl;
+        } catch (_) {
+          resolve();
+        }
+      }));
+    })(svgs[i]);
+  }
+  await Promise.all(tasks);
+}
+
 async function captureCompareReport(btnEl) {
   var en = isCompareEn();
   if (typeof html2canvas !== "function") {
@@ -2599,8 +2651,10 @@ async function captureCompareReport(btnEl) {
     stageWrap.innerHTML = "<div class='cmp5-root is-capture-clone'>" + renderPCCompareHtml(false) + "</div>";
     document.body.appendChild(stageWrap);
 
+    // html2canvas에서 SVG(레이더맵·산점도) 깨짐 방지를 위해 2x PNG 이미지로 사전 래스터화
+    await rasterizeCompareStageSvgs(stageWrap);
     await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
-    prog.set(42);
+    prog.set(45);
 
     var rawCanvas = await html2canvas(stageWrap, {
       scale: 2,
