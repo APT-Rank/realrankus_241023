@@ -2300,17 +2300,39 @@ function openCompareSearchModal(replaceIdx) {
     searchEl.style.display = "";
     searchEl.style.opacity = "";
   }
+  // Bootstrap #baseModal FocusTrap이 검색 팝업 입력창(#compareInputSearch)의 포커스를 가로채지 못하도록 캡처 단계에서 차단
+  if (!window._cmp5FocusTrapBypassBound) {
+    window._cmp5FocusTrapBypassBound = true;
+    document.addEventListener("focusin", function (e) {
+      if (!compareState.searchOpen && !compareState.modalOpen) return;
+      var sEl = document.getElementById("complex_compare_search");
+      var mEl = document.getElementById("compareModal");
+      if ((sEl && sEl.contains(e.target)) || (mEl && mEl.contains(e.target))) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
   $("#complex_compare_search_list_wrapper").scrollTop(0);
   compareState.searchOpen = true;
 
-  // 초기 상태(translateY(100%)) 강제 반영 후 2프레임 rAF로 아래→위 슬라이드업 트리거
-  if (searchEl) void searchEl.offsetHeight;
+  // 모바일 키보드 즉시 표시를 위해 클릭 제스처 안에서 visibility를 먼저 열고 동기 focus() 실행 + 부드러운 슬라이드업
+  if (searchEl) {
+    searchEl.style.visibility = "visible";
+    void searchEl.offsetHeight;
+  }
+  var inpNow = document.getElementById("compareInputSearch");
+  if (inpNow) {
+    try { inpNow.focus({ preventScroll: true }); } catch (_) { try { inpNow.focus(); } catch (__) {} }
+  }
+
   requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      if (!compareState.searchOpen) return;
-      bgEl.classList.add("is-open");
-      if (searchEl) searchEl.classList.add("is-open");
-    });
+    if (!compareState.searchOpen) return;
+    bgEl.classList.add("is-open");
+    if (searchEl) {
+      searchEl.style.visibility = "";
+      searchEl.classList.add("is-open");
+    }
   });
 
   // Back 버튼으로 검색 팝업만 닫히도록 히스토리 상태 추가
@@ -2321,14 +2343,14 @@ function openCompareSearchModal(replaceIdx) {
     } catch (_) {}
   }
 
-  // 모바일 소프트 키보드 리사이즈 충돌을 피하기 위해 PC에서만 자동 포커스
-  if (!isCompareMobileViewport()) {
-    setTimeout(function () {
-      if (!compareState.searchOpen) return;
-      var inp = document.getElementById("compareInputSearch");
-      if (inp) inp.focus();
-    }, 200);
-  }
+  // 일부 Android WebView에서 슬라이드 애니메이션 직후 포커스가 풀리는 경우 보강
+  setTimeout(function () {
+    if (!compareState.searchOpen) return;
+    var inp = document.getElementById("compareInputSearch");
+    if (inp && document.activeElement !== inp) {
+      try { inp.focus({ preventScroll: true }); } catch (_) { try { inp.focus(); } catch (__) {} }
+    }
+  }, 300);
 }
 
 function populateCompareSearchGungu(sidoCode, selectGungu) {
