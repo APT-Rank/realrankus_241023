@@ -1545,48 +1545,68 @@ function renderPCPriceSectionHtml(minW, colgroup) {
   } else {
     activeBands.forEach(function (bk) {
       var bandLabel = getCompareBandLabel(bk);
-      html += "<tr><td class='cmp5-sticky-col cmp5-td-label'>" + escapeCompareHtml(bandLabel) + "</td>";
+      var bandKey = "band::" + bk;
+      var isExpanded = !!compareState.expandedPriceBands[bandKey];
 
-      for (var i = 0; i < slots.length; i++) {
-        var s = slots[i];
-        var bandItems = (s.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) {
+      var perSlotItems = slots.map(function (s) {
+        return (s.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) {
           if (a.pyungVal !== b.pyungVal) return a.pyungVal - b.pyungVal;
           return a.supplyVal - b.supplyVal;
         });
+      });
 
-        if (bandItems.length === 0) {
-          html += "<td class='cmp5-td-val cmp5-empty'>" + compareT("ui.compare.no_area", "평형 없음", "No size") + "</td>";
-          continue;
-        }
+      var maxAllInBand = 0;
+      perSlotItems.forEach(function (arr) {
+        if (arr.length > maxAllInBand) maxAllInBand = arr.length;
+      });
+      var hasMoreInBand = maxAllInBand > 3;
+      var rowCount = Math.max(1, isExpanded ? maxAllInBand : Math.min(3, maxAllInBand));
 
-        var expandKey = s.code + "::" + bk;
-        var isExpanded = !!compareState.expandedPriceBands[expandKey];
-        var limit = isExpanded ? bandItems.length : 3;
-        var visibleItems = bandItems.slice(0, limit);
+      for (var r = 0; r < rowCount; r++) {
+        var isLastInBand = (r === rowCount - 1);
+        html += "<tr class='cmp5-price-row" + (isLastInBand ? " is-band-end" : "") + "'>";
 
-        var cellHtml = "<div class='cmp5-deal-stack'>";
-        visibleItems.forEach(function (item, rIdx) {
-          var pair = formatDealPricePair(item, en);
-          var detailKey = expandKey + "::" + rIdx;
-          var showMeta = !!compareState.expandedPriceCells[detailKey];
-          cellHtml += "<div class='cmp5-deal-item' onclick='toggleComparePriceMeta(\"" + escapeCompareHtml(detailKey) + "\")'>"
-            + "<div class='cmp5-deal-area'>" + formatCompareRpAreaCell(item.rawArea) + "</div>"
-            + "<div class='cmp5-deal-prices'><div>" + pair.saleHtml + "</div><div>" + pair.rentHtml + "</div></div>"
-            + (showMeta && (pair.saleMeta || pair.rentMeta)
-              ? "<div class='cmp5-deal-meta'>" + escapeCompareHtml([pair.saleMeta ? ((en ? "S: " : "매: ") + pair.saleMeta) : "", pair.rentMeta ? ((en ? "R: " : "전: ") + pair.rentMeta) : ""].filter(Boolean).join(" / ")) + "</div>"
+        // 첫 번째 행에만 평형대 라벨(rowspan) 상단 정렬 출력
+        if (r === 0) {
+          html += "<td class='cmp5-sticky-col cmp5-td-label cmp5-td-band-label' rowspan='" + rowCount + "'>"
+            + "<div class='cmp5-band-label-txt'>" + escapeCompareHtml(bandLabel) + "</div>"
+            + (hasMoreInBand
+              ? "<button type='button' class='cmp5-more-btn is-band-toggle' data-html2canvas-ignore='true' onclick='toggleCompareBandExpand(\"" + escapeCompareHtml(bandKey) + "\")'>"
+                + (isExpanded ? (en ? "Less" : "접기") : (en ? ("+" + (maxAllInBand - 3) + " more") : ("+" + (maxAllInBand - 3) + "개 더보기")))
+                + "</button>"
               : "")
-            + "</div>";
-        });
-        if (bandItems.length > 3) {
-          var rest = bandItems.length - 3;
-          cellHtml += "<button type='button' class='cmp5-more-btn' data-html2canvas-ignore='true' onclick='toggleCompareBandExpand(\"" + escapeCompareHtml(expandKey) + "\")'>"
-            + (isExpanded ? (en ? "Collapse" : "접기") : (en ? ("+" + rest + " more types") : ("+" + rest + "개 타입 더보기")))
-            + "</button>";
+            + "</td>";
         }
-        cellHtml += "</div>";
-        html += "<td class='cmp5-td-val cmp5-td-price'>" + cellHtml + "</td>";
+
+        for (var i = 0; i < slots.length; i++) {
+          var s = slots[i];
+          var items = perSlotItems[i];
+
+          if (items.length === 0) {
+            if (r === 0) {
+              html += "<td class='cmp5-td-val cmp5-td-price-cell cmp5-empty is-band-end' rowspan='" + rowCount + "'>" + compareT("ui.compare.no_area", "평형 없음", "No size") + "</td>";
+            }
+            continue;
+          }
+
+          if (r < items.length) {
+            var item = items[r];
+            var pair = formatDealPricePair(item, en);
+            var detailKey = s.code + "::" + bk + "::" + r;
+            var showMeta = !!compareState.expandedPriceCells[detailKey];
+            html += "<td class='cmp5-td-val cmp5-td-price-cell is-clickable' onclick='toggleComparePriceMeta(\"" + escapeCompareHtml(detailKey) + "\")'>"
+              + "<div class='cmp5-deal-area'>" + formatCompareRpAreaCell(item.rawArea) + "</div>"
+              + "<div class='cmp5-deal-prices'><div>" + pair.saleHtml + "</div><div>" + pair.rentHtml + "</div></div>"
+              + (showMeta && (pair.saleMeta || pair.rentMeta)
+                ? "<div class='cmp5-deal-meta'>" + escapeCompareHtml([pair.saleMeta ? ((en ? "S: " : "매: ") + pair.saleMeta) : "", pair.rentMeta ? ((en ? "R: " : "전: ") + pair.rentMeta) : ""].filter(Boolean).join(" / ")) + "</div>"
+                : "")
+              + "</td>";
+          } else {
+            html += "<td class='cmp5-td-val cmp5-td-price-cell is-empty-slot'></td>";
+          }
+        }
+        html += "</tr>";
       }
-      html += "</tr>";
     });
   }
 
@@ -1801,36 +1821,64 @@ function renderMobilePriceMirrorHtml(base, target) {
     + "</div>";
 
   bandKeys.forEach(function (bk) {
-    var bItems = (base.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) { return a.pyungVal - b.pyungVal; });
-    var tItems = (target.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) { return a.pyungVal - b.pyungVal; });
+    var bItems = (base.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) {
+      if (a.pyungVal !== b.pyungVal) return a.pyungVal - b.pyungVal;
+      return a.supplyVal - b.supplyVal;
+    });
+    var tItems = (target.deals || []).filter(function (d) { return d.bandKey === bk; }).sort(function (a, b) {
+      if (a.pyungVal !== b.pyungVal) return a.pyungVal - b.pyungVal;
+      return a.supplyVal - b.supplyVal;
+    });
 
-    var fmtMobSide = function (items, isLeftSide) {
-      if (!items.length) return "<span class='cmp5-empty'>" + (en ? "No size" : "평형 없음") + "</span>";
-      var key = (isLeftSide ? base.code : target.code) + "::mob::" + bk;
-      var exp = !!compareState.expandedPriceBands[key];
-      var list = items.slice(0, exp ? items.length : 3);
-      var out = "<div class='cmp5-mob-deal-stack'>";
-      list.forEach(function (it) {
-        var pair = formatDealPricePair(it, en);
-        out += "<div class='cmp5-mob-deal-item'>"
-          + "<div class='cmp5-deal-area'>" + formatCompareRpAreaCell(it.rawArea) + "</div>"
-          + "<div>" + pair.saleHtml + "</div>"
-          + "<div>" + pair.rentHtml + "</div>"
-          + "</div>";
-      });
-      if (items.length > 3) {
-        out += "<button type='button' class='cmp5-more-btn' data-html2canvas-ignore='true' onclick='toggleCompareBandExpand(\"" + escapeCompareHtml(key) + "\")'>"
-          + (exp ? (en ? "Less" : "접기") : ("+" + (items.length - 3) + (en ? " more" : "개 더보기"))) + "</button>";
-      }
-      out += "</div>";
-      return out;
+    var mobBandKey = "mob_band::" + bk;
+    var isExp = !!compareState.expandedPriceBands[mobBandKey];
+    var maxCnt = Math.max(bItems.length, tItems.length);
+    var hasMore = maxCnt > 3;
+    var rowCount = Math.max(1, isExp ? maxCnt : Math.min(3, maxCnt));
+
+    var fmtMobItem = function (it) {
+      var pair = formatDealPricePair(it, en);
+      return "<div class='cmp5-mob-deal-item'>"
+        + "<div class='cmp5-deal-area'>" + formatCompareRpAreaCell(it.rawArea) + "</div>"
+        + "<div>" + pair.saleHtml + "</div>"
+        + "<div>" + pair.rentHtml + "</div>"
+        + "</div>";
     };
 
-    html += "<div class='cmp5-mob-mirror-row'>"
-      + "<div class='cmp5-mob-cell is-left'>" + fmtMobSide(bItems, true) + "</div>"
-      + "<div class='cmp5-mob-mid-label'>" + escapeCompareHtml(getCompareBandLabel(bk)) + "</div>"
-      + "<div class='cmp5-mob-cell is-right'>" + fmtMobSide(tItems, false) + "</div>"
+    html += "<div class='cmp5-mob-band-grid'>";
+    // 중앙 평형대 라벨 (전체 행 span, 상단 정렬)
+    html += "<div class='cmp5-mob-mid-label is-band-mid' style='grid-column:2; grid-row:1 / span " + rowCount + ";'>"
+      + "<div>" + escapeCompareHtml(getCompareBandLabel(bk)) + "</div>"
+      + (hasMore
+        ? "<button type='button' class='cmp5-more-btn is-mob-toggle' data-html2canvas-ignore='true' onclick='toggleCompareBandExpand(\"" + escapeCompareHtml(mobBandKey) + "\")'>"
+          + (isExp ? (en ? "Less" : "접기") : ("+" + (maxCnt - 3))) + "</button>"
+        : "")
       + "</div>";
+
+    // 좌측(기준) 행별 배치 (좌우 동일 선상 가로선)
+    if (bItems.length === 0) {
+      html += "<div class='cmp5-mob-cell is-left is-top cmp5-empty' style='grid-column:1; grid-row:1 / span " + rowCount + ";'>" + (en ? "No size" : "평형 없음") + "</div>";
+    } else {
+      for (var rL = 0; rL < rowCount; rL++) {
+        var lastL = (rL === rowCount - 1) ? " is-last-row" : "";
+        html += "<div class='cmp5-mob-cell is-left is-top cmp5-mob-price-cell" + lastL + "' style='grid-column:1; grid-row:" + (rL + 1) + ";'>"
+          + (rL < bItems.length ? fmtMobItem(bItems[rL]) : "")
+          + "</div>";
+      }
+    }
+
+    // 우측(비교) 행별 배치 (좌우 동일 선상 가로선)
+    if (tItems.length === 0) {
+      html += "<div class='cmp5-mob-cell is-right is-top cmp5-empty' style='grid-column:3; grid-row:1 / span " + rowCount + ";'>" + (en ? "No size" : "평형 없음") + "</div>";
+    } else {
+      for (var rR = 0; rR < rowCount; rR++) {
+        var lastR = (rR === rowCount - 1) ? " is-last-row" : "";
+        html += "<div class='cmp5-mob-cell is-right is-top cmp5-mob-price-cell" + lastR + "' style='grid-column:3; grid-row:" + (rR + 1) + ";'>"
+          + (rR < tItems.length ? fmtMobItem(tItems[rR]) : "")
+          + "</div>";
+      }
+    }
+    html += "</div>";
   });
 
   html += "</div>";

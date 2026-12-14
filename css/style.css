@@ -5654,6 +5654,84 @@
   vertical-align: top;
 }
 
+/* 평형대별 행 정렬(상단 정렬 + 좌우 동일 선상 가로 구분선) */
+.cmp5-td-band-label {
+  vertical-align: top;
+  background: #fafbfc;
+  border-bottom: 2px solid #dce2eb !important;
+}
+
+.cmp5-band-label-txt {
+  font-weight: 700;
+  color: #334155;
+}
+
+.cmp5-more-btn.is-band-toggle {
+  margin-top: 6px;
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 2px 6px;
+}
+
+.cmp5-td-price-cell {
+  vertical-align: top !important;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e6ebf1;
+  border-right: 1px solid #f1f5f9;
+}
+
+.cmp5-td-price-cell:last-child {
+  border-right: none;
+}
+
+.cmp5-td-price-cell.is-clickable {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.cmp5-td-price-cell.is-clickable:hover {
+  background: #f8fafc;
+}
+
+.cmp5-price-row.is-band-end > .cmp5-td-price-cell,
+.cmp5-td-price-cell.is-band-end {
+  border-bottom: 2px solid #dce2eb;
+}
+
+.cmp5-mob-band-grid {
+  display: grid;
+  grid-template-columns: 1fr 54px 1fr;
+  border-bottom: 2px solid #dce2eb;
+}
+
+.cmp5-mob-band-grid:last-child {
+  border-bottom: none;
+}
+
+.cmp5-mob-cell.is-top {
+  justify-content: flex-start;
+}
+
+.cmp5-mob-price-cell {
+  border-bottom: 1px solid #e6ebf1;
+}
+
+.cmp5-mob-price-cell.is-last-row {
+  border-bottom: none;
+}
+
+.cmp5-mob-mid-label.is-band-mid {
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 8px;
+  gap: 5px;
+}
+
+.cmp5-more-btn.is-mob-toggle {
+  font-size: 9.5px;
+  padding: 1px 4px;
+}
+
 .cmp5-deal-stack {
   display: flex;
   flex-direction: column;
