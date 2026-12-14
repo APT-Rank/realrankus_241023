@@ -640,6 +640,23 @@ $(document).ready(function () {
           var spArea = String(spPred.area || "");
           var spAreaIdx = Number(spPred.areaIdx || 0) || 0;
           var spName = String(spPred.name || "");
+          var spGungu = String(spPred.gungu || "").trim();
+
+          // searchingData에서 해당 단지의 정확한 군구 코드(gungu) 및 단지명 보완 조회
+          if (searchingData && Array.isArray(searchingData.data)) {
+            for (var spi = 0; spi < searchingData.data.length; spi++) {
+              if (String(searchingData.data[spi]["검색코드"]) === spCode) {
+                if (!spGungu && searchingData.data[spi]["gungu"]) {
+                  spGungu = String(searchingData.data[spi]["gungu"]).trim();
+                }
+                if (!spName && searchingData.data[spi]["아파트명"]) {
+                  spName = String(searchingData.data[spi]["아파트명"]).trim();
+                }
+                break;
+              }
+            }
+          }
+
           if (window.PredTicketManager && typeof window.PredTicketManager.setFreeShareGrant === "function") {
             window.PredTicketManager.setFreeShareGrant({
               shareId: spPred.id || "short",
@@ -647,12 +664,30 @@ $(document).ready(function () {
               areaKey: spArea
             });
           }
-          setTimeout(function () {
+
+          var openSharedPredWithRanking = function (districtData) {
+            try { $("#pageLoadingBack").remove(); } catch (_) {}
             window.launchPricePredictionModal(spCode, spAreaIdx, spArea, {
               fromSharedLink: true,
-              aptName: spName
+              aptName: spName,
+              rankingData: (districtData && Array.isArray(districtData.data)) ? districtData : undefined
             });
-          }, 180);
+          };
+
+          // 해당 단지가 속한 시군구 JSON을 먼저 로드해 rankingData로 전달 (초기 aptData 미로드/타지역 불일치 방지)
+          if (spGungu && typeof fetchMonthlyJsonWithFallback === "function") {
+            fetchMonthlyJsonWithFallback(selectedMonth, spGungu + ".json", update_ver)
+              .then(function (districtJson) {
+                openSharedPredWithRanking(districtJson);
+              })
+              .catch(function () {
+                openSharedPredWithRanking(null);
+              });
+          } else {
+            setTimeout(function () {
+              openSharedPredWithRanking(null);
+            }, 350);
+          }
         }
       }
       regionMapData = (results[1] && results[1].data) ? results[1].data : [];
