@@ -1,0 +1,6 @@
+import { setGlobalOptions } from 'firebase-functions/v2';
+
+setGlobalOptions({ region: 'asia-northeast3' });
+
+export { generateReportAI } from './report/geminiReportAI';
+export { confirmReportPayment } from './payment/confirmPayment';

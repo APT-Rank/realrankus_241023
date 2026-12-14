@@ -1,9 +1,9 @@
 {
   "functions": [
     {
-      "source": "play/_functions",
+      "source": "functions",
       "codebase": "default",
-      "predeploy": ["npm --prefix play/_functions run build"],
+      "predeploy": ["npm --prefix functions run build"],
       "ignore": [
         "node_modules",
         ".git",
@@ -14,15 +14,6 @@
       ]
     }
   ],
-  "hosting": {
-    "public": "play",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**",
-      "_functions/**"
-    ]
-  },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
@@ -31,7 +22,6 @@
     "auth": { "port": 9099 },
     "functions": { "port": 5001 },
     "firestore": { "port": 8080 },
-    "hosting": { "port": 5000 },
     "ui": { "enabled": true, "port": 4000 },
     "singleProjectMode": true
   }
