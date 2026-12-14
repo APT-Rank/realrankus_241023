@@ -323,30 +323,10 @@ function openCompare(complex_data) {
     slots.push(makeSlotFromSearchingItem(found1 || complex_data, curGungu, curSido));
   }
 
-  // 기존 저장된 비교함이 있으면 첫 번째 단지를 유지하면서 추가 복원
-  var saved = loadSavedCompareSlots();
-  if (saved && Array.isArray(saved.slots)) {
-    saved.slots.forEach(function (sv) {
-      if (slots.length >= COMPARE_MAX_SLOTS) return;
-      if (!sv || !sv.code) return;
-      var dup = slots.some(function (x) { return x.code === String(sv.code); });
-      if (!dup) {
-        var found = findSearchingItemByCode(sv.code);
-        slots.push(found ? makeSlotFromSearchingItem(found, sv.gungu, sv.sido) : {
-          code: String(sv.code),
-          gungu: String(sv.gungu || curGungu),
-          sido: String(sv.sido || curSido),
-          name: sv.name || "",
-          data: null,
-          deals: [],
-          loading: true,
-          error: false
-        });
-      }
-    });
-  }
+  // 단지비교하기 버튼 진입 시 과거 로컬스토리지 비교함은 초기화하고 현재 단지 기준으로 새로 시작
+  try { localStorage.removeItem(COMPARE_STORAGE_KEY); } catch (_) {}
 
-  // 최소 2개 보장
+  // 최소 2개 보장 (현재 단지 + 동일 지역 기본 비교 단지 1개)
   while (slots.length < COMPARE_MIN_SLOTS) {
     var firstCode = slots[0] ? slots[0].code : "";
     var firstGungu = slots[0] ? slots[0].gungu : curGungu;
