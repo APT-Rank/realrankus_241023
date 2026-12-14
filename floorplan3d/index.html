@@ -1010,7 +1010,7 @@
     .btn-capture-desktop:active {
       transform: scale(0.94);
     }
-    /* 2026-12-14: 평면도보기 캡쳐 버튼 하단 공유하기 버튼 (PC/모바일 고정 앵커 + 진행률 Pill 확장) */
+    /* 2026-12-14: 평면도보기 캡쳐 버튼 하단 공유하기 버튼 (카메라 버튼과 동일 다크 글래스 스타일 + 밝은 화이트 로딩 스피너/텍스트) */
     @keyframes fpShareSpin { to { transform: rotate(360deg); } }
     .fp-share-spinner {
       display: inline-block;
@@ -1020,8 +1020,8 @@
       min-height: 14px;
       flex: 0 0 14px;
       flex-shrink: 0;
-      border: 2px solid rgba(39, 50, 71, 0.22);
-      border-top-color: #273247;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-top-color: #ffffff;
       border-radius: 50%;
       animation: fpShareSpin 0.75s linear infinite;
     }
@@ -1034,22 +1034,28 @@
       height: 46px;
       padding: 0;
       border-radius: 23px;
-      background: #ffffff;
-      border: 1px solid rgba(203, 213, 225, 0.9);
-      color: #273247;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #f8fafc;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       overflow: hidden;
       white-space: nowrap;
-      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease;
+      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       outline: none;
     }
-    .btn-share-desktop:hover {
-      background: #f8fafc;
-      border-color: #94a3b8;
+    @media (hover: hover) {
+      .btn-share-desktop:hover,
+      .mr-share-btn:hover {
+        background: rgba(30, 41, 59, 0.96);
+        border-color: rgba(228, 59, 70, 0.75);
+        color: #ffffff;
+      }
     }
     .btn-share-desktop .fp-share-ico {
       display: flex;
@@ -1072,7 +1078,7 @@
       padding: 0 14px;
       font-size: 12.5px;
       font-weight: 700;
-      color: #273247;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
       opacity: 0;
       pointer-events: none;
@@ -1108,14 +1114,16 @@
       height: 42px;
       border-radius: 21px;
       padding: 0;
-      background: #ffffff;
-      border: 1px solid rgba(203, 213, 225, 0.9);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: #273247;
+      color: #f8fafc;
       overflow: hidden;
       white-space: nowrap;
       user-select: none;
