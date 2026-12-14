@@ -131,7 +131,7 @@ export default {
         if (imageFile && typeof imageFile.arrayBuffer === "function") {
           const bytes = await imageFile.arrayBuffer();
           if (bytes.byteLength >= 1024 && bytes.byteLength <= MAX_IMAGE_BYTES) {
-            await env.SHARE_BUCKET.put(`${prefix}/${id}.jpg`, bytes, {
+            await env.SHARE_BUCKET.put(`${prefix}/img/${id}.jpg`, bytes, {
               httpMetadata: {
                 contentType: "image/jpeg",
                 cacheControl: "public, max-age=86400",
@@ -153,13 +153,16 @@ export default {
       }
     }
 
-    // 2) OG 카드 이미지 서빙: GET /c/img/{id}.jpg
+    // 2) OG 카드 이미지 서빙: GET /c/img/{id}.jpg (30일 자동삭제 후에는 기본 썸네일로 안전 폴백)
     const imgMatch = url.pathname.match(/^\/c\/img\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && imgMatch) {
       const id = imgMatch[1];
-      const obj = await env.SHARE_BUCKET.get(`${prefix}/${id}.jpg`);
+      let obj = await env.SHARE_BUCKET.get(`${prefix}/img/${id}.jpg`);
       if (!obj) {
-        return new Response("Not found", { status: 404, headers: cors });
+        obj = await env.SHARE_BUCKET.get(`${prefix}/${id}.jpg`);
+      }
+      if (!obj) {
+        return Response.redirect(`${siteOrigin}/thumbnail_5.jpg`, 302);
       }
       const headers = new Headers(cors);
       headers.set("Content-Type", "image/jpeg");
