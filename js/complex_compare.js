@@ -448,12 +448,14 @@ function showCompareModalShell() {
     if (e.target === modalEl) closeCompareModal();
   };
 
-  renderCompareView();
-
+  // 초기 레이아웃 강제 반영 후 2프레임 rAF로 부드러운 페이드+슬라이드업 트리거
+  void modalEl.offsetHeight;
   requestAnimationFrame(function () {
-    if (compareState.modalOpen) {
-      modalEl.classList.add("is-open");
-    }
+    requestAnimationFrame(function () {
+      if (compareState.modalOpen) {
+        modalEl.classList.add("is-open");
+      }
+    });
   });
 
   // Back 버튼으로 비교 모달만 닫히도록 자체 히스토리 상태 추가
@@ -648,7 +650,29 @@ function fetchAllCompareSlots() {
   clearCompareFetchTimers();
   var runId = ++_compareFetchRunId;
   compareState.slowLoading = false;
+
+  // 이미 캐시된 슬롯은 렌더 전에 동기 복원해 로딩 스피너 1프레임 깜빡임 방지
+  var allCached = true;
+  compareState.slots.forEach(function (slot) {
+    var safeGungu = String(slot.gungu || "").trim();
+    var safeCode = String(slot.code || "").trim();
+    var cacheKey = safeGungu + "::" + safeCode;
+    if (safeGungu && safeCode && compareState.cache[cacheKey]) {
+      slot.data = compareState.cache[cacheKey];
+      slot.name = getCompareAptDisplayName(slot.data, slot.name);
+      slot.deals = buildSlotDeals(slot.data);
+      slot.loading = false;
+      slot.error = false;
+    } else if (slot.loading || !slot.data) {
+      allCached = false;
+    }
+  });
+
   renderCompareView();
+  if (allCached) {
+    saveCompareSlotsToStorage();
+    return;
+  }
 
   // 4.5초 이상 걸리면 지연 안내 + 수동 재시도 버튼 노출
   _compareSlowTimer = setTimeout(function () {
@@ -2234,10 +2258,14 @@ function openCompareSearchModal(replaceIdx) {
   $("#complex_compare_search_list_wrapper").scrollTop(0);
   compareState.searchOpen = true;
 
+  // 초기 상태(translateY(100%)) 강제 반영 후 2프레임 rAF로 아래→위 슬라이드업 트리거
+  if (searchEl) void searchEl.offsetHeight;
   requestAnimationFrame(function () {
-    if (!compareState.searchOpen) return;
-    bgEl.classList.add("is-open");
-    if (searchEl) searchEl.classList.add("is-open");
+    requestAnimationFrame(function () {
+      if (!compareState.searchOpen) return;
+      bgEl.classList.add("is-open");
+      if (searchEl) searchEl.classList.add("is-open");
+    });
   });
 
   // Back 버튼으로 검색 팝업만 닫히도록 히스토리 상태 추가

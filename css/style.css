@@ -4752,7 +4752,7 @@
  * [2026-12-14] 최대 5단지 비교 UI (PC 5열 매트릭스 + 모바일 54px 미러 + 캡쳐/공유)
  * ========================================================================= */
 
-/* #compareModal 자체 오버레이 (Bootstrap 백드롭 충돌/깜빡임 완전 제거) */
+/* #compareModal 자체 오버레이 (Bootstrap 백드롭 충돌/깜빡임 완전 제거 + 부드러운 열림/닫힘) */
 #compareModal.cmp5-modal-overlay {
   position: fixed;
   inset: 0;
@@ -4767,13 +4767,14 @@
   visibility: hidden;
   pointer-events: none;
   overflow: hidden;
-  transition: opacity 0.18s ease, visibility 0.18s ease;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
 }
 
 #compareModal.cmp5-modal-overlay.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
 }
 
 #compareModal.cmp5-modal-overlay .compare-modal-dialog {
@@ -4782,6 +4783,12 @@
   width: calc(100% - 16px);
   max-height: calc(100vh - 32px);
   margin: 0 auto;
+  transform: translate3d(0, 22px, 0);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.22s ease;
+}
+
+#compareModal.cmp5-modal-overlay.is-open .compare-modal-dialog {
+  transform: translate3d(0, 0, 0);
 }
 
 #compareModal.cmp5-modal-overlay #compareModal_close {
@@ -4833,30 +4840,33 @@
   max-width: 1240px;
 }
 
-/* 통합 검색 모달 4행 고정 + top 기준 고정 (키보드 리사이즈 및 select 재래스터화 깜빡임 제거) */
+/* 통합 검색 모달 4행 고정 + 하단 슬라이드업/다운 오버레이 (상단 여백으로 뒤의 비교 모달 노출) */
 #complex_compare_search {
   position: fixed;
-  top: 6vh;
-  bottom: 6vh;
+  top: 12vh;
+  bottom: 0;
   left: 0;
   width: 100%;
   height: auto;
   z-index: 3000;
   display: grid;
   grid-template-rows: 54px 50px 46px 1fr;
-  border-radius: 12px;
+  border-radius: 16px 16px 0 0;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.38);
+  transform: translateY(100%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.16s ease, visibility 0.16s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease, visibility 0s linear 0.28s;
 }
 
 #complex_compare_search.is-open {
+  transform: translateY(0);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease, visibility 0s linear 0s;
 }
 
 @media (min-width: 1024px) {
@@ -4874,14 +4884,14 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  will-change: opacity;
-  transition: opacity 0.18s ease, visibility 0.18s ease;
+  transition: opacity 0.24s ease, visibility 0s linear 0.24s;
 }
 
 #complex_compare_search_bg.is-open {
-  opacity: 0.78;
+  opacity: 0.70;
   visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
 }
 
 /* #compareFooter: modal-content 하단 고정 푸터 (모바일 이전/다음 단지 전환) */
@@ -4906,7 +4916,7 @@
 
 @media (max-width: 767px) {
   #complex_compare_search {
-    top: 32px !important;
+    top: 96px !important;
     bottom: 0 !important;
     left: 0 !important;
     width: 100% !important;
@@ -5478,11 +5488,17 @@
 }
 
 /* 본문 및 종합 차트 */
+@keyframes cmp5BodyFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .cmp5-body {
   padding: 12px 14px 4px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: cmp5BodyFadeIn 0.2s ease;
 }
 
 .cmp5-loading-box {
@@ -6258,6 +6274,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  animation: cmp5BodyFadeIn 0.2s ease;
 }
 
 .cmp5-mob-card {
