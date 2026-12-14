@@ -64,7 +64,7 @@ const SERVICE_CONFIG = {
     baseHref: "/",
     enBaseHref: "/en/",
     windowVar: "__SHARED_PRED__",
-    defaultTitle: "리얼랭커스 AI 가격 예측",
+    defaultTitle: "리얼랭커스 가격 예측",
     defaultDesc: "입지/거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스",
     fallbackThumb: "/thumbnail_5.jpg",
     shortPrefix: "/p/",

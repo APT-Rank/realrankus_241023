@@ -3435,7 +3435,7 @@
       var gungu = String((predState.complexInfo && predState.complexInfo.gungu) || (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "") || "");
 
       var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
-      var shareTitle = aptName + (areaLabel ? (" " + areaLabel) : "") + " AI 가격 예측";
+      var shareTitle = aptName + (areaLabel ? (" " + areaLabel) : "") + " 가격 예측";
       var shareDesc = aptName + "의 입지, 거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스";
       var shareUrl = "https://www.realrankus.com/?predCode=" + encodeURIComponent(cpxCode) + (gungu ? "&predGungu=" + encodeURIComponent(gungu) : "") + (areaLabel ? "&predArea=" + encodeURIComponent(areaLabel) : "");
 
