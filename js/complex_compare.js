@@ -1213,12 +1213,12 @@ function getCompareActionIconsHtml(isSmall) {
   // 화이트 원형 공유 버튼 (클릭 시 Pill 확장 + 공유 이미지 생성 중 진행률)
   html += "<button type='button' class='cmp5-circle-btn is-share " + sz + "' onclick='shareCompareLink(\"link\", this)' title='" + (en ? "Copy share link" : "단축 공유 링크 복사") + "' aria-label='Share'>"
     + "<span class='cmp5-btn-icon'><i class='fa-solid fa-share-nodes'></i></span>"
-    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating thumbnail (" : "썸네일 생성 중입니다 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
+    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating thumbnail (" : "썸네일 생성 중 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
     + "</button>";
   // 카카오 원형 공유 버튼 (클릭 시 Pill 확장 + 공유 이미지 생성 중 진행률)
   html += "<button type='button' class='cmp5-circle-btn is-kakao " + sz + "' onclick='shareCompareLink(\"kakao\", this)' title='" + (en ? "Share via KakaoTalk" : "카카오톡 공유하기") + "' aria-label='KakaoTalk'>"
     + "<span class='cmp5-btn-icon'><svg viewBox='0 0 24 24' width='" + (isSmall ? "14" : "16") + "' height='" + (isSmall ? "14" : "16") + "' fill='currentColor'><path d='M12 3C6.48 3 2 6.48 2 10.76c0 2.75 1.83 5.16 4.58 6.53l-.96 3.55c-.08.3.26.54.52.37l4.18-2.77c.55.08 1.11.12 1.68.12 5.52 0 10-3.48 10-7.8C22 6.48 17.52 3 12 3z'/></svg></span>"
-    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating thumbnail (" : "썸네일 생성 중입니다 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
+    + "<span class='cmp5-btn-progress'><span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span class='cmp5-btn-status'>" + (en ? "Creating thumbnail (" : "썸네일 생성 중 (") + "<span class='cmp5-btn-pct'>0%</span>)</span></span>"
     + "</button>";
   html += "</div>";
   return html;

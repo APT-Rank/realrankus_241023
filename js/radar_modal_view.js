@@ -352,7 +352,7 @@ var RADAR_SHARE_BTN_INNER_HTML =
   '<span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>' +
   '<span class="btn_progress_wrap">' +
     '<div class="spinner-border spinner-border-sm" role="status"></div>' +
-    '<span class="volume-capture-status">썸네일 생성 중입니다 (<span class="volume-capture-pct">0%</span>)</span>' +
+    '<span class="volume-capture-status">썸네일 생성 중 (<span class="volume-capture-pct">0%</span>)</span>' +
   '</span>';
 
 function ensureRadarCaptureButtonMarkup($btn) {
