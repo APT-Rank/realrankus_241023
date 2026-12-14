@@ -1787,12 +1787,13 @@ function renderMobileCompareHtml(anyLoading) {
     html += renderMobilePriceMirrorHtml(base, target);
   }
 
-  // 하단 이전/다음 단지 전환 바
-  if (targets.length > 1) {
+  // 하단 고정 이전/다음 단지 전환 바 (2개 이상 비교 시 항상 하단 고정)
+  if (slots.length >= 2) {
+    var disableNav = targets.length <= 1 ? " disabled" : "";
     html += "<div class='cmp5-mob-pager' data-html2canvas-ignore='true'>"
-      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(-1)'>← " + (en ? "Prev" : "이전 단지") + "</button>"
-      + "<span class='cmp5-pager-txt'>" + (compareState.mobileTargetOffset + 1) + " / " + targets.length + "</span>"
-      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(1)'>" + (en ? "Next" : "다음 단지") + " →</button>"
+      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(-1)'" + disableNav + ">← " + (en ? "Prev" : "이전 단지") + "</button>"
+      + "<span class='cmp5-pager-txt'>" + (compareState.mobileTargetOffset + 1) + " / " + Math.max(1, targets.length) + "</span>"
+      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(1)'" + disableNav + ">" + (en ? "Next" : "다음 단지") + " →</button>"
       + "</div>";
   }
 
@@ -2028,7 +2029,15 @@ function openCompareSearchModal(replaceIdx) {
   $("#complex_compare_search").show();
   $("#complex_compare_search_list_wrapper").scrollTop(0);
   $("#complex_compare_search").stop(true).animate({ opacity: 1.0 }, 240);
-  $("#complex_compare_search_bg").stop(true).animate({ opacity: 0.55 }, 240);
+  $("#complex_compare_search_bg").stop(true).animate({ opacity: 0.78 }, 240);
+
+  // Back 버튼으로 검색 팝업만 닫히도록 히스토리 상태 추가
+  if (!compareState.searchHistoryPushed && window.history && typeof window.history.pushState === "function") {
+    try {
+      window.history.pushState({ compareSearchModal: true }, "", window.location.href);
+      compareState.searchHistoryPushed = true;
+    } catch (_) {}
+  }
 
   setTimeout(function () {
     var inp = document.getElementById("compareInputSearch");
@@ -2216,7 +2225,17 @@ function pickCompareSearchComplex(code, sido, gungu) {
   });
 }
 
-function closeComplexSearch() {
+function closeComplexSearch(fromPopState) {
+  if (!fromPopState && compareState.searchHistoryPushed) {
+    compareState.searchHistoryPushed = false;
+    try {
+      if (window.history && window.history.state && window.history.state.compareSearchModal) {
+        window.history.back();
+      }
+    } catch (_) {}
+  } else if (fromPopState) {
+    compareState.searchHistoryPushed = false;
+  }
   $("#complex_compare_search").stop(true).animate({ opacity: 0.0 }, 220, function () {
     $("#complex_compare_search").hide();
   });
@@ -2224,6 +2243,14 @@ function closeComplexSearch() {
     $("#complex_compare_search_bg").remove();
   });
 }
+
+// 모바일/브라우저 Back 버튼으로 검색 팝업 닫기
+window.addEventListener("popstate", function () {
+  var searchEl = document.getElementById("complex_compare_search");
+  if (searchEl && $(searchEl).is(":visible")) {
+    closeComplexSearch(true);
+  }
+});
 
 // =========================================================================
 // 1200x630 화이트 톤 OG 카드 생성 & 단축 URL / 카카오톡 공유

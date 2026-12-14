@@ -4779,9 +4779,13 @@
   max-width: 1240px;
 }
 
-/* 통합 검색 모달 4행 고정 (닫기 46px / 검색바 50px / 지역드롭다운 46px / 결과목록 1fr) */
+/* 통합 검색 모달 4행 고정 (닫기 54px / 검색바 50px / 지역드롭다운 46px / 결과목록 1fr) */
 #complex_compare_search {
-  grid-template-rows: 46px 50px 46px 1fr !important;
+  grid-template-rows: 54px 50px 46px 1fr !important;
+}
+
+#complex_compare_search_bg {
+  background-color: #0b1120 !important;
 }
 
 #complex_compare_search_list_wrapper {
@@ -4802,21 +4806,42 @@
   }
 }
 
-/* 통합 전국 검색 모달 */
+/* 통합 전국 검색 모달 상단 헤더 (진한 배경 위 흰색 고대비 텍스트 + 확대된 닫기 버튼) */
 #close_compare_modal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px 8px;
-  color: #273247;
-  font-size: 14px;
+  padding: 8px 14px;
+  background: rgba(11, 17, 32, 0.88);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  color: #ffffff;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
 
+#compare_search_modal_title {
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
 #close_compare_modal i {
-  font-size: 20px;
-  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 24px;
+  color: #ffffff;
+  transition: background 0.15s ease;
+}
+
+#close_compare_modal:hover i {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 #compareInputSearch {
@@ -6144,25 +6169,34 @@
 }
 
 .cmp5-mob-pager {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  margin: 0 -10px -10px;
   background: #ffffff;
-  border: 1px solid #e5e9f0;
-  border-radius: 8px;
+  border-top: 1px solid #dce2eb;
+  box-shadow: 0 -3px 10px rgba(15, 23, 42, 0.08);
   font-size: 12px;
 }
 
 .cmp5-pager-btn {
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 7px 14px;
+  border-radius: 7px;
   border: 1px solid #dce2eb;
   background: #f8fafc;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
+  color: #273247;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.cmp5-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .cmp5-pager-txt {
