@@ -2979,8 +2979,16 @@
   }
 
   #info_OnOff {
-    display: inline-block;
-    transition: transform 350ms ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 36px;
+    margin-right: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 350ms ease, background-color 0.15s ease;
   }
 
   #info_OnOff.rotated {
@@ -4805,6 +4813,17 @@
 
 #compareModal.cmp5-modal-overlay #compareModal_close {
   flex-shrink: 0;
+  padding: 4px 12px 4px 0;
+  box-sizing: border-box;
+}
+
+#compareModal.cmp5-modal-overlay #compareModal_close > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
 }
 
 #compareModal.cmp5-modal-overlay .modal-content {
@@ -4908,6 +4927,9 @@
   }
   #compareModal.cmp5-modal-overlay {
     padding: 0;
+  }
+  #compareModal.cmp5-modal-overlay #compareModal_close {
+    padding: 6px 14px 4px 0;
   }
   #compareModal.cmp5-modal-overlay .compare-modal-dialog {
     max-width: 100%;
