@@ -1121,10 +1121,23 @@ function startCompareButtonProgress(btnEl) {
   };
 }
 
+function syncCompareModalWidth() {
+  var dlg = document.querySelector("#compareModal .compare-modal-dialog");
+  if (!dlg) return;
+  var cnt = compareState.slots.length;
+  dlg.classList.remove("is-cols-2", "is-cols-3plus");
+  if (cnt <= 2) {
+    dlg.classList.add("is-cols-2");
+  } else {
+    dlg.classList.add("is-cols-3plus");
+  }
+}
+
 function renderCompareView() {
   var root = document.getElementById("compare5_root");
   if (!root) return;
 
+  syncCompareModalWidth();
   var anyLoading = compareState.slots.some(function (s) { return s.loading; });
   var isMob = isCompareMobileViewport();
 
@@ -2037,8 +2050,10 @@ function compareSearch() {
     return;
   }
   if (raw.length < 2) {
-    var notice = compareT("ui.compare.search_min_length_notice", "빠른 전국 검색을 위해 두 글자 이상 입력해 주세요.", "Enter at least 2 characters to search nationwide.");
-    $("#complex_compare_search_list").html("<div class='cmp5-search-notice'>" + escapeCompareHtml(notice) + "</div>");
+    var noticeRaw = compareT("ui.compare.search_min_length_notice", "빠른 전국 검색을 위해 두 글자 이상 입력해 주세요.", "Enter at least 2 characters to search nationwide.");
+    var noticeLines = String(noticeRaw).split(/<br\s*\/?>/i).map(function (s) { return s.trim(); }).filter(Boolean);
+    var noticeHtml = noticeLines.map(escapeCompareHtml).join("<br>");
+    $("#complex_compare_search_list").html("<div class='cmp5-search-notice'>" + noticeHtml + "</div>");
     return;
   }
 

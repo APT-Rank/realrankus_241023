@@ -4768,6 +4768,25 @@
   max-width: 1240px;
   width: calc(100% - 16px);
   margin: 0.75rem auto;
+  transition: max-width 0.22s ease;
+}
+
+#compareModal .compare-modal-dialog.is-cols-2 {
+  max-width: 860px;
+}
+
+#compareModal .compare-modal-dialog.is-cols-3plus {
+  max-width: 1240px;
+}
+
+/* 통합 검색 모달 4행 고정 (닫기 46px / 검색바 50px / 지역드롭다운 46px / 결과목록 1fr) */
+#complex_compare_search {
+  grid-template-rows: 46px 50px 46px 1fr !important;
+}
+
+#complex_compare_search_list_wrapper {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 @media (max-width: 767px) {
@@ -4822,16 +4841,20 @@
 #compare_search_region_bar {
   display: grid;
   grid-template-columns: 110px 1fr;
+  align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  height: 46px;
+  padding: 6px 12px;
   border-bottom: 1px solid #eef2f6;
   background: #f8fafc;
+  box-sizing: border-box;
 }
 
 #compareSearchSido,
 #compareSearchGungu {
   width: 100%;
-  padding: 6px 8px;
+  height: 32px;
+  padding: 4px 8px;
   font-size: 12px;
   border: 1px solid #dce2eb;
   border-radius: 6px;
