@@ -1457,6 +1457,10 @@
             };
           };
 
+          if (global.RRAnalytics && typeof global.RRAnalytics.trackShare === "function") {
+            global.RRAnalytics.trackShare("planner_short");
+          }
+
           if (navigator.share) {
             navigator.share({
               title: shareTitle,

@@ -3456,6 +3456,9 @@
       } catch (_) {}
 
       finishLinkShare("");
+      if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === "function") {
+        window.RRAnalytics.trackShare("pred_short");
+      }
       if (typeof window.openRealRankusShareSheet === "function") {
         await window.openRealRankusShareSheet({ title: shareTitle, text: shareDesc, url: shareUrl, imageUrl: ogImageUrl });
         return;

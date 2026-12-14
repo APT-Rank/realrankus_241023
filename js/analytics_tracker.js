@@ -200,9 +200,9 @@
     }
     var p = (location.pathname || "/").toLowerCase();
     if (p.indexOf("/realplanner") > -1) return "realplanner";
-    if (p.indexOf("/complex3d") > -1) return "complex3d";
+    if (p.indexOf("/complex3d") > -1 || p.indexOf("/f/") === 0) return "complex3d";
     if (p.indexOf("/floorplan3d") > -1) return "floorplan3d";
-    if (p.indexOf("radarmap") > -1) return "radarMap";
+    if (p.indexOf("radarmap") > -1 || p.indexOf("/r/") === 0) return "radarMap";
     if (p.indexOf("/pricecal") > -1) return "aptrank_PriceCal";
     if (p.indexOf("/price") > -1) return "aptrank_PRICE";
     if (p.indexOf("/moneyflow") > -1) return "MoneyFlow";

@@ -2643,6 +2643,9 @@ async function shareCompareLink(mode, btnEl) {
     prog.set(100);
 
     if (mode === "kakao") {
+      if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === "function") {
+        window.RRAnalytics.trackShare("compare_kakao");
+      }
       if (typeof Kakao !== "undefined" && Kakao.Share && typeof Kakao.Share.sendDefault === "function") {
         Kakao.Share.sendDefault({
           objectType: "feed",
@@ -2673,6 +2676,9 @@ async function shareCompareLink(mode, btnEl) {
     }
 
     // 2026-12-14: OS 기본 공유창(앱 선택) 우선 호출, 제스처 만료/미지원 시 공유창 모달 표시
+    if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === "function") {
+      window.RRAnalytics.trackShare("compare_short");
+    }
     await openRealRankusShareSheet({
       title: res.title,
       text: res.description,

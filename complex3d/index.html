@@ -4207,6 +4207,9 @@
                 };
 
                 finishFlyShare('');
+                if (window.RRAnalytics && typeof window.RRAnalytics.trackShare === 'function') {
+                  window.RRAnalytics.trackShare('fly3d_short');
+                }
                 if (navigator.share) {
                   try {
                     await navigator.share({ title: shareTitle, text: shareDesc, url: shareUrl });
@@ -5768,6 +5771,6 @@
       });
     });
   </script>
-  <script defer src="../js/analytics_tracker.js?v=20261209_02"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261214_01"></script>
 </body>
 </html>

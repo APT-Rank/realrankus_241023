@@ -135,6 +135,14 @@
 
   const CHANNEL_LABELS = {
     pred_card: "가격예측 카드 공유",
+    pred_short: "가격예측 링크 공유",
+    compare_short: "단지비교 공유",
+    compare_kakao: "단지비교 카카오 공유",
+    radar_short: "리얼레이더맵 공유",
+    planner_short: "리얼플래너 공유",
+    fly3d_short: "리얼fly맵 3D 공유",
+    talk_kakao: "단지톡 카카오 공유",
+    talk_copy: "단지톡 링크 복사",
     kakao: "카카오톡 공유",
     native_share: "모바일 네이티브 공유",
     url_copy: "URL 복사",
