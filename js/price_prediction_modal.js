@@ -2437,6 +2437,14 @@
         }
       }
       predState.selectedAreaIdx = bestIdx;
+    } else if (areaLabel && Array.isArray(payload.types) && payload.types.length > 0) {
+      var targetLabelStr = String(areaLabel).trim();
+      var exactLabelType = payload.types.find(function (t) {
+        return String(t.pyung_type || "").trim() === targetLabelStr;
+      });
+      if (exactLabelType) {
+        predState.selectedAreaIdx = exactLabelType.area_idx;
+      }
     }
 
     predState.payload = payload;
@@ -3434,7 +3442,7 @@
           title: shareTitle,
           description: shareDesc,
           lang: (typeof isEn !== "undefined" && isEn) ? "en" : "ko",
-          payload: { code: cpxCode, gungu: gungu, area: areaLabel, name: aptName }
+          payload: { code: cpxCode, gungu: gungu, area: areaLabel, areaIdx: Number(typeObj.area_idx) || 0, name: aptName }
         }));
         if (shareBlob) form.append("image", shareBlob, "og.jpg");
         var resp = await fetch("https://www.realrankus.com/api/share-hub", { method: "POST", body: form });

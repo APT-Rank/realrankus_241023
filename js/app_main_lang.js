@@ -607,35 +607,43 @@ $(document).ready(function () {
       if (typeof checkAndOpenSharedCompare === "function") {
         checkAndOpenSharedCompare();
       }
-      // 2026-12-14: 가격예측 단축 공유 링크(/p/{id} -> window.__SHARED_PRED__) 복원
-      if (window.__SHARED_PRED__ && window.__SHARED_PRED__.code && typeof openPricePredictionModal === "function" && !window._sharedPredHandled) {
-        window._sharedPredHandled = true;
-        var spPred = window.__SHARED_PRED__;
-        var pGungu = spPred.gungu || "";
-        if (!pGungu && searchingData && Array.isArray(searchingData.data)) {
-          for (var pi = 0; pi < searchingData.data.length; pi++) {
-            if (String(searchingData.data[pi]["검색코드"]) === String(spPred.code)) {
-              pGungu = searchingData.data[pi]["gungu"] || "";
-              break;
+      // 2026-12-14: 가격예측 단축 공유 링크(/p/{id} -> window.__SHARED_PRED__) 또는 ?predCode= 딥링크 복원
+      if (!window._sharedPredHandled && typeof window.launchPricePredictionModal === "function") {
+        var spPred = (window.__SHARED_PRED__ && window.__SHARED_PRED__.code) ? window.__SHARED_PRED__ : null;
+        if (!spPred) {
+          try {
+            var predUrlParams = new URLSearchParams(window.location.search || "");
+            var qPredCode = predUrlParams.get("predCode");
+            if (qPredCode) {
+              spPred = {
+                code: qPredCode,
+                gungu: predUrlParams.get("predGungu") || "",
+                area: predUrlParams.get("predArea") || "",
+                areaIdx: Number(predUrlParams.get("predAreaIdx") || 0),
+                name: ""
+              };
             }
-          }
+          } catch (e) {}
         }
-        if (pGungu && typeof firebase !== "undefined" && firebase.database) {
-          firebase.database().ref().child("complex_info").child(String(pGungu)).child(String(spPred.code)).get()
-            .then(function (snap) {
-              if (snap && snap.exists && snap.exists()) {
-                var cInfo = snap.val();
-                if (cInfo) {
-                  openPricePredictionModal(cInfo, {
-                    areaLabel: spPred.area || "",
-                    isSharedEntry: true
-                  });
-                }
-              }
-            })
-            .catch(function (err) {
-              console.warn("[SharedPred] load failed:", err && err.message);
+        if (spPred && spPred.code) {
+          window._sharedPredHandled = true;
+          var spCode = String(spPred.code);
+          var spArea = String(spPred.area || "");
+          var spAreaIdx = Number(spPred.areaIdx || 0) || 0;
+          var spName = String(spPred.name || "");
+          if (window.PredTicketManager && typeof window.PredTicketManager.setFreeShareGrant === "function") {
+            window.PredTicketManager.setFreeShareGrant({
+              shareId: spPred.id || "short",
+              searchCode: spCode,
+              areaKey: spArea
             });
+          }
+          setTimeout(function () {
+            window.launchPricePredictionModal(spCode, spAreaIdx, spArea, {
+              fromSharedLink: true,
+              aptName: spName
+            });
+          }, 180);
         }
       }
       regionMapData = (results[1] && results[1].data) ? results[1].data : [];
