@@ -707,12 +707,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var skyTexture = new THREE.CanvasTexture(skyCanvas);
   skyTexture.encoding = THREE.sRGBEncoding;
 
-  // 2026-12-14: 배경 테스트 모드(?bgTest=1) — 방법 B (외곽 확장 지반 + 3D 원경 아파트 군집 InstancedMesh + 2겹 산능선 스카이돔 + 포그 제거)
-  var isBgTestMode = false;
-  try {
-    var _bgQs = new URLSearchParams(window.location.search || '');
-    isBgTestMode = _bgQs.get('bgTest') === '1' || _bgQs.get('horizon') === 'b';
-  } catch (_) {}
+  // 2026-12-14: A안 정식 적용 (기존 sunlit_city_sky 파노라마 분리: 상단 하늘 + 360도 원통 스카이라인 + 도넛형 외곽 지반 + 카메라 거리 포그 제거)
+  var isBgTestMode = true;
 
   // 1km 생활권의 건물과 이름표는 안개 없이 보이고, 지반 경계 이후부터 안개가 완만하게 적용되도록 설정
   var horizonFogColor = new THREE.Color(0xc8ddf0);
@@ -720,69 +716,8 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   var bgTestOuterApron = null;
   var bgTestApronCanvas = null;
   var bgTestApronTex = null;
-  var bgTestDistantApts = null;
-  var bgTestDistantMat = null;
-  var bgTestDistantTex = null;
-
-  function drawBgTestMountains(ctx, w, h, isNight, isTwilight) {
-    var horizonY = h * 0.502;
-    // Layer 1: 먼 주능선 (360도 주기 함수로 이음새 없음)
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY + 8);
-    for (var x = 0; x <= w; x += 8) {
-      var t = (x / w) * Math.PI * 2;
-      var elev =
-        Math.sin(t * 2 + 0.4) * 0.015 +
-        Math.sin(t * 5 - 1.1) * 0.009 +
-        Math.cos(t * 9 + 0.7) * 0.005 +
-        Math.sin(t * 15 + 2.1) * 0.0025;
-      var ridgeH = Math.max(0.012, 0.036 + elev) * h;
-      ctx.lineTo(x, horizonY - ridgeH);
-    }
-    ctx.lineTo(w, horizonY + 8);
-    ctx.closePath();
-    var mGrad1 = ctx.createLinearGradient(0, horizonY - h * 0.065, 0, horizonY + 4);
-    if (isNight) {
-      mGrad1.addColorStop(0.0, '#101d36');
-      mGrad1.addColorStop(1.0, '#192948');
-    } else if (isTwilight) {
-      mGrad1.addColorStop(0.0, '#785a79');
-      mGrad1.addColorStop(1.0, '#e39f79');
-    } else {
-      mGrad1.addColorStop(0.0, '#86adc9');
-      mGrad1.addColorStop(1.0, '#c8dff2');
-    }
-    ctx.fillStyle = mGrad1;
-    ctx.fill();
-
-    // Layer 2: 조금 더 가까운 낮은 앞능선
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY + 10);
-    for (var x2 = 0; x2 <= w; x2 += 8) {
-      var t2 = (x2 / w) * Math.PI * 2;
-      var elev2 =
-        Math.cos(t2 * 3 + 1.5) * 0.010 +
-        Math.sin(t2 * 7 + 0.2) * 0.006 +
-        Math.cos(t2 * 13 - 0.9) * 0.003;
-      var ridgeH2 = Math.max(0.008, 0.022 + elev2) * h;
-      ctx.lineTo(x2, horizonY - ridgeH2);
-    }
-    ctx.lineTo(w, horizonY + 10);
-    ctx.closePath();
-    var mGrad2 = ctx.createLinearGradient(0, horizonY - h * 0.04, 0, horizonY + 6);
-    if (isNight) {
-      mGrad2.addColorStop(0.0, '#152544');
-      mGrad2.addColorStop(1.0, '#192948');
-    } else if (isTwilight) {
-      mGrad2.addColorStop(0.0, '#9c6e80');
-      mGrad2.addColorStop(1.0, '#eab084');
-    } else {
-      mGrad2.addColorStop(0.0, '#a0c0da');
-      mGrad2.addColorStop(1.0, '#d2e6f7');
-    }
-    ctx.fillStyle = mGrad2;
-    ctx.fill();
-  }
+  var bgTestSkylineMesh = null;
+  var bgTestSkylineMat = null;
 
   function updateBgTestEnvironmentColors(isNight, isTwilight) {
     if (!isBgTestMode) return;
@@ -790,33 +725,36 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       var actx = bgTestApronCanvas.getContext('2d');
       var aw = bgTestApronCanvas.width;
       var ah = bgTestApronCanvas.height;
-      var g = actx.createRadialGradient(aw / 2, ah / 2, aw * 0.09, aw / 2, ah / 2, aw * 0.495);
+      var g = actx.createRadialGradient(aw / 2, ah / 2, aw * 0.22, aw / 2, ah / 2, aw * 0.495);
       if (isNight) {
         g.addColorStop(0.0, '#162238');
-        g.addColorStop(0.28, '#172540');
+        g.addColorStop(0.6, '#172540');
         g.addColorStop(1.0, '#192948');
       } else if (isTwilight) {
-        g.addColorStop(0.0, '#d5bfa8');
-        g.addColorStop(0.32, '#e2ae8b');
-        g.addColorStop(1.0, '#eab084');
+        g.addColorStop(0.0, '#d8c3ae');
+        g.addColorStop(0.6, '#e5b592');
+        g.addColorStop(1.0, '#eda97c');
       } else {
-        g.addColorStop(0.0, '#dae5ef');
-        g.addColorStop(0.28, '#d5e4f2');
-        g.addColorStop(1.0, '#d2e6f7');
+        g.addColorStop(0.0, '#dce5ee');
+        g.addColorStop(0.55, '#d1e3f2');
+        g.addColorStop(1.0, '#c6dff2');
       }
       actx.fillStyle = g;
       actx.fillRect(0, 0, aw, ah);
       bgTestApronTex.needsUpdate = true;
     }
-    if (bgTestDistantMat) {
+    if (bgTestSkylineMat) {
       if (isNight) {
-        bgTestDistantMat.color.setHex(0x2b3e5e);
+        bgTestSkylineMat.color.setHex(0x283c5e);
+        bgTestSkylineMat.opacity = 0.85;
       } else if (isTwilight) {
-        bgTestDistantMat.color.setHex(0xe8c4b0);
+        bgTestSkylineMat.color.setHex(0xf2bfa0);
+        bgTestSkylineMat.opacity = 0.96;
       } else {
-        bgTestDistantMat.color.setHex(0xffffff);
+        bgTestSkylineMat.color.setHex(0xffffff);
+        bgTestSkylineMat.opacity = 0.98;
       }
-      bgTestDistantMat.needsUpdate = true;
+      bgTestSkylineMat.needsUpdate = true;
     }
   }
   var daySkyTexture = null;
@@ -878,9 +816,6 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       }
 
       if (isBgTestMode) {
-        drawBgTestMountains(skyCtx, w, h, true, false);
-        skyCtx.fillStyle = '#192948';
-        skyCtx.fillRect(0, h * 0.502, w, h * 0.5);
         updateBgTestEnvironmentColors(true, false);
       }
       skyTexture.needsUpdate = true;
@@ -894,49 +829,30 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       return;
     }
 
-    if (isBgTestMode) {
-      var bgSkyGrad = skyCtx.createLinearGradient(0, 0, 0, h * 0.51);
-      if (isTwilight) {
-        bgSkyGrad.addColorStop(0.0, '#1e224e');
-        bgSkyGrad.addColorStop(0.35, '#594274');
-        bgSkyGrad.addColorStop(0.72, '#c86c6d');
-        bgSkyGrad.addColorStop(1.0, '#eab084');
-      } else {
-        bgSkyGrad.addColorStop(0.0, '#2a7cc7');
-        bgSkyGrad.addColorStop(0.35, '#62afe8');
-        bgSkyGrad.addColorStop(0.74, '#a8d5f5');
-        bgSkyGrad.addColorStop(1.0, '#d2e6f7');
-      }
-      skyCtx.fillStyle = bgSkyGrad;
-      skyCtx.fillRect(0, 0, w, h * 0.51);
-      skyCtx.fillStyle = isTwilight ? '#eab084' : '#d2e6f7';
-      skyCtx.fillRect(0, h * 0.502, w, h * 0.5);
+    // 1. 대기 그라데이션 (신카이 마코토 특유의 깊고 채도 높은 서머 블루)
+    var skyGrad = skyCtx.createLinearGradient(0, 0, 0, h);
+    if (isTwilight) {
+      // 황혼 노을 (카타와레도키)
+      skyGrad.addColorStop(0.0, '#161942');
+      skyGrad.addColorStop(0.24, '#2f2c69');
+      skyGrad.addColorStop(0.48, '#693f77');
+      skyGrad.addColorStop(0.68, '#bf5567');
+      skyGrad.addColorStop(0.84, '#f88c52');
+      skyGrad.addColorStop(0.96, '#fed384');
+      skyGrad.addColorStop(1.0, '#ffe8ba');
+      if (scene.fog) scene.fog.color.setHex(0xf88c52);
     } else {
-      // 1. 대기 그라데이션 (신카이 마코토 특유의 깊고 채도 높은 서머 블루)
-      var skyGrad = skyCtx.createLinearGradient(0, 0, 0, h);
-      if (isTwilight) {
-        // 황혼 노을 (카타와레도키)
-        skyGrad.addColorStop(0.0, '#161942');
-        skyGrad.addColorStop(0.24, '#2f2c69');
-        skyGrad.addColorStop(0.48, '#693f77');
-        skyGrad.addColorStop(0.68, '#bf5567');
-        skyGrad.addColorStop(0.84, '#f88c52');
-        skyGrad.addColorStop(0.96, '#fed384');
-        skyGrad.addColorStop(1.0, '#ffe8ba');
-        if (scene.fog) scene.fog.color.setHex(0xf88c52);
-      } else {
-        // 눈부시게 푸르고 선명한 코발트 사파이어 -> 여름 아주르 블루
-        skyGrad.addColorStop(0.0, '#063d75');  // 깊은 사파이어 블루
-        skyGrad.addColorStop(0.25, '#126bb8'); // 선명한 코발트
-        skyGrad.addColorStop(0.50, '#2998e8'); // 아주르 블루
-        skyGrad.addColorStop(0.70, '#56bdfa'); // 청량한 터콰이즈
-        skyGrad.addColorStop(0.88, '#9fe1fd'); // 밝은 대기 헤이즈
-        skyGrad.addColorStop(1.0, '#dff3fe');  // 지평선 수채화 블룸
-        if (scene.fog) scene.fog.color.setHex(0xc8ddf0);
-      }
-      skyCtx.fillStyle = skyGrad;
-      skyCtx.fillRect(0, 0, w, h);
+      // 눈부시게 푸르고 선명한 코발트 사파이어 -> 여름 아주르 블루
+      skyGrad.addColorStop(0.0, '#063d75');  // 깊은 사파이어 블루
+      skyGrad.addColorStop(0.25, '#126bb8'); // 선명한 코발트
+      skyGrad.addColorStop(0.50, '#2998e8'); // 아주르 블루
+      skyGrad.addColorStop(0.70, '#56bdfa'); // 청량한 터콰이즈
+      skyGrad.addColorStop(0.88, '#9fe1fd'); // 밝은 대기 헤이즈
+      skyGrad.addColorStop(1.0, '#dff3fe');  // 지평선 수채화 블룸
+      if (scene.fog) scene.fog.color.setHex(0xc8ddf0);
     }
+    skyCtx.fillStyle = skyGrad;
+    skyCtx.fillRect(0, 0, w, h);
 
     // 2. 신카이 마코토 시그니처: 지평선 위로 우뚝 솟은 조형적인 적란운(뭉게구름 타워)
     // 수채화/디지털 매트페인팅 기법의 다중 볼륨 셰이딩 (라벤더 섀도우 -> 파스텔 스카이 -> 순백 림)
@@ -1009,15 +925,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     }
 
     // 신카이 구도: 화면 중앙 좌측 상공에 웅장한 적란운 타워와 우측 타워 배치
-    if (isBgTestMode) {
-      drawShinkaiCloudTower(w * 0.18, h * 0.36, 0.78);
-      drawShinkaiCloudTower(w * 0.56, h * 0.34, 0.86);
-      drawShinkaiCloudTower(w * 0.86, h * 0.37, 0.72);
-    } else {
-      drawShinkaiCloudTower(w * 0.20, h * 0.64, 1.30);
-      drawShinkaiCloudTower(w * 0.62, h * 0.60, 1.45);
-      drawShinkaiCloudTower(w * 0.88, h * 0.66, 1.15);
-    }
+    drawShinkaiCloudTower(w * 0.20, h * 0.64, 1.30);
+    drawShinkaiCloudTower(w * 0.62, h * 0.60, 1.45);
+    drawShinkaiCloudTower(w * 0.88, h * 0.66, 1.15);
 
     // 3. 상공 권운(비행기운 / Cirrus Streaks)
     skyCtx.save();
@@ -1066,23 +976,19 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     skyCtx.fill();
 
     if (isBgTestMode) {
-      drawBgTestMountains(skyCtx, w, h, false, isTwilight);
-      skyCtx.fillStyle = isTwilight ? '#eab084' : '#d2e6f7';
-      skyCtx.fillRect(0, h * 0.502, w, h * 0.5);
       updateBgTestEnvironmentColors(false, isTwilight);
     }
 
     skyTexture.needsUpdate = true;
     if (scene.fog) scene.fog.color.setHex(isTwilight ? 0xf88c52 : 0xc8ddf0);
-    if (!isBgTestMode && daySkyTexture) {
+    if (daySkyTexture) {
       scene.background = daySkyTexture;
       if (skyDome) skyDome.visible = false;
     } else if (skyDome) {
-      scene.background = null;
       skyDome.visible = true;
     }
     if (twilightOverlay) {
-      twilightOverlay.visible = !isBgTestMode && !!daySkyTexture && isTwilight;
+      twilightOverlay.visible = !!daySkyTexture && isTwilight;
       twilightOverlay.material.opacity = twilightOverlay.visible ? 0.31 : 0;
     }
   }
@@ -1117,6 +1023,66 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   // 카메라 줌에 상관없이 배경 이미지가 항상 동일한 원근/스케일로 유지되도록 scene.background(Equirectangular) 적용
   var skyTexLoader = new THREE.TextureLoader();
   skyTexLoader.load('assets/images/sunlit_city_sky_4096.jpg', function (loadedTex) {
+    if (isBgTestMode && loadedTex.image) {
+      var img = loadedTex.image;
+      var iw = img.naturalWidth || img.width || 4096;
+      var ih = img.naturalHeight || img.height || 2048;
+
+      // 1) 상단 순수 하늘+구름 영역(0~45.8%)만 추출한 깨끗한 배경 파노라마 생성 (거대 2D 아파트 벽 제거)
+      var cleanSkyCanvas = document.createElement('canvas');
+      cleanSkyCanvas.width = 2048;
+      cleanSkyCanvas.height = 1024;
+      var cCtx = cleanSkyCanvas.getContext('2d');
+      cCtx.drawImage(img, 0, 0, iw, Math.round(ih * 0.458), 0, 0, 2048, 520);
+      var hGrad = cCtx.createLinearGradient(0, 445, 0, 525);
+      hGrad.addColorStop(0.0, 'rgba(198, 223, 242, 0)');
+      hGrad.addColorStop(1.0, '#c6dff2');
+      cCtx.fillStyle = hGrad;
+      cCtx.fillRect(0, 445, 2048, 85);
+      cCtx.fillStyle = '#c6dff2';
+      cCtx.fillRect(0, 520, 2048, 504);
+
+      var cleanSkyTex = new THREE.CanvasTexture(cleanSkyCanvas);
+      cleanSkyTex.encoding = THREE.sRGBEncoding;
+      cleanSkyTex.mapping = THREE.EquirectangularReflectionMapping;
+      cleanSkyTex.minFilter = THREE.LinearFilter;
+      cleanSkyTex.magFilter = THREE.LinearFilter;
+      daySkyTexture = cleanSkyTex;
+
+      // 2) 산능선+아파트 스카이라인 띠(45.0%~52.6%)만 크롭해 360도 원통(반경 2,400m, 높이 185m)에 실제 비율로 밀착 매핑
+      var bandCanvas = document.createElement('canvas');
+      bandCanvas.width = 2048;
+      bandCanvas.height = 256;
+      var bCtx = bandCanvas.getContext('2d');
+      var srcY = Math.round(ih * 0.450);
+      var srcH = Math.round(ih * 0.076);
+      bCtx.drawImage(img, 0, srcY, iw, srcH, 0, 0, 2048, 256);
+      // 상단 0~24% 부드러운 알파 페이드아웃 (하늘 배경과 이음새 없이 융합)
+      bCtx.globalCompositeOperation = 'destination-in';
+      var alphaGrad = bCtx.createLinearGradient(0, 0, 0, 256);
+      alphaGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+      alphaGrad.addColorStop(0.24, 'rgba(0,0,0,1)');
+      alphaGrad.addColorStop(1.0, 'rgba(0,0,0,1)');
+      bCtx.fillStyle = alphaGrad;
+      bCtx.fillRect(0, 0, 2048, 256);
+      bCtx.globalCompositeOperation = 'source-over';
+
+      var bandTex = new THREE.CanvasTexture(bandCanvas);
+      bandTex.encoding = THREE.sRGBEncoding;
+      bandTex.wrapS = THREE.RepeatWrapping;
+      bandTex.wrapT = THREE.ClampToEdgeWrapping;
+      bandTex.repeat.set(2, 1); // 가로 2회 반복으로 아파트 폭을 실제 비율에 맞게 슬림화
+      bandTex.minFilter = THREE.LinearFilter;
+      bandTex.magFilter = THREE.LinearFilter;
+
+      if (bgTestSkylineMat) {
+        bgTestSkylineMat.map = bandTex;
+        bgTestSkylineMat.needsUpdate = true;
+      }
+      renderShinkaiSky(currentHour);
+      return;
+    }
+
     loadedTex.encoding = THREE.sRGBEncoding;
     loadedTex.mapping = THREE.EquirectangularReflectionMapping;
     loadedTex.minFilter = THREE.LinearFilter;
@@ -1764,15 +1730,20 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // 2026-12-14: 배경 테스트 모드(?bgTest=1) — 외곽 확장 지반(Outer Horizon Apron) + 3D 원경 아파트 군집(InstancedMesh)
+  // 2026-12-14: 배경 테스트 모드(?bgTest=1) — A안: 도넛형 외곽 확장 지반(1.2km~2.46km) + 360도 원경 아파트·산 스카이라인 원통(반경 2,400m)
   if (isBgTestMode) {
+    var skylineRadius = 2400;
+    var skylineHeight = 185;
+
     bgTestApronCanvas = document.createElement('canvas');
     bgTestApronCanvas.width = 512;
     bgTestApronCanvas.height = 512;
     bgTestApronTex = new THREE.CanvasTexture(bgTestApronCanvas);
     bgTestApronTex.encoding = THREE.sRGBEncoding;
 
-    var apronGeo = new THREE.CircleGeometry(5450, 72);
+    // 1.2km 네이버 지도 + DEM 지형 내부를 절대 가리지 않도록 중앙이 완전히 뚫린 RingGeometry 사용
+    var apronInnerR = Math.max(100, groundRadius - 24);
+    var apronGeo = new THREE.RingGeometry(apronInnerR, skylineRadius + 80, 72, 1);
     var apronMat = new THREE.MeshBasicMaterial({
       map: bgTestApronTex,
       fog: false,
@@ -1780,118 +1751,27 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
     });
     bgTestOuterApron = new THREE.Mesh(apronGeo, apronMat);
     bgTestOuterApron.rotation.x = -Math.PI / 2;
-    bgTestOuterApron.position.set(0, -0.45, 0);
+    bgTestOuterApron.position.set(0, -1.5, 0);
     bgTestOuterApron.renderOrder = -1;
     scene.add(bgTestOuterApron);
 
-    // 3D 원경 아파트 실루엣용 초경량 수직 그라데이션 텍스처 (하단 대기 안개 -> 상단 부드러운 화이트/미스트)
-    var dTexCanvas = document.createElement('canvas');
-    dTexCanvas.width = 32;
-    dTexCanvas.height = 128;
-    var dCtx = dTexCanvas.getContext('2d');
-    var dGrad = dCtx.createLinearGradient(0, 0, 0, 128);
-    dGrad.addColorStop(0.0, '#f4f7fb');
-    dGrad.addColorStop(0.55, '#e7eef6');
-    dGrad.addColorStop(1.0, '#d2e4f4');
-    dCtx.fillStyle = dGrad;
-    dCtx.fillRect(0, 0, 32, 128);
-    // 아주 은은한 수평 층선 (원경 아파트 질감)
-    dCtx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-    for (var fy = 8; fy < 118; fy += 7) {
-      dCtx.fillRect(2, fy, 28, 2);
-    }
-    bgTestDistantTex = new THREE.CanvasTexture(dTexCanvas);
-    bgTestDistantTex.encoding = THREE.sRGBEncoding;
-
-    var blockGeo = new THREE.BoxGeometry(1, 1, 1);
-    bgTestDistantMat = new THREE.MeshBasicMaterial({
-      map: bgTestDistantTex,
+    // 360도 산능선 + 아파트 스카이라인 원통 (밑면이 외곽 지반에 밀착, 실제 25~30층 비율)
+    var skylineGeo = new THREE.CylinderGeometry(skylineRadius, skylineRadius, skylineHeight, 96, 1, true);
+    bgTestSkylineMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.98,
+      depthWrite: false,
       fog: false
     });
-
-    // 시드 기반 난수로 일관된 한국형 원경 아파트 단지 군집 생성 (PC 320동 / 모바일 200동)
-    var seedState = 20261214;
-    var nextRand = function () {
-      seedState = (seedState * 1664525 + 1013904223) >>> 0;
-      return seedState / 4294967296;
-    };
-
-    var maxInstances = IS_MOBILE_PBR ? 200 : 320;
-    var placements = [];
-    var clusterCount = IS_MOBILE_PBR ? 20 : 28;
-    for (var ci = 0; ci < clusterCount && placements.length < maxInstances; ci++) {
-      var baseAngle = (ci / clusterCount) * Math.PI * 2 + (nextRand() - 0.5) * 0.12;
-      var clusterDist = groundRadius + 130 + nextRand() * 880; // 1,340m ~ 2,220m
-      var cx = Math.cos(baseAngle) * clusterDist;
-      var cz = Math.sin(baseAngle) * clusterDist;
-      var clusterYaw = baseAngle + (nextRand() - 0.5) * 0.9;
-      var cosY = Math.cos(clusterYaw), sinY = Math.sin(clusterYaw);
-      var rows = 2 + Math.floor(nextRand() * 2); // 2~3열
-      var cols = 3 + Math.floor(nextRand() * 3); // 3~5동
-      var clusterHeightBase = 44 + nextRand() * 26; // 15~24층 베이스
-
-      for (var r = 0; r < rows && placements.length < maxInstances; r++) {
-        for (var c = 0; c < cols && placements.length < maxInstances; c++) {
-          if (nextRand() < 0.18) continue;
-          var isTower = nextRand() < 0.30;
-          var bw = isTower ? (20 + nextRand() * 7) : (36 + nextRand() * 18);
-          var bd = isTower ? (18 + nextRand() * 6) : (12 + nextRand() * 4);
-          var bh = Math.max(36, Math.min(86, clusterHeightBase + (nextRand() - 0.5) * 20));
-          var lx = (c - (cols - 1) / 2) * (bw + 16 + nextRand() * 8);
-          var lz = (r - (rows - 1) / 2) * (bd + 30 + nextRand() * 14);
-          var wx = cx + lx * cosY - lz * sinY;
-          var wz = cz + lx * sinY + lz * cosY;
-          var distFromOrigin = Math.hypot(wx, wz);
-          if (distFromOrigin < groundRadius + 65) continue;
-          placements.push({
-            x: wx, z: wz, w: bw, h: bh, d: bd,
-            yaw: clusterYaw,
-            shade: 0.92 + nextRand() * 0.08
-          });
-        }
-      }
-    }
-
-    bgTestDistantApts = new THREE.InstancedMesh(blockGeo, bgTestDistantMat, placements.length);
-    bgTestDistantApts.castShadow = false;
-    bgTestDistantApts.receiveShadow = false;
-    bgTestDistantApts.frustumCulled = false;
-
-    var dummy = new THREE.Object3D();
-    var instColor = new THREE.Color();
-    for (var pi = 0; pi < placements.length; pi++) {
-      var p = placements[pi];
-      dummy.position.set(p.x, p.h * 0.5 - 0.45, p.z);
-      dummy.rotation.set(0, p.yaw, 0);
-      dummy.scale.set(p.w, p.h, p.d);
-      dummy.updateMatrix();
-      bgTestDistantApts.setMatrixAt(pi, dummy.matrix);
-      instColor.setRGB(p.shade * 0.96, p.shade * 0.98, p.shade);
-      bgTestDistantApts.setColorAt(pi, instColor);
-    }
-    bgTestDistantApts.instanceMatrix.needsUpdate = true;
-    if (bgTestDistantApts.instanceColor) bgTestDistantApts.instanceColor.needsUpdate = true;
-    scene.add(bgTestDistantApts);
+    bgTestSkylineMesh = new THREE.Mesh(skylineGeo, bgTestSkylineMat);
+    bgTestSkylineMesh.position.set(0, skylineHeight * 0.5 - 10, 0);
+    scene.add(bgTestSkylineMesh);
 
     var isInitNight = typeof isNightMode === 'boolean' ? isNightMode : (currentHour < 6.5 || currentHour >= 18.5);
     var isInitTw = (currentHour >= 16.75 && currentHour <= 18.5) || (currentHour >= 6.5 && currentHour <= 7.5);
     updateBgTestEnvironmentColors(isInitNight, isInitTw);
-
-    // 테스트 모드 표시 & 원본 즉시 비교 토글 배지
-    if (!document.getElementById('bgTestToggleBadge')) {
-      var badge = document.createElement('button');
-      badge.id = 'bgTestToggleBadge';
-      badge.type = 'button';
-      badge.textContent = '배경 테스트 B 적용중 · 원본 비교';
-      badge.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9999;padding:7px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.28);background:rgba(15,23,42,0.82);color:#fff;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.3);';
-      badge.onclick = function () {
-        var u = new URL(window.location.href);
-        u.searchParams.delete('bgTest');
-        u.searchParams.delete('horizon');
-        window.location.href = u.toString();
-      };
-      document.body.appendChild(badge);
-    }
   }
 
   // --- 4-1. 3D 지형 고저차 (AWS Mapzen Terrarium DEM 타일 기반, 기본값 ON) ---
