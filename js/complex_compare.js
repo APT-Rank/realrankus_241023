@@ -444,46 +444,86 @@ function checkAndOpenSharedCompare() {
 }
 
 function showCompareModalShell() {
-  if (isCompareMobileViewport()) {
-    $("#compareModal > div").css({ "flex-direction": "column", "margin-top": "0em" });
-  } else {
-    $("#compareModal > div").css({ "flex-direction": "column", "margin-top": "1em" });
-  }
+  var modalEl = document.getElementById("compareModal");
+  if (!modalEl) return;
 
   $("#compareModalLabel").html("");
-  $("#compareFooter").html("");
+  $("#compareFooter").html("").removeClass("is-active");
   $("#compareDetail").html("<div id='compare5_root' class='cmp5-root'></div>");
-
-  if (typeof openModal === "function") {
-    openModal("compareModal");
-  } else if (typeof $ === "function" && $("#compareModal").modal) {
-    $("#compareModal").modal("show");
-  }
 
   // 초기 페이지 로딩 오버레이가 비교 모달을 가리지 않도록 즉시 제거
   try { $("#pageLoadingBack").remove(); } catch (_) {}
 
-  $("#compareModal").css({ "z-index": "1200" });
-  $(".modal-backdrop").css({ width: "100%", "z-index": "1100" });
+  compareState.modalOpen = true;
+  modalEl.setAttribute("aria-hidden", "false");
+  modalEl.onclick = function (e) {
+    if (e.target === modalEl) closeCompareModal();
+  };
 
-  // 모달 닫기 시 공유 URL 파라미터 정리
-  $("#compareModal").off("hidden.bs.modal.cmp5").on("hidden.bs.modal.cmp5", function () {
-    if (compareState.isSharedView && window.history && typeof window.history.replaceState === "function") {
-      try {
-        var u = new URL(window.location.href);
-        if (u.pathname.indexOf("/c/") >= 0) {
-          var targetPath = isCompareEn() ? "/en/" : "/";
-          window.history.replaceState({}, document.title, targetPath);
-        } else if (u.searchParams.has("compare")) {
-          ["compare", "base", "band", "tab", "diff"].forEach(function (k) { u.searchParams.delete(k); });
-          window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ""));
-        }
-      } catch (_) {}
+  renderCompareView();
+
+  requestAnimationFrame(function () {
+    if (compareState.modalOpen) {
+      modalEl.classList.add("is-open");
     }
   });
 
-  renderCompareView();
+  // Back 버튼으로 비교 모달만 닫히도록 자체 히스토리 상태 추가
+  if (!compareState.modalHistoryPushed && window.history && typeof window.history.pushState === "function") {
+    try {
+      window.history.pushState({ compareModalOpen: true }, "", window.location.href);
+      compareState.modalHistoryPushed = true;
+    } catch (_) {}
+  }
 }
+
+function closeCompareModal(fromPopState) {
+  if (compareState.searchOpen) {
+    closeComplexSearch(true);
+  }
+  if (!compareState.modalOpen) return;
+  compareState.modalOpen = false;
+
+  var modalEl = document.getElementById("compareModal");
+  if (modalEl) {
+    modalEl.classList.remove("is-open");
+    modalEl.setAttribute("aria-hidden", "true");
+  }
+
+  // 공유 링크 진입 시 모달 닫으면 URL 정리
+  if (compareState.isSharedView && window.history && typeof window.history.replaceState === "function") {
+    try {
+      var u = new URL(window.location.href);
+      if (u.pathname.indexOf("/c/") >= 0) {
+        var targetPath = isCompareEn() ? "/en/" : "/";
+        window.history.replaceState({}, document.title, targetPath);
+      } else if (u.searchParams.has("compare")) {
+        ["compare", "base", "band", "tab", "diff"].forEach(function (k) { u.searchParams.delete(k); });
+        window.history.replaceState({}, document.title, u.pathname + (u.search ? u.search : ""));
+      }
+    } catch (_) {}
+  }
+
+  if (!fromPopState && compareState.modalHistoryPushed) {
+    compareState.modalHistoryPushed = false;
+    try {
+      if (window.history && window.history.state && window.history.state.compareModalOpen) {
+        window.history.back();
+      }
+    } catch (_) {}
+  } else if (fromPopState) {
+    compareState.modalHistoryPushed = false;
+  }
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape") return;
+  if (compareState.searchOpen) {
+    closeComplexSearch();
+  } else if (compareState.modalOpen) {
+    closeCompareModal();
+  }
+});
 
 // =========================================================================
 // Firebase RTDB 병렬 데이터 로딩 (타임아웃 / 자동 재시도 / 무한로딩 Failsafe)
@@ -2432,10 +2472,14 @@ function closeComplexSearch(fromPopState) {
   }
 }
 
-// 모바일/브라우저 Back 버튼으로 검색 팝업 닫기
+// 모바일/브라우저 Back 버튼으로 검색 팝업 또는 비교 모달 닫기
 window.addEventListener("popstate", function () {
   if (compareState.searchOpen) {
     closeComplexSearch(true);
+    return;
+  }
+  if (compareState.modalOpen) {
+    closeCompareModal(true);
   }
 });
 
@@ -3023,7 +3067,7 @@ window.addEventListener("resize", function () {
     var nowMob = isCompareMobileViewport();
     if (nowMob !== _compareLastIsMob) {
       _compareLastIsMob = nowMob;
-      if ($("#compareModal").hasClass("show")) {
+      if (compareState.modalOpen) {
         renderCompareView();
       }
     }

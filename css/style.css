@@ -4771,6 +4771,61 @@
  * [2026-12-14] 최대 5단지 비교 UI (PC 5열 매트릭스 + 모바일 54px 미러 + 캡쳐/공유)
  * ========================================================================= */
 
+/* #compareModal 자체 오버레이 (Bootstrap 백드롭 충돌/깜빡임 완전 제거) */
+#compareModal.cmp5-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.56);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+#compareModal.cmp5-modal-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#compareModal.cmp5-modal-overlay .compare-modal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 16px);
+  max-height: calc(100vh - 32px);
+  margin: 0 auto;
+}
+
+#compareModal.cmp5-modal-overlay #compareModal_close {
+  flex-shrink: 0;
+}
+
+#compareModal.cmp5-modal-overlay .modal-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 76px);
+  background: #ffffff;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+}
+
+#compareModal.cmp5-modal-overlay #compareDetail {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 #compareModal .compare-modal-dialog {
   max-width: 1240px;
   width: calc(100% - 16px);
@@ -4851,16 +4906,22 @@
     width: 100% !important;
     height: auto !important;
   }
-  #compareModal .compare-modal-dialog {
+  #compareModal.cmp5-modal-overlay {
+    padding: 0;
+  }
+  #compareModal.cmp5-modal-overlay .compare-modal-dialog {
     max-width: 100%;
     width: 100%;
     margin: 0;
     height: 100%;
-  }
-  #compareModal .modal-content {
-    border-radius: 0;
-    height: 100%;
     max-height: 100%;
+  }
+  #compareModal.cmp5-modal-overlay .modal-content {
+    border-radius: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    height: auto;
     display: flex;
     flex-direction: column;
   }
