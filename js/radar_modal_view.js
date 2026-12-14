@@ -399,7 +399,7 @@ function syncRadarCaptureButtonPosition(isMobileView, sheetTop) {
     $shareBtn.addClass("mobile-sheet-top-right").css({
       'display': 'flex',
       'position': 'fixed',
-      'right': '68px',
+      'right': '76px',
       'bottom': 'auto',
       'top': Math.max(80, baseTop - 62) + 'px',
       'z-index': 200002
@@ -416,7 +416,7 @@ function syncRadarCaptureButtonPosition(isMobileView, sheetTop) {
     $shareBtn.removeClass("mobile-sheet-top-right").css({
       'display': 'flex',
       'position': 'fixed',
-      'right': '82px',
+      'right': '88px',
       'bottom': '24px',
       'top': 'auto',
       'z-index': 100002
@@ -464,24 +464,39 @@ function shareRadarMapLink(event) {
   var addr = curData ? String(curData["법정동주소"] || "") : "";
   var gungu = (curData && curData["gungu"]) ? String(curData["gungu"]) : (typeof selectedSubRegion !== "undefined" ? String(selectedSubRegion || "") : "");
 
-  var uploadAndShare = async function (capturedCanvas) {
+  var uploadAndShare = async function (capturedDataUrlOrCanvas) {
     try {
       var ogBlob = null;
-      if (capturedCanvas && capturedCanvas.width > 0 && capturedCanvas.height > 0) {
-        var ogC = document.createElement("canvas");
-        ogC.width = 1200;
-        ogC.height = 630;
-        var octx = ogC.getContext("2d");
-        octx.fillStyle = "#ffffff";
-        octx.fillRect(0, 0, 1200, 630);
-        var scale = Math.min(1200 / capturedCanvas.width, 630 / capturedCanvas.height);
-        var dw = Math.round(capturedCanvas.width * scale);
-        var dh = Math.round(capturedCanvas.height * scale);
-        octx.drawImage(capturedCanvas, Math.round((1200 - dw) / 2), Math.round((630 - dh) / 2), dw, dh);
-        ogBlob = await new Promise(function (resolve) {
-          if (typeof ogC.toBlob === "function") ogC.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.85);
-          else resolve(null);
-        });
+      if (capturedDataUrlOrCanvas) {
+        var drawToOg = function (srcEl, srcW, srcH) {
+          var ogC = document.createElement("canvas");
+          ogC.width = 1200;
+          ogC.height = 630;
+          var octx = ogC.getContext("2d");
+          octx.fillStyle = "#ffffff";
+          octx.fillRect(0, 0, 1200, 630);
+          var scale = Math.min(1200 / srcW, 630 / srcH);
+          var dw = Math.round(srcW * scale);
+          var dh = Math.round(srcH * scale);
+          octx.drawImage(srcEl, Math.round((1200 - dw) / 2), Math.round((630 - dh) / 2), dw, dh);
+          return new Promise(function (resolve) {
+            if (typeof ogC.toBlob === "function") ogC.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.86);
+            else resolve(null);
+          });
+        };
+
+        if (typeof capturedDataUrlOrCanvas === "string" && capturedDataUrlOrCanvas.indexOf("data:image") === 0) {
+          ogBlob = await new Promise(function (resolve) {
+            var img = new Image();
+            img.onload = function () {
+              drawToOg(img, img.naturalWidth || img.width || 1200, img.naturalHeight || img.height || 630).then(resolve);
+            };
+            img.onerror = function () { resolve(null); };
+            img.src = capturedDataUrlOrCanvas;
+          });
+        } else if (capturedDataUrlOrCanvas.width > 0 && capturedDataUrlOrCanvas.height > 0) {
+          ogBlob = await drawToOg(capturedDataUrlOrCanvas, capturedDataUrlOrCanvas.width, capturedDataUrlOrCanvas.height);
+        }
       }
 
       var shareTitle = aptName + " 입지 레이더 분석";
@@ -534,7 +549,8 @@ function shareRadarMapLink(event) {
 
   if (typeof captureRadarMapView === "function") {
     captureRadarMapView(null, {
-      onCaptured: function (canvas) { uploadAndShare(canvas); },
+      silentButton: true,
+      onCaptured: function (base64Data) { uploadAndShare(base64Data); },
       onError: function () { uploadAndShare(null); }
     });
   } else {
@@ -2578,8 +2594,9 @@ function captureRadarMapView(event, captureOptions) {
     return;
   }
 
-  var $btn = $(event ? event.currentTarget : "#radarMapCaptureBtn, #radarModalCaptureBtn");
-  if (!$btn.length) {
+  var silentBtn = !!(captureOptions && captureOptions.silentButton);
+  var $btn = silentBtn ? $() : $(event ? event.currentTarget : "#radarMapCaptureBtn, #radarModalCaptureBtn");
+  if (!silentBtn && !$btn.length) {
     $btn = $(".radar-map-floating-capture-btn, .radar-floating-capture-btn");
   }
   if ($btn.length && $btn.data("capturing")) {
