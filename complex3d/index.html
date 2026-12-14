@@ -1344,7 +1344,7 @@
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
       }
       .share-floating-btn.is-sharing {
-        width: 186px !important;
+        width: 36px !important;
       }
       .nav-toolbar .mobile-neighbor-toggle {
         display: flex;
@@ -2346,15 +2346,15 @@
       justify-content: center;
       position: absolute;
       inset: 0;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 0 12px;
+      padding: 0;
       opacity: 0;
       pointer-events: none;
     }
+    .share-floating-btn .fly-share-status {
+      display: none;
+    }
     .share-floating-btn.is-sharing {
-      width: 196px !important;
+      width: 44px !important;
       background: #E43B46 !important;
       color: #ffffff !important;
       border-color: #E43B46 !important;
@@ -2368,8 +2368,9 @@
       opacity: 1;
     }
     .share-floating-spinner {
-      width: 13px;
-      height: 13px;
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
       border: 2px solid rgba(255, 255, 255, 0.35);
       border-top-color: #ffffff;
       border-radius: 50%;
