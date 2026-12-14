@@ -1293,6 +1293,26 @@ function renderCompareView() {
   }
 
   root.innerHTML = html;
+  renderCompareFooter(isMob, anyLoading);
+}
+
+function renderCompareFooter(isMob, anyLoading) {
+  var footer = document.getElementById("compareFooter");
+  if (!footer) return;
+  if (!isMob || anyLoading || !Array.isArray(compareState.slots) || compareState.slots.length < 2) {
+    footer.innerHTML = "";
+    footer.classList.remove("is-active");
+    return;
+  }
+  var en = isCompareEn();
+  var targets = getCompareMobileTargets();
+  var disableNav = targets.length <= 1 ? " disabled" : "";
+  footer.innerHTML = "<div class='cmp5-mob-pager' data-html2canvas-ignore='true'>"
+    + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(-1)'" + disableNav + ">← " + (en ? "Prev" : "이전 단지") + "</button>"
+    + "<span class='cmp5-pager-txt'>" + (compareState.mobileTargetOffset + 1) + " / " + Math.max(1, targets.length) + "</span>"
+    + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(1)'" + disableNav + ">" + (en ? "Next" : "다음 단지") + " →</button>"
+    + "</div>";
+  footer.classList.add("is-active");
 }
 
 // -------------------------------------------------------------------------
@@ -1941,16 +1961,6 @@ function renderMobileCompareHtml(anyLoading) {
     html += renderMobilePriceMirrorHtml(base, target);
   }
 
-  // 하단 고정 이전/다음 단지 전환 바 (2개 이상 비교 시 항상 하단 고정)
-  if (slots.length >= 2) {
-    var disableNav = targets.length <= 1 ? " disabled" : "";
-    html += "<div class='cmp5-mob-pager' data-html2canvas-ignore='true'>"
-      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(-1)'" + disableNav + ">← " + (en ? "Prev" : "이전 단지") + "</button>"
-      + "<span class='cmp5-pager-txt'>" + (compareState.mobileTargetOffset + 1) + " / " + Math.max(1, targets.length) + "</span>"
-      + "<button type='button' class='cmp5-pager-btn' onclick='stepCompareMobileTarget(1)'" + disableNav + ">" + (en ? "Next" : "다음 단지") + " →</button>"
-      + "</div>";
-  }
-
   html += "</div>";
   return html;
 }
@@ -2178,12 +2188,27 @@ function openCompareSearchModal(replaceIdx) {
   $("#compareInputSearch").val("");
   renderCompareSearchByRegion();
 
-  $("#complex_compare_search_bg").remove();
-  $("body").append("<div id='complex_compare_search_bg' onClick='closeComplexSearch()' style='opacity:0.0'></div>");
-  $("#complex_compare_search").show();
+  // 단일 고정 백드롭 재사용 + CSS GPU 트랜지션(.is-open)으로 깜빡임 완전 제거
+  var bgEl = document.getElementById("complex_compare_search_bg");
+  if (!bgEl) {
+    bgEl = document.createElement("div");
+    bgEl.id = "complex_compare_search_bg";
+    bgEl.onclick = function () { closeComplexSearch(); };
+    document.body.appendChild(bgEl);
+  }
+  var searchEl = document.getElementById("complex_compare_search");
+  if (searchEl) {
+    searchEl.style.display = "";
+    searchEl.style.opacity = "";
+  }
   $("#complex_compare_search_list_wrapper").scrollTop(0);
-  $("#complex_compare_search").stop(true).animate({ opacity: 1.0 }, 240);
-  $("#complex_compare_search_bg").stop(true).animate({ opacity: 0.78 }, 240);
+  compareState.searchOpen = true;
+
+  requestAnimationFrame(function () {
+    if (!compareState.searchOpen) return;
+    bgEl.classList.add("is-open");
+    if (searchEl) searchEl.classList.add("is-open");
+  });
 
   // Back 버튼으로 검색 팝업만 닫히도록 히스토리 상태 추가
   if (!compareState.searchHistoryPushed && window.history && typeof window.history.pushState === "function") {
@@ -2193,10 +2218,14 @@ function openCompareSearchModal(replaceIdx) {
     } catch (_) {}
   }
 
-  setTimeout(function () {
-    var inp = document.getElementById("compareInputSearch");
-    if (inp) inp.focus();
-  }, 150);
+  // 모바일 소프트 키보드 리사이즈 충돌을 피하기 위해 PC에서만 자동 포커스
+  if (!isCompareMobileViewport()) {
+    setTimeout(function () {
+      if (!compareState.searchOpen) return;
+      var inp = document.getElementById("compareInputSearch");
+      if (inp) inp.focus();
+    }, 200);
+  }
 }
 
 function populateCompareSearchGungu(sidoCode, selectGungu) {
@@ -2380,6 +2409,17 @@ function pickCompareSearchComplex(code, sido, gungu) {
 }
 
 function closeComplexSearch(fromPopState) {
+  if (!compareState.searchOpen) return;
+  compareState.searchOpen = false;
+
+  var inp = document.getElementById("compareInputSearch");
+  if (inp && typeof inp.blur === "function") inp.blur();
+
+  var searchEl = document.getElementById("complex_compare_search");
+  var bgEl = document.getElementById("complex_compare_search_bg");
+  if (searchEl) searchEl.classList.remove("is-open");
+  if (bgEl) bgEl.classList.remove("is-open");
+
   if (!fromPopState && compareState.searchHistoryPushed) {
     compareState.searchHistoryPushed = false;
     try {
@@ -2390,18 +2430,11 @@ function closeComplexSearch(fromPopState) {
   } else if (fromPopState) {
     compareState.searchHistoryPushed = false;
   }
-  $("#complex_compare_search").stop(true).animate({ opacity: 0.0 }, 220, function () {
-    $("#complex_compare_search").hide();
-  });
-  $("#complex_compare_search_bg").stop(true).animate({ opacity: 0.0 }, 220, function () {
-    $("#complex_compare_search_bg").remove();
-  });
 }
 
 // 모바일/브라우저 Back 버튼으로 검색 팝업 닫기
 window.addEventListener("popstate", function () {
-  var searchEl = document.getElementById("complex_compare_search");
-  if (searchEl && $(searchEl).is(":visible")) {
+  if (compareState.searchOpen) {
     closeComplexSearch(true);
   }
 });
