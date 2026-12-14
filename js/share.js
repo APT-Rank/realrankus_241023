@@ -6,11 +6,17 @@
 (function () {
   var userAgent = navigator.userAgent.toLowerCase();
   var isIOS = /iphone|ipad|ipod/i.test(userAgent);
+  var isAndroid = /android/i.test(userAgent);
 
   // 리얼랭커스 자체 앱 감지 (Android 네이티브 브릿지 또는 iOS/앱 식별자)
   var isOurApp = (typeof window !== 'undefined' && Boolean(window.Android)) ||
     userAgent.indexOf('_ios_app') > -1 ||
     userAgent.indexOf('aptrank') > -1;
+
+  // ?web=1 폴백 진입 시에는 앱 재실행 생략 (무한 루프 방지)
+  if (location.search.indexOf('web=1') > -1 || isOurApp) {
+    return;
+  }
 
   // 주요 외부 인앱 브라우저(카카오톡, 네이버, 인스타그램, 페이스북, 라인, 밴드, 에브리타임 등) 감지
   var isKakao = userAgent.indexOf('kakaotalk') > -1;
@@ -21,29 +27,54 @@
   var isBand = userAgent.indexOf('band') > -1;
   var isEverytime = userAgent.indexOf('everytime') > -1;
 
-  var isInApp = (isKakao || isNaver || isFB || isInstagram || isLine || isBand || isEverytime) && !isOurApp;
+  var isInApp = (isKakao || isNaver || isFB || isInstagram || isLine || isBand || isEverytime);
 
-  if (isInApp) {
+  // 2026-12-14: 단축 공유 링크(/c/, /p/, /r/) 진입 여부 및 딥링크용 쿼리 자동 조립
+  var sharedCompare = (typeof window !== 'undefined' && window.__SHARED_COMPARE__) || null;
+  var sharedPred = (typeof window !== 'undefined' && window.__SHARED_PRED__) || null;
+  var sharedRadar = (typeof window !== 'undefined' && window.__SHARED_RADAR__) || null;
+  var hasShortShare = !!(sharedCompare || sharedPred || sharedRadar);
+
+  // 인앱 브라우저(전체 페이지) 또는 Android 일반 브라우저(단축 공유 링크)에서 앱 실행 시도
+  var shouldTryAppLaunch = isInApp || (isAndroid && hasShortShare);
+
+  if (shouldTryAppLaunch) {
     try {
       sessionStorage.setItem("rr_inapp_event", location.search.indexOf('kakaofallback=1') > -1 || location.search.indexOf('inappfallback=1') > -1 ? "fallback_chrome" : (isIOS ? "escape_ios" : "escape_android"));
     } catch (e) {}
     var targetUrl = window.location.href;
     var query = window.location.search || '';
 
+    // 단축 URL(/c/{id}, /p/{id}, /r/{id})은 search가 비어 있으므로 앱 호환 쿼리를 자동 조립
+    if (!query && hasShortShare) {
+      if (sharedCompare && Array.isArray(sharedCompare.codes) && sharedCompare.codes.length > 0) {
+        var cPairs = sharedCompare.codes.map(function (c, idx) {
+          var g = (Array.isArray(sharedCompare.gungus) && sharedCompare.gungus[idx]) ? (sharedCompare.gungus[idx] + ":") : "";
+          return g + c;
+        });
+        query = '?compare=' + encodeURIComponent(cPairs.join(',')) + '&base=' + (Number(sharedCompare.base) || 0);
+      } else if (sharedPred && sharedPred.code) {
+        query = '?predCode=' + encodeURIComponent(sharedPred.code) + (sharedPred.gungu ? '&predGungu=' + encodeURIComponent(sharedPred.gungu) : '') + (sharedPred.area ? '&predArea=' + encodeURIComponent(sharedPred.area) : '');
+      } else if (sharedRadar && sharedRadar.code) {
+        query = '?code=' + encodeURIComponent(sharedRadar.code) + (sharedRadar.gungu ? '&gungu=' + encodeURIComponent(sharedRadar.gungu) : '');
+      }
+    }
+
     // [Android 미설치자 처리]
-    // 앱 미설치로 fallbackUrl로 이동해온 경우 -> Chrome 외부 브라우저로 원본 URL 전체(?cpx=... 포함) 실행 후 인앱 브라우저 닫기
+    // 앱 미설치로 fallbackUrl로 이동해온 경우 -> Chrome 외부 브라우저로 원본 URL 전체 + web=1 실행 후 인앱 브라우저 닫기
     if (location.search.indexOf('kakaofallback=1') > -1 || location.search.indexOf('inappfallback=1') > -1) {
       var cleanUrl = targetUrl
         .replace(/([?&])kakaofallback=1(&|$)/, '$1')
         .replace(/([?&])inappfallback=1(&|$)/, '$1')
         .replace(/[?&]$/, '');
-      var cleanUrlNoProtocol = cleanUrl.replace(/^https?:\/\//i, '');
+      var cleanWebUrl = cleanUrl + (cleanUrl.indexOf('?') > -1 ? '&' : '?') + 'web=1';
+      var cleanUrlNoProtocol = cleanWebUrl.replace(/^https?:\/\//i, '');
 
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', cleanUrl);
       }
 
-      // 1. Chrome 외부 브라우저로 원본 URL 전체(?cpx=... 포함) 실행
+      // 1. Chrome 외부 브라우저로 원본 URL 전체(?web=1 포함) 실행
       location.href = 'intent://' + cleanUrlNoProtocol + '#Intent;scheme=https;package=com.android.chrome;end;';
 
       // 2. 인앱 브라우저 닫기
@@ -58,47 +89,43 @@
     }
 
     if (isIOS) {
-      // [iOS]
-      // 1. 앱 설치자: URL 파라미터 전체를 포함하여 리얼랭커스 앱 실행
+      // [iOS 인앱]
       var clickedAt = +new Date();
+      var iosWebUrl = targetUrl + (targetUrl.indexOf('?') > -1 ? '&' : '?') + 'web=1';
       location.href = 'realrankus://main' + query;
 
-      // 2. 앱 미설치자 또는 실행 후 분기 처리 (0.4초 판단)
       setTimeout(function () {
         if (+new Date() - clickedAt < 1500) {
-          // [앱 미설치자]: 0.4초 후에도 인앱 브라우저에 머물러 있음 -> 외부 브라우저(Safari) 이동 유도
           if (isKakao) {
-            location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(targetUrl);
+            location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(iosWebUrl);
             setTimeout(function () {
               location.href = 'kakaoweb://closeBrowser';
             }, 200);
           } else {
-            try { window.open(targetUrl, '_blank'); } catch (e) { }
+            try { window.open(iosWebUrl, '_blank'); } catch (e) { }
           }
         } else {
-          // [앱 설치자]: 앱으로 전환되었으므로 인앱 브라우저 닫기
           if (isKakao) {
             location.href = 'kakaoweb://closeBrowser';
           }
         }
-      }, 400);
-    } else {
-      // [Android]
-      // 1. 앱 설치자: intent URI(?cpx=...) 및 S.URL(전체 URL)을 담아 리얼랭커스 앱 실행
-      // 2. 앱 미설치자: inappfallback=1 파라미터를 붙인 fallbackUrl로 이동하여 Chrome 외부 브라우저 로직으로 연결
+      }, 450);
+    } else if (isAndroid) {
+      // [Android] 인앱이면 inappfallback=1 -> Chrome(?web=1), 일반 브라우저면 즉시 ?web=1 폴백
       var separator = targetUrl.indexOf('?') > -1 ? '&' : '?';
-      var fallbackUrl = targetUrl + separator + 'inappfallback=1';
+      var fallbackUrl = targetUrl + separator + (isInApp ? 'inappfallback=1' : 'web=1');
 
       location.href = 'intent://main' + query + '#Intent;scheme=realrankus;package=com.aptrank.app;S.URL=' + encodeURIComponent(targetUrl) + ';S.browser_fallback_url=' + encodeURIComponent(fallbackUrl) + ';end;';
 
-      // 3. 앱 설치자의 경우 0.5초 후 인앱 브라우저 닫기
-      setTimeout(function () {
-        if (isKakao) {
-          location.href = 'kakaotalk://inappbrowser/close';
-        } else {
-          try { window.close(); } catch (e) { }
-        }
-      }, 500);
+      if (isInApp) {
+        setTimeout(function () {
+          if (isKakao) {
+            location.href = 'kakaotalk://inappbrowser/close';
+          } else {
+            try { window.close(); } catch (e) { }
+          }
+        }, 500);
+      }
     }
   }
 })();
