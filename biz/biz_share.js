@@ -242,8 +242,9 @@
         }
 
         var clone = liveSvg.cloneNode(true);
+        // 주의: setAttribute("xmlns:xlink")는 기존 xmlns:xlink와 중복되어 엄격한 XML 파서(image/svg+xml)에서 서울시 SVG를 실패시킴
+        clone.removeAttribute("xmlns:xlink");
         clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-        clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
 
         var liveNodes = liveSvg.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
         var clonedNodes = clone.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
@@ -256,13 +257,13 @@
           var tag = (ln.tagName || "").toLowerCase();
           var cs = global.getComputedStyle ? global.getComputedStyle(ln) : null;
           var cls = String(ln.getAttribute("class") || "");
-          var isRiver = cls.indexOf("biz-map-river") > -1 || (ln.id && ln.id.toLowerCase().indexOf("river") > -1);
-          var isSelected = cls.indexOf("biz-map-selected") > -1 ||
-            (ln.parentNode && ln.parentNode.classList && ln.parentNode.classList.contains("biz-map-selected"));
+          var parentCls = (ln.parentNode && ln.parentNode.getAttribute) ? String(ln.parentNode.getAttribute("class") || "") : "";
+          var isRiver = cls.indexOf("biz-map-river") > -1 || parentCls.indexOf("biz-map-river") > -1 || (ln.id && ln.id.toLowerCase().indexOf("river") > -1);
+          var isSelected = cls.indexOf("biz-map-selected") > -1 || parentCls.indexOf("biz-map-selected") > -1;
           var isSelectedLabel = cls.indexOf("biz-map-selected-label") > -1;
 
           if (tag === "g") {
-            if (cs && cs.opacity) cn.style.opacity = cs.opacity;
+            cn.style.opacity = "1";
             continue;
           }
 
@@ -278,17 +279,19 @@
           }
 
           if (isRiver) {
-            var rStroke = (cs && cs.stroke && cs.stroke !== "none" && cs.stroke !== "rgb(0, 0, 0)") ? cs.stroke : "#b8dcf6";
-            var rFill = (cs && cs.fill && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : "none";
-            var rStrokeW = (cs && cs.strokeWidth && cs.strokeWidth !== "0px") ? cs.strokeWidth : "18";
+            // 서울시 한강(.biz-map-river-fill)은 닫힌 면(fill) 폴리곤이므로 하늘색 fill 적용 (검정 기본 fill 방지)
+            var isRiverFillPoly = cls.indexOf("biz-map-river-fill") > -1;
+            var rFill = (cs && cs.fill && cs.fill !== "none" && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : (isRiverFillPoly ? "#cbe4f9" : "none");
+            var rStroke = (cs && cs.stroke && cs.stroke !== "none" && cs.stroke !== "rgb(0, 0, 0)") ? cs.stroke : (isRiverFillPoly ? "none" : "#cbe4f9");
             cn.setAttribute("fill", rFill);
             cn.setAttribute("stroke", rStroke);
-            cn.setAttribute("stroke-width", rStrokeW);
-            cn.setAttribute("stroke-linecap", "round");
-            cn.setAttribute("stroke-linejoin", "round");
             cn.style.fill = rFill;
             cn.style.stroke = rStroke;
-            cn.style.strokeWidth = rStrokeW;
+            if (!isRiverFillPoly) {
+              var rStrokeW = (cs && cs.strokeWidth && cs.strokeWidth !== "0px") ? cs.strokeWidth : "18";
+              cn.setAttribute("stroke-width", rStrokeW);
+              cn.style.strokeWidth = rStrokeW;
+            }
             cn.style.opacity = "1";
             continue;
           }
@@ -344,12 +347,95 @@
         }
 
         var xml = new XMLSerializer().serializeToString(clone);
+        // 중복 xmlns:xlink 속성 등이 남아있으면 XML 파싱 오류 방지를 위해 정제
+        xml = xml.replace(/\s+xmlns:xlink="[^"]*"/g, "");
         var img = await loadImageFromSvgXml(xml);
         if (img) return img;
       } catch (_) {}
       await waitMs(220);
     }
     return null;
+  }
+
+  // XML 이미지 래스터화가 실패하더라도 Path2D로 SVG 도형/텍스트를 Canvas 2D에 직접 그리는 최후 안전장치
+  function drawLiveSvgViaPath2D(ctx, boxX, boxY, boxW, boxH) {
+    try {
+      if (typeof Path2D === "undefined") return false;
+      var liveSvg = document.querySelector("#svg_map svg");
+      if (!liveSvg || typeof liveSvg.getBBox !== "function") return false;
+      var bbox = liveSvg.getBBox();
+      if (!bbox || bbox.width <= 10 || bbox.height <= 10) return false;
+
+      var hasSelected = liveSvg.classList.contains("biz-map-has-selected") || !!liveSvg.querySelector(".biz-map-selected");
+      var pad = 14;
+      var scale = Math.min((boxW - pad * 2) / bbox.width, (boxH - pad * 2) / bbox.height);
+      var offX = boxX + (boxW - bbox.width * scale) / 2 - bbox.x * scale;
+      var offY = boxY + (boxH - bbox.height * scale) / 2 - bbox.y * scale;
+
+      ctx.save();
+      ctx.translate(offX, offY);
+      ctx.scale(scale, scale);
+
+      var paths = liveSvg.querySelectorAll("path");
+      var selectedPaths = [];
+      for (var i = 0; i < paths.length; i++) {
+        var p = paths[i];
+        var d = p.getAttribute("d");
+        if (!d) continue;
+        var cs = global.getComputedStyle ? global.getComputedStyle(p) : null;
+        var cls = String(p.getAttribute("class") || "");
+        var pCls = (p.parentNode && p.parentNode.getAttribute) ? String(p.parentNode.getAttribute("class") || "") : "";
+        var isRiver = cls.indexOf("biz-map-river") > -1 || pCls.indexOf("biz-map-river") > -1;
+        var isSel = cls.indexOf("biz-map-selected") > -1 || pCls.indexOf("biz-map-selected") > -1;
+        if (isSel) { selectedPaths.push({ p: p, d: d, cs: cs }); continue; }
+
+        var path2d = new Path2D(d);
+        if (isRiver) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = (cs && cs.fill && cs.fill !== "none" && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : "#cbe4f9";
+          ctx.fill(path2d);
+        } else {
+          ctx.globalAlpha = hasSelected ? 0.42 : 1;
+          ctx.fillStyle = (cs && cs.fill && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : "#e2e8f0";
+          ctx.fill(path2d);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke(path2d);
+        }
+      }
+
+      for (var s = 0; s < selectedPaths.length; s++) {
+        var sp = selectedPaths[s];
+        var sp2d = new Path2D(sp.d);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = (sp.cs && sp.cs.fill && sp.cs.fill !== "rgb(0, 0, 0)") ? sp.cs.fill : "#cbd5e1";
+        ctx.fill(sp2d);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 4.5;
+        ctx.stroke(sp2d);
+      }
+
+      var texts = liveSvg.querySelectorAll("text");
+      for (var t = 0; t < texts.length; t++) {
+        var te = texts[t];
+        var txt = String(te.textContent || "").trim();
+        if (!txt) continue;
+        var tf = String(te.getAttribute("transform") || "");
+        var m = tf.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*([-\d.]+)[,\s]+([-\d.]+)\)/);
+        var tx = m ? parseFloat(m[1]) : parseFloat(te.getAttribute("x") || "0");
+        var ty = m ? parseFloat(m[2]) : parseFloat(te.getAttribute("y") || "0");
+        var isSelLbl = String(te.getAttribute("class") || "").indexOf("biz-map-selected-label") > -1;
+        ctx.globalAlpha = (hasSelected && !isSelLbl) ? 0.65 : 1;
+        ctx.fillStyle = isSelLbl ? "#0f172a" : "#1e293b";
+        ctx.font = (isSelLbl ? "800 13px " : "600 11.5px ") + FONT_STACK;
+        ctx.fillText(txt, tx, ty);
+      }
+
+      ctx.restore();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   async function buildBizOgCardBlob(regionLabel, record) {
@@ -396,7 +482,7 @@
       var dx = mapBoxX + (mapBoxW - dw) / 2;
       var dy = mapBoxY + (mapBoxH - dh) / 2;
       ctx.drawImage(mapImg, dx, dy, dw, dh);
-    } else {
+    } else if (!drawLiveSvgViaPath2D(ctx, mapBoxX, mapBoxY, mapBoxW, mapBoxH)) {
       ctx.fillStyle = "#94a3b8";
       ctx.font = "700 24px " + FONT_STACK;
       ctx.textAlign = "center";
