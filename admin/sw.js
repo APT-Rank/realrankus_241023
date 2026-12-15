@@ -3,7 +3,7 @@
  * - 2026-12-07: add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin / add purple Admin PWA icon and fix mobile RankusTalk modal z-index stacking
  */
 /* RealRankus Admin PWA Service Worker (Network-First, Scope: /admin/) */
-const CACHE_NAME = "rr-admin-v3";
+const CACHE_NAME = "rr-admin-v4";
 const SHELL_ASSETS = [
   "./index.html",
   "./dashboard.html",
