@@ -269,12 +269,17 @@
 
           if (tag === "text") {
             var textFill = isSelectedLabel ? "#0f172a" : ((cs && cs.fill && cs.fill !== "none") ? cs.fill : "#1e293b");
+            var parsedFs = (cs && cs.fontSize) ? parseFloat(cs.fontSize) : 16;
+            if (!isFinite(parsedFs) || parsedFs < 12) parsedFs = 16;
             cn.setAttribute("fill", textFill);
+            cn.setAttribute("font-family", "Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif");
+            cn.setAttribute("font-size", Math.round(isSelectedLabel ? Math.max(parsedFs, 18) : parsedFs) + "px");
+            cn.setAttribute("font-weight", isSelectedLabel ? "800" : "700");
+            cn.setAttribute("stroke", "rgba(255,255,255,0.88)");
+            cn.setAttribute("stroke-width", "2.4");
+            cn.setAttribute("paint-order", "stroke");
             cn.style.fill = textFill;
-            cn.style.fontFamily = FONT_STACK;
-            cn.style.fontSize = (cs && cs.fontSize) ? cs.fontSize : "12px";
-            cn.style.fontWeight = isSelectedLabel ? "800" : "600";
-            cn.style.opacity = (hasSelected && !isSelectedLabel && !isSelected) ? "0.62" : "1";
+            cn.style.opacity = (hasSelected && !isSelectedLabel && !isSelected) ? "0.72" : "1";
             continue;
           }
 
@@ -421,13 +426,21 @@
         var txt = String(te.textContent || "").trim();
         if (!txt) continue;
         var tf = String(te.getAttribute("transform") || "");
-        var m = tf.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,\s*([-\d.]+)[,\s]+([-\d.]+)\)/);
-        var tx = m ? parseFloat(m[1]) : parseFloat(te.getAttribute("x") || "0");
-        var ty = m ? parseFloat(m[2]) : parseFloat(te.getAttribute("y") || "0");
+        var m = tf.match(/matrix\(\s*[-\d.]+[\s,]+[-\d.]+[\s,]+[-\d.]+[\s,]+[-\d.]+[\s,]+([-\d.]+)[\s,]+([-\d.]+)\s*\)/);
+        var tr = !m ? tf.match(/translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/) : null;
+        var tx = m ? parseFloat(m[1]) : (tr ? parseFloat(tr[1]) : parseFloat(te.getAttribute("x") || "0"));
+        var ty = m ? parseFloat(m[2]) : (tr && tr[2] != null ? parseFloat(tr[2]) : parseFloat(te.getAttribute("y") || "0"));
         var isSelLbl = String(te.getAttribute("class") || "").indexOf("biz-map-selected-label") > -1;
-        ctx.globalAlpha = (hasSelected && !isSelLbl) ? 0.65 : 1;
+        var csT = global.getComputedStyle ? global.getComputedStyle(te) : null;
+        var fsT = (csT && csT.fontSize) ? parseFloat(csT.fontSize) : 16;
+        if (!isFinite(fsT) || fsT < 13) fsT = 16;
+        ctx.globalAlpha = (hasSelected && !isSelLbl) ? 0.72 : 1;
+        ctx.font = (isSelLbl ? "800 " : "700 ") + Math.round(isSelLbl ? Math.max(fsT, 18) : fsT) + "px " + FONT_STACK;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 3;
+        ctx.strokeText(txt, tx, ty);
         ctx.fillStyle = isSelLbl ? "#0f172a" : "#1e293b";
-        ctx.font = (isSelLbl ? "800 13px " : "600 11.5px ") + FONT_STACK;
         ctx.fillText(txt, tx, ty);
       }
 
