@@ -613,6 +613,25 @@ $(document).ready(function () {
       if (typeof rebuildSearchingDataIndex === "function") {
         rebuildSearchingDataIndex(searchingData.data);
       }
+      // 2026-12-15: 공유 링크에서 Back 버튼으로 복귀 시(?focusCode=검색코드) 해당 단지가 속한 지역·단지로 홈화면 중심 이동
+      try {
+        var focusParams = new URLSearchParams(window.location.search || "");
+        var focusCode = (focusParams.get("focusCode") || "").trim();
+        if (focusCode && searchingData && Array.isArray(searchingData.data)) {
+          for (var fi = 0; fi < searchingData.data.length; fi++) {
+            var fItem = searchingData.data[fi];
+            if (fItem && String(fItem["검색코드"] || "") === focusCode) {
+              if (fItem["sido"]) selectedRegion = String(fItem["sido"]);
+              if (fItem["gungu"]) {
+                selectedSubRegion = String(fItem["gungu"]);
+                searched_code = focusCode;
+                searched_region = String(fItem["gungu"]);
+              }
+              break;
+            }
+          }
+        }
+      } catch (_) {}
       if (typeof checkAndOpenSharedCompare === "function") {
         checkAndOpenSharedCompare();
       }
