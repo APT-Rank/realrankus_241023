@@ -157,6 +157,96 @@
     transition: opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s;
   }
 
+  /* 2026-12-15: BIZ 상단 원형 공유 버튼 + 좌측 부드러운 Pill 진행률 확장 */
+  .biz-header-share-btn {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    min-width: 0;
+    border-radius: 16px;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 0;
+    margin-left: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+  }
+  .biz-header-share-btn:hover {
+    transform: scale(1.05);
+    background-color: #1d4ed8;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  }
+  .biz-header-share-btn:active {
+    transform: scale(0.95);
+  }
+  .biz-header-share-btn .btn_icon_wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 13.5px;
+    color: #ffffff;
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 0.22s ease 0.06s, transform 0.22s ease 0.06s;
+  }
+  .biz-header-share-btn .btn_progress_wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    padding: 0 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    white-space: nowrap;
+  }
+  .biz-header-share-btn .btn_progress_wrap .spinner-border {
+    width: 13px;
+    height: 13px;
+    border-width: 2px;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .biz-header-share-btn .biz-share-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .biz-header-share-btn .biz-share-pct {
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    min-width: 28px;
+    text-align: right;
+  }
+  .biz-header-share-btn.is-sharing {
+    width: 196px !important;
+    pointer-events: none !important;
+    cursor: default !important;
+    transform: none !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+  }
+  .biz-header-share-btn.is-sharing .btn_icon_wrap {
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .biz-header-share-btn.is-sharing .btn_progress_wrap {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  }
+
   .biz-palette-switcher {
     display: inline-flex;
     align-items: center;

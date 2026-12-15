@@ -2658,3 +2658,111 @@
     left: 90px;
     z-index: 600;
   }
+
+  /* 2026-12-15: CityClass 메인 / 시총MAP / 급지요약 통합 원형 공유 버튼 + 부드러운 Pill 진행률 확장 */
+  .cc-header-share-slot,
+  .cc-header-share-slot-m {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4px;
+  }
+  .cc-share-btn {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    min-width: 0;
+    border-radius: 16px;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    z-index: 620;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+  }
+  .cc-share-btn-m {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+  }
+  .cc-share-btn:hover {
+    background-color: #1d4ed8;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
+  }
+  .cc-share-btn:not(.cc-share-btn-m):hover {
+    transform: scale(1.05);
+  }
+  .cc-share-btn:not(.cc-share-btn-m):active {
+    transform: scale(0.95);
+  }
+  .cc-share-btn .btn_icon_wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 13.5px;
+    color: #ffffff;
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 0.22s ease 0.06s, transform 0.22s ease 0.06s;
+  }
+  .cc-share-btn .btn_progress_wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    padding: 0 11px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    white-space: nowrap;
+  }
+  .cc-share-btn .btn_progress_wrap .spinner-border {
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .cc-share-btn .cc-share-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .cc-share-btn .cc-share-pct {
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    min-width: 26px;
+    text-align: right;
+  }
+  .cc-share-btn.is-sharing {
+    width: 186px !important;
+    pointer-events: none !important;
+    cursor: default !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28) !important;
+  }
+  .cc-share-btn.is-sharing .btn_icon_wrap {
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+  .cc-share-btn.is-sharing .btn_progress_wrap {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  }

@@ -150,6 +150,10 @@
     planner_short: "리얼플래너 공유",
     fly3d_short: "리얼fly맵 3D 공유",
     floorplan_short: "3D 평면도 공유",
+    biz_short: "리얼랭커스 BIZ 공유",
+    cityclass_short: "CityClass 급지지도 공유",
+    treemap_short: "CityClass 시총MAP 공유",
+    classsummary_short: "CityClass 급지요약 공유",
     talk_kakao: "단지톡 카카오 공유",
     talk_copy: "단지톡 링크 복사",
     kakao: "카카오톡 공유",
@@ -874,6 +878,17 @@
         ["순위", "단지명", "평형", "공유수", "지인유입", "공유당유입"], rows);
     });
 
+    const btnExportViralSvc = document.getElementById("btnExportViralServiceCsv");
+    if (btnExportViralSvc) {
+      btnExportViralSvc.addEventListener("click", () => {
+        const rows = (state.computed.viralServices || []).map((s) => [
+          s.label, s.shares, s.visits, s.kFactor.toFixed(2), s.sharePct.toFixed(1) + "%"
+        ]);
+        exportCsv(`realrankus_viral_services_${state.startDate}_${state.endDate}.csv`,
+          ["서비스", "공유생성", "링크유입", "유입/공유(K)", "공유비중"], rows);
+      });
+    }
+
     document.getElementById("btnExportComplexCsv").addEventListener("click", () => {
       const rows = state.computed.complexes.map((c, i) => [
         i + 1, c.name, c.code, c.region, c.views, c.prevViews, c.delta.text, c.shares, c.visitors, c.likes
@@ -1126,6 +1141,7 @@
     const inappTotals = {};
     const funnelTotals = {};
     const shareChannelTotals = {};
+    const shareVisitTotals = {};
     const complexViewTotals = {};
     const userDaily = {
       signup: dates.map(() => 0),
@@ -1223,10 +1239,15 @@
         totalPricePredRuns += Number(am.funnel.price_pred_run) || 0;
       }
 
-      // 6) Shares (non-pred + pred channels)
+      // 6) Shares (non-pred + pred channels) & short-link visits
       if (am.shares) {
         Object.keys(am.shares).forEach((k) => {
           shareChannelTotals[k] = (shareChannelTotals[k] || 0) + (Number(am.shares[k]) || 0);
+        });
+      }
+      if (am.share_visits) {
+        Object.keys(am.share_visits).forEach((k) => {
+          shareVisitTotals[k] = (shareVisitTotals[k] || 0) + (Number(am.share_visits[k]) || 0);
         });
       }
 
@@ -1368,6 +1389,7 @@
       shareChannelTotals.pred_short = predShortShareCount;
     }
     const totalSharesAllChannels = Object.values(shareChannelTotals).reduce((a, b) => a + b, 0);
+    const totalShareVisitsAll = Object.values(shareVisitTotals).reduce((a, b) => a + b, 0);
 
     return {
       totalPv,
@@ -1379,7 +1401,9 @@
       inappTotals,
       funnelTotals,
       shareChannelTotals,
+      shareVisitTotals,
       totalSharesAllChannels,
+      totalShareVisitsAll,
       predShareCount,
       predCardShareCount,
       predShortShareCount,
@@ -1994,11 +2018,79 @@
     const prevK = prev.predShareCount > 0 ? prev.predVisitorCount / prev.predShareCount : 0;
 
     const kpis = [
-      { label: "가격예측 공유 생성", val: fmtNum(cur.predShareCount), delta: calcDelta(cur.predShareCount, prev.predShareCount), sub: `카드 ${fmtNum(cur.predCardShareCount)}건, 링크 ${fmtNum(cur.predShortShareCount)}건`, icon: "fa-paper-plane", color: "#06b6d4" },
-      { label: "활성 공유율 (1명+ 클릭)", val: fmtPct(activeRate), delta: calcDelta(activeRate, prevActiveRate), sub: `활성 ${fmtNum(cur.activePredShareCount)}건`, icon: "fa-fire", color: "#10b981" },
-      { label: "지인 유입 수 (고유 방문자)", val: fmtNum(cur.predVisitorCount), delta: calcDelta(cur.predVisitorCount, prev.predVisitorCount), sub: `카드 ${fmtNum(cur.predCardVisitorCount)}명, 링크 ${fmtNum(cur.predShortVisitorCount)}명`, icon: "fa-user-group", color: "#f59e0b" },
+      { label: "전체 공유 생성 (10대 서비스)", val: fmtNum(cur.totalSharesAllChannels), delta: calcDelta(cur.totalSharesAllChannels, prev.totalSharesAllChannels), sub: `가격예측 ${fmtNum(cur.predShareCount)}건 · 기타 ${fmtNum(Math.max(0, cur.totalSharesAllChannels - cur.predShareCount))}건`, icon: "fa-paper-plane", color: "#06b6d4" },
+      { label: "활성 공유율 (가격예측 1명+)", val: fmtPct(activeRate), delta: calcDelta(activeRate, prevActiveRate), sub: `활성 ${fmtNum(cur.activePredShareCount)}건 / ${fmtNum(cur.predShareCount)}건`, icon: "fa-fire", color: "#10b981" },
+      { label: "지인 유입 수 (고유/단축링크)", val: fmtNum(cur.predVisitorCount + cur.totalShareVisitsAll), delta: calcDelta(cur.predVisitorCount + cur.totalShareVisitsAll, prev.predVisitorCount + prev.totalShareVisitsAll), sub: `가격예측 ${fmtNum(cur.predVisitorCount)}명 · 단축링크 ${fmtNum(cur.totalShareVisitsAll)}건`, icon: "fa-user-group", color: "#f59e0b" },
       { label: "바이럴 계수 (K-Factor)", val: kFactor.toFixed(2), delta: calcDelta(kFactor, prevK), sub: "1.0 이상 시 자생 확산", icon: "fa-rocket", color: "#8b5cf6" },
     ];
+
+    // 2026-12-15: 10대 서비스별 공유 생성 vs 단축링크 유입 현황 집계 및 렌더링
+    const VIRAL_SERVICE_DEFS = [
+      { key: "pred", label: "가격예측", channels: ["pred_card", "pred_short"], visitKey: "pred", extraVisits: cur.predVisitorCount || 0 },
+      { key: "compare", label: "단지비교", channels: ["compare_short", "compare_kakao"], visitKey: "compare" },
+      { key: "planner", label: "리얼플래너", channels: ["planner_short"], visitKey: "planner" },
+      { key: "radar", label: "레이더맵", channels: ["radar_short"], visitKey: "radar" },
+      { key: "fly3d", label: "리얼fly맵", channels: ["fly3d_short"], visitKey: "fly3d" },
+      { key: "floorplan", label: "3D 평면도", channels: ["floorplan_short"], visitKey: "floorplan" },
+      { key: "biz", label: "BIZ", channels: ["biz_short"], visitKey: "biz" },
+      { key: "cityclass", label: "CityClass", channels: ["cityclass_short"], visitKey: "cityclass" },
+      { key: "treemap", label: "시총MAP", channels: ["treemap_short"], visitKey: "treemap" },
+      { key: "classsummary", label: "급지요약", channels: ["classsummary_short"], visitKey: "classsummary" },
+    ];
+    const svcSharesTotal = VIRAL_SERVICE_DEFS.reduce((acc, def) => {
+      const sc = def.channels.reduce((s, ch) => s + (Number(cur.shareChannelTotals[ch]) || 0), 0);
+      return acc + sc;
+    }, 0);
+    const viralServices = VIRAL_SERVICE_DEFS.map((def) => {
+      const shares = def.channels.reduce((s, ch) => s + (Number(cur.shareChannelTotals[ch]) || 0), 0);
+      const visits = (Number(cur.shareVisitTotals && cur.shareVisitTotals[def.visitKey]) || 0) + (def.extraVisits || 0);
+      const kVal = shares > 0 ? visits / shares : 0;
+      const pct = svcSharesTotal > 0 ? (shares / svcSharesTotal) * 100 : 0;
+      return { key: def.key, label: def.label, shares, visits, kFactor: kVal, sharePct: pct };
+    });
+    state.computed.viralServices = viralServices;
+
+    const chViralSvc = getOrCreateChart("chartViralByService");
+    if (chViralSvc) {
+      chViralSvc.setOption({
+        backgroundColor: "transparent",
+        textStyle: { fontFamily: "'Noto Sans KR', sans-serif" },
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        legend: { show: false },
+        grid: { left: 42, right: 16, top: 24, bottom: 48 },
+        xAxis: {
+          type: "category",
+          data: viralServices.map((s) => s.label),
+          axisLabel: { color: "#475569", fontSize: 11, interval: 0, rotate: isMobileViewport() ? 35 : 20 },
+        },
+        yAxis: {
+          type: "value",
+          axisLabel: { color: "#475569" },
+          splitLine: { lineStyle: { color: "#eef2f6" } },
+        },
+        series: [
+          { name: "공유 생성", type: "bar", barMaxWidth: 20, data: viralServices.map((s) => s.shares), itemStyle: { color: "#2563eb", borderRadius: [3, 3, 0, 0] } },
+          { name: "링크 유입", type: "bar", barMaxWidth: 20, data: viralServices.map((s) => s.visits), itemStyle: { color: "#10b981", borderRadius: [3, 3, 0, 0] } },
+        ],
+      }, true);
+      renderChartLegend("legendViralByService", chViralSvc, chViralSvc.getOption().series, true);
+    }
+
+    const tbodySvc = document.getElementById("tbodyViralByService");
+    if (tbodySvc) {
+      tbodySvc.innerHTML = viralServices
+        .slice()
+        .sort((a, b) => b.shares - a.shares || b.visits - a.visits)
+        .map((s) => `
+          <tr>
+            <td><strong>${escapeHtml(s.label)}</strong></td>
+            <td class="right num">${fmtNum(s.shares)}</td>
+            <td class="right num"><strong>${fmtNum(s.visits)}</strong></td>
+            <td class="right num">${s.kFactor.toFixed(2)}x</td>
+            <td class="right num">${s.sharePct.toFixed(1)}%</td>
+          </tr>`)
+        .join("");
+    }
 
     document.getElementById("viralKpiGrid").innerHTML = kpis
       .map(

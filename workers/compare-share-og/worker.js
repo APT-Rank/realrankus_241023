@@ -79,7 +79,55 @@ const SERVICE_CONFIG = {
     fallbackThumb: "/thumbnail_5.jpg",
     shortPrefix: "/fp/",
   },
+  biz: {
+    originPath: "/biz/index.html",
+    mobileOriginPath: "/biz/index_m.html",
+    baseHref: "/biz/",
+    windowVar: "__SHARED_BIZ__",
+    defaultTitle: "리얼랭커스 BIZ 부동산 시장 현황",
+    defaultDesc: "전국 시군구 공급·전세·거래량·인구·PIR 시장 지표를 한눈에 확인하세요 - 리얼랭커스 BIZ",
+    fallbackThumb: "/biz/thumbnail_biz2.png",
+    shortPrefix: "/b/",
+  },
+  cityclass: {
+    originPath: "/cityclass/index.html",
+    mobileOriginPath: "/cityclass/index_m.html",
+    baseHref: "/cityclass/",
+    windowVar: "__SHARED_CITYCLASS__",
+    defaultTitle: "리얼랭커스 CityClass 급지 지도",
+    defaultDesc: "전국 동별 아파트 급지 랭킹과 상위 퍼센티지를 지도에서 확인하세요 - 리얼랭커스 CityClass",
+    fallbackThumb: "/cityclass/thumbnail_cc.jpg",
+    shortPrefix: "/cc/",
+  },
+  treemap: {
+    originPath: "/cityclass/index.html",
+    mobileOriginPath: "/cityclass/index_m.html",
+    baseHref: "/cityclass/",
+    windowVar: "__SHARED_CITYCLASS__",
+    defaultTitle: "리얼랭커스 CityClass 시가총액 MAP",
+    defaultDesc: "전국 시·도 및 시군구별 아파트 시가총액 비중을 트리맵으로 한눈에 비교하세요 - 리얼랭커스",
+    fallbackThumb: "/cityclass/thumbnail_cc.jpg",
+    shortPrefix: "/m/",
+  },
+  classsummary: {
+    originPath: "/cityclass/index.html",
+    mobileOriginPath: "/cityclass/index_m.html",
+    baseHref: "/cityclass/",
+    windowVar: "__SHARED_CITYCLASS__",
+    defaultTitle: "리얼랭커스 CityClass 지역별 급지요약",
+    defaultDesc: "지역별 1급지~하위 급지 분포와 대표 동을 한눈에 비교하세요 - 리얼랭커스 CityClass",
+    fallbackThumb: "/cityclass/thumbnail_cc.jpg",
+    shortPrefix: "/cs/",
+  },
 };
+
+function isMobileBrowserUA(ua) {
+  const s = String(ua || "");
+  if (/kakaotalk-scrap|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|yeti|googlebot|bingbot|crawler|spider/i.test(s)) {
+    return false;
+  }
+  return /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|Opera Mini|IEMobile/i.test(s);
+}
 
 function buildCorsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -204,11 +252,15 @@ async function handleShareUpload(request, env, cors, forcedType) {
 async function handleShortPage(request, env, type, id, isEnRoute) {
   const cfg = SERVICE_CONFIG[type];
   const siteOrigin = String(env.SITE_ORIGIN || "https://www.realrankus.com").replace(/\/+$/, "");
-  const originPath = (isEnRoute && cfg.enOriginPath) ? cfg.enOriginPath : cfg.originPath;
+  const ua = request.headers.get("User-Agent") || "RealRankus-Share-OG";
+  let originPath = (isEnRoute && cfg.enOriginPath) ? cfg.enOriginPath : cfg.originPath;
+  if (!isEnRoute && cfg.mobileOriginPath && isMobileBrowserUA(ua)) {
+    originPath = cfg.mobileOriginPath;
+  }
   const baseHref = (isEnRoute && cfg.enBaseHref) ? cfg.enBaseHref : cfg.baseHref;
 
   const originResp = await fetch(`${siteOrigin}${originPath}`, {
-    headers: { "User-Agent": request.headers.get("User-Agent") || "RealRankus-Share-OG" },
+    headers: { "User-Agent": ua },
   });
 
   const metaKey = type === "compare" ? `compare/${id}.json` : `share-meta/${type}/${id}.json`;
@@ -228,8 +280,8 @@ async function handleShortPage(request, env, type, id, isEnRoute) {
   const canonicalUrl = `${siteOrigin}${shortPrefix}${id}`;
 
   const injected = meta.payload && typeof meta.payload === "object"
-    ? Object.assign({ id: meta.id, lang: meta.lang }, meta.payload)
-    : meta;
+    ? Object.assign({ id: meta.id, type: meta.type || type, lang: meta.lang }, meta.payload)
+    : Object.assign({ type: meta.type || type }, meta);
 
   let hasOgImageTag = false;
   let hasTwitterCardTag = false;
@@ -333,7 +385,7 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary)\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && hubImgMatch) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
@@ -391,6 +443,26 @@ export default {
     const fpPage = url.pathname.match(/^\/fp\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && fpPage) {
       return handleShortPage(request, env, "floorplan", fpPage[1], false);
+    }
+
+    const bizPage = url.pathname.match(/^\/b\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && bizPage) {
+      return handleShortPage(request, env, "biz", bizPage[1], false);
+    }
+
+    const ccPage = url.pathname.match(/^\/cc\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && ccPage) {
+      return handleShortPage(request, env, "cityclass", ccPage[1], false);
+    }
+
+    const tmPage = url.pathname.match(/^\/m\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && tmPage) {
+      return handleShortPage(request, env, "treemap", tmPage[1], false);
+    }
+
+    const csPage = url.pathname.match(/^\/cs\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && csPage) {
+      return handleShortPage(request, env, "classsummary", csPage[1], false);
     }
 
     // 4) 헬스체크

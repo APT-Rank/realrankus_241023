@@ -97,10 +97,13 @@
   <script src="./ad_aptrank_biz.js" type="text/javascript"></script>
   <script src="./biz_loading.js?v=20261206_11"></script>
   <script src="./biz_map.js?v=20261206_6"></script>
+  <script src="../js/app_deeplink.js?v=20261215_01"></script>
+  <script src="../js/share_hub_client.js?v=20261215_01"></script>
   <script src="./biz_capture.js?v=20261206_19"></script>
+  <script src="./biz_share.js?v=20261215_01"></script>
 
   <link href="../css/style_common.css?v=20261206_1" rel="stylesheet"/>
-  <link href="./style_biz_m.css?v=20261206_33" rel="stylesheet"/>
+  <link href="./style_biz_m.css?v=20261215_01" rel="stylesheet"/>
 </head>
 <style>
 </style>
@@ -113,9 +116,17 @@
 
   <!-- 타이틀 영역 -->
   <div id="titleBar_theme">
-    <!--검색 버튼 표시-->    
-    <div id="bizShare"></div>
-    <div class='bShare' onClick='CopyToClipboard(shareText, popMsg)'><button type='button' class='goApt'><i class='fa-regular fa-copy'></button></i></div>
+    <!--공유 버튼-->    
+    <div id="bizShare" class="biz-header-share-slot">
+      <button type="button" id="bizShareBtn" class="biz-header-share-btn" onclick="shareBizView(event)" data-html2canvas-ignore="true" title="현재 지역 시장 현황 공유하기">
+        <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+        <span class="btn_progress_wrap">
+          <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+          <span class="biz-share-status">썸네일 생성 중입니다 <span class="biz-share-pct">0%</span></span>
+        </span>
+      </button>
+    </div>
+    <div></div>
     <!--타이틀 표시-->    
     <div id="title" onClick='window.location.reload()'>리얼랭커스<span id="themeLogo">BIZ</span></div>
     <!-- <div id="footer_text">Copyright 2022 | 리얼랭커스BIZ | <a href="mailto:aptranking@gmail.com" style="text-decoration:None; color: white">협업/광고/제휴문의는 aptranking@gmail.com으로 문의해 주세요</a></div> -->
@@ -324,7 +335,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>    
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-firestore.js"></script>
 
-  <script defer src="../js/analytics_tracker.js?v=20261209_02"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261215_01"></script>
 </body>
 <script src="../js/con_counter_js.js"></script>
 <script src="../js/apple.js" type="text/javascript"></script>
@@ -383,15 +394,20 @@
 
     const url = new URL(window.location.href)
     const urlParams = url.searchParams
+    const sharedBiz = (typeof consumeSharedBizPayload === "function") ? consumeSharedBizPayload() : null;
 
-    if(urlParams.has('reg')){
+    if (sharedBiz && sharedBiz.reg) {
+      selectedRegion = sharedBiz.reg;
+    } else if(urlParams.has('reg')){
       selectedRegion = urlParams.get('reg')
     }
     else if(lastRegion != null){
       selectedRegion = lastRegion
     }
 
-    if(urlParams.has('sub')){
+    if (sharedBiz && sharedBiz.sub) {
+      selectedSubRegion = sharedBiz.sub;
+    } else if(urlParams.has('sub')){
       selectedSubRegion = urlParams.get('sub')
     }
     else if(lastSubRegion != null){
@@ -496,14 +512,7 @@
       }
     });
 
-    if(UserAgent.indexOf("inApp")>-1){
-      shareHtml = "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><img src=\"kakao_icon.png\" height=\"25px\"/></div>"
-    }
-    else{
-      //shareHtml = "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"25px\"/></div>"
-      shareHtml = "<div class='bShare' onClick='share(shareTitle, shareText, shareURL)'><button type='button' class='goApt'><i class='fa-solid fa-up-right-from-square'></i></button></div>"      
-    }    
-    $('#bizShare').html(shareHtml)
+    // 2026-12-15: 상단 #bizShareBtn 공용 공유 허브 버튼 유지 (레거시 덮어쓰기 제거)
 
     currentMenu = "aptrank_biz"  //offcanvas  
     setOffcanvasMenu() //offcanvas

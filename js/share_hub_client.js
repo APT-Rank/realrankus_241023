@@ -103,11 +103,24 @@
 
       var wrap = document.createElement("div");
       wrap.id = "rr-universal-share-sheet";
-      wrap.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.56);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:'Noto Sans KR','Pretendard Variable','Spoqa Han Sans Neo','Malgun Gothic',sans-serif;";
-      wrap.onclick = function (e) { if (e.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+      wrap.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.56);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:'Noto Sans KR','Pretendard Variable','Spoqa Han Sans Neo','Malgun Gothic',sans-serif;opacity:0;transition:opacity 0.24s ease;";
 
       var card = document.createElement("div");
-      card.style.cssText = "width:100%;max-width:360px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;";
+      card.style.cssText = "width:100%;max-width:360px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.28);color:#273247;opacity:0;transform:translate3d(0,16px,0) scale(0.985);transition:transform 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.24s ease;will-change:transform,opacity;";
+
+      var closing = false;
+      var closeModal = function () {
+        if (closing) return;
+        closing = true;
+        wrap.style.opacity = "0";
+        wrap.style.pointerEvents = "none";
+        card.style.opacity = "0";
+        card.style.transform = "translate3d(0,12px,0) scale(0.985)";
+        setTimeout(function () {
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        }, 250);
+      };
+      wrap.onclick = function (e) { if (e.target === wrap) closeModal(); };
 
       var headerHtml = "<div style='display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #eef2f6;'>"
         + "<span style='font-size:14px;font-weight:700;'>" + escapeHtml(headerTitle) + "</span>"
@@ -137,7 +150,18 @@
       wrap.appendChild(card);
       document.body.appendChild(wrap);
 
-      var closeModal = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+      // 부드러운 페이드+슬라이드업 열림 애니메이션 (깜빡임 방지 2프레임 rAF)
+      void wrap.offsetHeight;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (!closing) {
+            wrap.style.opacity = "1";
+            card.style.opacity = "1";
+            card.style.transform = "translate3d(0,0,0) scale(1)";
+          }
+        });
+      });
+
       var closeBtn = document.getElementById("rrShareSheetClose");
       if (closeBtn) closeBtn.onclick = closeModal;
 

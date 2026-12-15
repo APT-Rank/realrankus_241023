@@ -327,6 +327,44 @@
       <section class="tab-panel" id="tab-viral">
         <div class="kpi-grid" id="viralKpiGrid"></div>
 
+        <!-- 2026-12-15: 10대 서비스 전체 공유 · 단축링크 유입 바이럴 현황 -->
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">전체 서비스별 공유 · 유입 현황 (10대 서비스)</h3>
+                <p class="panel-desc">단지비교 · 플래너 · 레이더 · fly맵 · 가격예측 · 평면도 · BIZ · CityClass · 시총MAP · 급지요약</p>
+              </div>
+            </div>
+            <div id="legendViralByService" class="chart-legend" role="group" aria-label="서비스별 공유 및 유입 범례"></div>
+            <div id="chartViralByService" class="chart-box"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">서비스별 바이럴 효율 요약</h3>
+                <p class="panel-desc">서비스별 공유 생성 수 대비 단축 URL 지인 유입 수 및 비중</p>
+              </div>
+              <button type="button" class="btn-secondary-sm" id="btnExportViralServiceCsv"><i class="fa-solid fa-download"></i> CSV</button>
+            </div>
+            <div class="table-scroll" style="max-height: 310px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>서비스</th>
+                    <th class="right">공유 생성</th>
+                    <th class="right">링크 유입</th>
+                    <th class="right">유입/공유(K)</th>
+                    <th class="right">공유 비중</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyViralByService"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
 
         <div class="grid-2">
           <div class="panel-card">
@@ -638,7 +676,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261215_01"></script>
+  <script src="./js/admin_dashboard.js?v=20261215_02"></script>
 </body>
 
 </html>

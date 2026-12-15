@@ -89,11 +89,14 @@
   <script src="../js/search.js" type="text/javascript"></script>  
   <script src="../js/share.js?v=20261206_1" type="text/javascript"></script>
 
+  <script src="../js/app_deeplink.js?v=20261215_01"></script>
+  <script src="../js/share_hub_client.js?v=20261215_01"></script>
+  <script src="./cityclass_share.js?v=20261215_01"></script>
   <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=kgh4ynr4a1"></script>
   <script src="./regionMap_class.js?v=20261206_2" type="text/javascript"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
-  <link href="./style_class.css?v=20261206_4" rel="stylesheet"/>
+  <link href="./style_class.css?v=20261215_01" rel="stylesheet"/>
 
   <script type="text/javascript">
     var UserAgent = navigator.userAgent;
@@ -102,7 +105,12 @@
     if (UserAgent.match(/iPhone|ipad|Android|Windows CE|BlackBerry|Symbian|Windows Phone|webOS|Opera Mini|Opera Mobi|POLARIS|IEMobile|lgtelecom|nokia|SonyEricsson/i) != null || UserAgent.match(/LG|SAMSUNG|Samsung/) != null)
     {
       if(scr_width < scr_height){
-        location.href = "https://www.realrankus.com/cityclass/index_m.html" + window.location.search; //모바일 홈페이지 경로
+        if (window.__SHARED_CITYCLASS__) {
+          try { sessionStorage.setItem("rr_shared_cityclass_pending", JSON.stringify(window.__SHARED_CITYCLASS__)); } catch (_) {}
+          location.href = "https://www.realrankus.com/cityclass/index_m.html";
+        } else {
+          location.href = "https://www.realrankus.com/cityclass/index_m.html" + window.location.search; //모바일 홈페이지 경로
+        }
       }
     }
   </script> 
@@ -140,8 +148,15 @@
     <div id="title_blank" >
       <div></div>
       <div id="update_info">업데이트 : --</div>
-      <!-- <div id="map_banner" onClick='openOuterLink("https://naver.me/xDJJrRGf")'>리얼랭커스 CEO의 MY 데이터 맞춤 미팅</div> -->
-      <div></div>
+      <div class="cc-header-share-slot">
+        <button type="button" id="ccShareBtn" class="cc-share-btn" onclick="shareCityClassView(this, event)" data-html2canvas-ignore="true" title="CityClass 급지 지도 공유하기">
+          <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+          <span class="btn_progress_wrap">
+            <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+            <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
+          </span>
+        </button>
+      </div>
     </div>
     <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right" aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
     <div></div>
@@ -183,8 +198,18 @@
             <div class="modal-content">
               <div class="modal-header" style="background: #eee;">
                 <h5 class="modal-title" id="costTitle">Modal title</h5>
-                <div style="display: flex; align-items: center;">
-                  <button type="button" id="btn_back_korea" class="btn-close" style="display:none; margin-right:15px; transform: translateY(2px); background-size: 1.2em auto; background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M14 8H2M7 3L2 8l5 5'/%3e%3c/svg%3e&quot;);" onClick="goBackToKorea()" aria-label="Back"></button>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <button type="button" id="btn_back_korea" class="btn-close" style="display:none; margin-right:6px; transform: translateY(2px); background-size: 1.2em auto; background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M14 8H2M7 3L2 8l5 5'/%3e%3c/svg%3e&quot;);" onClick="goBackToKorea()" aria-label="Back"></button>
+                  <button type="button" id="btnCaptureTreemap" class="summary-capture-btn" onClick="captureCityClassTreemap(this, event)" title="시가총액 MAP 이미지 저장" data-html2canvas-ignore="true">
+                    <i class="fa-solid fa-camera"></i>
+                  </button>
+                  <button type="button" id="btnShareTreemap" class="cc-share-btn cc-share-btn-inline" onClick="shareCityClassTreemap(this, event)" title="시가총액 MAP 공유하기" data-html2canvas-ignore="true">
+                    <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+                    <span class="btn_progress_wrap">
+                      <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+                      <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
+                    </span>
+                  </button>
                   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
               </div>
@@ -203,6 +228,13 @@
                 <div class="summary-header-actions">
                   <button type="button" id="btnCaptureSummary" class="summary-capture-btn" onClick="downloadClassSummaryImage(this, event)" title="이미지 저장">
                     <i class="fa-solid fa-camera"></i>
+                  </button>
+                  <button type="button" id="btnShareSummary" class="cc-share-btn cc-share-btn-inline" onClick="shareCityClassSummary(this, event)" title="급지요약 공유하기" data-html2canvas-ignore="true">
+                    <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+                    <span class="btn_progress_wrap">
+                      <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+                      <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
+                    </span>
                   </button>
                   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -369,7 +401,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-firestore-compat.js"></script>
 
-  <script defer src="../js/analytics_tracker.js?v=20261209_02"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261215_01"></script>
 </body>
 <script src="../js/con_counter_js.js"></script>
 <script src="../js/apple.js" type="text/javascript"></script>
@@ -568,6 +600,9 @@ function draw(){
 
       // 첫 화면 렌더링 완료 후 백그라운드에서 나머지 보조 지표 6종 지연 병렬 수신
       loadAuxiliaryDataInBackground();
+      if (typeof applyPendingCityClassShare === "function") {
+        applyPendingCityClassShare();
+      }
     })
     .catch(function(err) {
       console.error("cityclass 초기 필수 데이터 수신 실패:", err);

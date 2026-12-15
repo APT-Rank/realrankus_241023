@@ -212,9 +212,9 @@
     if (p.indexOf("/pricecal") > -1) return "aptrank_PriceCal";
     if (p.indexOf("/price") > -1) return "aptrank_PRICE";
     if (p.indexOf("/moneyflow") > -1) return "MoneyFlow";
-    if (p.indexOf("/cityclass") > -1) return "cityclass";
+    if (p.indexOf("/cityclass") > -1 || p.indexOf("/cc/") === 0 || p.indexOf("/m/") === 0 || p.indexOf("/cs/") === 0) return "cityclass";
     if (p.indexOf("/theme") > -1) return "aptrank_THEME";
-    if (p.indexOf("/biz") > -1) return "aptrank_BIZ";
+    if (p.indexOf("/biz") > -1 || p.indexOf("/b/") === 0) return "aptrank_BIZ";
     if (p.indexOf("/newsinfo") > -1) return "aptrank_NEWS";
     if (p.indexOf("/op") > -1) return "aptrank_OP";
     if (p.indexOf("/realreport") > -1) return "realReport";
@@ -292,6 +292,30 @@
           enqueueInc("inapp", inappStep, 1);
         }
       } catch (e) {}
+
+      // 2026-12-15: 10대 서비스 단축 공유 링크 유입 자동 기록 (세션당 1회 중복 제거)
+      try {
+        var sharedType = "";
+        var sharedId = "";
+        if (window.__SHARED_COMPARE__) { sharedType = "compare"; sharedId = window.__SHARED_COMPARE__.id || "1"; }
+        else if (window.__SHARED_REALPLANNER__) { sharedType = "planner"; sharedId = window.__SHARED_REALPLANNER__.id || "1"; }
+        else if (window.__SHARED_RADAR__) { sharedType = "radar"; sharedId = window.__SHARED_RADAR__.id || "1"; }
+        else if (window.__SHARED_FLY3D__) { sharedType = "fly3d"; sharedId = window.__SHARED_FLY3D__.id || "1"; }
+        else if (window.__SHARED_PRED__) { sharedType = "pred"; sharedId = window.__SHARED_PRED__.id || "1"; }
+        else if (window.__SHARED_FLOORPLAN__) { sharedType = "floorplan"; sharedId = window.__SHARED_FLOORPLAN__.id || "1"; }
+        else if (window.__SHARED_BIZ__) { sharedType = "biz"; sharedId = window.__SHARED_BIZ__.id || "1"; }
+        else if (window.__SHARED_CITYCLASS__) {
+          sharedType = window.__SHARED_CITYCLASS__.type || (window.__SHARED_CITYCLASS__.mode === "treemap" ? "treemap" : (window.__SHARED_CITYCLASS__.mode === "summary" ? "classsummary" : "cityclass"));
+          sharedId = window.__SHARED_CITYCLASS__.id || "1";
+        }
+        if (sharedType) {
+          var svKey = "rr_sv_" + sharedType + "_" + sharedId;
+          if (!sessionStorage.getItem(svKey)) {
+            sessionStorage.setItem(svKey, "1");
+            api.trackShareVisit(sharedType);
+          }
+        }
+      } catch (e) {}
     },
 
     trackComplexView: function (code, name, sido, gungu, dong) {
@@ -324,6 +348,12 @@
       enqueueInc("shares", channel || "other", 1);
       enqueueInc("funnel", "share_click", 1);
       enqueueServiceStat(currentService, "shares", 1);
+    },
+
+    trackShareVisit: function (serviceType) {
+      if (isExcluded() || !serviceType) return;
+      enqueueInc("share_visits", sanitizeKey(serviceType, 32), 1);
+      enqueueInc("funnel", "share_visit", 1);
     },
 
     trackFunnel: function (step) {

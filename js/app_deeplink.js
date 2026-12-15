@@ -23,6 +23,8 @@
     var sharedRp = window.__SHARED_REALPLANNER__ || null;
     var sharedFly = window.__SHARED_FLY3D__ || null;
     var sharedFp = window.__SHARED_FLOORPLAN__ || null;
+    var sharedBiz = window.__SHARED_BIZ__ || null;
+    var sharedCc = window.__SHARED_CITYCLASS__ || null;
 
     if (params.get("share") === "1" || (sharedRp && Array.isArray(sharedRp.codes) && sharedRp.codes.length > 0)) {
       isSharedEntry = true;
@@ -45,6 +47,14 @@
       var fpCode = (sharedFp && sharedFp.code) ? sharedFp.code : params.get("code");
       var fpType = (sharedFp && sharedFp.type) ? sharedFp.type : (params.get("type") || "");
       query = "?fpCode=" + encodeURIComponent(fpCode) + (fpType ? "&fpType=" + encodeURIComponent(fpType) : "");
+    } else if (sharedBiz && (sharedBiz.id || sharedBiz.reg)) {
+      isSharedEntry = true;
+      query = "?bizReg=" + encodeURIComponent(sharedBiz.reg || "Korea")
+        + (sharedBiz.sub ? "&bizSub=" + encodeURIComponent(sharedBiz.sub) : "");
+    } else if (sharedCc && (sharedCc.id || sharedCc.mode || sharedCc.reg)) {
+      isSharedEntry = true;
+      query = "?ccMode=" + encodeURIComponent(sharedCc.mode || sharedCc.type || "cityclass")
+        + (sharedCc.reg ? "&ccReg=" + encodeURIComponent(sharedCc.reg) : "");
     }
 
     if (!isSharedEntry) return;
