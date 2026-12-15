@@ -2659,7 +2659,7 @@
     z-index: 600;
   }
 
-  /* 2026-12-15: CityClass 메인 / 시총MAP / 급지요약 통합 원형 공유 버튼 + 부드러운 Pill 진행률 확장 */
+  /* 2026-12-15: CityClass 메인(플랫 글래스) 및 시총MAP/급지요약 우측하단 플로팅 버튼 그룹 */
   .cc-header-share-slot,
   .cc-header-share-slot-m {
     position: relative;
@@ -2674,19 +2674,21 @@
     height: 32px;
     min-width: 0;
     border-radius: 16px;
-    background-color: #2563eb;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: #ffffff;
-    border: none;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    box-shadow: none;
     cursor: pointer;
     overflow: hidden;
     flex-shrink: 0;
     z-index: 620;
-    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
   }
   .cc-share-btn-m {
     position: absolute;
@@ -2698,14 +2700,81 @@
     border-radius: 15px;
   }
   .cc-share-btn:hover {
-    background-color: #1d4ed8;
-    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.48);
   }
   .cc-share-btn:not(.cc-share-btn-m):hover {
     transform: scale(1.05);
   }
   .cc-share-btn:not(.cc-share-btn-m):active {
     transform: scale(0.95);
+  }
+
+  /* 모달(#costModal, #summaryModal) 우측 하단 플로팅 버튼 그룹: [공유] [카메라] */
+  .cc-modal-fab-group {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .cc-modal-fab-group > button {
+    pointer-events: auto;
+  }
+  .cc-modal-fab-group #btnCaptureSummary,
+  .cc-modal-fab-group .cc-fab-capture-btn {
+    position: relative !important;
+    right: auto !important;
+    bottom: auto !important;
+    min-width: 46px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 23px;
+    background-color: #162235;
+    color: #ffffff;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+    transition: opacity 0.15s ease, transform 0.16s ease, background-color 0.2s ease;
+  }
+  .cc-modal-fab-group .cc-fab-capture-btn:hover {
+    background-color: #1e293b;
+    transform: scale(1.04);
+  }
+  .cc-modal-fab-group .cc-fab-capture-btn:active {
+    transform: scale(0.95);
+  }
+  .cc-modal-fab-group .cc-fab-share-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 23px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  }
+  .cc-modal-fab-group .cc-fab-share-btn:hover {
+    background: rgba(15, 23, 42, 0.86);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  .cc-modal-fab-group .cc-fab-share-btn .btn_icon_wrap {
+    font-size: 1.02rem;
+  }
+  .cc-modal-fab-group .cc-fab-share-btn.is-sharing {
+    width: 194px !important;
+    background: rgba(15, 23, 42, 0.88) !important;
   }
   .cc-share-btn .btn_icon_wrap {
     display: flex;
@@ -2752,9 +2821,11 @@
   }
   .cc-share-btn.is-sharing {
     width: 186px !important;
+    background: rgba(15, 23, 42, 0.86) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
     pointer-events: none !important;
     cursor: default !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28) !important;
+    box-shadow: none !important;
   }
   .cc-share-btn.is-sharing .btn_icon_wrap {
     opacity: 0;

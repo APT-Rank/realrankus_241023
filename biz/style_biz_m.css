@@ -1893,22 +1893,24 @@
     height: 30px;
     min-width: 0;
     border-radius: 15px;
-    background-color: #2563eb;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: #ffffff;
-    border: none;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+    box-shadow: none;
     cursor: pointer;
     overflow: hidden;
     z-index: 610;
-    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
     line-height: 1;
   }
   .biz-header-share-btn:active {
-    background-color: #1d4ed8;
+    background: rgba(255, 255, 255, 0.28);
   }
   .biz-header-share-btn .btn_icon_wrap {
     display: flex;
@@ -1955,9 +1957,11 @@
   }
   .biz-header-share-btn.is-sharing {
     width: 186px !important;
+    background: rgba(15, 23, 42, 0.84) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
     pointer-events: none !important;
     cursor: default !important;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3) !important;
+    box-shadow: none !important;
   }
   .biz-header-share-btn.is-sharing .btn_icon_wrap {
     opacity: 0;

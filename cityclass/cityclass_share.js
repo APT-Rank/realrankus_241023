@@ -158,15 +158,79 @@
   }
 
   // -------------------------------------------------------------------------
-  // 1) CityClass 메인 급지지도 공유 (/cc/{id})
+  // 1) CityClass 메인 급지지도 공유 (/cc/{id}) — 현재 지도 화면(#map_area) 실제 캡처 기반
   // -------------------------------------------------------------------------
-  function buildCityClassMainOgBlob(themeKey, themeLabel) {
+  async function buildCityClassMainOgBlob(themeKey, themeLabel) {
     var W = 1200, H = 630;
+    var mapTarget = document.getElementById("map_area") || document.getElementById("map");
+    var capCanvas = null;
+    if (mapTarget && typeof global.html2canvas === "function") {
+      try {
+        capCanvas = await global.html2canvas(mapTarget, {
+          scale: 1.4,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#eef2f6",
+          logging: false,
+          ignoreElements: function (el) {
+            if (!el) return false;
+            if (el.getAttribute && el.getAttribute("data-html2canvas-ignore") === "true") return true;
+            if (el.id === "cityclass_loading" || el.id === "map_table" || el.id === "map_table_m") return true;
+            return false;
+          }
+        });
+      } catch (_) {
+        capCanvas = null;
+      }
+    }
+
     var canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
     var ctx = canvas.getContext("2d");
 
+    if (capCanvas && capCanvas.width > 40 && capCanvas.height > 40) {
+      // 현재 지도 화면을 1200x630 전체에 꽉 차게 커버 크롭
+      ctx.fillStyle = "#eef2f6";
+      ctx.fillRect(0, 0, W, H);
+      var scale = Math.max(W / capCanvas.width, H / capCanvas.height);
+      var dw = capCanvas.width * scale;
+      var dh = capCanvas.height * scale;
+      var dx = (W - dw) / 2;
+      var dy = (H - dh) / 2;
+      ctx.drawImage(capCanvas, dx, dy, dw, dh);
+
+      // 하단 반투명 그라데이션 + 깔끔한 타이틀 오버레이
+      var grad = ctx.createLinearGradient(0, H - 150, 0, H);
+      grad.addColorStop(0, "rgba(15, 23, 42, 0)");
+      grad.addColorStop(1, "rgba(15, 23, 42, 0.82)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, H - 150, W, 150);
+
+      // 상단 좌측 플랫 배지
+      ctx.font = "700 15px " + FONT_STACK;
+      var badgeTxt = "리얼랭커스 CityClass  ·  " + themeLabel;
+      var bw = Math.max(220, ctx.measureText(badgeTxt).width + 34);
+      drawRoundRect(ctx, 28, 26, bw, 38, 19);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(badgeTxt, 45, 50);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 32px " + FONT_STACK;
+      ctx.fillText("전국 동별 아파트 급지 지도 (" + themeLabel + ")", 32, H - 48);
+
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "600 15px " + FONT_STACK;
+      ctx.fillText("www.realrankus.com/cityclass", 32, H - 20);
+
+      return new Promise(function (resolve) {
+        canvas.toBlob(function (b) { resolve(b || null); }, "image/jpeg", 0.90);
+      });
+    }
+
+    // 지도 캡처 실패 시 상위 6개 동 폴백 카드
     drawOgFrame(
       ctx,
       W,
@@ -175,62 +239,6 @@
       "전국 동별 아파트 급지 지도 (" + themeLabel + ")",
       "상위 퍼센티지 기반 전국 아파트 입지 · 평단가 급지 랭킹"
     );
-
-    var list = (typeof global.region_class !== "undefined" && Array.isArray(global.region_class)) ? global.region_class : [];
-    var pctKey = THEME_PCT_KEYS[themeKey] || "평단가_백분률";
-    var topRows = list
-      .filter(function (r) { return r && r[pctKey] != null && isFinite(Number(r[pctKey])); })
-      .slice()
-      .sort(function (a, b) { return Number(a[pctKey]) - Number(b[pctKey]); })
-      .slice(0, 6);
-
-    var cardW = (W - 112 - 20) / 2;
-    var cardH = 104;
-    var badgeColors = ["#7c3aed", "#dc2626", "#ea580c", "#d97706", "#059669", "#2563eb"];
-
-    for (var i = 0; i < topRows.length; i++) {
-      var row = topRows[i];
-      var col = i % 2;
-      var rIdx = Math.floor(i / 2);
-      var cx = 56 + col * (cardW + 20);
-      var cy = 194 + rIdx * (cardH + 14);
-
-      drawRoundRect(ctx, cx, cy, cardW, cardH, 14);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fill();
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // 순위 배지
-      drawRoundRect(ctx, cx + 18, cy + 28, 46, 46, 12);
-      ctx.fillStyle = badgeColors[i % badgeColors.length];
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 20px " + FONT_STACK;
-      ctx.textAlign = "center";
-      ctx.fillText(String(i + 1), cx + 41, cy + 59);
-      ctx.textAlign = "left";
-
-      var dongName = String(row["동"] || row["지역명"] || "");
-      var regionSub = (String(row["시도"] || "") + " " + String(row["군구"] || "")).trim();
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "800 22px " + FONT_STACK;
-      ctx.fillText(dongName.slice(0, 14), cx + 80, cy + 48);
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "600 15px " + FONT_STACK;
-      ctx.fillText(regionSub.slice(0, 22), cx + 80, cy + 78);
-
-      var pctVal = Number(row[pctKey]);
-      var pctTxt = "상위 " + (pctVal <= 0.1 ? "0.1" : pctVal.toFixed(1)) + "%";
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#E43B46";
-      ctx.font = "800 20px " + FONT_STACK;
-      ctx.fillText(pctTxt, cx + cardW - 20, cy + 58);
-      ctx.textAlign = "left";
-    }
-
     return new Promise(function (resolve) {
       canvas.toBlob(function (b) { resolve(b || null); }, "image/jpeg", 0.90);
     });
@@ -430,6 +438,68 @@
     return { sido: sido, gungu: gungu, theme: theme, areaLabel: areaLabel, themeLabel: themeLabel };
   }
 
+  function composeSummaryTableToOgBlob(srcCanvas, titleText, subText) {
+    var W = 1200, H = 630;
+    var canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#f5f7fa";
+    ctx.fillRect(0, 0, W, H);
+
+    // 상단 컴팩트 헤더바 (표 영역을 최대화해 급지표 상단이 크게 보이도록 구성)
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, 92);
+    ctx.fillStyle = "#E43B46";
+    ctx.fillRect(0, 0, W, 6);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 91, W, 1);
+
+    drawRoundRect(ctx, 28, 28, 174, 34, 17);
+    ctx.fillStyle = "#fef2f2";
+    ctx.fill();
+    ctx.fillStyle = "#E43B46";
+    ctx.font = "700 14.5px " + FONT_STACK;
+    ctx.fillText("CityClass 급지요약", 46, 50);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "800 26px " + FONT_STACK;
+    ctx.fillText(String(titleText || "").slice(0, 30), 218, 54);
+
+    if (subText) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 14px " + FONT_STACK;
+      ctx.fillText("www.realrankus.com/cityclass", W - 28, 51);
+      ctx.textAlign = "left";
+    }
+
+    // 실제 급지표의 표 상단을 가로 꽉 차게 상단 정렬(dy=0)로 배치
+    var boxX = 24, boxY = 104, boxW = W - 48, boxH = H - 122;
+    drawRoundRect(ctx, boxX, boxY, boxW, boxH, 12);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    if (srcCanvas && srcCanvas.width > 0 && srcCanvas.height > 0) {
+      ctx.save();
+      drawRoundRect(ctx, boxX + 1, boxY + 1, boxW - 2, boxH - 2, 11);
+      ctx.clip();
+      var scaleW = (boxW - 8) / srcCanvas.width;
+      var dw = srcCanvas.width * scaleW;
+      var dh = srcCanvas.height * scaleW;
+      ctx.drawImage(srcCanvas, boxX + 4, boxY + 4, dw, dh);
+      ctx.restore();
+    }
+
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (b) { resolve(b || null); }, "image/jpeg", 0.90);
+    });
+  }
+
   var isSummarySharing = false;
   async function shareCityClassSummary(btnEl, event) {
     if (event && typeof event.stopPropagation === "function") event.stopPropagation();
@@ -446,15 +516,36 @@
       var fallbackUrl = "https://www.realrankus.com/cityclass/";
 
       prog.set(32);
-      var detailEl = document.getElementById("summaryDetail");
-      var capCanvas = await captureElementCanvas(detailEl);
+      // 배너를 제외하고 실제 급지표(<table>)의 상단 영역만 직접 캡처
+      var tableEl = document.querySelector("#summaryDetail .summary-matrix-table, #summaryDetail .summary-single-table")
+        || document.getElementById("summaryDetail");
+      var capCanvas = null;
+      if (tableEl && typeof global.html2canvas === "function") {
+        try {
+          var capW = Math.min(Math.max(tableEl.scrollWidth || tableEl.offsetWidth || 960, 680), 1280);
+          var capH = Math.min(Math.max(tableEl.scrollHeight || tableEl.offsetHeight || 520, 320), 760);
+          capCanvas = await global.html2canvas(tableEl, {
+            scale: 1.5,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            width: capW,
+            height: capH,
+            windowWidth: capW,
+            windowHeight: capH
+          });
+        } catch (_) {
+          capCanvas = await captureElementCanvas(document.getElementById("summaryDetail"));
+        }
+      }
       prog.set(68);
 
-      var blob = await composeCapturedCanvasToOgBlob(
+      var blob = await composeSummaryTableToOgBlob(
         capCanvas,
-        "CityClass 지역별 급지요약",
         info.areaLabel + " (" + info.themeLabel + ")",
-        "1급지~8급지 지역별 분포 및 대표 동 한눈에 비교"
+        "1급지~8급지 지역별 분포"
       );
       prog.set(84);
 

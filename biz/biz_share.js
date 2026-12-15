@@ -1,8 +1,9 @@
 /*
  * [RealRankus BIZ 공유 모듈 (2026-12-15)]
- * - 1200x630 화이트 톤 OG 카드(현재 지역 SVG 지도 + 시장 종합점수 + 4대 신호등 지표) 생성
+ * - 1200x630 화이트 톤 OG 카드:
+ *   · 좌측 대형 SVG 지도 (getBBox 타이트 크롭 + 선택 지역 포커스 강조 + 서울 한강 수로 색상 보존)
+ *   · 우측 실제 서비스 상태 용어('매우좋음'·'좋음'·'보통'·'나쁨'·'매우나쁨') 기반 종합·4대 지표 표시
  * - 공용 공유 허브(RRShareHub) 연동: 단축 URL(/b/{id}) + 30일 자동삭제 R2 OG 이미지 + OS 공유창/OG 미리보기 모달
- * - 진행률 Pill 애니메이션(썸네일 생성 중입니다 0%~100%) + 공유 링크 진입 시 초기 로딩 순서 보존 복원
  */
 (function (global) {
   "use strict";
@@ -38,15 +39,31 @@
 
   function findCurrentBizRecord(subVal, regVal) {
     try {
-      var list = (typeof global.listData !== "undefined" && Array.isArray(global.listData)) ? global.listData : null;
+      var list = null;
+      if (typeof global.aptData !== "undefined" && global.aptData) {
+        list = Array.isArray(global.aptData.data) ? global.aptData.data : (Array.isArray(global.aptData) ? global.aptData : null);
+      }
+      if (!list && typeof global.listData !== "undefined" && Array.isArray(global.listData)) {
+        list = global.listData;
+      }
       if (!list || !list.length) return null;
-      var target = String(subVal || regVal || "");
-      for (var i = 0; i < list.length; i++) {
-        if (list[i] && String(list[i]["Link"] || "") === target) return list[i];
+
+      var targetSub = String(subVal || "").trim();
+      var targetReg = String(regVal || "").trim();
+
+      if (targetSub) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && String(list[i]["Link"] || "") === targetSub) return list[i];
+        }
+      }
+      if (targetReg) {
+        for (var j = 0; j < list.length; j++) {
+          if (list[j] && String(list[j]["Link"] || "") === targetReg) return list[j];
+        }
       }
       var label = getBizRegionLabel().replace(/\s+/g, "");
-      for (var j = 0; j < list.length; j++) {
-        if (list[j] && String(list[j]["시군구"] || "").replace(/\s+/g, "") === label) return list[j];
+      for (var k = 0; k < list.length; k++) {
+        if (list[k] && String(list[k]["시군구"] || "").replace(/\s+/g, "") === label) return list[k];
       }
       return list[0];
     } catch (_) {
@@ -54,20 +71,62 @@
     }
   }
 
-  function extractLastNum(val, fallback) {
+  // 실제 BIZ JSON 배열에서 최신 상태 라벨('매우좋음', '좋음', '보통', '나쁨', '매우나쁨' 등) 추출
+  function extractBizStatus(val) {
+    if (!val) return { label: "정보없음", score: null };
     if (Array.isArray(val) && val.length) {
-      var last = val[val.length - 1];
-      var num = Number(Array.isArray(last) ? last[0] : val[0]);
-      if (isFinite(num)) return num;
+      // 2차원 배열: [[48.5, "나쁨"], ...]
+      if (Array.isArray(val[0])) {
+        var last = val[val.length - 1];
+        var num = Number(last && last[0]);
+        var txt = (last && typeof last[1] === "string" && last[1].trim()) ? last[1].trim() : "";
+        return { label: txt || scoreToStatusLabel(num), score: isFinite(num) ? num : null };
+      }
+      // 1차원 쌍: [100, "매우좋음"]
+      if (typeof val[1] === "string" && val[1].trim()) {
+        var n1 = Number(val[0]);
+        return { label: val[1].trim(), score: isFinite(n1) ? n1 : null };
+      }
+      // 문자열 선두: ["위험 없음", 0, ...]
+      if (typeof val[0] === "string" && val[0].trim()) {
+        return { label: val[0].trim(), score: null };
+      }
+    }
+    if (typeof val === "string" && val.trim()) {
+      return { label: val.trim(), score: null };
     }
     var n = Number(val);
-    return isFinite(n) ? n : fallback;
+    if (isFinite(n)) return { label: scoreToStatusLabel(n), score: n };
+    return { label: "정보없음", score: null };
   }
 
-  function scoreColor(score) {
-    if (score >= 65) return "#16a34a";
-    if (score >= 45) return "#d97706";
-    return "#dc2626";
+  function scoreToStatusLabel(score) {
+    if (!isFinite(score) || score < 0) return "정보없음";
+    if (score >= 70) return "매우좋음";
+    if (score >= 55) return "좋음";
+    if (score >= 45) return "보통";
+    if (score >= 35) return "나쁨";
+    return "매우나쁨";
+  }
+
+  function getStatusVisual(label) {
+    var s = String(label || "").replace(/\s+/g, "");
+    if (s.indexOf("매우좋음") > -1 || s.indexOf("위험없음") > -1) {
+      return { color: "#15803d", bg: "#dcfce7", dot: "#16a34a" };
+    }
+    if (s.indexOf("좋음") > -1) {
+      return { color: "#1d4ed8", bg: "#dbeafe", dot: "#2563eb" };
+    }
+    if (s.indexOf("보통") > -1) {
+      return { color: "#b45309", bg: "#fef3c7", dot: "#d97706" };
+    }
+    if (s.indexOf("매우나쁨") > -1 || s.indexOf("위험") > -1) {
+      return { color: "#b91c1c", bg: "#fee2e2", dot: "#dc2626" };
+    }
+    if (s.indexOf("나쁨") > -1 || s.indexOf("주의") > -1) {
+      return { color: "#c2410c", bg: "#ffedd5", dot: "#ea580c" };
+    }
+    return { color: "#475569", bg: "#f1f5f9", dot: "#94a3b8" };
   }
 
   function drawRoundRect(ctx, x, y, w, h, r) {
@@ -85,34 +144,130 @@
     ctx.closePath();
   }
 
+  // live SVG의 계산된 스타일(한강 색상, 선택 지역 포커스, 텍스트)을 그대로 인라인 복사 + getBBox 타이트 크롭
   function rasterizeLiveSvgMap() {
     return new Promise(function (resolve) {
       try {
-        var svgEl = document.querySelector("#svg_map svg");
-        if (!svgEl) return resolve(null);
-        var clone = svgEl.cloneNode(true);
+        var liveSvg = document.querySelector("#svg_map svg");
+        if (!liveSvg) return resolve(null);
+
+        var hasSelected = liveSvg.classList.contains("biz-map-has-selected") || !!liveSvg.querySelector(".biz-map-selected");
+        var bbox = null;
+        if (typeof liveSvg.getBBox === "function") {
+          try {
+            var b = liveSvg.getBBox();
+            if (b && b.width > 10 && b.height > 10) bbox = b;
+          } catch (_) {}
+        }
+
+        var clone = liveSvg.cloneNode(true);
         clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-        var vb = clone.getAttribute("viewBox");
-        if (!vb) {
-          var rect = svgEl.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) {
-            clone.setAttribute("viewBox", "0 0 " + Math.round(rect.width) + " " + Math.round(rect.height));
+
+        var liveNodes = liveSvg.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
+        var clonedNodes = clone.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
+        var len = Math.min(liveNodes.length, clonedNodes.length);
+        var selectedClonedNodes = [];
+
+        for (var i = 0; i < len; i++) {
+          var ln = liveNodes[i];
+          var cn = clonedNodes[i];
+          var tag = (ln.tagName || "").toLowerCase();
+          var cs = global.getComputedStyle ? global.getComputedStyle(ln) : null;
+          var cls = String(ln.getAttribute("class") || "");
+          var isRiver = cls.indexOf("biz-map-river") > -1 || (ln.id && ln.id.toLowerCase().indexOf("river") > -1);
+          var isSelected = cls.indexOf("biz-map-selected") > -1 ||
+            (ln.parentNode && ln.parentNode.classList && ln.parentNode.classList.contains("biz-map-selected"));
+          var isSelectedLabel = cls.indexOf("biz-map-selected-label") > -1;
+
+          if (tag === "g") {
+            if (cs && cs.opacity) cn.style.opacity = cs.opacity;
+            continue;
+          }
+
+          if (tag === "text") {
+            var textFill = isSelectedLabel ? "#0f172a" : ((cs && cs.fill && cs.fill !== "none") ? cs.fill : "#1e293b");
+            cn.setAttribute("fill", textFill);
+            cn.style.fill = textFill;
+            cn.style.fontFamily = FONT_STACK;
+            cn.style.fontSize = (cs && cs.fontSize) ? cs.fontSize : "12px";
+            cn.style.fontWeight = isSelectedLabel ? "800" : "600";
+            cn.style.opacity = (hasSelected && !isSelectedLabel && !isSelected) ? "0.62" : "1";
+            continue;
+          }
+
+          if (isRiver) {
+            // 한강 수로: 검정 기본 fill 방지 -> 실제 계산 색상 또는 맑은 하늘색 수로 스타일 강제 적용
+            var rStroke = (cs && cs.stroke && cs.stroke !== "none" && cs.stroke !== "rgb(0, 0, 0)") ? cs.stroke : "#b8dcf6";
+            var rFill = (cs && cs.fill && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : "none";
+            var rStrokeW = (cs && cs.strokeWidth && cs.strokeWidth !== "0px") ? cs.strokeWidth : "18";
+            cn.setAttribute("fill", rFill);
+            cn.setAttribute("stroke", rStroke);
+            cn.setAttribute("stroke-width", rStrokeW);
+            cn.setAttribute("stroke-linecap", "round");
+            cn.setAttribute("stroke-linejoin", "round");
+            cn.style.fill = rFill;
+            cn.style.stroke = rStroke;
+            cn.style.strokeWidth = rStrokeW;
+            cn.style.opacity = "1";
+            continue;
+          }
+
+          var fillVal = (cs && cs.fill && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : (ln.getAttribute("fill") || "#e2e8f0");
+          cn.setAttribute("fill", fillVal);
+          cn.style.fill = fillVal;
+
+          if (isSelected) {
+            cn.setAttribute("stroke", "#0f172a");
+            cn.setAttribute("stroke-width", "4.5");
+            cn.setAttribute("stroke-linejoin", "round");
+            cn.style.stroke = "#0f172a";
+            cn.style.strokeWidth = "4.5";
+            cn.style.opacity = "1";
+            cn.style.fillOpacity = "1";
+            selectedClonedNodes.push(cn);
+          } else {
+            var strokeVal = (cs && cs.stroke && cs.stroke !== "none") ? cs.stroke : "#ffffff";
+            var strokeW = (cs && cs.strokeWidth && cs.strokeWidth !== "0px") ? cs.strokeWidth : "1.8";
+            cn.setAttribute("stroke", strokeVal);
+            cn.setAttribute("stroke-width", strokeW);
+            cn.setAttribute("stroke-linejoin", "round");
+            cn.style.stroke = strokeVal;
+            cn.style.strokeWidth = strokeW;
+            cn.style.opacity = hasSelected ? "0.42" : "1";
+            cn.style.fillOpacity = "1";
           }
         }
-        clone.setAttribute("width", "520");
-        clone.setAttribute("height", "440");
+
+        // 선택된 지역 도형이 인접 경계선에 가리지 않도록 SVG 최상단(텍스트 직전)으로 끌어올림
+        for (var si = 0; si < selectedClonedNodes.length; si++) {
+          var sNode = selectedClonedNodes[si];
+          if (sNode && sNode.parentNode) {
+            var firstText = sNode.parentNode.querySelector("text");
+            if (firstText) sNode.parentNode.insertBefore(sNode, firstText);
+            else sNode.parentNode.appendChild(sNode);
+          }
+        }
+
+        if (bbox) {
+          var pad = Math.max(8, Math.max(bbox.width, bbox.height) * 0.025);
+          var vbW = bbox.width + pad * 2;
+          var vbH = bbox.height + pad * 2;
+          clone.setAttribute("viewBox", (bbox.x - pad).toFixed(1) + " " + (bbox.y - pad).toFixed(1) + " " + vbW.toFixed(1) + " " + vbH.toFixed(1));
+          clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
+          var outW = 1080;
+          var outH = Math.max(300, Math.round((vbH / vbW) * outW));
+          clone.setAttribute("width", String(outW));
+          clone.setAttribute("height", String(outH));
+        } else {
+          clone.setAttribute("width", "1080");
+          clone.setAttribute("height", "900");
+        }
+
         var xml = new XMLSerializer().serializeToString(clone);
-        var blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
+        var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
         var img = new Image();
-        img.onload = function () {
-          URL.revokeObjectURL(url);
-          resolve(img);
-        };
-        img.onerror = function () {
-          URL.revokeObjectURL(url);
-          resolve(null);
-        };
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { resolve(null); };
         img.src = url;
       } catch (_) {
         resolve(null);
@@ -132,20 +287,20 @@
     ctx.fillRect(0, 0, W, H);
 
     // 외곽 카드
-    drawRoundRect(ctx, 28, 28, W - 56, H - 56, 22);
+    drawRoundRect(ctx, 24, 24, W - 48, H - 48, 20);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#e2e8f0";
     ctx.stroke();
 
-    // 상단 레드 포인트 라인
-    drawRoundRect(ctx, 28, 28, W - 56, 8, 4);
+    // 상단 레드 포인트 바
+    drawRoundRect(ctx, 24, 24, W - 48, 8, 4);
     ctx.fillStyle = "#E43B46";
     ctx.fill();
 
-    // 2) 좌측: 현재 지역 SVG 지도 패널
-    var mapBoxX = 56, mapBoxY = 64, mapBoxW = 500, mapBoxH = 472;
+    // 2) 좌측: 대형 지역 SVG 지도 패널 (타이트 크롭 + 선택 지역 포커스 + 한강 색상 보존)
+    var mapBoxX = 46, mapBoxY = 52, mapBoxW = 608, mapBoxH = 500;
     drawRoundRect(ctx, mapBoxX, mapBoxY, mapBoxW, mapBoxH, 16);
     ctx.fillStyle = "#f8fafc";
     ctx.fill();
@@ -155,7 +310,7 @@
 
     var mapImg = await rasterizeLiveSvgMap();
     if (mapImg && mapImg.width > 0 && mapImg.height > 0) {
-      var pad = 22;
+      var pad = 12;
       var availW = mapBoxW - pad * 2;
       var availH = mapBoxH - pad * 2;
       var ratio = Math.min(availW / mapImg.width, availH / mapImg.height);
@@ -172,78 +327,89 @@
       ctx.textAlign = "left";
     }
 
-    // 3) 우측: 헤더 배지 + 지역명 + 시장 종합 점수 + 4대 핵심 지표
-    var rx = 588;
-    var rw = W - rx - 56;
+    // 3) 우측: 브랜드 배지 + 지역명 + 실제 서비스 용어 기반 종합·4대 지표
+    var rx = 682;
+    var rw = W - rx - 46;
 
-    // 브랜드 배지
-    drawRoundRect(ctx, rx, 68, 174, 34, 17);
+    drawRoundRect(ctx, rx, 56, 166, 32, 16);
     ctx.fillStyle = "#fef2f2";
     ctx.fill();
     ctx.fillStyle = "#E43B46";
-    ctx.font = "700 15px " + FONT_STACK;
-    ctx.fillText("리얼랭커스 BIZ", rx + 20, 90);
+    ctx.font = "700 14.5px " + FONT_STACK;
+    ctx.fillText("리얼랭커스 BIZ", rx + 18, 77);
 
-    // 기준일
     var updateEl = document.getElementById("update_info");
     var updateTxt = updateEl ? String(updateEl.textContent || "").replace(/업데이트\s*:\s*/g, "").trim() : "";
     if (updateTxt) {
       ctx.fillStyle = "#64748b";
-      ctx.font = "500 13.5px " + FONT_STACK;
-      ctx.fillText(updateTxt.slice(0, 32), rx + 188, 90);
+      ctx.font = "500 13px " + FONT_STACK;
+      ctx.fillText(updateTxt.slice(0, 26), rx + 178, 77);
     }
 
-    // 지역명 타이틀
+    // 지역명
     ctx.fillStyle = "#0f172a";
-    ctx.font = "800 40px " + FONT_STACK;
-    ctx.fillText(regionLabel.slice(0, 18), rx, 152);
+    ctx.font = "800 38px " + FONT_STACK;
+    ctx.fillText(regionLabel.slice(0, 15), rx, 138);
 
     ctx.fillStyle = "#475569";
-    ctx.font = "600 19px " + FONT_STACK;
-    ctx.fillText("부동산 시장 종합 현황 리포트", rx, 186);
+    ctx.font = "600 18px " + FONT_STACK;
+    ctx.fillText("부동산 시장 종합 현황 리포트", rx, 170);
 
-    // 종합 점수 카드
-    var totalScore = record ? extractLastNum(record["총점"], 50) : 50;
-    var supplyScore = record ? extractLastNum(record["공급량점수"], 50) : 50;
-    var jeonseScore = record ? extractLastNum(record["전세점수"], 50) : 50;
-    var tradeScore = record ? extractLastNum(record["거래량점수"], 50) : 50;
-    var popScore = record ? extractLastNum(record["인구점수"], 50) : 50;
+    var totalSt = extractBizStatus(record && record["총점"]);
+    var supplySt = extractBizStatus(record && record["공급량점수"]);
+    var jeonseSt = extractBizStatus(record && record["전세점수"]);
+    var tradeSt = extractBizStatus(record && record["거래량점수"]);
+    var popSt = extractBizStatus(record && record["인구점수"]);
+    var totalVis = getStatusVisual(totalSt.label);
 
-    drawRoundRect(ctx, rx, 212, rw, 108, 14);
+    // 종합 시장 판단 카드 (실제 서비스 용어 표시)
+    drawRoundRect(ctx, rx, 196, rw, 108, 14);
     ctx.fillStyle = "#0f172a";
     ctx.fill();
 
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 15px " + FONT_STACK;
-    ctx.fillText("시장 종합 점수 (100점 만점)", rx + 24, 246);
+    ctx.font = "600 14.5px " + FONT_STACK;
+    ctx.fillText("종합 시장 현황", rx + 22, 228);
+
+    // 상태 신호등 점 + 실제 용어('매우좋음'·'좋음'·'보통'·'나쁨'·'매우나쁨')
+    ctx.beginPath();
+    ctx.arc(rx + 32, 268, 10, 0, Math.PI * 2);
+    ctx.fillStyle = totalVis.dot;
+    ctx.fill();
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 44px " + FONT_STACK;
-    ctx.fillText(totalScore.toFixed(1) + "점", rx + 24, 298);
+    ctx.font = "800 36px " + FONT_STACK;
+    ctx.fillText(totalSt.label, rx + 54, 281);
 
-    // 점수 바
-    var barX = rx + 220, barY = 276, barW = rw - 248, barH = 14;
-    drawRoundRect(ctx, barX, barY, barW, barH, 7);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fill();
-    drawRoundRect(ctx, barX, barY, Math.max(14, barW * Math.min(100, Math.max(0, totalScore)) / 100), barH, 7);
-    ctx.fillStyle = scoreColor(totalScore);
-    ctx.fill();
+    // 미분양 위험 수준 우측 보조 태그
+    var unsoldSt = extractBizStatus(record && record["미분양현황"]);
+    if (unsoldSt.label && unsoldSt.label !== "정보없음") {
+      ctx.font = "700 13.5px " + FONT_STACK;
+      var ut = "미분양: " + unsoldSt.label;
+      var uw = ctx.measureText(ut).width + 22;
+      drawRoundRect(ctx, rx + rw - uw - 18, 250, uw, 32, 16);
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(ut, rx + rw - uw - 7, 271);
+    }
 
-    // 4대 지표 2x2 그리드
+    // 4대 지표 2x2 그리드 (실제 서비스 용어 + 신호등 색상 배지)
     var metrics = [
-      { label: "공급물량", score: supplyScore },
-      { label: "전세지수", score: jeonseScore },
-      { label: "거래량", score: tradeScore },
-      { label: "인구변화", score: popScore }
+      { label: "공급물량", st: supplySt },
+      { label: "전세지수", st: jeonseSt },
+      { label: "거래량", st: tradeSt },
+      { label: "인구변화", st: popSt }
     ];
     var cardW = (rw - 14) / 2;
-    var cardH = 88;
+    var cardH = 104;
     for (var i = 0; i < metrics.length; i++) {
       var col = i % 2;
       var row = Math.floor(i / 2);
       var cx = rx + col * (cardW + 14);
-      var cy = 338 + row * (cardH + 14);
+      var cy = 324 + row * (cardH + 14);
+      var vis = getStatusVisual(metrics[i].st.label);
+
       drawRoundRect(ctx, cx, cy, cardW, cardH, 12);
       ctx.fillStyle = "#f8fafc";
       ctx.fill();
@@ -251,25 +417,32 @@
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      var dotColor = scoreColor(metrics[i].score);
       ctx.beginPath();
-      ctx.arc(cx + 22, cy + 30, 6, 0, Math.PI * 2);
-      ctx.fillStyle = dotColor;
+      ctx.arc(cx + 20, cy + 28, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = vis.dot;
       ctx.fill();
 
       ctx.fillStyle = "#475569";
-      ctx.font = "700 16px " + FONT_STACK;
-      ctx.fillText(metrics[i].label, cx + 36, cy + 36);
+      ctx.font = "700 15.5px " + FONT_STACK;
+      ctx.fillText(metrics[i].label, cx + 33, cy + 33);
 
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "800 26px " + FONT_STACK;
-      ctx.fillText(metrics[i].score.toFixed(1) + "점", cx + 20, cy + 72);
+      // 상태 라벨 Pill
+      ctx.font = "800 22px " + FONT_STACK;
+      var stTxt = metrics[i].st.label;
+      var pillW = Math.min(cardW - 32, Math.max(92, ctx.measureText(stTxt).width + 26));
+      drawRoundRect(ctx, cx + 16, cy + 50, pillW, 38, 10);
+      ctx.fillStyle = vis.bg;
+      ctx.fill();
+      ctx.fillStyle = vis.color;
+      ctx.textAlign = "center";
+      ctx.fillText(stTxt, cx + 16 + pillW / 2, cy + 77);
+      ctx.textAlign = "left";
     }
 
     // 4) 하단 푸터
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 14px " + FONT_STACK;
-    ctx.fillText("www.realrankus.com/biz  ·  전국 시군구 부동산 시장 데이터 분석", 56, H - 48);
+    ctx.font = "600 13.5px " + FONT_STACK;
+    ctx.fillText("www.realrankus.com/biz  ·  전국 시군구 부동산 시장 데이터 분석", 46, H - 36);
 
     return new Promise(function (resolve) {
       canvas.toBlob(function (blob) { resolve(blob || null); }, "image/jpeg", 0.90);
@@ -322,11 +495,11 @@
       var payload = getCurrentBizPayload();
       var regionLabel = getBizRegionLabel();
       var record = findCurrentBizRecord(payload.sub, payload.reg);
-      var totalScore = record ? extractLastNum(record["총점"], 50).toFixed(1) : "";
+      var totalLabel = extractBizStatus(record && record["총점"]).label;
 
       var title = "[리얼랭커스 BIZ] " + regionLabel + " 시장 현황";
-      var desc = totalScore
-        ? (regionLabel + " 종합점수 " + totalScore + "점 · 공급/전세/거래량/인구 및 PIR 지표 한눈에 보기")
+      var desc = (totalLabel && totalLabel !== "정보없음")
+        ? (regionLabel + " 종합 현황 '" + totalLabel + "' · 공급/전세/거래량/인구 및 PIR 지표 한눈에 보기")
         : (regionLabel + " 공급·전세·거래량·인구 및 PIR 시장 지표 한눈에 보기 - 리얼랭커스 BIZ");
       var fallbackUrl = "https://www.realrankus.com/biz/?reg=" + encodeURIComponent(payload.reg) + "&sub=" + encodeURIComponent(payload.sub);
 
@@ -367,7 +540,6 @@
     }
   }
 
-  // 단축 URL(/b/{id}) 진입 시 초기 로딩 전 공유 상태 반환 (모바일 리다이렉트 sessionStorage 폴백 포함)
   function consumeSharedBizPayload() {
     var payload = null;
     if (global.__SHARED_BIZ__ && (global.__SHARED_BIZ__.reg || global.__SHARED_BIZ__.sub)) {

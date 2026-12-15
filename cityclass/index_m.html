@@ -91,12 +91,12 @@
   
   <script src="../js/app_deeplink.js?v=20261215_01"></script>
   <script src="../js/share_hub_client.js?v=20261215_01"></script>
-  <script src="./cityclass_share.js?v=20261215_01"></script>
+  <script src="./cityclass_share.js?v=20261215_02"></script>
   <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=kgh4ynr4a1"></script>
   <script src="./regionMap_class.js" type="text/javascript"></script>  
 
   <link href="../css/style_common.css" rel="stylesheet"/>
-  <link href="./style_class.css?v=20261215_01" rel="stylesheet"/>
+  <link href="./style_class.css?v=20261215_02" rel="stylesheet"/>
 
 </head>
 <style>
@@ -257,22 +257,24 @@
       <div class="modal-content">
         <div class="modal-header" style="background: #eee;">
           <h5 class="modal-title" id="costTitle">Modal title</h5>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" id="btn_back_korea" class="btn-close" style="display:none; margin-right:6px; transform: translateY(2px); background-size: 1.2em auto; background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M14 8H2M7 3L2 8l5 5'/%3e%3c/svg%3e&quot;);" onClick="goBackToKorea()" aria-label="Back"></button>
-            <button type="button" id="btnCaptureTreemap" class="summary-capture-btn" onClick="captureCityClassTreemap(this, event)" title="시가총액 MAP 이미지 저장" data-html2canvas-ignore="true">
-              <i class="fa-solid fa-camera"></i>
-            </button>
-            <button type="button" id="btnShareTreemap" class="cc-share-btn cc-share-btn-inline" onClick="shareCityClassTreemap(this, event)" title="시가총액 MAP 공유하기" data-html2canvas-ignore="true">
-              <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
-              <span class="btn_progress_wrap">
-                <span class="spinner-border spinner-border-sm text-white" role="status"></span>
-                <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
-              </span>
-            </button>
+          <div style="display: flex; align-items: center;">
+            <button type="button" id="btn_back_korea" class="btn-close" style="display:none; margin-right:15px; transform: translateY(2px); background-size: 1.2em auto; background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M14 8H2M7 3L2 8l5 5'/%3e%3c/svg%3e&quot;);" onClick="goBackToKorea()" aria-label="Back"></button>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
         </div>
         <div class="modal-body" id='costDetail'></div>
+        <div class="cc-modal-fab-group" data-html2canvas-ignore="true">
+          <button type="button" id="btnShareTreemap" class="cc-share-btn cc-fab-share-btn" onClick="shareCityClassTreemap(this, event)" title="시가총액 MAP 공유하기">
+            <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+            <span class="btn_progress_wrap">
+              <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+              <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
+            </span>
+          </button>
+          <button type="button" id="btnCaptureTreemap" class="cc-fab-capture-btn" onClick="captureCityClassTreemap(this, event)" title="시가총액 MAP 이미지 저장">
+            <i class="fa-solid fa-camera"></i>
+          </button>
+        </div>
         <div id='costfooter'></div>
       </div>
     </div>
@@ -285,20 +287,22 @@
         <div class="modal-header" id="summaryModalHeader" style="background: #eee;">
           <div id="summaryTitleWrapper"></div>
           <div class="summary-header-actions">
-            <button type="button" id="btnShareSummary" class="cc-share-btn cc-share-btn-inline" onClick="shareCityClassSummary(this, event)" title="급지요약 공유하기" data-html2canvas-ignore="true">
-              <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
-              <span class="btn_progress_wrap">
-                <span class="spinner-border spinner-border-sm text-white" role="status"></span>
-                <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
-              </span>
-            </button>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
         </div>
         <div class="modal-body" id="summaryDetail"></div>
-        <button type="button" id="btnCaptureSummary" class="summary-capture-btn" onClick="downloadClassSummaryImage(this, event)" title="이미지 저장" data-html2canvas-ignore="true">
-          <i class="fa-solid fa-camera"></i>
-        </button>
+        <div class="cc-modal-fab-group" data-html2canvas-ignore="true">
+          <button type="button" id="btnShareSummary" class="cc-share-btn cc-fab-share-btn" onClick="shareCityClassSummary(this, event)" title="급지요약 공유하기">
+            <span class="btn_icon_wrap"><i class="fa-solid fa-share-nodes"></i></span>
+            <span class="btn_progress_wrap">
+              <span class="spinner-border spinner-border-sm text-white" role="status"></span>
+              <span class="cc-share-status">썸네일 생성 중입니다 <span class="cc-share-pct">0%</span></span>
+            </span>
+          </button>
+          <button type="button" id="btnCaptureSummary" class="summary-capture-btn cc-fab-capture-btn" onClick="downloadClassSummaryImage(this, event)" title="이미지 저장">
+            <i class="fa-solid fa-camera"></i>
+          </button>
+        </div>
       
 
               <!-- 2026-10-23: [방안 2] summaryModal 내부 인라인 바텀시트/상세 팝업 카드 (다중 Bootstrap 모달 충돌 원천 차단) -->
