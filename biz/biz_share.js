@@ -71,18 +71,18 @@
     }
   }
 
-  // 실제 BIZ JSON 배열에서 최신 상태 라벨('매우좋음', '좋음', '보통', '나쁨', '매우나쁨' 등) 추출
+  // 실제 BIZ JSON 배열에서 최신 상태 라벨 추출 (주의: BIZ 시계열 배열은 index [0]이 최신, 마지막 인덱스가 과거!)
   function extractBizStatus(val) {
     if (!val) return { label: "정보없음", score: null };
     if (Array.isArray(val) && val.length) {
-      // 2차원 배열: [[48.5, "나쁨"], ...]
+      // 2차원 배열: [[56.5, "보통"], ...] -> [0]이 현재 최신 데이터
       if (Array.isArray(val[0])) {
-        var last = val[val.length - 1];
-        var num = Number(last && last[0]);
-        var txt = (last && typeof last[1] === "string" && last[1].trim()) ? last[1].trim() : "";
+        var latest = val[0];
+        var num = Number(latest && latest[0]);
+        var txt = (latest && typeof latest[1] === "string" && latest[1].trim()) ? latest[1].trim() : "";
         return { label: txt || scoreToStatusLabel(num), score: isFinite(num) ? num : null };
       }
-      // 1차원 쌍: [100, "매우좋음"]
+      // 1차원 쌍: [56.06, "나쁨"]
       if (typeof val[1] === "string" && val[1].trim()) {
         var n1 = Number(val[0]);
         return { label: val[1].trim(), score: isFinite(n1) ? n1 : null };
