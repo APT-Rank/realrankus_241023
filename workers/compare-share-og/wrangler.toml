@@ -2,15 +2,6 @@ name = "realrankus-compare-share-og"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
-[vars]
-ALLOWED_ORIGINS = "https://www.realrankus.com,https://realrankus.com,http://localhost,http://127.0.0.1"
-SITE_ORIGIN = "https://www.realrankus.com"
-COMPARE_PREFIX = "compare"
-
-[[r2_buckets]]
-binding = "SHARE_BUCKET"
-bucket_name = "realrankus-share-cards"
-
 routes = [
   { pattern = "www.realrankus.com/c/*", zone_name = "realrankus.com" },
   { pattern = "realrankus.com/c/*", zone_name = "realrankus.com" },
@@ -43,3 +34,12 @@ routes = [
   { pattern = "www.realrankus.com/api/share-hub*", zone_name = "realrankus.com" },
   { pattern = "realrankus.com/api/share-hub*", zone_name = "realrankus.com" }
 ]
+
+[vars]
+ALLOWED_ORIGINS = "https://www.realrankus.com,https://realrankus.com,http://localhost,http://127.0.0.1"
+SITE_ORIGIN = "https://www.realrankus.com"
+COMPARE_PREFIX = "compare"
+
+[[r2_buckets]]
+binding = "SHARE_BUCKET"
+bucket_name = "realrankus-share-cards"
