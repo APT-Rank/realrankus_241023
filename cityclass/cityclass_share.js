@@ -236,12 +236,20 @@
           ctx.fillStyle = textColor;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          var baseFs = Math.max(9, Math.min(16, (mh / (rawLines.length + 0.65)) * 0.85));
-          var lineStep = mh / (rawLines.length + 0.35);
+          var firstChild = el.firstElementChild;
+          var childCs = (firstChild && global.getComputedStyle) ? global.getComputedStyle(firstChild) : cs;
+          var domFs = (childCs && childCs.fontSize) ? (parseFloat(childCs.fontSize) * scale) : 0;
+          var maxByHeight = (mh / (rawLines.length + 0.45)) * 0.82;
+          var baseFs = (domFs > 0 && isFinite(domFs))
+            ? Math.max(12, Math.min(domFs, maxByHeight))
+            : Math.max(12, maxByHeight);
+          var lineStep = Math.min(mh / (rawLines.length + 0.25), baseFs * 1.22);
+          var padX = Math.max(6, Math.round(5 * scale));
           for (var li = 0; li < rawLines.length; li++) {
-            ctx.font = (li === 0 ? "700 " : "600 ") + Math.round(baseFs * (li === 0 ? 1 : 0.9)) + "px " + FONT_STACK;
+            var lineFs = Math.max(11, Math.round(baseFs * (li === 0 ? 1 : 0.88)));
+            ctx.font = (li === 0 ? "700 " : "600 ") + lineFs + "px " + FONT_STACK;
             var ly = my + (mh - lineStep * (rawLines.length - 1)) / 2 + li * lineStep;
-            ctx.fillText(rawLines[li].slice(0, 14), mx + mw / 2, ly, Math.max(16, mw - 6));
+            ctx.fillText(rawLines[li].slice(0, 14), mx + mw / 2, ly, Math.max(20, mw - padX * 2));
           }
         }
         ctx.restore();
