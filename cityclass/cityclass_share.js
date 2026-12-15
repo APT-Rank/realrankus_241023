@@ -157,30 +157,142 @@
     });
   }
 
+  function waitMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function waitNextFrames(count) {
+    return new Promise(function (resolve) {
+      var n = count || 2;
+      function step() {
+        if (--n <= 0) resolve();
+        else requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  // 네이버 지도 타일 이미지 + 웹폰트가 완전히 로드될 때까지 대기 (최대 2.2초)
+  async function waitForMapTilesAndFonts(containerEl, maxWaitMs) {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    var deadline = Date.now() + (maxWaitMs || 2200);
+    while (Date.now() < deadline) {
+      var imgs = containerEl ? containerEl.querySelectorAll("img") : [];
+      var pending = 0;
+      for (var i = 0; i < imgs.length; i++) {
+        var im = imgs[i];
+        if (im.src && (!im.complete || im.naturalWidth === 0)) {
+          pending++;
+        }
+      }
+      if (pending === 0) break;
+      await waitMs(90);
+    }
+    await waitNextFrames(2);
+  }
+
+  // 현재 화면에 보이는 모든 .price_marker를 정확한 픽셀 좌표로 Canvas 2D에 직접 합성 (html2canvas translate3d 누락 원천 차단)
+  function drawLivePriceMarkersOverlay(ctx, mapRect, dx, dy, scale) {
+    try {
+      var markers = document.querySelectorAll("#map_area .price_marker, #map .price_marker");
+      if (!markers || !markers.length) return;
+      for (var i = 0; i < markers.length; i++) {
+        var el = markers[i];
+        var r = el.getBoundingClientRect();
+        if (!r || r.width < 4 || r.height < 4) continue;
+        // 지도 영역 밖 마커 제외
+        if (r.right < mapRect.left || r.left > mapRect.right || r.bottom < mapRect.top || r.top > mapRect.bottom) {
+          continue;
+        }
+        var cs = global.getComputedStyle ? global.getComputedStyle(el) : null;
+        if (cs && (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0)) continue;
+
+        var mx = dx + (r.left - mapRect.left) * scale;
+        var my = dy + (r.top - mapRect.top) * scale;
+        var mw = r.width * scale;
+        var mh = r.height * scale;
+        var radius = cs && cs.borderRadius ? Math.min(mh / 2, parseFloat(cs.borderRadius) * scale || 6) : Math.min(mh / 2, 6);
+
+        var bgColor = (cs && cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") ? cs.backgroundColor : "#1e293b";
+        var borderColor = (cs && cs.borderColor && cs.borderColor !== "rgba(0, 0, 0, 0)") ? cs.borderColor : "rgba(255,255,255,0.85)";
+        var textColor = (cs && cs.color) ? cs.color : "#ffffff";
+
+        ctx.save();
+        drawRoundRect(ctx, mx, my, mw, mh, radius);
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, 1.2 * scale);
+        ctx.strokeStyle = borderColor;
+        ctx.stroke();
+
+        // 마커 내부 텍스트(줄바꿈 지원)
+        var rawLines = String(el.innerText || el.textContent || "")
+          .split(/\r?\n/)
+          .map(function (s) { return s.trim(); })
+          .filter(Boolean);
+        if (rawLines.length > 0) {
+          ctx.fillStyle = textColor;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          var baseFs = Math.max(9, Math.min(16, (mh / (rawLines.length + 0.65)) * 0.85));
+          var lineStep = mh / (rawLines.length + 0.35);
+          for (var li = 0; li < rawLines.length; li++) {
+            ctx.font = (li === 0 ? "700 " : "600 ") + Math.round(baseFs * (li === 0 ? 1 : 0.9)) + "px " + FONT_STACK;
+            var ly = my + (mh - lineStep * (rawLines.length - 1)) / 2 + li * lineStep;
+            ctx.fillText(rawLines[li].slice(0, 14), mx + mw / 2, ly, Math.max(16, mw - 6));
+          }
+        }
+        ctx.restore();
+      }
+    } catch (_) {}
+  }
+
   // -------------------------------------------------------------------------
-  // 1) CityClass 메인 급지지도 공유 (/cc/{id}) — 현재 지도 화면(#map_area) 실제 캡처 기반
+  // 1) CityClass 메인 급지지도 공유 (/cc/{id}) — 네이버 지도 타일 대기 + 마커 Canvas 직접 합성
   // -------------------------------------------------------------------------
   async function buildCityClassMainOgBlob(themeKey, themeLabel) {
     var W = 1200, H = 630;
-    var mapTarget = document.getElementById("map_area") || document.getElementById("map");
+    var mapEl = document.getElementById("map") || document.getElementById("map_area");
+    var mapRect = mapEl ? mapEl.getBoundingClientRect() : null;
     var capCanvas = null;
-    if (mapTarget && typeof global.html2canvas === "function") {
-      try {
-        capCanvas = await global.html2canvas(mapTarget, {
-          scale: 1.4,
-          useCORS: true,
-          allowTaint: false,
-          backgroundColor: "#eef2f6",
-          logging: false,
-          ignoreElements: function (el) {
-            if (!el) return false;
-            if (el.getAttribute && el.getAttribute("data-html2canvas-ignore") === "true") return true;
-            if (el.id === "cityclass_loading" || el.id === "map_table" || el.id === "map_table_m") return true;
-            return false;
-          }
-        });
-      } catch (_) {
-        capCanvas = null;
+
+    if (mapEl && mapRect && mapRect.width > 40 && mapRect.height > 40 && typeof global.html2canvas === "function") {
+      // 타일 및 폰트 로드 완료 대기
+      await waitForMapTilesAndFonts(mapEl, 2200);
+      var capW = Math.round(mapRect.width);
+      var capH = Math.round(mapRect.height);
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          capCanvas = await global.html2canvas(mapEl, {
+            scale: 1.5,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: "#e8eef5",
+            logging: false,
+            width: capW,
+            height: capH,
+            x: 0,
+            y: 0,
+            scrollX: 0,
+            scrollY: 0,
+            ignoreElements: function (el) {
+              if (!el) return false;
+              if (el.getAttribute && el.getAttribute("data-html2canvas-ignore") === "true") return true;
+              // 마커는 아래에서 Canvas 2D로 정확한 좌표에 직접 합성하므로 이중 렌더링/누락 방지
+              if (el.classList && el.classList.contains("price_marker")) return true;
+              if (el.id === "cityclass_loading" || el.id === "map_table" || el.id === "map_table_m") return true;
+              if (el.getAttribute && (el.getAttribute("title") === "확대" || el.getAttribute("title") === "축소")) return true;
+              return false;
+            }
+          });
+          if (capCanvas && capCanvas.width > 40 && capCanvas.height > 40) break;
+        } catch (_) {
+          capCanvas = null;
+        }
+        await waitMs(260);
       }
     }
 
@@ -189,25 +301,26 @@
     canvas.height = H;
     var ctx = canvas.getContext("2d");
 
-    if (capCanvas && capCanvas.width > 40 && capCanvas.height > 40) {
-      // 현재 지도 화면을 1200x630 전체에 꽉 차게 커버 크롭
-      ctx.fillStyle = "#eef2f6";
+    if (capCanvas && mapRect && capCanvas.width > 40 && capCanvas.height > 40) {
+      ctx.fillStyle = "#e8eef5";
       ctx.fillRect(0, 0, W, H);
-      var scale = Math.max(W / capCanvas.width, H / capCanvas.height);
-      var dw = capCanvas.width * scale;
-      var dh = capCanvas.height * scale;
+      var scale = Math.max(W / mapRect.width, H / mapRect.height);
+      var dw = mapRect.width * scale;
+      var dh = mapRect.height * scale;
       var dx = (W - dw) / 2;
       var dy = (H - dh) / 2;
-      ctx.drawImage(capCanvas, dx, dy, dw, dh);
+      ctx.drawImage(capCanvas, 0, 0, capCanvas.width, capCanvas.height, dx, dy, dw, dh);
+
+      // 현재 화면의 모든 급지 마커를 정확한 좌표로 선명하게 오버레이 합성
+      drawLivePriceMarkersOverlay(ctx, mapRect, dx, dy, scale);
 
       // 하단 반투명 그라데이션 + 깔끔한 타이틀 오버레이
       var grad = ctx.createLinearGradient(0, H - 150, 0, H);
       grad.addColorStop(0, "rgba(15, 23, 42, 0)");
-      grad.addColorStop(1, "rgba(15, 23, 42, 0.82)");
+      grad.addColorStop(1, "rgba(15, 23, 42, 0.84)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, H - 150, W, 150);
 
-      // 상단 좌측 플랫 배지
       ctx.font = "700 15px " + FONT_STACK;
       var badgeTxt = "리얼랭커스 CityClass  ·  " + themeLabel;
       var bw = Math.max(220, ctx.measureText(badgeTxt).width + 34);
@@ -230,7 +343,6 @@
       });
     }
 
-    // 지도 캡처 실패 시 상위 6개 동 폴백 카드
     drawOgFrame(
       ctx,
       W,

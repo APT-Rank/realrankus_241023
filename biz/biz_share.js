@@ -144,12 +144,93 @@
     ctx.closePath();
   }
 
-  // live SVG의 계산된 스타일(한강 색상, 선택 지역 포커스, 텍스트)을 그대로 인라인 복사 + getBBox 타이트 크롭
-  function rasterizeLiveSvgMap() {
+  function waitMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function waitNextFrames(count) {
+    return new Promise(function (resolve) {
+      var n = count || 2;
+      function step() {
+        if (--n <= 0) resolve();
+        else requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  // SVG가 완전히 마운트되고 getBBox가 유효해질 때까지 대기 (최대 1.8초)
+  async function waitForReadyBizSvg(maxWaitMs) {
+    var deadline = Date.now() + (maxWaitMs || 1800);
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    while (Date.now() < deadline) {
+      var svg = document.querySelector("#svg_map svg");
+      if (svg) {
+        try {
+          var b = typeof svg.getBBox === "function" ? svg.getBBox() : null;
+          if (b && b.width > 10 && b.height > 10) {
+            await waitNextFrames(2);
+            return svg;
+          }
+        } catch (_) {}
+      }
+      await waitMs(80);
+    }
+    return document.querySelector("#svg_map svg");
+  }
+
+  function loadImageFromSvgXml(xml) {
+    var tryLoad = function (src, revokeAfter) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+          var finish = function () {
+            if (revokeAfter) { try { URL.revokeObjectURL(src); } catch (_) {} }
+            resolve(img.naturalWidth > 0 || img.width > 0 ? img : null);
+          };
+          if (typeof img.decode === "function") {
+            img.decode().then(finish).catch(finish);
+          } else {
+            finish();
+          }
+        };
+        img.onerror = function () {
+          if (revokeAfter) { try { URL.revokeObjectURL(src); } catch (_) {} }
+          resolve(null);
+        };
+        img.src = src;
+      });
+    };
+
+    // 1차: Blob URL (대용량 SVG도 URL 길이 제한 없이 안정적)
     return new Promise(function (resolve) {
       try {
-        var liveSvg = document.querySelector("#svg_map svg");
-        if (!liveSvg) return resolve(null);
+        var blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+        var blobUrl = URL.createObjectURL(blob);
+        tryLoad(blobUrl, true).then(function (img) {
+          if (img) return resolve(img);
+          // 2차 폴백: data URI
+          var dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+          tryLoad(dataUrl, false).then(resolve);
+        });
+      } catch (_) {
+        var dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+        tryLoad(dataUrl, false).then(resolve);
+      }
+    });
+  }
+
+  // live SVG의 계산된 스타일(한강 색상, 선택 지역 포커스, 텍스트)을 그대로 인라인 복사 + getBBox 타이트 크롭 + 2단계 확실한 래스터화
+  async function rasterizeLiveSvgMap() {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        var liveSvg = await waitForReadyBizSvg(attempt === 0 ? 1800 : 800);
+        if (!liveSvg) {
+          await waitMs(180);
+          continue;
+        }
 
         var hasSelected = liveSvg.classList.contains("biz-map-has-selected") || !!liveSvg.querySelector(".biz-map-selected");
         var bbox = null;
@@ -162,6 +243,7 @@
 
         var clone = liveSvg.cloneNode(true);
         clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
 
         var liveNodes = liveSvg.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
         var clonedNodes = clone.querySelectorAll("path, polygon, rect, circle, line, polyline, text, g");
@@ -196,7 +278,6 @@
           }
 
           if (isRiver) {
-            // 한강 수로: 검정 기본 fill 방지 -> 실제 계산 색상 또는 맑은 하늘색 수로 스타일 강제 적용
             var rStroke = (cs && cs.stroke && cs.stroke !== "none" && cs.stroke !== "rgb(0, 0, 0)") ? cs.stroke : "#b8dcf6";
             var rFill = (cs && cs.fill && cs.fill !== "rgb(0, 0, 0)") ? cs.fill : "none";
             var rStrokeW = (cs && cs.strokeWidth && cs.strokeWidth !== "0px") ? cs.strokeWidth : "18";
@@ -238,7 +319,6 @@
           }
         }
 
-        // 선택된 지역 도형이 인접 경계선에 가리지 않도록 SVG 최상단(텍스트 직전)으로 끌어올림
         for (var si = 0; si < selectedClonedNodes.length; si++) {
           var sNode = selectedClonedNodes[si];
           if (sNode && sNode.parentNode) {
@@ -264,15 +344,12 @@
         }
 
         var xml = new XMLSerializer().serializeToString(clone);
-        var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
-        var img = new Image();
-        img.onload = function () { resolve(img); };
-        img.onerror = function () { resolve(null); };
-        img.src = url;
-      } catch (_) {
-        resolve(null);
-      }
-    });
+        var img = await loadImageFromSvgXml(xml);
+        if (img) return img;
+      } catch (_) {}
+      await waitMs(220);
+    }
+    return null;
   }
 
   async function buildBizOgCardBlob(regionLabel, record) {
