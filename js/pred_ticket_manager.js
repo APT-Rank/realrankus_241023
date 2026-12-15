@@ -603,8 +603,10 @@
     var shareUrl = baseOrigin + pathPrefix + "?" + params.toString();
     recordMyShareId(shareId);
 
+    var shareChannel = String(meta.channel || "pred_card");
     var record = {
       sharerUid: uid || "",
+      channel: shareChannel,
       reg: meta.reg || "",
       sub: meta.sub || "",
       mon: meta.mon || "",
@@ -619,7 +621,7 @@
     };
 
     if (typeof firebase !== "undefined" && firebase.database && uid) {
-      if (window.RRAnalytics) window.RRAnalytics.trackShare("pred_card");
+      if (!meta.skipAnalyticsTrack && window.RRAnalytics) window.RRAnalytics.trackShare(shareChannel);
       return firebase.database().ref("pred_shares/" + shareId).set(record).then(function () {
         return { shareId: shareId, shareUrl: shareUrl, record: record };
       }).catch(function () {

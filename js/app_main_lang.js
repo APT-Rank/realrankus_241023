@@ -620,20 +620,20 @@ $(document).ready(function () {
       // 메인 지도·지역 데이터 초기화 순서를 깨지 않도록 예약만 해두고, updateRegion() 완료 후 로딩 해제와 함께 모달 표시
       if (!window._sharedPredHandled && typeof window.launchPricePredictionModal === "function") {
         var spPred = (window.__SHARED_PRED__ && window.__SHARED_PRED__.code) ? window.__SHARED_PRED__ : null;
-        if (!spPred) {
-          try {
-            var predUrlParams = new URLSearchParams(window.location.search || "");
-            var qPredCode = predUrlParams.get("predCode");
-            if (qPredCode) {
-              spPred = {
-                code: qPredCode,
-                gungu: predUrlParams.get("predGungu") || "",
-                area: predUrlParams.get("predArea") || "",
-                areaIdx: Number(predUrlParams.get("predAreaIdx") || 0),
-                name: ""
-              };
-            }
-          } catch (e) {}
+        var predUrlParams = null;
+        try { predUrlParams = new URLSearchParams(window.location.search || ""); } catch (e) {}
+        if (!spPred && predUrlParams) {
+          var qPredCode = predUrlParams.get("predCode");
+          if (qPredCode) {
+            spPred = {
+              code: qPredCode,
+              gungu: predUrlParams.get("predGungu") || "",
+              area: predUrlParams.get("predArea") || "",
+              areaIdx: Number(predUrlParams.get("predAreaIdx") || 0),
+              name: "",
+              ref: predUrlParams.get("ref") || ""
+            };
+          }
         }
         if (spPred && spPred.code) {
           window._sharedPredHandled = true;
@@ -642,6 +642,7 @@ $(document).ready(function () {
           var spAreaIdx = Number(spPred.areaIdx || 0) || 0;
           var spName = String(spPred.name || "");
           var spGungu = String(spPred.gungu || "").trim();
+          var spRef = String(spPred.ref || (predUrlParams ? predUrlParams.get("ref") : "") || "").trim();
 
           if (searchingData && Array.isArray(searchingData.data)) {
             for (var spi = 0; spi < searchingData.data.length; spi++) {
@@ -659,10 +660,17 @@ $(document).ready(function () {
 
           if (window.PredTicketManager && typeof window.PredTicketManager.setFreeShareGrant === "function") {
             window.PredTicketManager.setFreeShareGrant({
-              shareId: spPred.id || "short",
+              shareId: spRef || spPred.id || "short",
               searchCode: spCode,
               areaKey: spArea
             });
+          }
+
+          // 2026-12-15: 단축 링크(/p/{id}) 공유에도 ref 포함 시 카카오톡 공유와 동일하게 지인 유입 +3회 리워드 지급
+          if (spRef && window.PredTicketManager && typeof window.PredTicketManager.claimReferralOnVisit === "function") {
+            setTimeout(function () {
+              window.PredTicketManager.claimReferralOnVisit(spRef);
+            }, 450);
           }
 
           window.__pendingShortPred = {

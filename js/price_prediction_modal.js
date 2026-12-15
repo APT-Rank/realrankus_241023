@@ -337,7 +337,7 @@
       "        </div>",
       "      </div>",
       "    </div>",
-      "    <button type='button' id='predLinkShareFab' class='predLinkShareFab' title='가격예측 단축 링크 공유하기' aria-label='단축 링크 공유하기' data-html2canvas-ignore='true'>",
+      "    <button type='button' id='predLinkShareFab' class='predLinkShareFab' title='가격예측 단축 링크 공유하기 (+3회 충전)' aria-label='단축 링크 공유하기' data-html2canvas-ignore='true'>",
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-share-nodes'></i></span>",
       "      <span class='btn_progress_wrap'>",
       "        <span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span>",
@@ -3437,7 +3437,48 @@
       var shareBlob = await capturePricePredictionA4(null, { returnShareBlob: true });
       var shareTitle = aptName + (areaLabel ? (" " + areaLabel) : "") + " 가격 예측";
       var shareDesc = aptName + "의 입지, 거시지표 기반 시장 가격 예측과 시나리오를 확인하세요 - 리얼랭커스";
-      var shareUrl = "https://www.realrankus.com/?predCode=" + encodeURIComponent(cpxCode) + (gungu ? "&predGungu=" + encodeURIComponent(gungu) : "") + (areaLabel ? "&predArea=" + encodeURIComponent(areaLabel) : "");
+
+      // 2026-12-15: 일반 단축 링크 공유에도 카카오톡 공유와 동일한 지인 접속 +3회 리워드(pred_shares + ref) 연동
+      var refShareId = "";
+      if (window.PredTicketManager && typeof window.PredTicketManager.createShareRecord === "function") {
+        var complexIdxShort = "";
+        var scShort = predState.shareContext || null;
+        if (scShort && scShort.complexIdx !== undefined && scShort.complexIdx !== null && scShort.complexIdx !== "") {
+          complexIdxShort = scShort.complexIdx;
+        } else if (typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)) {
+          for (var si = 0; si < aptData.data.length; si++) {
+            if (String(aptData.data[si]["검색코드"] || "") === cpxCode) {
+              complexIdxShort = si;
+              break;
+            }
+          }
+        }
+        try {
+          var shortShareCreated = await window.PredTicketManager.createShareRecord({
+            channel: "pred_short",
+            skipAnalyticsTrack: true,
+            reg: (scShort && scShort.reg) ? scShort.reg : (typeof selectedRegion !== "undefined" ? selectedRegion : ""),
+            sub: (scShort && scShort.sub) ? scShort.sub : (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : ""),
+            mon: (scShort && scShort.mon) ? scShort.mon : (typeof selectedMonth !== "undefined" ? selectedMonth : ""),
+            complexIdx: complexIdxShort,
+            searchCode: cpxCode,
+            areaIdx: Number(typeObj.area_idx) || 0,
+            areaLabel: areaLabel,
+            areaKey: areaLabel,
+            aptName: aptName,
+          });
+          if (shortShareCreated && shortShareCreated.shareId) {
+            refShareId = shortShareCreated.shareId;
+          }
+        } catch (recErr) {
+          console.warn("[PricePrediction] short link createShareRecord fallback:", recErr);
+        }
+      }
+
+      var shareUrl = "https://www.realrankus.com/?predCode=" + encodeURIComponent(cpxCode)
+        + (gungu ? "&predGungu=" + encodeURIComponent(gungu) : "")
+        + (areaLabel ? "&predArea=" + encodeURIComponent(areaLabel) : "")
+        + (refShareId ? "&ref=" + encodeURIComponent(refShareId) : "");
 
       var uploaded = window.RRShareHub
         ? await window.RRShareHub.upload({
@@ -3445,7 +3486,7 @@
             title: shareTitle,
             description: shareDesc,
             lang: (typeof isEn !== "undefined" && isEn) ? "en" : "ko",
-            payload: { code: cpxCode, gungu: gungu, area: areaLabel, areaIdx: Number(typeObj.area_idx) || 0, name: aptName },
+            payload: { code: cpxCode, gungu: gungu, area: areaLabel, areaIdx: Number(typeObj.area_idx) || 0, name: aptName, ref: refShareId },
             imageBlob: shareBlob,
             fallbackUrl: shareUrl
           })

@@ -1291,8 +1291,12 @@
     dates.forEach((d, i) => { dateIdxMap[d] = i; });
 
     let predShareCount = 0;
+    let predCardShareCount = 0;
+    let predShortShareCount = 0;
     let activePredShareCount = 0;
     let predVisitorCount = 0;
+    let predCardVisitorCount = 0;
+    let predShortVisitorCount = 0;
     const viralComplexMap = {};
     const powerSharerMap = {};
     const predSharesByComplex = {};
@@ -1300,12 +1304,15 @@
     Object.keys(state.cache.predShares).forEach((sid) => {
       const rec = state.cache.predShares[sid];
       if (!rec) return;
+      const recChan = rec.channel === "pred_short" ? "pred_short" : "pred_card";
       const cDate = tsToDateStr(rec.createdAt);
       const visitorsObj = rec.visitors || {};
       const visitorIds = Object.keys(visitorsObj);
 
       if (cDate && dateSet.has(cDate)) {
         predShareCount++;
+        if (recChan === "pred_short") predShortShareCount++;
+        else predCardShareCount++;
         const di = dateIdxMap[cDate];
         shareDailyCreated[di]++;
 
@@ -1346,14 +1353,19 @@
         const vDate = tsToDateStr(visitorsObj[vid]);
         if (vDate && dateSet.has(vDate)) {
           predVisitorCount++;
+          if (recChan === "pred_short") predShortVisitorCount++;
+          else predCardVisitorCount++;
           shareDailyVisitors[dateIdxMap[vDate]]++;
         }
       });
     });
 
-    // Combine pred_shares into share channels if not already tracked
-    if (predShareCount > 0 && !shareChannelTotals.pred_card) {
-      shareChannelTotals.pred_card = predShareCount;
+    // Combine pred_shares into share channels if not already tracked (카드 / 링크 채널 구분 유지)
+    if (predCardShareCount > 0 && !shareChannelTotals.pred_card) {
+      shareChannelTotals.pred_card = predCardShareCount;
+    }
+    if (predShortShareCount > 0 && !shareChannelTotals.pred_short) {
+      shareChannelTotals.pred_short = predShortShareCount;
     }
     const totalSharesAllChannels = Object.values(shareChannelTotals).reduce((a, b) => a + b, 0);
 
@@ -1369,8 +1381,12 @@
       shareChannelTotals,
       totalSharesAllChannels,
       predShareCount,
+      predCardShareCount,
+      predShortShareCount,
       activePredShareCount,
       predVisitorCount,
+      predCardVisitorCount,
+      predShortVisitorCount,
       shareDailyCreated,
       shareDailyVisitors,
       viralComplexMap,
@@ -1613,7 +1629,7 @@
         label: "공유 생성 (전체 채널)",
         val: fmtNum(cur.totalSharesAllChannels),
         delta: calcDelta(cur.totalSharesAllChannels, prev.totalSharesAllChannels),
-        sub: `가격예측 카드 ${fmtNum(cur.predShareCount)}건`,
+        sub: `가격예측 공유 ${fmtNum(cur.predShareCount)}건 (카드 ${fmtNum(cur.predCardShareCount)} / 링크 ${fmtNum(cur.predShortShareCount)})`,
         //icon: "fa-share-from-square",
         color: "#10b981",
       },
@@ -1978,9 +1994,9 @@
     const prevK = prev.predShareCount > 0 ? prev.predVisitorCount / prev.predShareCount : 0;
 
     const kpis = [
-      { label: "가격예측 공유 생성", val: fmtNum(cur.predShareCount), delta: calcDelta(cur.predShareCount, prev.predShareCount), sub: "pred_shares 기준", icon: "fa-paper-plane", color: "#06b6d4" },
+      { label: "가격예측 공유 생성", val: fmtNum(cur.predShareCount), delta: calcDelta(cur.predShareCount, prev.predShareCount), sub: `카드 ${fmtNum(cur.predCardShareCount)}건, 링크 ${fmtNum(cur.predShortShareCount)}건`, icon: "fa-paper-plane", color: "#06b6d4" },
       { label: "활성 공유율 (1명+ 클릭)", val: fmtPct(activeRate), delta: calcDelta(activeRate, prevActiveRate), sub: `활성 ${fmtNum(cur.activePredShareCount)}건`, icon: "fa-fire", color: "#10b981" },
-      { label: "지인 유입 수 (고유 방문자)", val: fmtNum(cur.predVisitorCount), delta: calcDelta(cur.predVisitorCount, prev.predVisitorCount), sub: "비로그인 무료 열람 진입", icon: "fa-user-group", color: "#f59e0b" },
+      { label: "지인 유입 수 (고유 방문자)", val: fmtNum(cur.predVisitorCount), delta: calcDelta(cur.predVisitorCount, prev.predVisitorCount), sub: `카드 ${fmtNum(cur.predCardVisitorCount)}명, 링크 ${fmtNum(cur.predShortVisitorCount)}명`, icon: "fa-user-group", color: "#f59e0b" },
       { label: "바이럴 계수 (K-Factor)", val: kFactor.toFixed(2), delta: calcDelta(kFactor, prevK), sub: "1.0 이상 시 자생 확산", icon: "fa-rocket", color: "#8b5cf6" },
     ];
 
