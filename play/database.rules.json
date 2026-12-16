@@ -1,0 +1,61 @@
+{
+  "rules": {
+    "play_seoul_v1": {
+      "seasons": {
+        "$seasonId": {
+          ".read": "auth != null",
+          "meta": {
+            ".write": "auth != null && !data.exists()"
+          },
+          "players": {
+            "$uid": {
+              ".read": "auth != null && auth.uid == $uid",
+              ".write": "auth != null && auth.uid == $uid"
+            }
+          },
+          "leaderboard": {
+            "$uid": {
+              ".write": "auth != null && (auth.uid == $uid || !data.exists())"
+            }
+          },
+          "primary_claimed": {
+            "$propertyId": {
+              ".write": "auth != null && !data.exists()"
+            }
+          },
+          "listings": {
+            "$listingId": {
+              ".write": "auth != null"
+            }
+          },
+          "offers": {
+            "$offerId": {
+              ".write": "auth != null"
+            }
+          },
+          "leases": {
+            "$leaseId": {
+              ".write": "auth != null"
+            }
+          },
+          "pulses": {
+            "$pulseId": {
+              ".write": "auth != null && !data.exists()"
+            }
+          },
+          "secondary_prices": {
+            "$propertyId": {
+              ".write": "auth != null"
+            }
+          },
+          "research_events": {
+            ".read": false,
+            "$eventId": {
+              ".write": "auth != null && !data.exists()"
+            }
+          }
+        }
+      }
+    }
+  }
+}

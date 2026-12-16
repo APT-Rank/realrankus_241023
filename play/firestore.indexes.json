@@ -1,0 +1,22 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "PLAY_PROPERTY_TRANSACTION",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "season_id", "order": "ASCENDING" },
+        { "fieldPath": "created_at", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "PLAY_SECONDARY_LISTING",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "season_id", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "created_at", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

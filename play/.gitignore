@@ -1,0 +1,7 @@
+# Ignore local dependencies & build caches inside play/
+app/node_modules/
+app/dist/
+functions/node_modules/
+functions/lib/
+*.log
+.DS_Store

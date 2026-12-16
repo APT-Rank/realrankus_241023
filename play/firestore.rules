@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // PLAY: 서울 30년 — Server-authoritative collections (Cloud Functions Admin SDK writes)
+    match /{collection}/{document=**} {
+      allow read: if collection.matches('^PLAY_.*') && request.auth != null;
+      allow write: if false;
+    }
+
+    // Backstage Research Events (Server-only, never readable or writable by clients)
+    match /RESEARCH_EVENTS/{docId} {
+      allow read, write: if false;
+    }
+    match /RESEARCH_EVENTS_DLQ/{docId} {
+      allow read, write: if false;
+    }
+  }
+}
