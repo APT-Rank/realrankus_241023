@@ -74,6 +74,25 @@
         font-weight: 600;
       }
       .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #98a2b3; }
+      main[data-tone="amber"] .mark { color: #c77700; background: #fff6e3; }
+      main[data-tone="amber"] .status-dot { background: #f5a524; }
+      main[data-tone="blue"] .mark { color: #3764d8; background: #eef3ff; }
+      main[data-tone="blue"] .status-dot { background: #5b84ea; }
+      main[data-tone="red"] .status-dot { background: #e43b46; }
+      main[data-tone="gray"] .mark { color: #697386; background: #f2f4f7; }
+      .until { margin: -10px 0 22px; color: #20242b; font-size: 14px; font-weight: 700; }
+      .link {
+        display: block;
+        margin-top: 10px;
+        padding: 14px;
+        border-radius: 14px;
+        color: #e43b46;
+        background: #fff0f1;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      [hidden] { display: none !important; }
       button {
         width: 100%;
         min-height: 50px;
@@ -94,34 +113,195 @@
     </style>
   </head>
   <body>
-    <main>
+    <main id="card" data-tone="gray" data-kind="checking">
       <div class="mark" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0M12 19h.01" />
-          <path d="m4 4 16 16" />
-        </svg>
+        <svg id="icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg>
       </div>
       <p class="brand">REALRANKUS</p>
-      <h1 id="title">인터넷에 연결할 수 없어요</h1>
-      <p class="description" id="description">네트워크 연결을 확인한 뒤 다시 시도해 주세요. 연결이 복구되면 서비스 화면을 다시 불러옵니다.</p>
-      <div class="status"><span class="status-dot"></span><span id="status">오프라인 상태</span></div>
+      <h1 id="title">연결 상태를 확인하고 있어요</h1>
+      <p class="description" id="description">잠시만 기다려 주세요.</p>
+      <p class="until" id="until" hidden></p>
+      <div class="status"><span class="status-dot"></span><span id="status">확인 중</span></div>
       <button id="retry" type="button">다시 시도</button>
+      <a class="link" id="link" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
       <p class="hint" id="hint">저장된 정보는 기기에 안전하게 보관되어 있어요.</p>
     </main>
     <script>
-      const english = new URLSearchParams(location.search).get("lang") === "en" ||
-        (!new URLSearchParams(location.search).has("lang") && navigator.language.startsWith("en"));
-      if (english) {
-        document.documentElement.lang = "en";
-        document.title = "Offline | Realrankus";
-        document.getElementById("title").textContent = "You're offline";
-        document.getElementById("description").textContent = "Check your network connection and try again. Realrankus will reload when you're back online.";
-        document.getElementById("status").textContent = "Offline";
-        document.getElementById("retry").textContent = "Try again";
-        document.getElementById("hint").textContent = "Your saved information remains safely on this device.";
+      // 상태 조회 순서: B안(Cloudflare Worker) -> 실패 시 A안(GitHub raw status.json)
+      const STATUS_SOURCES = [
+        { url: "https://realrankus-status.anitooni.workers.dev/", bust: false },
+        { url: "https://raw.githubusercontent.com/APT-Rank/realrankus_241023/master/status.json", bust: true }
+      ];
+      const INTERNET_PROBES = [
+        "https://www.gstatic.com/generate_204",
+        "https://www.cloudflare.com/cdn-cgi/trace"
+      ];
+      const REQUEST_TIMEOUT_MS = 3000;
+      const RECHECK_INTERVAL_MS = 30000;
+      const STATES = ["ok", "maintenance", "incident"];
+
+      const params = new URLSearchParams(location.search);
+      const reasonMeta = document.querySelector('meta[name="offline-reason"]');
+      const reason = (reasonMeta && reasonMeta.content) || params.get("reason") || "network";
+      const english = params.has("lang")
+        ? params.get("lang") === "en"
+        : location.pathname.startsWith("/en/") || navigator.language.startsWith("en");
+      const lang = english ? "en" : "ko";
+
+      const ICONS = {
+        wifiOff: '<path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0M12 19h.01" /><path d="m4 4 16 16" />',
+        cloudOff: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18H7Z" /><path d="m4 4 16 16" />',
+        tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" />',
+        alert: '<path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 10v4M12 17h.01" />',
+        clock: '<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />',
+        loader: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />'
+      };
+
+      const COPY = {
+        checking: {
+          icon: "loader", tone: "gray",
+          ko: ["연결 상태를 확인하고 있어요", "잠시만 기다려 주세요.", "확인 중", "저장된 정보는 기기에 안전하게 보관되어 있어요."],
+          en: ["Checking your connection", "Please wait a moment.", "Checking", "Your saved information remains safely on this device."]
+        },
+        offline: {
+          icon: "wifiOff", tone: "red",
+          ko: ["인터넷에 연결할 수 없어요", "네트워크 연결을 확인한 뒤 다시 시도해 주세요. 연결이 복구되면 서비스 화면을 다시 불러옵니다.", "오프라인 상태", "저장된 정보는 기기에 안전하게 보관되어 있어요."],
+          en: ["You're offline", "Check your network connection and try again. Realrankus will reload when you're back online.", "Offline", "Your saved information remains safely on this device."]
+        },
+        unreachable: {
+          icon: "cloudOff", tone: "blue",
+          ko: ["서비스에 연결할 수 없어요", "인터넷은 연결되어 있지만 리얼랭커스 서버에 접속하지 못했어요. 고객님의 네트워크 문제는 아니에요. 잠시 후 다시 시도해 주세요.", "서비스 접속 불가", "복구되면 자동으로 화면을 다시 불러옵니다."],
+          en: ["Can't reach Realrankus", "You're online, but we couldn't reach our servers. This isn't a problem with your network. Please try again shortly.", "Service unreachable", "We'll reload automatically once it's back."]
+        },
+        server: {
+          icon: "alert", tone: "red",
+          ko: ["일시적인 서버 오류예요", "서버에서 오류가 발생했어요. 잠시 후 자동으로 다시 시도합니다.", "서버 오류", "문제가 계속되면 잠시 뒤 다시 접속해 주세요."],
+          en: ["Temporary server error", "Something went wrong on our side. We'll retry automatically in a moment.", "Server error", "If this continues, please try again later."]
+        },
+        timeout: {
+          icon: "clock", tone: "amber",
+          ko: ["연결이 느려요", "서비스 응답이 늦어지고 있어요. 다시 시도하거나 다른 네트워크(Wi-Fi/모바일 데이터)로 바꿔 보세요.", "응답 지연", "저장된 정보는 기기에 안전하게 보관되어 있어요."],
+          en: ["The connection is slow", "The service is taking too long to respond. Try again or switch networks (Wi-Fi / mobile data).", "Slow response", "Your saved information remains safely on this device."]
+        },
+        maintenance: {
+          icon: "tool", tone: "amber",
+          ko: ["서비스 점검 중이에요", "더 나은 서비스를 위해 점검하고 있어요. 점검이 끝나면 자동으로 화면을 다시 불러옵니다.", "점검 중", "불편을 드려 죄송합니다."],
+          en: ["We're under maintenance", "We're making improvements. Realrankus will reload automatically when we're done.", "Maintenance", "Sorry for the inconvenience."]
+        },
+        incident: {
+          icon: "alert", tone: "red",
+          ko: ["접속 장애가 발생했어요", "현재 접속 장애를 확인하고 복구 중이에요. 복구되면 자동으로 화면을 다시 불러옵니다.", "장애 복구 중", "불편을 드려 죄송합니다."],
+          en: ["We're having an outage", "We've detected an outage and are working on it. Realrankus will reload automatically once it's resolved.", "Outage", "Sorry for the inconvenience."]
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function fetchWithTimeout(url, options, ms) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        return fetch(url, Object.assign({ signal: controller.signal, cache: "no-store" }, options))
+          .finally(() => clearTimeout(timer));
       }
-      document.getElementById("retry").addEventListener("click", () => location.reload());
+
+      function text(value) {
+        return typeof value === "string" ? value.trim().slice(0, 300) : "";
+      }
+
+      function normalizeStatus(raw) {
+        if (!raw || typeof raw !== "object" || !STATES.includes(raw.state)) return null;
+        const link = text(raw.link);
+        const until = new Date(text(raw.until));
+        return {
+          state: raw.state,
+          message: text(lang === "en" ? raw.message_en : raw.message_ko),
+          until: Number.isNaN(until.getTime()) || until.getTime() <= Date.now() ? null : until,
+          link: link.startsWith("https://") ? link : ""
+        };
+      }
+
+      async function loadStatus() {
+        for (const source of STATUS_SOURCES) {
+          try {
+            const url = source.bust ? source.url + "?t=" + Math.floor(Date.now() / 60000) : source.url;
+            const response = await fetchWithTimeout(url, {}, REQUEST_TIMEOUT_MS);
+            if (!response.ok) continue;
+            const status = normalizeStatus(await response.json());
+            if (status) return status;
+          } catch (error) {
+            // 다음 소스로 폴백
+          }
+        }
+        return null;
+      }
+
+      function probeInternet() {
+        return Promise.any(INTERNET_PROBES.map((url) => fetchWithTimeout(url, { mode: "no-cors" }, REQUEST_TIMEOUT_MS)))
+          .then(() => true, () => false);
+      }
+
+      async function decide() {
+        if (!navigator.onLine) return { kind: "offline" };
+        const [status, internet] = await Promise.all([loadStatus(), probeInternet()]);
+        if (status && status.state !== "ok") return { kind: status.state, status };
+        if (!status && !internet) return { kind: "offline" };
+        if (reason === "server") return { kind: "server" };
+        if (reason === "timeout") return { kind: "timeout" };
+        return { kind: "unreachable" };
+      }
+
+      function render(result) {
+        const copy = COPY[result.kind];
+        const [title, description, chip, hint] = copy[lang];
+        const status = result.status;
+        const card = $("card");
+        card.dataset.tone = copy.tone;
+        card.dataset.kind = result.kind;
+        $("icon").innerHTML = ICONS[copy.icon];
+        $("title").textContent = title;
+        $("description").textContent = (status && status.message) || description;
+        $("status").textContent = chip;
+        $("hint").textContent = hint;
+        document.documentElement.lang = lang;
+        document.title = (english ? "Realrankus" : "리얼랭커스") + " | " + chip;
+
+        const until = $("until");
+        until.hidden = !(status && status.until);
+        if (!until.hidden) {
+          const formatted = new Intl.DateTimeFormat(lang, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(status.until);
+          until.textContent = english ? "Expected back by " + formatted : "완료 예정 " + formatted;
+        }
+
+        const link = $("link");
+        link.hidden = !(status && status.link);
+        if (!link.hidden) {
+          link.href = status.link;
+          link.textContent = english ? "View notice" : "공지 확인하기";
+        }
+        $("retry").textContent = english ? "Try again" : "다시 시도";
+      }
+
+      async function refresh() {
+        render(await decide());
+      }
+
+      async function recoverIfReachable() {
+        try {
+          const response = await fetchWithTimeout(location.origin + "/", { method: "HEAD" }, 5000);
+          if (response.ok) location.reload();
+        } catch (error) {
+          // 아직 복구되지 않음
+        }
+      }
+
+      render({ kind: "checking" });
+      refresh();
+      $("retry").addEventListener("click", () => location.reload());
       window.addEventListener("online", () => location.reload());
+      setInterval(() => {
+        if (document.hidden) return;
+        recoverIfReachable().then(refresh);
+      }, RECHECK_INTERVAL_MS);
       window.addEventListener("load", () => {
         if (window.Android && typeof window.Android.onOfflineFallbackShown === "function") {
           window.Android.onOfflineFallbackShown();

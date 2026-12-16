@@ -1,0 +1,7 @@
+name = "realrankus-status"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 서비스 상태 (state: ok | maintenance | incident). 변경 후 `npx wrangler deploy` 또는 대시보드에서 변수 수정
+STATUS_JSON = '{"state":"ok"}'
