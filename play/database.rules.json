@@ -1,5 +1,106 @@
 {
   "rules": {
+    "users_moved": {
+      ".read": "auth != null && auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2')",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2')"
+      }
+    },
+    "DailyConnection": {
+      ".write": true,
+      ".read": "auth !== null"
+    },
+    "realrankus_complex_like_total": {
+      ".write": "auth !== null",
+      ".read": true
+    },
+    "realrankus_blog": {
+      ".write": true,
+      ".read": true
+    },
+    "complex_info": {
+      ".write": false,
+      ".read": true,
+      "$region": {
+        ".indexOn": ["Y"]
+      }
+    },
+    "metro_info": {
+      ".write": true,
+      ".read": true
+    },
+    "realrankus_visit": {
+      ".write": true,
+      ".read": true
+    },
+    "searchingList": {
+      ".write": false,
+      ".read": true
+    },
+    "AdminMetrics": {
+      ".read": "auth != null && auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2'",
+      "daily": {
+        "$date": {
+          "service_stats": {
+            "$service": {
+              "$metric": {
+                ".write": true,
+                ".validate": "newData.isNumber()"
+              }
+            }
+          },
+          "errors": {
+            "$key": {
+              ".write": "newData.exists() || (auth != null && auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2')",
+              ".validate": "newData.isNumber()"
+            }
+          },
+          "$category": {
+            "$key": {
+              ".write": true,
+              ".validate": "newData.isNumber()"
+            }
+          }
+        }
+      },
+      "complex_meta": {
+        "$code": {
+          ".write": true
+        }
+      },
+      "error_details": {
+        "$date": {
+          "$event": {
+            ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && auth != null && auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2')",
+            ".validate": "newData.hasChildren(['timestamp', 'service', 'tag', 'name', 'message', 'environment', 'browser', 'platform', 'source', 'stack'])",
+            "timestamp": { ".validate": "newData.isNumber()" },
+            "service": { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "tag": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "message": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "environment": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "browser": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "platform": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "source": { ".validate": "newData.isString() && newData.val().length <= 150" },
+            "stack": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "pred_shares": {
+      ".read": "auth != null && auth.uid === 'HbfdqhikSZfwzW44MO7Mzng8Fsi2'",
+      "$shareId": {
+        ".read": true,
+        ".write": "auth != null || !data.exists()",
+        "visitors": {
+          "$visitorId": {
+            ".write": true
+          }
+        }
+      }
+    },
     "play_seoul_v1": {
       "seasons": {
         "$seasonId": {
