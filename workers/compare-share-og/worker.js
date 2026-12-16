@@ -25,7 +25,7 @@ const SERVICE_CONFIG = {
     baseHref: "/",
     enBaseHref: "/en/",
     windowVar: "__SHARED_COMPARE__",
-    defaultTitle: "[단지 비교] 리얼랭커스",
+    defaultTitle: "리얼랭커스 단지 비교",
     defaultDesc: "주거, 교통, 인프라, 교육, 실거래가 비교 - 리얼랭커스",
     fallbackThumb: "/thumbnail_5.jpg",
     shortPrefix: "/c/",

@@ -506,7 +506,7 @@ function shareRadarMapLink(event) {
         }
       }
 
-      var shareTitle = aptName + " 입지 레이더 분석";
+      var shareTitle = aptName + " 주변 환경";
       var shareDesc = (addr ? addr + ", " : "") + "주변 역, 학군, 병원, 공원 입지 환경 분석 - 리얼랭커스";
       var shareUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(cpxCode) + (gungu ? "&gungu=" + encodeURIComponent(gungu) : "");
 

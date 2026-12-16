@@ -6100,7 +6100,7 @@
         const typeId = (cap && cap.typeId) || (currentData?.type_id || "");
         const cpxName = (cap && cap.cpxName) || "아파트";
         const areaInfo = (cap && cap.pyeong && cap.pyeong !== "-") ? ` (${cap.pyeong}평)` : "";
-        const shareTitle = `${cpxName} ${typeId !== "-" ? typeId : ""} 3D 평면도`.replace(/\s+/g, " ").trim();
+        const shareTitle = `${cpxName} ${typeId !== "-" ? typeId : ""} 입체 평면도`.replace(/\s+/g, " ").trim();
         const shareDesc = `${cpxName}${areaInfo} 3D 평면도와 공간 제원을 입체적으로 확인하세요 - 리얼랭커스`;
         let shareUrl = `https://www.realrankus.com/floorplan3d/?code=${encodeURIComponent(cpxCode)}${typeId && typeId !== "-" ? "&type=" + encodeURIComponent(typeId) : ""}`;
         const uploaded = window.RRShareHub

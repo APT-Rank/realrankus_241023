@@ -2763,7 +2763,7 @@ async function createCompareShortShare(onProgress) {
   var titleNames = slots.length <= 2
     ? slots.map(function (s) { return s.name; }).join(" vs ")
     : (slots[0].name + " vs " + slots[1].name + (en ? (" +" + (slots.length - 2)) : (" 외 " + (slots.length - 2) + "곳")));
-  var ogTitle = (en ? "[Compare] " : "[단지 비교] ") + titleNames;
+  var ogTitle = titleNames;
   var ogDesc = slots.slice(0, 3).map(function (s) {
     return s.name + "(Rank " + getCompareRankGrade(s.data) + ")";
   }).join(", ") + (slots.length > 3 ? (en ? (" +" + (slots.length - 3)) : (" 외 " + (slots.length - 3) + "곳")) : "")

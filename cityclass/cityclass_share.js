@@ -379,7 +379,7 @@
       var reg = (typeof global.selectedRegion === "string" && global.selectedRegion) ? global.selectedRegion : "Korea";
       var sub = (typeof global.selectedSubRegion === "string" && global.selectedSubRegion) ? global.selectedSubRegion : "1000000000_Korea";
 
-      var title = "[CityClass] 전국 동별 아파트 급지 지도 (" + themeLabel + ")";
+      var title = "전국 동별 아파트 급지 지도 (" + themeLabel + ")";
       var desc = themeLabel + " 기준 전국 동별 아파트 급지 랭킹과 상위 퍼센티지를 지도에서 확인하세요 - 리얼랭커스";
       var fallbackUrl = "https://www.realrankus.com/cityclass/?reg=" + encodeURIComponent(reg) + "&sub=" + encodeURIComponent(sub);
 
@@ -455,7 +455,7 @@
 
     try {
       var info = getTreemapScopeInfo();
-      var title = "[시가총액 MAP] " + info.label + " 아파트 시가총액 비중";
+      var title = info.label + " 아파트 시가총액 비중";
       var desc = info.label + " 아파트 시가총액 트리맵과 지역별 비중을 한눈에 비교하세요 - 리얼랭커스 CityClass";
       var fallbackUrl = "https://www.realrankus.com/cityclass/";
 
@@ -631,7 +631,7 @@
 
     try {
       var info = getSummaryScopeInfo();
-      var title = "[급지요약] " + info.areaLabel + " " + info.themeLabel + " 급지표";
+      var title = info.areaLabel + " " + info.themeLabel + " 급지표";
       var desc = info.areaLabel + " " + info.themeLabel + " 기준 1급지~하위 급지 분포와 대표 동을 한눈에 비교하세요 - 리얼랭커스";
       var fallbackUrl = "https://www.realrankus.com/cityclass/";
 

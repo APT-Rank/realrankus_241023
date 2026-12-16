@@ -673,7 +673,7 @@
       var record = findCurrentBizRecord(payload.sub, payload.reg);
       var totalLabel = extractBizStatus(record && record["총점"]).label;
 
-      var title = "[리얼랭커스 BIZ] " + regionLabel + " 시장 현황";
+      var title = regionLabel + " 시장 현황";
       var desc = (totalLabel && totalLabel !== "정보없음")
         ? (regionLabel + " 종합 현황 '" + totalLabel + "' · 공급/전세/거래량/인구 및 PIR 지표 한눈에 보기")
         : (regionLabel + " 공급·전세·거래량·인구 및 PIR 시장 지표 한눈에 보기 - 리얼랭커스 BIZ");
