@@ -126,8 +126,7 @@
       });
     }
 
-    // 3) 모바일 외부 브라우저/인앱 -> 강제 리다이렉트 대신 안전한 하단 "앱으로 보기" 플로팅 버튼 표시
-    //    (Android WebView / 인앱 브라우저에서 자동 intent:// 리다이렉트 시 net::ERR_UNKNOWN_URL_SCHEME 오류 방지)
+    // 3) 모바일 외부 브라우저/인앱 -> 설치된 리얼랭커스 앱 자동 딥링크 실행 (?web=1 또는 이미 앱 내부면 건너뜀)
     if (params.get("web") === "1") return;
 
     var ua = (navigator.userAgent || "").toLowerCase();
@@ -135,77 +134,82 @@
     var isAndroid = /android/i.test(ua);
     if (!isIOS && !isAndroid) return;
 
-    var isOurApp = Boolean(window.Android) || ua.indexOf("_ios_app") > -1 || ua.indexOf("aptrank") > -1;
+    var isKakao = ua.indexOf("kakaotalk") > -1;
+    var isInApp = isKakao || ua.indexOf("naver") > -1 || ua.indexOf("fban") > -1 ||
+      ua.indexOf("fbav") > -1 || ua.indexOf("instagram") > -1 ||
+      ua.indexOf("line") > -1 || ua.indexOf("band") > -1 || ua.indexOf("everytime") > -1;
+
+    // 리얼랭커스 자체 앱 WebView 감지 (외부 인앱이 아닌 Android WebView "; wv)" 포함 -> 앱 내부 재호출 ERR_UNKNOWN_URL_SCHEME 원천 차단)
+    var isGenericAndroidWebView = isAndroid && (ua.indexOf("; wv)") > -1 || ua.indexOf("version/4.0 chrome/") > -1) && !isInApp;
+    var isOurApp = Boolean(window.Android) ||
+      Boolean(window.webkit && window.webkit.messageHandlers) ||
+      ua.indexOf("_ios_app") > -1 ||
+      ua.indexOf("aptrank") > -1 ||
+      ua.indexOf("realrankus") > -1 ||
+      isGenericAndroidWebView;
     if (isOurApp) return;
 
-    var isKakao = ua.indexOf("kakaotalk") > -1;
     var targetUrl = window.location.href;
     var sep = targetUrl.indexOf("?") > -1 ? "&" : "?";
     var webFallbackUrl = targetUrl + sep + "web=1";
 
-    function triggerAppOpen() {
-      if (isAndroid) {
-        window.location.href =
-          "intent://main" + query +
-          "#Intent;scheme=realrankus;package=com.aptrank.app;S.URL=" +
-          encodeURIComponent(targetUrl) +
-          ";S.browser_fallback_url=" + encodeURIComponent(webFallbackUrl) + ";end;";
-      } else if (isIOS) {
-        var clickedAt = Date.now();
-        window.location.href = "realrankus://main" + query;
+    // [Android 미설치자 인앱 폴백] Chrome 외부 브라우저(?web=1) 실행 후 인앱 닫기
+    if (isAndroid && params.get("inappfallback") === "1") {
+      var cleanUrl = targetUrl.replace(/([?&])inappfallback=1(&|$)/, "$1").replace(/[?&]$/, "");
+      var cleanWebUrl = cleanUrl + (cleanUrl.indexOf("?") > -1 ? "&" : "?") + "web=1";
+      var noProto = cleanWebUrl.replace(/^https?:\/\//i, "");
+      if (window.history && window.history.replaceState) {
+        try { window.history.replaceState(null, "", cleanUrl); } catch (_) {}
+      }
+      window.location.href = "intent://" + noProto + "#Intent;scheme=https;package=com.android.chrome;end;";
+      setTimeout(function () {
+        if (isKakao) window.location.href = "kakaotalk://inappbrowser/close";
+        else { try { window.close(); } catch (_) {} }
+      }, 250);
+      return;
+    }
+
+    if (isAndroid) {
+      // 앱이 S.URL을 WebView로 열 때 다시 딥링크를 재호출하지 않도록 ?web=1이 포함된 webFallbackUrl을 S.URL로 전달
+      var fallbackTarget = isInApp ? (targetUrl + sep + "inappfallback=1") : webFallbackUrl;
+      var intentUrl =
+        "intent://main" + query +
+        "#Intent;scheme=realrankus;package=com.aptrank.app;S.URL=" +
+        encodeURIComponent(webFallbackUrl) +
+        ";S.browser_fallback_url=" + encodeURIComponent(fallbackTarget) + ";end;";
+
+      var appSwitched = false;
+      var onVisChange = function () {
+        if (document.hidden) appSwitched = true;
+      };
+      document.addEventListener("visibilitychange", onVisChange);
+
+      window.location.href = intentUrl;
+
+      if (isInApp) {
         setTimeout(function () {
-          if (Date.now() - clickedAt < 1500) {
-            if (isKakao) {
-              window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(webFallbackUrl);
-            } else {
-              window.location.href = webFallbackUrl;
-            }
+          document.removeEventListener("visibilitychange", onVisChange);
+          if (appSwitched) {
+            if (isKakao) window.location.href = "kakaotalk://inappbrowser/close";
+            else { try { window.close(); } catch (_) {} }
           }
-        }, 650);
+        }, 600);
       }
-    }
-
-    function mountOpenAppBanner() {
-      if (document.getElementById("rr-app-open-banner")) return;
-      var bar = document.createElement("div");
-      bar.id = "rr-app-open-banner";
-      bar.style.cssText =
-        "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:999990;" +
-        "display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px;" +
-        "background:#0f172a;color:#ffffff;border-radius:999px;" +
-        "box-shadow:0 10px 28px rgba(15,23,42,0.32);" +
-        "font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-size:13px;font-weight:700;" +
-        "white-space:nowrap;max-width:calc(100vw - 24px);";
-
-      var openBtn = document.createElement("button");
-      openBtn.type = "button";
-      openBtn.textContent = "리얼랭커스 앱으로 보기";
-      openBtn.style.cssText =
-        "border:none;background:transparent;color:#ffffff;font:inherit;cursor:pointer;padding:2px 4px;";
-      openBtn.addEventListener("click", triggerAppOpen);
-
-      var closeBtn = document.createElement("button");
-      closeBtn.type = "button";
-      closeBtn.setAttribute("aria-label", "닫기");
-      closeBtn.textContent = "×";
-      closeBtn.style.cssText =
-        "border:none;background:rgba(255,255,255,0.16);color:#ffffff;width:24px;height:24px;" +
-        "border-radius:999px;font-size:15px;line-height:24px;cursor:pointer;padding:0;text-align:center;";
-      closeBtn.addEventListener("click", function () {
-        if (bar.parentNode) bar.parentNode.removeChild(bar);
-      });
-
-      bar.appendChild(openBtn);
-      bar.appendChild(closeBtn);
-      if (document.body) {
-        document.body.appendChild(bar);
-      }
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", mountOpenAppBanner);
-    } else {
-      mountOpenAppBanner();
+    } else if (isIOS && isInApp) {
+      var clickedAt = Date.now();
+      window.location.href = "realrankus://main" + query;
+      setTimeout(function () {
+        if (Date.now() - clickedAt < 1500) {
+          if (isKakao) {
+            window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(webFallbackUrl);
+            setTimeout(function () { window.location.href = "kakaoweb://closeBrowser"; }, 200);
+          } else {
+            try { window.open(webFallbackUrl, "_blank"); } catch (_) {}
+          }
+        } else if (isKakao) {
+          window.location.href = "kakaoweb://closeBrowser";
+        }
+      }, 450);
     }
   } catch (_) {}
 })();
