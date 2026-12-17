@@ -358,10 +358,13 @@ $(document).ready(function () {
   countUp(pageName);
 
   var option = "";
-  for (i = 0; i < regions.length; i++) {
-    var sidoVal = regions[i][1];
-    var sidoText = tSafe("ui.regions." + sidoVal, regions[i][0]);
-    option += `<option value='${sidoVal}'>${sidoText}</option>`;
+  // 2026-12-18: [원인] menu_select_box.js 로드 실패 시 regions 미정의로 ReferenceError 발생 -> [개선] regions 배열 존재 여부 가드 추가
+  if (typeof regions !== "undefined" && Array.isArray(regions)) {
+    for (i = 0; i < regions.length; i++) {
+      var sidoVal = regions[i][1];
+      var sidoText = tSafe("ui.regions." + sidoVal, regions[i][0]);
+      option += `<option value='${sidoVal}'>${sidoText}</option>`;
+    }
   }
   $("#sido").html(option);
   alwaysSortingPop = localStorage.getItem("lastSortingPop");
@@ -433,6 +436,9 @@ $(document).ready(function () {
         break;
       }
     }
+    // 2026-12-18: [원인] 잘못된/만료된 ?cpx 단축코드 진입 시 yearMap/monthMap 미매칭으로 find_year 미선언 ReferenceError 발생 -> [개선] 기본 빈 문자열 초기화 및 매칭 시에만 selectedMonth 갱신
+    var find_year = "";
+    var find_month = "";
     for (var i = 0; i < yearMap.length; i++) {
       if (yearMap[i][0] == year_code) {
         find_year = yearMap[i][1];
@@ -445,7 +451,9 @@ $(document).ready(function () {
         break;
       }
     }
-    selectedMonth = find_year + find_month;
+    if (find_year && find_month) {
+      selectedMonth = find_year + find_month;
+    }
     if (complex_code == "") {
       selectedComplex = complex_code;
     } else {
@@ -1110,8 +1118,9 @@ $(document).ready(function () {
         var boundedHeight = Math.max(window.innerHeight, 600);
         dw = boundedWidth - 600;
         dh = boundedHeight - $("#linkToAptrank_bottom").height();
-        new_window_size = new naver.maps.Size(dw, dh);
-        if (defaultMap && typeof defaultMap.setSize === "function") {
+        // 2026-12-18: [원인] Naver Maps SDK 미로드/차단 상태에서 PC 창 리사이즈 시 naver 미정의 ReferenceError 발생 -> [개선] naver.maps 및 defaultMap 존재 여부 가드 추가
+        if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+          new_window_size = new naver.maps.Size(dw, dh);
           defaultMap.setSize(new_window_size);
         }
 

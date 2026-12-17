@@ -60,6 +60,9 @@ var sPrice_step = 0.5;
 function initSlider_sPrice(){
   $("#filterName_sPrice").html(formatPriceText(sPrice_min, sPrice_max, f_sales_price_min, f_sales_price_max));
 
+  // 2026-12-18: [원인] jquery-ui CDN 로드 실패/지연 시 $.fn.slider 미정의로 TypeError 발생 -> [개선] slider 플러그인 존재 여부 가드 추가
+  if (typeof $.fn.slider !== "function") return;
+
   $( "#sPrice_slider" ).slider({
     range: true,
     min: f_sales_price_min,
@@ -117,6 +120,9 @@ function selectAreaPreset(minVal, maxVal){
 function initSlider_area(){
   $("#filterName_area").html(formatAreaText(area_min, area_max, f_area_min, f_area_max));
   syncAreaPresetButtons();
+
+  // 2026-12-18: [원인] jquery-ui CDN 로드 실패/지연 시 $.fn.slider 미정의로 TypeError 발생 -> [개선] slider 플러그인 존재 여부 가드 추가
+  if (typeof $.fn.slider !== "function") return;
 
   $( "#area_slider" ).slider({
     range: true,
