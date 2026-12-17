@@ -296,6 +296,67 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 }
 
 /**
+ * RTDB profile이 존재하거나 누락된 경우에도 안전하게 로그인 UI/캐시를 복구하는 공용 헬퍼
+ * - 2026-12-17: users_moved/{uid}/profile 누락 시 MENU로 고정되는 버그 수정 및 자동 보정
+ */
+function _applyLoadedProfileUI(userID, provider, authUser, rawProfile) {
+	var hasDbProfile = Boolean(
+		rawProfile &&
+		typeof rawProfile === "object" &&
+		(rawProfile.user_nick_name || rawProfile.email || rawProfile.provider || rawProfile.user_name)
+	);
+	var profile = hasDbProfile ? rawProfile : {};
+	var normalizedProvider = String(profile.provider || provider || "NAVER").toUpperCase();
+	var authEmail = (authUser && authUser.email && authUser.email !== "abc@abc.com") ? String(authUser.email).trim() : "";
+	var userEmail = authEmail || profile.email || (userID ? (userID + "@realrankus.com") : "정보 없음");
+	var emailPrefix = (userEmail && userEmail.includes("@")) ? userEmail.split("@")[0] : "";
+	var userName = profile.user_name || (authUser && authUser.displayName) || emailPrefix || "정보 없음";
+	var userNickName = profile.user_nick_name || (authUser && authUser.displayName) || emailPrefix || ("랭커스" + Math.floor(Math.random() * 10000));
+	var userAge = profile.age || "정보 없음";
+	var userBirthday = profile.birthday || "정보 없음";
+	var userBirthyear = profile.birthyear || "정보 없음";
+	var userGender = profile.gender || "정보 없음";
+	var userMobile = profile.mobile || "정보 없음";
+
+	login_status = true;
+
+	var user_obj = {
+		user_name: userName,
+		user_nick_name: userNickName,
+		email: userEmail,
+		age: userAge,
+		birthday: userBirthday,
+		birthyear: userBirthyear,
+		gender: userGender,
+		mobile: userMobile,
+		provider: normalizedProvider,
+		provider_uid: profile.provider_uid || userID || (authUser && authUser.uid) || ""
+	};
+	window.localStorage.setItem("profile", JSON.stringify(user_obj));
+
+	// RTDB에 profile 노드가 누락돼 있던 경우 백그라운드 자동 보정
+	if (!hasDbProfile && authUser && authUser.uid && typeof firebase !== "undefined" && firebase.database) {
+		firebase.database().ref("users_moved/" + authUser.uid + "/profile").update(user_obj).catch(function (e) {
+			console.warn("누락된 profile 자동 보정 실패:", e && e.message);
+		});
+	}
+
+	if (normalizedProvider === "NAVER") {
+		setNaverLoginStatus(userName, userNickName, userEmail);
+	} else if (normalizedProvider === "KAKAO") {
+		setKakaoLoginStatus(userName, userNickName, userEmail);
+	} else if (normalizedProvider === "APPLE") {
+		setAppleLoginStatus(userName, userNickName, userEmail);
+	} else {
+		setNaverLoginStatus(userName, userNickName, userEmail);
+	}
+
+	if (typeof setOffcanvasProfile === "function") {
+		setOffcanvasProfile(userID || (authUser && authUser.uid) || "", userName, userEmail, userAge, userBirthday, userBirthyear, userGender, userMobile, userNickName, normalizedProvider);
+	}
+}
+
+/**
  * 로컬 캐시가 불완전하여 서버로부터 데이터를 신규 로드하고 세션을 동기화하는 함수
  * @param {string} userID - 소셜 로그인 연동 식별자
  * @param {string} provider - 소셜 로그인 제공자
@@ -313,49 +374,11 @@ function loadData(userID, provider) {
 			// Firebase 내 사용자가 로그인 상태인 경우 DB 데이터 동기화
 			set_user_stat(user.uid);
 			firebase.database().ref().child("users_moved").child(user.uid).child("profile").get().then((snapshot) => {
-				if (snapshot.exists()) {
-					var profile = snapshot.val();
-					var userName = profile.user_name || "정보 없음";
-					var userNickName = profile.user_nick_name || "랭커스" + (Math.floor(Math.random() * 10000)).toString();
-					var userEmail = user.email || profile.email || "정보 없음";
-					var userAge = profile.age || "정보 없음";
-					var userBirthday = profile.birthday || "정보 없음";
-					var userBirthyear = profile.birthyear || "정보 없음";
-					var userGender = profile.gender || "정보 없음";
-					var userMobile = profile.mobile || "정보 없음";
-
-					login_status = true;
-
-					// 로컬스토리지 profile 갱신
-					const user_obj = {
-						user_name: userName,
-						user_nick_name: userNickName,
-						email: userEmail,
-						age: userAge,
-						birthday: userBirthday,
-						birthyear: userBirthyear,
-						gender: userGender,
-						mobile: userMobile,
-						provider: provider
-					};
-					const userObjString = JSON.stringify(user_obj);
-					window.localStorage.setItem("profile", userObjString);
-
-					// 제공업체별 UI 매칭
-					if (provider == "NAVER") {
-						setNaverLoginStatus(userName, userNickName, userEmail);
-					}
-					if (provider == "KAKAO") {
-						setKakaoLoginStatus(userName, userNickName, userEmail);
-					}
-					if (provider == "APPLE") {
-						setAppleLoginStatus(userName, userNickName, userEmail);
-					}
-					setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday, userBirthyear, userGender, userMobile, userNickName, provider);
-				}
+				_applyLoadedProfileUI(userID, provider, user, snapshot.exists() ? snapshot.val() : null);
 			})
 				.catch((error) => {
 					console.error("loadData Firebase DB 가져오기 에러: ", error);
+					_applyLoadedProfileUI(userID, provider, user, null);
 				});
 		}
 		else {
@@ -370,38 +393,9 @@ function loadData(userID, provider) {
 
 					// 로그인 성공에 맞춰 프로필 재요청 및 갱신
 					firebase.database().ref().child("users_moved").child(userCredential.user.uid).child("profile").get().then((snapshot) => {
-						if (snapshot.exists()) {
-							var profile = snapshot.val();
-							var userName = profile.user_name || "정보 없음";
-							var userNickName = profile.user_nick_name || "랭커스" + (Math.floor(Math.random() * 10000)).toString();
-							var userEmail = userCredential.user.email || profile.email || "정보 없음";
-							var userAge = profile.age || "정보 없음";
-							var userBirthday = profile.birthday || "정보 없음";
-							var userBirthyear = profile.birthyear || "정보 없음";
-							var userGender = profile.gender || "정보 없음";
-							var userMobile = profile.mobile || "정보 없음";
-
-							login_status = true;
-
-							const user_obj = {
-								user_name: userName,
-								user_nick_name: userNickName,
-								email: userEmail,
-								age: userAge,
-								birthday: userBirthday,
-								birthyear: userBirthyear,
-								gender: userGender,
-								mobile: userMobile,
-								provider: provider
-							};
-							window.localStorage.setItem("profile", JSON.stringify(user_obj));
-
-							if (provider == "NAVER") setNaverLoginStatus(userName, userNickName, userEmail);
-							if (provider == "KAKAO") setKakaoLoginStatus(userName, userNickName, userEmail);
-							if (provider == "APPLE") setAppleLoginStatus(userName, userNickName, userEmail);
-
-							setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday, userBirthyear, userGender, userMobile, userNickName, provider);
-						}
+						_applyLoadedProfileUI(userID, provider, userCredential.user, snapshot.exists() ? snapshot.val() : null);
+					}).catch(() => {
+						_applyLoadedProfileUI(userID, provider, userCredential.user, null);
 					});
 				})
 				.catch((error) => {
@@ -527,9 +521,11 @@ function set_user_stat(uid) {
 			var user_stat = stat['status'] || {};
 			var user_obj = stat['profile'] || {};
 
-			// 로컬스토리지 캐시 최신화
-			const userObjString = JSON.stringify(user_obj);
-			window.localStorage.setItem("profile", userObjString);
+			// 2026-12-17: DB에 profile이 비어있는 경우 기존 유효한 localStorage profile을 "{}"로 덮어쓰지 않음
+			if (user_obj && (user_obj.provider || user_obj.email || user_obj.user_nick_name)) {
+				const userObjString = JSON.stringify(user_obj);
+				window.localStorage.setItem("profile", userObjString);
+			}
 
 			// 2026-12-07: 전역 temp_email/user_email 섀도잉(var 중복 선언) 제거 -> abc@abc.com 잔존 버그 수정
 			var curAuthUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
@@ -744,12 +740,13 @@ function login_checker() {
 			const userBirthyear = profile_obj.birthyear || "정보 없음";
 			const userGender = profile_obj.gender || "정보 없음";
 			const userMobile = profile_obj.mobile || "정보 없음";
-			const provider = profile_obj.provider || NID[1];
+			const provider = String(profile_obj.provider || NID[1] || "NAVER").toUpperCase();
 
 			// 제공 플랫폼 별 UI 컴포넌트 세팅
 			if (provider === "NAVER") setNaverLoginStatus(userName, userNickName, userEmail);
-			if (provider === "KAKAO") setKakaoLoginStatus(userName, userNickName, userEmail);
-			if (provider === "APPLE") setAppleLoginStatus(userName, userNickName, userEmail);
+			else if (provider === "KAKAO") setKakaoLoginStatus(userName, userNickName, userEmail);
+			else if (provider === "APPLE") setAppleLoginStatus(userName, userNickName, userEmail);
+			else setNaverLoginStatus(userName, userNickName, userEmail);
 
 			// 오프캔버스 바 상세 데이터 주입
 			setOffcanvasProfile(NID[0], userName, userEmail, userAge, userBirthday, userBirthyear, userGender, userMobile, userNickName, provider);
