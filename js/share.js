@@ -551,76 +551,63 @@ function connectionInfo() {
 
 connectionInfo()
 
-const tlgm_token = "7006157322:AAFF0FeURUed_OgSxpIbZGGTYjiB9ZifZsI"
-const tlgm_sendto = "1572186775"
+const TLGM_PROXY_URL = "https://realrankus-telegram-proxy.anitooni.workers.dev"
 
-function sendTelegram_single_message(comment) {
-  var tlgm_url = "https://api.telegram.org/bot" + tlgm_token + "/sendMessage?"
-  var tlgm_msg = comment
-  tlgm_msg = tlgm_msg.replaceAll("<br>", "%0A")
-  //tlgm_msg = tlgm_msg.replaceAll("\n", "%0A")  
-
-  var w_date_set = new Date()
-  var w_date_str = w_date_set.getFullYear() + "-" + dateReturn((w_date_set.getMonth() + 1)) + "-" + dateReturn(w_date_set.getDate()) + ", "
-    + dateReturn(w_date_set.getHours()) + ":" + dateReturn(w_date_set.getMinutes()) + ":" + dateReturn(w_date_set.getSeconds())
-
-  tlgm_msg += "%0A"
-  tlgm_msg += "ㆍ " + w_date_str
-
-  var request_tlgm_url = tlgm_url + "chat_id=" + tlgm_sendto + "&parse_mode=HTML" + "&text=" + tlgm_msg
-
-  fetch(request_tlgm_url, {
+function postTelegramProxy(tlgm_msg) {
+  fetch(TLGM_PROXY_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: tlgm_msg, parse_mode: 'HTML' })
   })
     .then(res => res.json())
     .catch(error => {
       console.log(error)
     })
+}
+
+function sendTelegram_single_message(comment) {
+  var tlgm_msg = String(comment || "").replaceAll("<br>", "\n")
+
+  var w_date_set = new Date()
+  var w_date_str = w_date_set.getFullYear() + "-" + dateReturn((w_date_set.getMonth() + 1)) + "-" + dateReturn(w_date_set.getDate()) + ", "
+    + dateReturn(w_date_set.getHours()) + ":" + dateReturn(w_date_set.getMinutes()) + ":" + dateReturn(w_date_set.getSeconds())
+
+  tlgm_msg += "\n"
+  tlgm_msg += "ㆍ " + w_date_str
+
+  postTelegramProxy(tlgm_msg)
 }
 
 function sendTelegram_blog(comment) {
   var current_region = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text());
   var current_region_id = selectedSubRegion
 
-  var tlgm_url = "https://api.telegram.org/bot" + tlgm_token + "/sendMessage?"
+  var tlgm_msg = "리얼포스팅이 등록되었습니다!\n\n"
 
-  var tlgm_msg = "리얼포스팅이 등록되었습니다!" + "%0A%0A"
-
-  tlgm_msg += "[" + current_region + "]" + "%0A"
-  tlgm_msg += "(" + current_region_id + ")" + "%0A%0A"
+  tlgm_msg += "[" + current_region + "]\n"
+  tlgm_msg += "(" + current_region_id + ")\n\n"
 
   var w_date_set = new Date()
   var w_date_str = w_date_set.getFullYear() + "-" + dateReturn((w_date_set.getMonth() + 1)) + "-" + dateReturn(w_date_set.getDate()) + ", "
     + dateReturn(w_date_set.getHours()) + ":" + dateReturn(w_date_set.getMinutes()) + ":" + dateReturn(w_date_set.getSeconds())
 
-  tlgm_msg += "ㆍComplex : " + current_apt_name + "%0A"
-  tlgm_msg += "ㆍCode : " + comment[1] + "%0A"
-  tlgm_msg += "ㆍTitle : " + comment[2] + "%0A"
-  tlgm_msg += "ㆍURL : " + comment[3] + "%0A"
-  tlgm_msg += "ㆍBy : " + comment[4] + "%0A"
-  tlgm_msg += "ㆍDate : " + w_date_str + "%0A"
-  tlgm_msg += "ㆍURL : " + shareURL + "%0A"
+  tlgm_msg += "ㆍComplex : " + current_apt_name + "\n"
+  tlgm_msg += "ㆍCode : " + comment[1] + "\n"
+  tlgm_msg += "ㆍTitle : " + comment[2] + "\n"
+  tlgm_msg += "ㆍURL : " + comment[3] + "\n"
+  tlgm_msg += "ㆍBy : " + comment[4] + "\n"
+  tlgm_msg += "ㆍDate : " + w_date_str + "\n"
+  tlgm_msg += "ㆍURL : " + shareURL + "\n"
 
-  var request_tlgm_url = tlgm_url + "chat_id=" + tlgm_sendto + "&parse_mode=HTML" + "&text=" + tlgm_msg
-
-  fetch(request_tlgm_url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
-  })
-    .then(res => res.json())
-    .catch(error => {
-      console.log(error)
-    })
+  postTelegramProxy(tlgm_msg)
 }
 
 function sendTelegram_message(comment) {
   var current_region = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text());
   var current_region_id = selectedSubRegion
 
-  var tlgm_url = "https://api.telegram.org/bot" + tlgm_token + "/sendMessage?"
-  var tlgm_msg = "[" + current_region + "]" + "%0A"
-  tlgm_msg += "(" + current_region_id + ")" + "%0A%0A"
+  var tlgm_msg = "[" + current_region + "]\n"
+  tlgm_msg += "(" + current_region_id + ")\n\n"
 
   var comment_arr = Object.entries(comment)
   if (comment_arr.length < 2) {
@@ -641,26 +628,16 @@ function sendTelegram_message(comment) {
   var w_date_str = w_date_set.getFullYear() + "-" + dateReturn((w_date_set.getMonth() + 1)) + "-" + dateReturn(w_date_set.getDate()) + ", "
     + dateReturn(w_date_set.getHours()) + ":" + dateReturn(w_date_set.getMinutes()) + ":" + dateReturn(w_date_set.getSeconds())
 
-  w_comment = w_comment.replaceAll("\n", "%0A")
-  w_comment = w_comment.replaceAll("<br>", "%0A")
+  w_comment = String(w_comment || "").replaceAll("<br>", "\n")
 
-  tlgm_msg += "ㆍ " + w_email + "%0A"
-  tlgm_msg += "ㆍ " + w_complex_name + "%0A"
-  tlgm_msg += "ㆍ " + w_complex_code + "%0A"
-  tlgm_msg += "ㆍ " + w_comment + "%0A"
-  tlgm_msg += "ㆍ " + w_date_str + "%0A"
-  tlgm_msg += "ㆍ " + shareURL + "%0A"
+  tlgm_msg += "ㆍ " + w_email + "\n"
+  tlgm_msg += "ㆍ " + w_complex_name + "\n"
+  tlgm_msg += "ㆍ " + w_complex_code + "\n"
+  tlgm_msg += "ㆍ " + w_comment + "\n"
+  tlgm_msg += "ㆍ " + w_date_str + "\n"
+  tlgm_msg += "ㆍ " + shareURL + "\n"
 
-  var request_tlgm_url = tlgm_url + "chat_id=" + tlgm_sendto + "&parse_mode=HTML" + "&text=" + tlgm_msg
-
-  fetch(request_tlgm_url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
-  })
-    .then(res => res.json())
-    .catch(error => {
-      console.log(error)
-    })
+  postTelegramProxy(tlgm_msg)
 }
 
 let modalStack = []
@@ -2244,6 +2221,9 @@ function realrankus_visit(complex, sido, gungu, dong, name) {
 
   setTimeout(function () { rrLoadComplexVisit(complex); }, 0);
 
+  if (typeof firebase === "undefined" || !firebase.database || !firebase.database.ServerValue) {
+    return;
+  }
   var increments = Object.create(null);
   ["complex_" + complex, sido, gungu, dong].forEach(function (key) {
     var path = key + "/" + today_str;

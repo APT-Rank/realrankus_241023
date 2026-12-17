@@ -6,7 +6,9 @@
  * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
  */
 function complex_list_like_status(){
+	if (typeof firebase === "undefined" || !firebase.database) return;
 	var current_region_id = selectedSubRegion
+	if (!current_region_id) return;
 	//var current_region_id = "test_region"
 	firebase.database().ref().child("realrankus_complex_like_total").child(current_region_id).get().then((snapshot) => {
 		if(snapshot.exists()){
@@ -33,6 +35,8 @@ function complex_list_like_status(){
 		else{
 			console.log("NO DATA")
 		}
+	}).catch((error) => {
+		console.warn("complex_list_like_status load failed:", error && error.message);
 	})
 
 	/*

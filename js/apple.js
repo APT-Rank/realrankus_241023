@@ -150,12 +150,14 @@ function getAppleUserInfo() {
 }
 
 function appleSignInRedirectResult() {
+  if (typeof firebase === "undefined" || !firebase.auth) return;
   // [START auth_apple_signin_redirect_result]
   // Result from Redirect auth flow.
   firebase
     .auth()
     .getRedirectResult()
     .then((result) => {
+      if (!result) return;
       console.log("appleSignInRedirectResult RESULT: ", result)
       localStorage.removeItem('AppleLogging')
       if (result.credential) {
@@ -201,20 +203,13 @@ function appleSignInRedirectResult() {
     })
     .catch((error) => {      
       // Handle Errors here.
-      var errorCode = error.code;
-      var errorMessage = error.message;
-      // The email of the user's account used.
-      var email = error.email;
-      // The firebase.auth.AuthCredential type that was used.
-      var credential = error.credential;      
+      var errorMessage = String((error && error.message) || "");
       console.log("appleSignInRedirectResult ERROR: ", errorMessage)
-      console.log("appleSignInRedirectResult ERROR: ", error.name)
-      // ...
+      console.log("appleSignInRedirectResult ERROR: ", error && error.name)
       if(errorMessage.indexOf("displayName") > -1){
         login_status = false;
         setLogoutStatus()        
       }      
-      else{}
     });
   // [END auth_apple_signin_redirect_result]
 }
