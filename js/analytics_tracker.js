@@ -226,10 +226,11 @@
   var currentService = detectPageKey();
 
   // Only retain known browser-generated messages; arbitrary exception text can contain user data.
+  // 2026-12-18: [원인] iOS Safari/WebKit 표준 에러 문구와 Firebase 에러 코드가 화이트리스트에서 누락되어 "message omitted"로 생략됨 -> [개선] 개인정보 없는 WebKit 표준 에러 및 Firebase/HTTP 에러 코드 허용 추가
   function safeErrorMessage(message) {
-    var text = String(message || "").slice(0, 200);
-    if (/^(?:Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError|Error): )?(?:[A-Za-z_$][\w$]{0,40} is not defined|[A-Za-z_$][\w$.]{0,80} is not a function|Cannot read properties of (?:undefined|null) \(reading '[A-Za-z_$][\w$]{0,40}'\)|Failed to fetch|NetworkError when attempting to fetch resource\.?|Script error\.?)$/.test(text)) return text;
-    if (/^API_ERROR_\d{3}$/.test(text)) return text;
+    var text = String(message || "").trim().slice(0, 200);
+    if (/^(?:Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError|Error): )?(?:[A-Za-z_$][\w$]{0,40} is not defined|[A-Za-z_$][\w$.]{0,80} is not a function|Cannot read properties of (?:undefined|null) \(reading '[A-Za-z_$][\w$]{0,40}'\)|(?:undefined|null) is not an object \(evaluating '[A-Za-z0-9_$.\[\]()'\"]{1,80}'\)|Can't find variable: [A-Za-z_$][\w$]{0,40}|Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The operation was aborted\.?|The Internet connection appears to be offline\.?|cancelled|Script error\.?)$/.test(text)) return text;
+    if (/^(?:API_ERROR_\d{3}|(?:FIREBASE:)?[a-z0-9_-]{2,24}\/[a-z0-9_-]{2,48}|PERMISSION_DENIED|NETWORK_ERROR|TIMEOUT|AbortError|QuotaExceededError|NotAllowedError|promise_rejection)$/.test(text)) return text;
     return "message omitted";
   }
 
@@ -242,9 +243,11 @@
     return result;
   }
 
+  // 2026-12-18: [원인] Safari/WebKit 스택 라인 끝 공백 및 func@url:line:col 포맷 일부 미매칭 -> [개선] 라인 trim 후 Chrome/Safari 공용 파싱
   function safeStack(stack) {
     return String(stack || "").split("\n").slice(0, 21).map(function (line) {
-      var match = line.match(/((?:https?:\/\/|\/)[^\s()]+?):(\d+):(\d+)\)?$/);
+      var trimmed = line.trim();
+      var match = trimmed.match(/((?:https?:\/\/|\/)[^\s()]+?):(\d+):(\d+)\)?$/);
       return match ? errorLocation(match[1], match[2], match[3]) : "";
     }).filter(Boolean).slice(0, 10).join("\n");
   }
@@ -440,11 +443,29 @@
     });
   });
 
+  // 2026-12-18: [원인] unhandledrejection 시 Firebase code/HTTP status가 유실되어 message omitted·unavailable로 집계됨 -> [개선] code/status 우선 추출 및 안전한 source 보강
   window.addEventListener("unhandledrejection", function (ev) {
-    var msg = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "promise_rejection";
+    var reason = ev && ev.reason;
+    var msg = "promise_rejection";
+    if (reason && typeof reason === "object") {
+      if (typeof reason.code === "string" && /^[a-z0-9_-]{2,24}\/[a-z0-9_-]{2,48}$/i.test(reason.code)) {
+        msg = "FIREBASE:" + reason.code.toLowerCase();
+      } else if (typeof reason.status === "number" && reason.status >= 400 && reason.status <= 599) {
+        msg = "API_ERROR_" + Math.floor(reason.status);
+      } else if (reason.message) {
+        msg = String(reason.message);
+      } else if (reason.name) {
+        msg = String(reason.name);
+      }
+    } else if (reason) {
+      msg = String(reason);
+    }
     api.trackError("PROMISE", msg, {
-      name: ev && ev.reason && ev.reason.name,
-      stack: ev && ev.reason && ev.reason.stack,
+      name: reason && reason.name,
+      stack: reason && reason.stack,
+      source: (reason && reason.fileName) || (window.location && window.location.pathname) || "",
+      line: reason && reason.lineNumber,
+      column: reason && reason.columnNumber,
     });
   });
 })();
