@@ -340,6 +340,27 @@
     }
   }
 
+  // 2026-12-18: [원인] '에러 유형/메시지'와 '디버그 상세 내용' 삭제가 별도 동작해 한쪽을 지워도 다른 쪽에 잔여 스택이 남는 불일치 발생
+  // -> [개선] analytics_tracker.js와 동일한 키 정규화 헬퍼(deriveErrorAggregateKey)를 도입해 양방향 동시 삭제/감소 연동
+  function sanitizeErrorKey(raw, maxLen) {
+    const s = String(raw == null ? "" : raw)
+      .trim()
+      .replace(/[.#$\[\]\/\\]/g, "_")
+      .replace(/\s+/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (!s) return "unknown";
+    return s.slice(0, maxLen || 60);
+  }
+
+  function deriveErrorAggregateKey(rec) {
+    if (!rec || typeof rec !== "object") return "";
+    const svc = sanitizeErrorKey(rec.service || "unknown", 32);
+    const tag = sanitizeErrorKey(rec.tag || "ERR", 24);
+    const msg = String(rec.message || "message omitted").slice(0, 44);
+    return sanitizeErrorKey(`${svc}_${tag}:${msg}`, 60);
+  }
+
   async function deleteErrorDetail(index) {
     const entry = Number.isInteger(index) ? state.errorDetailRecords[index] : null;
     if (!entry) {
@@ -349,21 +370,39 @@
     }
     const key = `${entry.date}/${entry.id}`;
     if (state.deletingErrorDetails.has(key)) return;
-    if (!window.confirm("이 상세 로그를 영구 삭제하시겠습니까?\n발생 건수 집계는 삭제되지 않습니다.")) return;
+    if (!window.confirm("이 상세 로그를 영구 삭제하시겠습니까?\n연동된 에러 유형/메시지 집계 건수도 함께 감소(또는 삭제)됩니다.")) return;
 
     state.deletingErrorDetails.add(key);
     renderErrorDetails();
     try {
-      await db.ref("AdminMetrics/error_details/" + key).remove();
+      const aggKey = deriveErrorAggregateKey(entry.record);
+      const updates = {};
+      updates[`error_details/${key}`] = null;
+
+      // 연동된 daily/{date}/errors/{aggKey} 집계 건수도 1 감소 (0 이하가 되면 키 삭제)
+      const daily = state.cache.adminMetrics[entry.date];
+      if (aggKey && daily && daily.errors && Object.prototype.hasOwnProperty.call(daily.errors, aggKey)) {
+        const curCount = Number(daily.errors[aggKey]) || 0;
+        const nextCount = curCount - 1;
+        updates[`daily/${entry.date}/errors/${aggKey}`] = nextCount > 0 ? nextCount : null;
+      }
+
+      await db.ref("AdminMetrics").update(updates);
+
       const cached = state.cache.errorDetails[entry.date];
       if (cached) delete cached[entry.id];
-      showToast("상세 로그를 삭제했습니다. 발생 건수 집계는 유지됩니다.");
+      if (aggKey && daily && daily.errors && Object.prototype.hasOwnProperty.call(daily.errors, aggKey)) {
+        const nextCount = (Number(daily.errors[aggKey]) || 0) - 1;
+        if (nextCount > 0) daily.errors[aggKey] = nextCount;
+        else delete daily.errors[aggKey];
+      }
+      showToast("상세 로그와 연동된 에러 유형 집계를 함께 정리했습니다.");
     } catch (err) {
       console.warn("[AdminDashboard] Error detail delete failed:", err && (err.code || err.message) || err);
       showToast("상세 로그 삭제에 실패했습니다. RTDB 권한과 연결을 확인해 주세요.");
     } finally {
       state.deletingErrorDetails.delete(key);
-      renderErrorDetails();
+      renderAll();
     }
   }
 
@@ -377,14 +416,28 @@
     const key = entry[0];
     if (state.deletingErrorLogs.has(key)) return;
     const dates = state.dates.slice();
-    if (!window.confirm(`선택 기간(${dates[0]} ~ ${dates[dates.length - 1]})의 이 에러 유형 집계를 영구 삭제하시겠습니까?\n상세 로그와 서비스별 에러 건수는 유지됩니다.`)) return;
+    if (!window.confirm(`선택 기간(${dates[0]} ~ ${dates[dates.length - 1]})의 이 에러 유형 집계와\n연동된 디버그 상세 로그를 모두 영구 삭제하시겠습니까?`)) return;
 
     state.deletingErrorLogs.add(key);
     renderErrorLogs(aggregatePeriod(state.dates).errorTotals);
+
     const updates = {};
-    dates.forEach((date) => { updates[`${date}/errors/${key}`] = null; });
+    const matchedDetails = [];
+    dates.forEach((date) => {
+      updates[`daily/${date}/errors/${key}`] = null;
+      const detailsMap = state.cache.errorDetails[date];
+      if (detailsMap && typeof detailsMap === "object") {
+        Object.entries(detailsMap).forEach(([id, rec]) => {
+          if (deriveErrorAggregateKey(rec) === key) {
+            updates[`error_details/${date}/${id}`] = null;
+            matchedDetails.push([date, id]);
+          }
+        });
+      }
+    });
+
     try {
-      await db.ref("AdminMetrics/daily").update(updates);
+      await db.ref("AdminMetrics").update(updates);
     } catch (err) {
       console.warn("[AdminDashboard] Error aggregate delete failed:", err && (err.code || err.message) || err);
       state.deletingErrorLogs.delete(key);
@@ -392,13 +445,18 @@
       showToast("에러 집계 삭제에 실패했습니다. RTDB 권한과 연결을 확인해 주세요.");
       return;
     }
+
     dates.forEach((date) => {
       const daily = state.cache.adminMetrics[date];
       if (daily && daily.errors) delete daily.errors[key];
     });
+    matchedDetails.forEach(([date, id]) => {
+      if (state.cache.errorDetails[date]) delete state.cache.errorDetails[date][id];
+    });
+
     state.deletingErrorLogs.delete(key);
     renderAll();
-    showToast("선택 기간의 에러 유형 집계를 삭제했습니다. 상세 로그와 서비스별 건수는 유지됩니다.");
+    showToast(`에러 유형 집계와 연동된 상세 로그 ${matchedDetails.length}건을 함께 삭제했습니다.`);
   }
 
   function isMobileViewport() {
