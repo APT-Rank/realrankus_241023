@@ -422,16 +422,8 @@ function appleSignInNonce(appleIdToken, unhashedNonce,) {
 }
 
 function appleLogout(){
-  firebase.auth().signOut().then(() => {
-    // Sign-out successful.
-    localStorage.removeItem('AppleLogging')
-    setLogoutStatus()    
-    replace_dest = setLogoutDest(pageName)    
-    location.replace(replace_dest);
-    //location.reload()
-  }).catch((error) => {
-    // An error happened.    
-  });
+  localStorage.removeItem('AppleLogging');
+  setLogoutStatus(true);
 }
 
 function setAppleLoginStatus(info_name, info_nickname, info_email){

@@ -882,6 +882,8 @@ function setLogoutStatus(needRedirect = false) {
 	localStorage.removeItem('kToken');
 	localStorage.removeItem('nLOG');
 	localStorage.removeItem('profile');
+	localStorage.removeItem('com.naver.nid.access_token');
+	localStorage.removeItem('com.naver.nid.oauth.state_token');
 
 	login_status = false;
 	fb_uid = "";
@@ -890,20 +892,22 @@ function setLogoutStatus(needRedirect = false) {
 	temp_email = "";
 	shown_email = "";
 
+	var doRedirect = function () {
+		if (needRedirect) {
+			var redirect = setLogoutDest(typeof pageName !== "undefined" ? pageName : "");
+			window.location.replace(redirect);
+		}
+	};
+
 	// Firebase Auth 로그아웃 실행
-	firebase.auth().signOut().then(() => {
-		// 정상 수신 완료 시 리다이렉트 유도 분기 검토
-		if (needRedirect) {
-			var redirect = setLogoutDest(pageName);
-			window.location.replace(redirect);
-		}
-	}).catch((error) => {
-		console.error("Firebase Auth Sign-out 오류 발생:", error);
-		if (needRedirect) {
-			var redirect = setLogoutDest(pageName);
-			window.location.replace(redirect);
-		}
-	});
+	if (typeof firebase !== "undefined" && firebase.auth) {
+		firebase.auth().signOut().then(doRedirect).catch((error) => {
+			console.error("Firebase Auth Sign-out 오류 발생:", error);
+			doRedirect();
+		});
+	} else {
+		doRedirect();
+	}
 }
 
 
@@ -936,15 +940,16 @@ function setNaverLoginStatus(info_name, info_nickname, info_email) {
 
 	$("#gnbLogin").attr("href", "#");
 
-	// 네이버 로그아웃 진행 시 관련 세션 전체 제거 후 연동해제
-	$("#gnbLogin").click(function (e) {
+	// 네이버 로그아웃 진행 시 관련 세션 전체 제거 + Firebase Auth 로그아웃 완료 후 리다이렉트
+	$("#gnbLogin").off("click").on("click", function (e) {
 		e.preventDefault();
-		localStorage.removeItem('nLOG');
-		localStorage.removeItem('profile');
-		if (naverLogin) naverLogin.logout();
-		else console.warn("[logout] 네이버 로그인 SDK 미로드");
-		var redirect = setLogoutDest(pageName);
-		window.location.replace(redirect);
+		try {
+			if (naverLogin && typeof naverLogin.logout === "function") naverLogin.logout();
+			else console.warn("[logout] 네이버 로그인 SDK 미로드");
+		} catch (err) {
+			console.warn("[logout] naverLogin.logout failed", err);
+		}
+		setLogoutStatus(true);
 	});
 
 	// 환영 문구 및 오프캔버스 트리거 속성 변경
@@ -1092,14 +1097,14 @@ function setKakaoLoginStatus(info_name, info_nickname, info_email) {
 
 	$("#kakao_logout").attr("href", "#");
 
-	$("#kakao_logout").click(function (e) {
+	$("#kakao_logout").off("click").on("click", function (e) {
 		e.preventDefault();
-		localStorage.removeItem('kToken');
-		localStorage.removeItem('nLOG');
-		localStorage.removeItem('profile');
-		kakaoLogout();
-		var redirect = setLogoutDest(pageName);
-		window.location.replace(redirect);
+		try {
+			if (typeof kakaoLogout === "function") kakaoLogout();
+		} catch (err) {
+			console.warn("[logout] kakaoLogout failed", err);
+		}
+		setLogoutStatus(true);
 	});
 
 	$('#offcanvasRightLabel').html(tSafe('ui.menu.welcome_msg').replace('{nickname}', info_nickname));
@@ -1118,6 +1123,9 @@ function setKakaoLoginStatus(info_name, info_nickname, info_email) {
  * @returns {string} 리다이렉트할 최종 주소
  */
 function setLogoutDest(pageName) {
+	if (typeof isLocalAutoLoginHost !== "undefined" && isLocalAutoLoginHost && typeof window !== "undefined" && window.location) {
+		return window.location.origin + window.location.pathname;
+	}
 	var replace_dest = "https://www.realrankus.com";
 
 	if (pageName == "aptrank") {
