@@ -29,7 +29,18 @@ function fadeAndRemoveMarkers(callback) {
   }
 }
 
-async function drawMap(region_data, sido_list, gungu_list){
+async function drawMap(region_data, sido_list, gungu_list, _retryCount){
+  if (typeof naver === "undefined" || !naver.maps || typeof naver.maps.LatLng !== "function") {
+    var tries = _retryCount || 0;
+    if (tries < 5) {
+      setTimeout(function () {
+        drawMap(region_data, sido_list, gungu_list, tries + 1);
+      }, 500);
+    } else {
+      console.warn("[cityclass] Naver Maps SDK 미로드로 지도 초기화를 건너뜁니다.");
+    }
+    return;
+  }
   if(isMobile){
     $("#table_area_m").hide()
     $("#marker_index").css({"bottom":"25px", "right":"5px", "top":"unset"})

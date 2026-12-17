@@ -60,7 +60,8 @@ function change_menu(menu){
     $('#data_table').css({'opacity': 0.4});
   }
 
-  current_zoom = defaultMap.getZoom()
+  var hasDefaultMap = (typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.getZoom === "function");
+  current_zoom = hasDefaultMap ? defaultMap.getZoom() : (isMobile ? 13 : 14)
 
   // 2026-10-23: 평단가 여부에 따라 우측 상단 마커 인덱스(#marker_index) 범례 동기화
   if(menu_name == "menu_select_price"){
@@ -74,6 +75,7 @@ function change_menu(menu){
   function runMenuAction() {
     // 2026-10-23: [지도 마커 fade-out/fade-in 처리] 지도 상태에서는 기존 마커 fade-out 후 새 마커 fade-in 렌더링
     var applyMap = function() {
+      if (typeof defaultMap === "undefined" || !defaultMap) return;
       if(menu_name == "menu_select_price"){        
         drawDataMap_price(region_class, current_zoom);
       }

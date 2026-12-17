@@ -349,34 +349,43 @@ function show_hourly_info(){
   addon_html += "<div class='hourly_sub'>(전일대비)</div>"
   addon_html += "</div>"
  
+  var _safeFixed = function (v, d) {
+    var n = Number(v);
+    return (v !== null && v !== undefined && Number.isFinite(n)) ? n.toFixed(d) : "0.00";
+  };
+  var _safeLocale = function (v, d) {
+    var n = Number(v);
+    return (v !== null && v !== undefined && Number.isFinite(n)) ? n.toLocaleString(undefined, {minimumFractionDigits: d}) : "-";
+  };
+
   addon_html += "<div class='hourly_table3'>"
   addon_html += "<div class = 'item_name'>서부텍사스유</div>"
-  val_direction = get_direction(hourly_market['YF_WTI']['diff'])
-  addon_html += "<div class = 'current_val'>" + set_color_tag2(hourly_market['YF_WTI']['value'].toFixed(2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
-  addon_html += "<div class = 'gap_val'>" + set_color_tag(hourly_market['YF_WTI']['diff'].toFixed(2))[0] + "</span></div>"
-  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(hourly_market['YF_WTI']['rate'].toFixed(2))[0] + "%</span></div>"
+  val_direction = get_direction(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['diff'])
+  addon_html += "<div class = 'current_val'>" + set_color_tag2(_safeFixed(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['value'], 2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
+  addon_html += "<div class = 'gap_val'>" + set_color_tag(_safeFixed(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['diff'], 2))[0] + "</span></div>"
+  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(_safeFixed(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['rate'], 2))[0] + "%</span></div>"
   addon_html += "</div>"
   
   addon_html += "<div class='hourly_table3'>"
   addon_html += "<div class = 'item_name'>두바이유</div>"
-  val_direction = get_direction(hourly_market['Dubai']['diff'])
-  addon_html += "<div class = 'current_val'>" + set_color_tag2(hourly_market['Dubai']['value'].toFixed(2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
-  addon_html += "<div class = 'gap_val'>" + set_color_tag(hourly_market['Dubai']['diff'].toFixed(2))[0] + "</span></div>"
-  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(hourly_market['Dubai']['rate'].toFixed(2))[0] + "%</span></div>"
+  val_direction = get_direction(hourly_market['Dubai'] && hourly_market['Dubai']['diff'])
+  addon_html += "<div class = 'current_val'>" + set_color_tag2(_safeFixed(hourly_market['Dubai'] && hourly_market['Dubai']['value'], 2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
+  addon_html += "<div class = 'gap_val'>" + set_color_tag(_safeFixed(hourly_market['Dubai'] && hourly_market['Dubai']['diff'], 2))[0] + "</span></div>"
+  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(_safeFixed(hourly_market['Dubai'] && hourly_market['Dubai']['rate'], 2))[0] + "%</span></div>"
   addon_html += "</div>"
 
   addon_html += "<div class='hourly_table3'>"
   addon_html += "<div class = 'item_name'>브렌트유</div>"
-  val_direction = get_direction(hourly_market['YF_Brent']['diff'])
-  addon_html += "<div class = 'current_val'>" + set_color_tag2(hourly_market['YF_Brent']['value'].toFixed(2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
-  addon_html += "<div class = 'gap_val'>" + set_color_tag(hourly_market['YF_Brent']['diff'].toFixed(2))[0] + "</span></div>"
-  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(hourly_market['YF_Brent']['rate'].toFixed(2))[0] + "%</span></div>"
+  val_direction = get_direction(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['diff'])
+  addon_html += "<div class = 'current_val'>" + set_color_tag2(_safeFixed(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['value'], 2), val_direction) + "</span><span class='unit'> 달러/배럴</span></div>"
+  addon_html += "<div class = 'gap_val'>" + set_color_tag(_safeFixed(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['diff'], 2))[0] + "</span></div>"
+  addon_html += "<div class = 'rate_val'>" + set_color_tag_plusminus(_safeFixed(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['rate'], 2))[0] + "%</span></div>"
   addon_html += "</div>"
 
   shareText += "[국제 유가]\n"  
-  shareText += "ㆍ서부텍사스유 : " + hourly_market['YF_WTI']['value'].toLocaleString(undefined, {minimumFractionDigits:2})  + " 달러/배럴 (" + set_color_tag(hourly_market['YF_WTI']['diff'].toFixed(2))[2] + ", " + set_color_tag_plusminus(hourly_market['YF_WTI']['rate'].toFixed(2))[2] + "%)\n"
-  shareText += "ㆍ두바이유 : " + hourly_market['Dubai']['value'].toLocaleString(undefined, {minimumFractionDigits:2})  + " 달러/배럴 (" + set_color_tag(hourly_market['Dubai']['diff'].toFixed(2))[2] + ", " + set_color_tag_plusminus(hourly_market['Dubai']['rate'].toFixed(2))[2] + "%)\n"
-  shareText += "ㆍ브렌트유 : " + hourly_market['YF_Brent']['value'].toLocaleString(undefined, {minimumFractionDigits:2})  + " 달러/배럴 (" + set_color_tag(hourly_market['YF_Brent']['diff'].toFixed(2))[2] + ", " + set_color_tag_plusminus(hourly_market['YF_Brent']['rate'].toFixed(2))[2] + "%)\n"
+  shareText += "ㆍ서부텍사스유 : " + _safeLocale(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['value'], 2)  + " 달러/배럴 (" + set_color_tag(_safeFixed(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['diff'], 2))[2] + ", " + set_color_tag_plusminus(_safeFixed(hourly_market['YF_WTI'] && hourly_market['YF_WTI']['rate'], 2))[2] + "%)\n"
+  shareText += "ㆍ두바이유 : " + _safeLocale(hourly_market['Dubai'] && hourly_market['Dubai']['value'], 2)  + " 달러/배럴 (" + set_color_tag(_safeFixed(hourly_market['Dubai'] && hourly_market['Dubai']['diff'], 2))[2] + ", " + set_color_tag_plusminus(_safeFixed(hourly_market['Dubai'] && hourly_market['Dubai']['rate'], 2))[2] + "%)\n"
+  shareText += "ㆍ브렌트유 : " + _safeLocale(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['value'], 2)  + " 달러/배럴 (" + set_color_tag(_safeFixed(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['diff'], 2))[2] + ", " + set_color_tag_plusminus(_safeFixed(hourly_market['YF_Brent'] && hourly_market['YF_Brent']['rate'], 2))[2] + "%)\n"
   shareText += "\n"   
 
   addon_html += "</div>"

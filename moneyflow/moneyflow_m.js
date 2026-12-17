@@ -728,11 +728,15 @@ Dubai_val_arr.push(hourly_market['Dubai']['value'])
 addon_html += "<div class='graph_item'>"
   addon_html += "<div class='subRegion_title'>"
   addon_html += "<div class='subRegion_name'>두바이유</div>"
-  val_direction = get_direction(hourly_market['Dubai']['rate'])
+  var _safeFixedDubai = function (v) {
+    var n = Number(v);
+    return (v !== null && v !== undefined && Number.isFinite(n)) ? n.toFixed(2) : "0.00";
+  };
+  val_direction = get_direction(hourly_market['Dubai'] && hourly_market['Dubai']['rate'])
     addon_html += "<div class='subValue3'>"
-      addon_html += "<div class = 'current_val2'>" + set_color_tag2(hourly_market['Dubai']['value'].toFixed(2), val_direction) + "</span><span class='unit2'> 달러/배럴</span></div>"
-      addon_html += "<div class = 'gap_val2'>" + set_color_tag(hourly_market['Dubai']['diff'].toFixed(2))[0] + "</span></div>"
-      addon_html += "<div class = 'rate_val2'>" + set_color_tag_plusminus(hourly_market['Dubai']['rate'].toFixed(2))[0] + "%</span></div>"
+      addon_html += "<div class = 'current_val2'>" + set_color_tag2(_safeFixedDubai(hourly_market['Dubai'] && hourly_market['Dubai']['value']), val_direction) + "</span><span class='unit2'> 달러/배럴</span></div>"
+      addon_html += "<div class = 'gap_val2'>" + set_color_tag(_safeFixedDubai(hourly_market['Dubai'] && hourly_market['Dubai']['diff']))[0] + "</span></div>"
+      addon_html += "<div class = 'rate_val2'>" + set_color_tag_plusminus(_safeFixedDubai(hourly_market['Dubai'] && hourly_market['Dubai']['rate']))[0] + "%</span></div>"
     addon_html += "</div>"
   addon_html += "</div>"
 

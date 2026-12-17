@@ -810,10 +810,13 @@ var _rrComplexLikeRequest = 0;
 
 function setComplexLike(complexCode, aptName) {
 	var request = ++_rrComplexLikeRequest;
-	var region = selectedSubRegion;
-	var hasUser = login_status && temp_uid && temp_uid !== "abcdefghijklmnopqrstuvwxyz";
-	var totalRef = firebase.database().ref().child("realrankus_complex_like_total").child(region).child("complex_" + complexCode);
-	var userRef = hasUser ? comment_db.collection("realrankus_complex_like").doc(region).collection(complexCode).doc(temp_uid) : null;
+	var region = String(selectedSubRegion || "").trim();
+	var codeKey = String(complexCode || "").trim();
+	var uidKey = String(temp_uid || "").trim();
+	if (!region || !codeKey || typeof firebase === "undefined" || !firebase.database) return;
+	var hasUser = Boolean(login_status && uidKey && uidKey !== "abcdefghijklmnopqrstuvwxyz" && typeof comment_db !== "undefined" && comment_db);
+	var totalRef = firebase.database().ref().child("realrankus_complex_like_total").child(region).child("complex_" + codeKey);
+	var userRef = hasUser ? comment_db.collection("realrankus_complex_like").doc(region).collection(codeKey).doc(uidKey) : null;
 	var $card = $("#complex_like_num_living_" + complexCode).closest(".card");
 	_rrComplexLikeReady = false;
 	detail_loading = true;
