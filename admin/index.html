@@ -347,7 +347,10 @@
 
       function verifyAndRedirect(user) {
         if (!user) return false;
-        if (user.uid === auth_uid && (!auth_id || user.email === auth_id)) {
+        var allowed = typeof isAllowedAdminUser === "function"
+          ? isAllowedAdminUser(user)
+          : (user.uid === auth_uid && (!auth_id || user.email === auth_id));
+        if (allowed) {
           showStatus("success", "관리자 인증 완료! 대시보드로 이동합니다...");
           window.location.replace("./dashboard.html");
           return true;
@@ -380,7 +383,10 @@
 
       // 1) 이미 Firebase Auth에 관리자로 로그인되어 있으면 즉시 입장
       firebase.auth().onAuthStateChanged(function (user) {
-        if (user && user.uid === auth_uid) {
+        var allowed = typeof isAllowedAdminUser === "function"
+          ? isAllowedAdminUser(user)
+          : (user && user.uid === auth_uid);
+        if (allowed) {
           window.location.replace("./dashboard.html");
         }
       });

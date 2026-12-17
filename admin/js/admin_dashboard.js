@@ -551,8 +551,11 @@
   // =========================================================================
   firebase.auth().onAuthStateChanged((user) => {
     const expectedUid = typeof auth_uid !== "undefined" ? auth_uid : "";
+    const allowed = typeof isAllowedAdminUser === "function"
+      ? isAllowedAdminUser(user)
+      : (!!user && user.uid === expectedUid);
 
-    if (!user || user.uid !== expectedUid) {
+    if (!allowed) {
       window.location.replace("./index.html");
       return;
     }
@@ -2751,10 +2754,11 @@
   // =========================================================================
   function populateSecurityRulesSnippet() {
     const uid = typeof auth_uid !== "undefined" ? auth_uid : "YOUR_ADMIN_UID";
+    const adminRule = `auth != null && (auth.uid === '${uid}' || auth.token.email === 'aptranking@gmail.com' || auth.token.email === 'anitooni@gmail.com' || auth.token.email === 'anitooni82@naver.com')`;
     const snippet = `{
   "rules": {
     "AdminMetrics": {
-      ".read": "auth != null && auth.uid === '${uid}'",
+      ".read": "${adminRule}",
       "daily": {
         "$date": {
           "service_stats": {
@@ -2805,7 +2809,7 @@
       }
     },
     "pred_shares": {
-      ".read": "auth != null && auth.uid === '${uid}'",
+      ".read": "${adminRule}",
       "$shareId": {
         ".read": true,
         ".write": "auth != null || !data.exists()",
@@ -2817,11 +2821,15 @@
       }
     },
     "users_moved": {
-      ".read": "auth != null && auth.uid === '${uid}'",
+      ".read": "${adminRule}",
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.uid === '${uid}')",
-        ".write": "auth != null && (auth.uid === $uid || auth.uid === '${uid}')"
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === '${uid}' || auth.token.email === 'aptranking@gmail.com' || auth.token.email === 'anitooni@gmail.com' || auth.token.email === 'anitooni82@naver.com')",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === '${uid}' || auth.token.email === 'aptranking@gmail.com' || auth.token.email === 'anitooni@gmail.com' || auth.token.email === 'anitooni82@naver.com')"
       }
+    },
+    "users_withdrawn": {
+      ".read": "${adminRule}",
+      ".write": "${adminRule}"
     }
   }
 }`;

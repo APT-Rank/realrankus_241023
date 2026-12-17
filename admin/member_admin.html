@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>리얼랭커스 회원 관리 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261214_01" />
+
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <script src="./js/admin_auth.js"></script>
+
+  <style>
+    .member-main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+    }
+
+    .member-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .member-tab-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      gap: 4px;
+    }
+
+    .member-tab-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .member-tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .member-tab-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .member-tab-btn.active .member-tab-badge {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .member-tab-btn[data-mode="withdrawn"].active .member-tab-badge {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .member-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .member-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .member-kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .member-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .member-kpi-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .member-toolbar {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .member-toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1 1 560px;
+    }
+
+    .member-toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .member-search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 210px;
+    }
+
+    .member-search-wrap i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .member-search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 32px 0 34px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 13px;
+      color: #0f172a;
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .member-search-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .member-search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+      display: none;
+    }
+
+    .member-select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .member-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .member-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .member-btn.primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .member-btn.primary:hover {
+      background: #1e40af;
+    }
+
+    .member-btn.success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+
+    .member-btn.success:hover {
+      background: #047857;
+    }
+
+    .member-btn.danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .member-btn.danger:hover {
+      background: #b91c1c;
+    }
+
+    .member-btn.sm {
+      height: 29px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+
+    .member-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .member-table-head-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #475569;
+    }
+
+    .member-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .member-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 920px;
+    }
+
+    .member-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .member-table th.sortable {
+      cursor: pointer;
+    }
+
+    .member-table th.sortable:hover {
+      color: #0f172a;
+      background: #f1f5f9;
+    }
+
+    .member-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      vertical-align: middle;
+    }
+
+    .member-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .member-name-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .member-nick {
+      font-weight: 700;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .member-sub {
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    .uid-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      display: inline-block;
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .prov-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .prov-NAVER { background: #dcfce7; color: #15803d; }
+    .prov-KAKAO { background: #fef9c3; color: #854d0e; }
+    .prov-APPLE { background: #e2e8f0; color: #0f172a; }
+    .prov-UNKNOWN { background: #f1f5f9; color: #64748b; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-pill.ok { background: #ecfdf5; color: #047857; }
+    .status-pill.warn { background: #fef3c7; color: #b45309; }
+    .status-pill.blocked { background: #fee2e2; color: #b91c1c; }
+    .status-pill.withdrawn { background: #f1f5f9; color: #475569; }
+
+    .ticket-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .memo-preview {
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .member-pagination {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 12.5px;
+      color: #475569;
+    }
+
+    .page-btns {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .member-empty {
+      padding: 48px 16px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13.5px;
+    }
+
+    .member-alert-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      display: none;
+    }
+
+    /* 모달 */
+    .member-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .member-modal-backdrop.open {
+      display: flex;
+    }
+
+    .member-modal {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .member-modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .member-modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .member-modal-close {
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .member-modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-section {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #ffffff;
+    }
+
+    .modal-section.danger-zone {
+      border-color: #fecaca;
+      background: #fff7f7;
+    }
+
+    .modal-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modal-section.danger-zone .modal-section-title {
+      color: #b91c1c;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      font-size: 12.5px;
+    }
+
+    .info-item-label {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .info-item-val {
+      color: #0f172a;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .form-input, .form-textarea {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: #0f172a;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .form-textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .quick-ticket-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .section-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .legal-note {
+      font-size: 11.5px;
+      color: #7f1d1d;
+      background: #fee2e2;
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .member-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 3000;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    }
+
+    .member-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1100px) {
+      .member-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .member-main {
+        padding: 14px 12px 48px;
+      }
+      .member-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .info-grid, .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 관리자 인증 게이트 -->
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+    <div style="font-size: 12px; color: #64748b;">리얼랭커스 전용 회원 관리 (1인 전용)</div>
+  </div>
+
+  <div id="memberApp" style="display: none;">
+    <!-- 상단 네비게이션 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title">리얼랭커스 회원 관리</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
+          <a href="./dashboard.html" class="nav-pill"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
+          <a href="./member_admin.html" class="nav-pill active"><i class="fa-solid fa-users-gear"></i> 회원 관리</a>
+          <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
+          <a href="./admin_db_up.html" class="nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="member-main">
+      <!-- 권한/읽기 오류 알림 배너 -->
+      <div id="readErrorBanner" class="member-alert-banner"></div>
+
+      <!-- 활성 회원 / 탈퇴 분리보관 탭 -->
+      <div class="member-tabs">
+        <div class="member-tab-group" role="tablist">
+          <button type="button" class="member-tab-btn active" data-mode="active" role="tab" aria-selected="true">
+            <i class="fa-solid fa-users"></i> 활성 회원
+            <span class="member-tab-badge" id="badgeActiveCount">0</span>
+          </button>
+          <button type="button" class="member-tab-btn" data-mode="withdrawn" role="tab" aria-selected="false">
+            <i class="fa-solid fa-box-archive"></i> 탈퇴 회원 (분리보관)
+            <span class="member-tab-badge" id="badgeWithdrawnCount">0</span>
+          </button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="lastLoadedText" style="font-size:12px; color:#64748b;">대기 중</span>
+          <button type="button" class="member-btn" id="btnRefreshMembers"><i class="fa-solid fa-rotate"></i> 새로고침</button>
+          <button type="button" class="member-btn success" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> CSV 내보내기</button>
+        </div>
+      </div>
+
+      <!-- KPI 요약 카드 -->
+      <section class="member-kpi-grid" id="memberKpiGrid">
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>전체 활성 회원</span><i class="fa-solid fa-users" style="color:#2563eb;"></i></div>
+          <div class="member-kpi-val" id="kpiTotal">-</div>
+          <div class="member-kpi-sub">users_moved 기준</div>
+        </div>
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>네이버 / 카카오 / 애플</span><i class="fa-solid fa-right-to-bracket" style="color:#16a34a;"></i></div>
+          <div class="member-kpi-val" id="kpiProviders" style="font-size:17px; padding-top:4px;">-</div>
+          <div class="member-kpi-sub" id="kpiProviderSub">로그인 수단 분포</div>
+        </div>
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>가격예측 열람 회원</span><i class="fa-solid fa-ticket" style="color:#7c3aed;"></i></div>
+          <div class="member-kpi-val" id="kpiUnlockedUsers">-</div>
+          <div class="member-kpi-sub" id="kpiUnlockedSub">누적 열람 이력 보유</div>
+        </div>
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>보너스 조회권 보유</span><i class="fa-solid fa-gift" style="color:#0891b2;"></i></div>
+          <div class="member-kpi-val" id="kpiBonusUsers">-</div>
+          <div class="member-kpi-sub" id="kpiBonusSub">총 보너스 합계</div>
+        </div>
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>차단 / 프로필 누락</span><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i></div>
+          <div class="member-kpi-val" id="kpiIssues" style="font-size:18px; padding-top:3px;">-</div>
+          <div class="member-kpi-sub">관리 확인 필요</div>
+        </div>
+        <div class="member-kpi-card">
+          <div class="member-kpi-label"><span>탈퇴 분리보관</span><i class="fa-solid fa-box-archive" style="color:#dc2626;"></i></div>
+          <div class="member-kpi-val" id="kpiWithdrawn">-</div>
+          <div class="member-kpi-sub">users_withdrawn 기준</div>
+        </div>
+      </section>
+
+      <!-- 검색 · 필터 · 정렬 툴바 -->
+      <section class="member-toolbar">
+        <div class="member-toolbar-left">
+          <div class="member-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="memberSearchInput" class="member-search-input" placeholder="닉네임, 이름, 이메일, UID, 연락처, 관리자 메모 검색..." />
+            <button type="button" id="btnClearSearch" class="member-search-clear" aria-label="검색어 지우기"><i class="fa-solid fa-circle-xmark"></i></button>
+          </div>
+          <select id="providerFilter" class="member-select" title="로그인 수단 필터">
+            <option value="ALL">로그인 수단: 전체</option>
+            <option value="NAVER">NAVER</option>
+            <option value="KAKAO">KAKAO</option>
+            <option value="APPLE">APPLE</option>
+            <option value="UNKNOWN">미상/누락</option>
+          </select>
+          <select id="statusFilter" class="member-select" title="상태 필터">
+            <option value="ALL">상태: 전체</option>
+            <option value="NORMAL">정상 회원</option>
+            <option value="BLOCKED">댓글 차단 회원</option>
+            <option value="MISSING_PROFILE">프로필 누락</option>
+            <option value="HAS_BONUS">보너스 조회권 보유</option>
+            <option value="HAS_MEMO">관리자 메모 있음</option>
+          </select>
+        </div>
+        <div class="member-toolbar-right">
+          <select id="sortField" class="member-select" title="정렬 기준">
+            <option value="recent">정렬: 최근 활동/리필순</option>
+            <option value="nickname">정렬: 닉네임순</option>
+            <option value="name">정렬: 이름순</option>
+            <option value="email">정렬: 이메일순</option>
+            <option value="provider">정렬: 로그인 수단순</option>
+            <option value="tickets">정렬: 보유 조회권순</option>
+            <option value="unlocked">정렬: 열람 단지 수순</option>
+            <option value="accused">정렬: 피신고 수순</option>
+          </select>
+          <button type="button" id="btnSortDir" class="member-btn" title="정렬 방향 전환">
+            <i class="fa-solid fa-arrow-down-wide-short"></i> <span>내림차순</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 회원 목록 테이블 -->
+      <section class="member-card">
+        <div class="member-table-head-bar">
+          <div>검색 결과 <strong id="filteredCountText">0</strong>명</div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label for="pageSizeSelect" style="font-size:12px;">페이지당</label>
+            <select id="pageSizeSelect" class="member-select" style="height:28px; font-size:12px;">
+              <option value="30">30명</option>
+              <option value="50" selected>50명</option>
+              <option value="100">100명</option>
+            </select>
+          </div>
+        </div>
+        <div class="member-table-wrap">
+          <table class="member-table" id="memberTable">
+            <thead id="memberTableHead"></thead>
+            <tbody id="memberTableBody">
+              <tr><td colspan="9" class="member-empty">회원 데이터를 불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="member-pagination">
+          <div id="paginationInfo">0 - 0 / 0명</div>
+          <div class="page-btns">
+            <button type="button" class="member-btn sm" id="btnPrevPage"><i class="fa-solid fa-chevron-left"></i> 이전</button>
+            <span id="pageNumberText" style="font-weight:700; padding:0 6px;">1 / 1</span>
+            <button type="button" class="member-btn sm" id="btnNextPage">다음 <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 회원 상세 / 관리 모달 -->
+  <div class="member-modal-backdrop" id="memberModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalMemberTitle">
+    <div class="member-modal">
+      <div class="member-modal-header">
+        <div class="member-modal-title" id="modalMemberTitle">
+          <i class="fa-solid fa-user-gear" style="color:#1d4ed8;"></i>
+          <span>회원 상세 관리</span>
+        </div>
+        <button type="button" class="member-modal-close" id="btnCloseMemberModal" aria-label="닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="member-modal-body" id="memberModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div class="member-toast" id="memberToast"></div>
+
+  <script src="./js/member_admin.js?v=20261218_01"></script>
+</body>
+
+</html>

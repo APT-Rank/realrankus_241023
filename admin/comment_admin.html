@@ -58,6 +58,7 @@
       </div>
       <nav class="admin-nav-links">
         <a href="./dashboard.html" class="admin-nav-pill"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
+        <a href="./member_admin.html" class="admin-nav-pill"><i class="fa-solid fa-users-gear"></i> 회원 관리</a>
         <a href="./comment_admin.html" class="admin-nav-pill active"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
         <a href="./admin_db_up.html" class="admin-nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
         <button type="button" class="admin-nav-pill" onclick="firebase.auth().signOut().then(function(){location.replace('./index.html')})"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
@@ -170,7 +171,10 @@
         // https://firebase.google.com/docs/reference/js/v8/firebase.User
         var uid = user.uid;
         var user_id = user.email
-        if (user.uid === auth_uid) {
+        var allowed = typeof isAllowedAdminUser === "function"
+          ? isAllowedAdminUser(user)
+          : (user.uid === auth_uid);
+        if (allowed) {
         }
         else {
           alert("권한이 없는 사용자 입니다")
