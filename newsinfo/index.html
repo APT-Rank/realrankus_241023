@@ -89,7 +89,7 @@
   <script src="../js/share.js?v=20261103_1" type="text/javascript" charset='utf-8'></script>
   <script src="../js/share_hub_client.js?v=20261215_01"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
-  <script src="../js/ad_aptrank_news.js" type="text/javascript"></script>
+  <script src="../js/ad_aptrank_news.js?v=20261218_05" type="text/javascript"></script>
   <script src="../js/i18n.js?v=20260607"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
@@ -119,7 +119,7 @@
   .news-controls-backdrop {
     display: none;
   }
-  .mobile-news-filter-fab {
+  .mobile-news-floating-dock {
     display: none;
   }
   @media (max-width: 799px) {
@@ -179,30 +179,119 @@
       justify-content: center;
       font-size: 13px;
     }
-    .mobile-news-filter-fab {
+    .mobile-news-floating-dock {
       position: fixed;
       left: 50%;
       bottom: calc(64px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       z-index: 1050;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
+      gap: 6px;
+      max-width: calc(100vw - 16px);
+      pointer-events: none;
+    }
+    .mobile-news-filter-fab {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      flex: 0 1 auto;
       height: 40px;
-      padding: 0 16px;
-      border: none;
+      padding: 4px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.94);
-      color: #FFFFFF;
-      font-size: 12.5px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+      box-sizing: border-box;
+      pointer-events: auto;
+    }
+    .mobile-news-cat-strip {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      min-width: 0;
+    }
+    .mobile-news-cat-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .mobile-news-cat-btn {
+      height: 32px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #CBD5E1;
+      font-size: 11.5px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .mobile-news-cat-btn.active {
+      background: #E43B46;
+      color: #FFFFFF;
+    }
+    .mobile-news-dock-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+    .mobile-news-sort-btn {
+      height: 32px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .mobile-news-sort-btn i {
+      color: #F87171;
+      font-size: 10.5px;
+    }
+    .mobile-news-top-fab {
+      width: 0;
+      height: 40px;
+      margin-left: -6px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.94);
+      color: #FFFFFF;
+      font-size: 14px;
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
       cursor: pointer;
-      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      opacity: 0;
+      transform: scale(0.7);
+      pointer-events: none;
+      transition: width 0.22s ease, margin-left 0.22s ease, opacity 0.22s ease, transform 0.22s ease;
     }
-    .mobile-news-filter-fab i {
-      color: #F87171;
-      font-size: 12px;
+    .mobile-news-top-fab.visible {
+      width: 40px;
+      margin-left: 0;
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
     }
   }
   .news-topic-tabs {
@@ -330,22 +419,23 @@
     margin: 0 !important;
     width: 100% !important;
     height: auto !important;
-    min-height: 70px;
-    padding: 12px 14px !important;
+    min-height: 58px !important;
+    padding: 10px 14px !important;
     border-radius: 0 !important;
-    background: #F8FAFC !important;
+    background: rgba(0, 0, 0, 0.07) !important;
     border: none !important;
     border-bottom: 1px solid #E2E8F0 !important;
     box-shadow: none !important;
     box-sizing: border-box;
-    grid-template-columns: 1fr auto;
-    gap: 12px;
+    grid-template-columns: 1fr !important;
+    align-items: center;
+    gap: 0;
     cursor: pointer;
     transition: background 0.12s ease;
   }
   #themeDataList .partBox:hover,
   #partSelect.partBox:hover {
-    background: #F1F5F9 !important;
+    background: rgba(0, 0, 0, 0.11) !important;
   }
   #themeDataList .partBox #partText,
   #themeDataList .partBox #partDefaultText {
@@ -360,34 +450,24 @@
     font-size: 11px !important;
     font-weight: 700;
     color: #64748B !important;
-    margin-bottom: 4px;
+    line-height: 1.3;
+    margin-bottom: 3px;
   }
   #themeDataList .partBox #partTitle {
     text-align: left !important;
     padding: 0 !important;
-    font-size: 14px !important;
+    font-size: 13.5px !important;
     font-weight: 700 !important;
     color: #0F172A !important;
-    line-height: 1.45;
-    margin-bottom: 3px;
+    line-height: 1.35;
+    margin-bottom: 0;
   }
   #themeDataList .partBox #partInfo {
-    text-align: left !important;
-    padding: 0 !important;
-    font-size: 12px !important;
-    color: #475569 !important;
-    line-height: 1.45;
+    display: none !important;
   }
-  #themeDataList .partBox #partImage {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 !important;
-  }
-  #themeDataList .partBox #partImage img {
-    max-height: 52px;
-    border-radius: 8px;
-    object-fit: contain;
+  #themeDataList .partBox #partImage,
+  #partSelect.partBox #partImage {
+    display: none !important;
   }
   .themeListBox.newsCardItem .news_title {
     line-height: 1.48;
@@ -410,22 +490,25 @@
     font-size: 13.5px;
   }
 
-  /* 인페이지 슬라이드업 기사 리더 시트 (방안 A) */
+  /* 인페이지 슬라이드업 기사 리더 시트 (방안 A - 열기/닫기 60fps 슬라이드+페이드 애니메이션) */
   .news-reader-overlay {
     position: fixed;
     inset: 0;
     z-index: 2500;
     background: rgba(15, 23, 42, 0.55);
-    display: none;
+    display: flex;
     align-items: flex-end;
     justify-content: center;
     padding: 0;
     opacity: 0;
-    transition: opacity 0.2s ease;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0.24s ease;
   }
   .news-reader-overlay.open {
-    display: flex;
     opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
   .news-reader-sheet {
     width: 100%;
@@ -436,12 +519,15 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transform: translateY(24px);
-    transition: transform 0.22s ease;
+    transform: translate3d(0, 100%, 0);
+    opacity: 0.96;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    will-change: transform, opacity;
     box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.24);
   }
   .news-reader-overlay.open .news-reader-sheet {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
   }
   @media (min-width: 768px) {
     .news-reader-overlay {
@@ -451,6 +537,12 @@
     .news-reader-sheet {
       border-radius: 16px;
       max-height: 80vh;
+      transform: translate3d(0, 22px, 0) scale(0.97);
+      opacity: 0;
+    }
+    .news-reader-overlay.open .news-reader-sheet {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
     }
   }
   .news-reader-handle {
@@ -715,11 +807,26 @@
     </div>
   </div>
 
-  <!-- 모바일 하단 플로팅 필터 버튼 -->
-  <button type="button" class="mobile-news-filter-fab" id="btnMobileNewsFilter" aria-label="뉴스 주제 및 정렬 열기">
-    <i class="fa-solid fa-sliders"></i>
-    <span id="mobileNewsFilterLabel">#전체 / 주목도순 / 0건</span>
-  </button>
+  <!-- 모바일 하단 중앙 한 줄 플로팅 카테고리 + 정렬 바 & 우측 최상단 이동 버튼 -->
+  <div class="mobile-news-floating-dock" id="mobileNewsFloatingDock">
+    <div class="mobile-news-filter-fab" id="btnMobileNewsFilter" role="toolbar" aria-label="뉴스 카테고리 및 정렬">
+      <div class="mobile-news-cat-strip" id="mobileNewsCatStrip" role="tablist">
+        <button type="button" class="mobile-news-cat-btn active" data-cat="all">전체</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="real_estate">부동산</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="presale">청약</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="policy">정책</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="macro">금리</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="market">증시</button>
+      </div>
+      <span class="mobile-news-dock-sep" aria-hidden="true"></span>
+      <button type="button" class="mobile-news-sort-btn" id="btnMobileNewsSort" aria-label="정렬 전환">
+        <i class="fa-solid fa-fire"></i><span>주목</span>
+      </button>
+    </div>
+    <button type="button" class="mobile-news-top-fab" id="btnMobileNewsTop" aria-label="최상단으로 이동" title="맨 위로">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
+  </div>
 
   <!-- Vertically centered scrollable modal -->
   <!-- Button trigger modal -->
@@ -1032,13 +1139,19 @@
     }
 
     $("#newsReaderTitle").text(item.title);
-    $("#newsReaderSub").html("<span><strong>" + escNewsHtml(item.source) + "</strong></span><span>·</span><span>" + escNewsHtml(item.formattedDate) + "</span>");
+    $("#newsReaderSub").html("<span><strong>" + escNewsHtml(item.source) + "</strong></span><span>|</span><span>" + escNewsHtml(item.formattedDate) + "</span>");
 
     var kws = (Array.isArray(item.keywords) && item.keywords.length) ? item.keywords : extractClientKeywords(item.title, item.description);
     $("#newsReaderKeywords").html(kws.map(function (k) { return "<span class='news-reader-kw'>#" + escNewsHtml(k) + "</span>"; }).join(""));
 
-    var richBody = (item.ogDescription && item.ogDescription.length > (item.description || "").length)
-      ? item.ogDescription
+    var isMojibake = function (s) {
+      if (!s) return false;
+      var m = String(s).match(/[\u00C0-\u00FF]/g);
+      return !!(m && m.length >= 4 && (m.length / s.length) > 0.08);
+    };
+    var cleanOgDesc = (item.ogDescription && !isMojibake(item.ogDescription)) ? item.ogDescription : "";
+    var richBody = (cleanOgDesc && cleanOgDesc.length > (item.description || "").length)
+      ? cleanOgDesc
       : (item.description || "요약 내용이 없습니다. 아래 원문 기사 보기에서 전체 기사를 확인해 주세요.");
     $("#newsReaderSummary").text(richBody);
 
@@ -1155,10 +1268,16 @@
   }
 
   function updateMobileNewsFilterLabel(count) {
-    var catText = NEWS_CAT_LABELS[newsState.category] || "#전체";
-    var sortText = newsState.sort === "latest" ? "최신순" : "주목도순";
-    var cnt = typeof count === "number" ? count : (Array.isArray(newsState.filtered) ? newsState.filtered.length : 0);
-    $("#mobileNewsFilterLabel").text(catText + " / " + sortText + " / " + cnt + "건");
+    $(".mobile-news-cat-btn").removeClass("active");
+    $(".mobile-news-cat-btn[data-cat='" + newsState.category + "']").addClass("active");
+    var sortBtn = $("#btnMobileNewsSort");
+    if (sortBtn.length) {
+      if (newsState.sort === "latest") {
+        sortBtn.html("<i class='fa-regular fa-clock'></i><span>최신</span>");
+      } else {
+        sortBtn.html("<i class='fa-solid fa-fire'></i><span>주목</span>");
+      }
+    }
   }
 
   function openMobileNewsFilter() {
@@ -1175,17 +1294,23 @@
     if (window.__rrNewsControlsBound) return;
     window.__rrNewsControlsBound = true;
 
-    $("#btnMobileNewsFilter").on("click", function () {
-      if ($("#newsControlsWrap").hasClass("mobile-open")) closeMobileNewsFilter();
-      else openMobileNewsFilter();
-    });
     $("#btnCloseMobileNewsFilter, #newsControlsBackdrop").on("click", closeMobileNewsFilter);
+    $("#btnMobileNewsTop").on("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    window.addEventListener("scroll", function () {
+      var topBtn = document.getElementById("btnMobileNewsTop");
+      if (!topBtn) return;
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      if (y > 260) topBtn.classList.add("visible");
+      else topBtn.classList.remove("visible");
+    }, { passive: true });
 
-    $(document).on("click", ".news-topic-tab", function () {
+    $(document).on("click", ".news-topic-tab, .mobile-news-cat-btn", function () {
       var cat = $(this).attr("data-cat") || "all";
       newsState.category = cat;
-      $(".news-topic-tab").removeClass("active");
-      $(this).addClass("active");
+      $(".news-topic-tab, .mobile-news-cat-btn").removeClass("active");
+      $(".news-topic-tab[data-cat='" + cat + "'], .mobile-news-cat-btn[data-cat='" + cat + "']").addClass("active");
       updateMobileNewsFilterLabel();
       renderNewsList();
       closeMobileNewsFilter();
@@ -1200,6 +1325,16 @@
       updateMobileNewsFilterLabel();
       renderNewsList();
       closeMobileNewsFilter();
+    });
+
+    $("#btnMobileNewsSort").on("click", function () {
+      var nextSort = newsState.sort === "latest" ? "attention" : "latest";
+      newsState.sort = nextSort;
+      $(".news-sort-btn").removeClass("active");
+      $(".news-sort-btn[data-sort='" + nextSort + "']").addClass("active");
+      updateMobileNewsFilterLabel();
+      renderNewsList();
+      scrollUp();
     });
 
     $("#newsSearchInput").on("input", function () {
@@ -1254,25 +1389,25 @@
 
         var buildDate = newsData['lastBuildDate']
         formatted_build_date = buildDate ? dateFormat(buildDate) : today_str;
-        $("#weight").html("업데이트 : " + formatted_build_date + " | 주요 언론 · 멀티소스 큐레이션 (" + itemNum + "건)")
+        $("#weight").html("업데이트 : " + formatted_build_date + " | 주요 언론 멀티소스 큐레이션 (" + itemNum + "건)")
 
         newsState.items = rawItems.map(function (raw, idx) {
           var cleanTitle = stripNewsTags(raw["title"]);
-          var cleanDesc = stripNewsTags(raw["description"]);
+          var cleanDesc = stripNewsTags(raw["description"]).replace(/\s*보도\s*[·ㆍ]\s*/g, " 보도, ");
           var pubDate = raw["pubDate"] || "";
           var formattedDate = pubDate ? dateFormat(pubDate) : "";
           var pubTs = Number(raw["pubTs"] || 0) || (pubDate ? Date.parse(pubDate) || 0 : 0);
           var link = String(raw["link"] || raw["originallink"] || "").replace(/^http:/i, "https:");
           var origLink = String(raw["originallink"] || link).replace(/^http:/i, "https:");
           var cat = raw["category"] || inferLegacyCategory(cleanTitle, cleanDesc);
-          var catLabel = raw["categoryLabel"] || NEWS_CAT_LABELS[cat] || "부동산·시세";
+          var catLabel = raw["categoryLabel"] || NEWS_CAT_LABELS[cat] || "#부동산, 시세";
           var source = raw["source"] || "네이버뉴스";
           var relatedCount = Number(raw["relatedCount"] || 1);
           var attentionScore = Number(raw["attentionScore"] || (rawItems.length - idx));
           var isHot = Boolean(raw["isHot"]) || relatedCount >= 2;
 
-          shareText += "ㆍ" + cleanTitle + "\n\n";
-          if (idx < 10) kakaoShareText += "ㆍ" + cleanTitle + "\n\n";
+          shareText += "- " + cleanTitle + "\n\n";
+          if (idx < 10) kakaoShareText += "- " + cleanTitle + "\n\n";
 
           return {
             title: cleanTitle,
@@ -1431,7 +1566,7 @@
           // 언론사 + 주목 여부 서브라인
           ctx.fillStyle = "#64748B";
           ctx.font = "600 16px " + fontSans;
-          var sub = (it.source || "뉴스") + (it.isHot ? "  ·  주목 이슈" : "") + (it.formattedDate ? "  ·  " + it.formattedDate : "");
+          var sub = (it.source || "뉴스") + (it.isHot ? "  |  주목 이슈" : "") + (it.formattedDate ? "  |  " + it.formattedDate : "");
           ctx.fillText(sub, 108, y + 60);
 
           if (idx < top5.length - 1) {
@@ -1458,7 +1593,7 @@
         });
         ctx.fillStyle = "#E2E8F0";
         ctx.font = "600 18px " + fontSans;
-        ctx.fillText(mktParts.length ? mktParts.join("   |   ") : "부동산 · 정책 · 금리 · 증시 핵심 주목 뉴스", 52, H - 25);
+        ctx.fillText(mktParts.length ? mktParts.join("   |   ") : "부동산, 정책, 금리, 증시 핵심 주목 뉴스", 52, H - 25);
 
         ctx.fillStyle = "#F87171";
         ctx.font = "700 18px " + fontSans;
@@ -1485,7 +1620,7 @@
     try {
       var catLabel = NEWS_CAT_LABELS[newsState.category] || "#전체";
       var list = (newsState.filtered && newsState.filtered.length) ? newsState.filtered : newsState.items;
-      var topTitle = list[0] ? list[0].title : "오늘의 핵심 부동산·경제 뉴스";
+      var topTitle = list[0] ? list[0].title : "오늘의 핵심 부동산, 경제 뉴스";
       var ogTitle = "리얼랭커스 NEWS " + catLabel + " (" + today_str + ")";
       var ogDesc = list.slice(0, 3).map(function (it, i) { return (i + 1) + ". " + it.title; }).join(" / ") || topTitle;
       var fallbackUrl = "https://www.realrankus.com/newsinfo" + (newsState.category !== "all" ? "?cat=" + encodeURIComponent(newsState.category) : "");

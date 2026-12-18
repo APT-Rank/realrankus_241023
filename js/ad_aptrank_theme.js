@@ -126,14 +126,13 @@ function show_partnership(){
       $('#themeDataList').append(part_static_pop2);
     }    
     
-    $('#partSub1').html(sub_title)
-    $('#partTitle').html(part_main_title)
-    if(sub_comment == ""){
-      $('#partInfo').html(cell_num_with_pyphen + " / " + phone_num_with_pyphen)
-    }
-    else{
-      $('#partInfo').html(sub_comment)
-    }
+    var _subMatch = String(sub_title || '').match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+    var _subLabel = _subMatch
+      ? ((String(sub_comment || '리얼랭커스 브리핑').trim() || '리얼랭커스 브리핑') + ' | ' + _subMatch[1] + '년 ' + Number(_subMatch[2]) + '월 ' + Number(_subMatch[3]) + '일')
+      : sub_title;
+    $('#partSub1').html(_subLabel);
+    $('#partTitle').html(part_main_title);
+    $('#partInfo').remove();
 
     if(checkMobile() == 'other'){
       $('#partImage').html("<img src='../ad/image/" + img_url + "' height='70px' style='border-radius: 10px;'>")

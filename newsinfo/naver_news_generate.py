@@ -175,6 +175,25 @@ def _extract_keywords(title, desc, max_k=4):
     return [w for w, _ in ranked[:max_k]]
 
 
+def _has_mojibake(text):
+    if not text:
+        return False
+    # UTF-8 바이트가 ISO-8859-1(Latin-1)로 잘못 디코딩된 깨짐 패턴 감지
+    latin_ext = len(re.findall(r"[\u00C0-\u00FF]", text))
+    return latin_ext >= 4 and (latin_ext / max(1, len(text))) > 0.08
+
+
+def _decode_html_bytes(raw_bytes, header_encoding=None):
+    # [오류] Content-Type에 charset이 없는 언론사 응답을 requests.text로 읽으면 ISO-8859-1로 오디코딩되어 한글 깨짐(mojibake) 발생
+    # [개선방안] raw bytes를 UTF-8 우선 → <meta charset> / cp949 / euc-kr 순으로 안전 디코딩
+    for enc in ("utf-8", "cp949", "euc-kr"):
+        try:
+            return raw_bytes.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw_bytes.decode(header_encoding or "utf-8", errors="ignore")
+
+
 def _fetch_og_preview(url_str):
     if not url_str or "news.google.com" in url_str:
         return "", ""
@@ -182,7 +201,7 @@ def _fetch_og_preview(url_str):
         resp = requests.get(url_str, headers={"User-Agent": "Mozilla/5.0"}, timeout=3)
         if resp.status_code != 200:
             return "", ""
-        head_html = resp.text[:30000]
+        head_html = _decode_html_bytes(resp.content[:40000], resp.encoding)
         soup = BeautifulSoup(head_html, "html.parser")
         og_img = ""
         og_desc = ""
@@ -195,7 +214,9 @@ def _fetch_og_preview(url_str):
                 og_img = ""
         desc_tag = soup.find("meta", property="og:description") or soup.find("meta", attrs={"name": "description"})
         if desc_tag and desc_tag.get("content"):
-            og_desc = _clean_text(desc_tag.get("content"))
+            cand_desc = _clean_text(desc_tag.get("content"))
+            if not _has_mojibake(cand_desc):
+                og_desc = cand_desc
         return og_img, og_desc
     except Exception:
         return "", ""
@@ -283,7 +304,7 @@ def _fetch_google_news_rss(query, max_items=30):
             if desc and source_name and desc.endswith(source_name):
                 desc = desc[: -len(source_name)].strip()
             if not desc or check_similarity(title, desc) > 0.85:
-                desc = f"{source_name or '주요 언론'} 보도 · 원문 기사에서 상세 내용을 확인하세요."
+                desc = f"{source_name or '주요 언론'} 보도, 원문 기사에서 상세 내용을 확인하세요."
             pub_date = elem.findtext("pubDate", "") or ""
             if not title or not link:
                 continue
