@@ -15,6 +15,8 @@
  *   - 메타:   share-meta/{type}/{id}.json (영구 보존, 30일 후 이미지 만료 시 기본 썸네일 폴백)
  */
 
+import { CPX_REGIONS } from "./cpx_regions.js";
+
 const MAX_IMAGE_BYTES = 650 * 1024;
 const SHORT_ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
@@ -118,6 +120,15 @@ const SERVICE_CONFIG = {
     defaultDesc: "지역별 1급지~하위 급지 분포와 대표 동을 한눈에 비교하세요 - 리얼랭커스 CityClass",
     fallbackThumb: "/cityclass/thumbnail_cc.jpg",
     shortPrefix: "/cs/",
+  },
+  theme: {
+    originPath: "/theme/index.html",
+    baseHref: "/theme/",
+    windowVar: "__SHARED_THEME__",
+    defaultTitle: "리얼랭커스 테마검색",
+    defaultDesc: "최고가 대비 변동, 공시가격, 재건축 등 지역별 아파트 테마를 한눈에 비교하세요 - 리얼랭커스",
+    fallbackThumb: "/theme/thumbnail_theme.png",
+    shortPrefix: "/t/",
   },
 };
 
@@ -385,7 +396,7 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme)\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && hubImgMatch) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
@@ -463,6 +474,56 @@ export default {
     const csPage = url.pathname.match(/^\/cs\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && csPage) {
       return handleShortPage(request, env, "classsummary", csPage[1], false);
+    }
+
+    const themePage = url.pathname.match(/^\/t\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && themePage) {
+      return handleShortPage(request, env, "theme", themePage[1], false);
+    }
+
+    // 3-b) 실거래가(/price?cpx=...) 동적 지역명 OG 타이틀 치환
+    if (request.method === "GET" && (url.pathname === "/price" || url.pathname === "/price/" || url.pathname === "/price/index.html")) {
+      const cpx = (url.searchParams.get("cpx") || "").trim();
+      const regionName = cpx ? CPX_REGIONS[cpx] : "";
+      if (regionName) {
+        const originResp = await fetch(`${siteOrigin}/price/index.html`, {
+          headers: { "User-Agent": request.headers.get("User-Agent") || "RealRankus-Price-OG" },
+        });
+        const ct = originResp.headers.get("content-type") || "";
+        if (ct.includes("text/html")) {
+          const dynamicTitle = `리얼랭커스 Price : ${regionName}`;
+          const dynamicDesc = `${regionName} 아파트 실거래가 및 거래량 현황 - 리얼랭커스`;
+          const rewriter = new HTMLRewriter()
+            .on("head", {
+              element(el) { el.prepend('<base href="/price/" />', { html: true }); },
+            })
+            .on("title", {
+              element(el) { el.setInnerContent(dynamicTitle); },
+            })
+            .on('meta[property="og:title"]', {
+              element(el) { el.setAttribute("content", dynamicTitle); },
+            })
+            .on('meta[name="twitter:title"]', {
+              element(el) { el.setAttribute("content", dynamicTitle); },
+            })
+            .on('meta[property="og:description"]', {
+              element(el) { el.setAttribute("content", dynamicDesc); },
+            })
+            .on('meta[name="twitter:description"]', {
+              element(el) { el.setAttribute("content", dynamicDesc); },
+            })
+            .on('meta[property="og:url"]', {
+              element(el) { el.setAttribute("content", url.toString()); },
+            });
+          const outHeaders = new Headers(originResp.headers);
+          outHeaders.set("Cache-Control", "public, max-age=300");
+          return new Response(rewriter.transform(originResp).body, {
+            status: originResp.status,
+            headers: outHeaders,
+          });
+        }
+        return originResp;
+      }
     }
 
     // 4) 헬스체크

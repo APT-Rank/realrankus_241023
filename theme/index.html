@@ -454,15 +454,22 @@
 
     const url = new URL(window.location.href)
     const urlParams = url.searchParams
+    const sharedTheme = window.__SHARED_THEME__ || null
 
-    if(urlParams.has('reg')){
+    if(sharedTheme && sharedTheme.reg){
+      selectedRegion = sharedTheme.reg
+    }
+    else if(urlParams.has('reg')){
       selectedRegion = urlParams.get('reg')
     }
     else if(lastRegion != null){
       selectedRegion = lastRegion
     }
 
-    if(urlParams.has('sub')){
+    if(sharedTheme && sharedTheme.sub){
+      selectedSubRegion = sharedTheme.sub
+    }
+    else if(urlParams.has('sub')){
       selectedSubRegion = urlParams.get('sub')
     }
     else if(lastSubRegion != null){
@@ -474,7 +481,10 @@
       selectedSubRegion = '1168000000_Seoul_Gangnam'
     }    
 
-    if(urlParams.has('theme')){
+    if(sharedTheme && sharedTheme.theme){
+      selectedTheme = sharedTheme.theme
+    }
+    else if(urlParams.has('theme')){
       selectedTheme = urlParams.get('theme')
     }
     else if(lastTheme != null){
