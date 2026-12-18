@@ -1139,7 +1139,7 @@
 
   @media screen and (min-width: 800px){
     body.modal-open {
-      overflow: visible !important;      
+      overflow: hidden !important;      
       padding-right: 0px !important;      
     }
     ::-webkit-scrollbar {

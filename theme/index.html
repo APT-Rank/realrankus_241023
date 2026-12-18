@@ -457,6 +457,46 @@
   }
   .modalScoreLbl { font-size: 11px; color: #64748B; margin-bottom: 2px; }
   .modalScoreVal { font-size: 14px; font-weight: 800; color: #000000; }
+  html {
+    scrollbar-gutter: stable;
+  }
+  html.modal-open,
+  body.modal-open {
+    overflow: hidden !important;
+    padding-right: 0 !important;
+    overscroll-behavior: none;
+  }
+  .modal {
+    overscroll-behavior: contain;
+  }
+  #exampleModal .modal-dialog {
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem);
+    margin: 0.75rem auto;
+  }
+  #exampleModal .modal-content {
+    height: auto;
+    max-height: calc(100dvh - 1.5rem);
+  }
+  #exampleModal .modal-header {
+    padding: 10px 14px;
+  }
+  #exampleModal .modal-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 10px;
+  }
+  #exampleModal .card {
+    margin-bottom: 6px;
+  }
+  #exampleModal .card-body {
+    padding: 10px 12px;
+  }
+  #exampleModal .card-wrapper {
+    height: auto !important;
+    max-height: 28dvh;
+    overflow-y: auto;
+  }
   #footer .modal-footer {
     display: flex;
     align-items: center;
@@ -466,7 +506,7 @@
   }
   .modalFooterLinkGrid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.5fr 1fr;
     gap: 6px;
     flex: 1;
     min-width: 0;
@@ -910,6 +950,7 @@
     regionName = $("#sido option:selected").val();
 
     $('div.modal').on('show.bs.modal', function() {
+      document.documentElement.classList.add('modal-open');
       var modal = this;
       var hash = modal.id;
       window.location.hash = hash;
@@ -921,6 +962,9 @@
     });
 
     $('div.modal').on('hidden.bs.modal', function() {
+      if ($('.modal.show').length === 0) {
+        document.documentElement.classList.remove('modal-open');
+      }
       var hash = this.id;
       history.replaceState('', document.title, window.location.pathname);
     })
@@ -2573,7 +2617,7 @@
     var flyUrl = "https://www.realrankus.com/complex3d/?code=" + encodeURIComponent(String(searchCode)) + "&region=" + encodeURIComponent(String(selectedRegion || ""));
 
     detailHtml += "<div class='modalQuickActions'>";
-    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'><i class='fa-solid fa-bullseye'></i><span>레이더맵</span></button>";
+    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'><i class='fa-solid fa-bullseye'></i><span>리얼레이더맵</span></button>";
     detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + flyUrl + "\", \"_blank\")'><i class='fa-solid fa-cube'></i><span>리얼Fly맵</span></button>";
     detailHtml += "</div>";
     detailHtml += "<div class='modalScoreGrid'>";
@@ -2817,7 +2861,7 @@
     detailHtml += "</div>";
 
     footerHtml += "<div class='modal-footer'>"
-    var shortRankLabel = setGrade(aptrank_value_score) + "랭크";
+    var shortRankLabel = rankAddr + " " + setGrade(aptrank_value_score) + "랭크";
     if(UserAgent.indexOf("inApp")>-1){      
       footerHtml += "<div class='modalFooterLinkGrid'><button type='button' class='goLink_aptrank' onclick='goMap(\"" + sURL + "\")'>" + shortRankLabel + "</button>"
       if(apt_type == "EBYG"){        
@@ -2861,22 +2905,15 @@
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
 
-    if(isMobile){
-      $(".card-wrapper").height(window.innerHeight/3.5)
-    }
-    else{
-      $(".card-wrapper").height(window.innerHeight/2.8)
-    }
-    
     //지도 그리는 함수
     if (isMobile){
       var dw = $(window).width() - 40;
-      //var w = 430;	 
+      var dh = 160;
     }
     else{
-      var dw = 476
-    }    
-    var dh = 200;
+      var dw = 476;
+      var dh = 180;
+    }
 
     var detailMapOptions = {
       center: new naver.maps.LatLng(String(coord_y), String(coord_x)),
@@ -2893,10 +2930,70 @@
     };
 
     var detailMap = new naver.maps.Map('detail_map', detailMapOptions);
-    
+
+    // 리얼랭커스 본 서비스와 동일한 SVG 단지 마커 생성
+    var aptValueNum = parseFloat(aptrank_value_score) || 0;
+    var svg_color = "#a70000";
+    var markerGradeKey = "gradeS";
+    if (aptValueNum >= 70) {
+      svg_color = "#a70000";
+      markerGradeKey = "gradeS";
+    } else if (aptValueNum >= 55) {
+      svg_color = "#F72020";
+      markerGradeKey = "gradeA";
+    } else if (aptValueNum >= 40) {
+      svg_color = "#F36637";
+      markerGradeKey = "gradeB";
+    } else {
+      svg_color = "#ED8618";
+      markerGradeKey = "gradeC";
+    }
+    var markerGradeText = setGrade(aptValueNum);
+    var markerPriceText = "정보없음";
+    var markerAreaText = "--";
+    var recentDealPrice = Number(aptData.data[index]["최근매매가"]);
+    if (recentDealPrice > 0) {
+      markerPriceText = (Math.round(recentDealPrice / 100) / 100).toLocaleString() + "억";
+      var recentArea = aptData.data[index]["최근매매평형"] || (Array.isArray(apt_p) ? apt_p[0] : apt_p);
+      markerAreaText = recentArea ? String(recentArea) : "--";
+    } else if (Array.isArray(cPrice_info) && cPrice_info.length > 0 && cPrice_info[0] && Number(cPrice_info[0][0]) > 0) {
+      markerPriceText = (Number(cPrice_info[0][0]) / 10000).toFixed(1) + "억";
+      markerAreaText = (Array.isArray(apt_p) && apt_p[0]) ? String(apt_p[0]) : "--";
+    } else if (apt_type == "ABYG" || apt_type == "EBYG") {
+      markerPriceText = "분양";
+      markerAreaText = "--";
+    } else if (Number(max_land_price) > 0) {
+      markerPriceText = max_land_price + "억";
+      markerAreaText = "공시가";
+    }
+
+    var svg_loc_detail =
+      '<svg version="1.1" class="detail_marker_' + markerGradeKey + '" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 35 35" width="50" height="50">' +
+      '<defs><style>' +
+      '.detail_marker_' + markerGradeKey + '{fill:' + svg_color + ';}' +
+      '.large_marker_' + markerGradeKey + '{stroke:' + svg_color + ';stroke-width:0.5;}' +
+      '.cls-2{fill:#fff;}' +
+      '.cls-3_text{fill:#fff;font-size:8px;font-weight:600;}' +
+      '.cls-4_text{fill:#000;font-size:7px;font-weight:600;}' +
+      '.cls-5_text{fill:#000;font-size:5px;font-weight:600;}' +
+      '</style></defs>' +
+      '<g class="svg_loc_large">' +
+      '<path class="cls-1 large_marker_' + markerGradeKey + '" d="M.12,12.29V8.81A.88.88,0,0,1,.55,8L15.31.47a3.07,3.07,0,0,1,2.83,0L33,8a.85.85,0,0,1,.43.77v3.48Z"/>' +
+      '<path class="cls-2 large_marker_' + markerGradeKey + '" d="M.13,12.29V26.36c0,1.37.63,2.47,1.4,2.47H3.36L4.52,31l1.16,2.15L6.84,31,8,28.83H32.06c.78,0,1.41-1.1,1.41-2.47V12.29Z"/>' +
+      '<text class="cls-3_text" text-anchor="middle" x="16.5" y="10">' + markerGradeText + '</text>' +
+      '<text class="cls-4_text" text-anchor="middle" x="17" y="20">' + markerPriceText + '</text>' +
+      '<text class="cls-5_text" text-anchor="middle" x="17" y="26">' + markerAreaText + '</text>' +
+      '</g></svg>';
+
     var detailMarker = new naver.maps.Marker({
-        position: new naver.maps.LatLng(String(coord_y), String(coord_x)),
-        map: detailMap
+      position: new naver.maps.LatLng(String(coord_y), String(coord_x)),
+      icon: {
+        content: svg_loc_detail,
+        size: new naver.maps.Size(50, 50),
+        anchor: new naver.maps.Point(25, 25)
+      },
+      zIndex: 100,
+      map: detailMap
     });
 
     //if(UserAgent.indexOf("inApp")>-1){
