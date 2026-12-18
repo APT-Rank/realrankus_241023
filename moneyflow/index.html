@@ -561,6 +561,29 @@
               $('#graph_area').empty();
               if (daily_market && daily_market !== "") {
                 show_daily_info();
+                // [오류] 뉴스 상단 시황 티커(#KO_Stock, #Currency 등)에서 MoneyFlow로 이동 시 커스텀 스크롤 컨테이너(#graph_area)가 해시 위치로 자동 스크롤되지 않음
+                // [개선방안] show_daily_info() 렌더링 완료 후 window.location.hash를 menu_all 인덱스로 매핑해 해당 라디오 버튼 활성화 및 goScroll() 실행
+                (function scrollToHashSection() {
+                  var rawHash = (window.location.hash || "").replace(/^#/, "").trim();
+                  if (!rawHash || typeof menu_all === "undefined" || !Array.isArray(menu_all)) return;
+                  var targetIdx = menu_all.indexOf(rawHash);
+                  if (targetIdx === -1) return;
+                  setTimeout(function () {
+                    var $radio = $("#shortcut_" + rawHash);
+                    if ($radio.length) {
+                      $radio.prop("checked", true);
+                      if ($radio[0].scrollIntoView) {
+                        try { $radio[0].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+                      }
+                    }
+                    if (typeof isMobile !== "undefined" && isMobile && typeof mapListModeChange === "function" && $("#graph_area").is(":hidden")) {
+                      try { mapListModeChange(); } catch (e) {}
+                    }
+                    if (typeof goScroll === "function") {
+                      goScroll(targetIdx);
+                    }
+                  }, 180);
+                })();
               } else {
                 $('#graph_area').append("<div style='text-align:center; padding: 20px; color:red;'>일간 시장지표(Daily) 데이터를 불러올 수 없습니다.</div>");
               }
