@@ -403,7 +403,50 @@
     a.remove();
   }
 
-  async function shareThemeShortUrl() {
+  function startSharePillLoading(btnEl) {
+    if (!btnEl) return { finish: function (cb) { if (cb) cb(); } };
+    if (btnEl.getAttribute("data-sharing") === "1") return null;
+    btnEl.setAttribute("data-sharing", "1");
+    var alignRight = btnEl.classList.contains("rr-pill-right");
+    var pill = document.createElement("div");
+    pill.className = "rrThemeSharePill" + (alignRight ? " align-right" : " align-left");
+    pill.innerHTML =
+      "<div class='spinner-border spinner-border-sm' role='status'></div>" +
+      "<span class='rrThemeSharePillTxt'>썸네일 생성 중 (<span class='rrThemeSharePillPct'>10%</span>)</span>";
+    btnEl.appendChild(pill);
+    void pill.offsetWidth;
+    pill.classList.add("is-expanded");
+
+    var pct = 10;
+    var pctEl = pill.querySelector(".rrThemeSharePillPct");
+    var timer = setInterval(function () {
+      if (pct < 88) {
+        pct += Math.max(2, Math.round((88 - pct) * 0.16));
+        if (pctEl) pctEl.textContent = pct + "%";
+      }
+    }, 160);
+
+    return {
+      finish: function (cb) {
+        clearInterval(timer);
+        if (pctEl) pctEl.textContent = "100%";
+        setTimeout(function () {
+          pill.classList.remove("is-expanded");
+          setTimeout(function () {
+            if (pill.parentNode) pill.parentNode.removeChild(pill);
+            btnEl.removeAttribute("data-sharing");
+            if (typeof cb === "function") cb();
+          }, 220);
+        }, 200);
+      }
+    };
+  }
+
+  async function shareThemeShortUrl(btnEl) {
+    var targetBtn = btnEl || document.querySelector("#themeShare .tShare");
+    var loader = startSharePillLoading(targetBtn);
+    if (!loader) return;
+
     var regLabel = (global.$ ? (global.$("#sido option:selected").text() + " " + global.$("#gungu option:selected").text()) : "").trim();
     var themeLabel = (global.$ ? global.$("#theme option:selected").text() : "테마검색").trim();
     var title = regLabel + " " + themeLabel;
@@ -412,41 +455,43 @@
       "&sub=" + encodeURIComponent(global.selectedSubRegion || "1168000000_Seoul_Gangnam") +
       "&theme=" + encodeURIComponent(global.selectedTheme || "hPriceRatio");
 
-    var blob = null;
+    var sharePayload = { title: title, text: desc, url: fallbackUrl, imageUrl: "" };
     try {
-      var canvas = renderTop5Canvas();
-      blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.86); });
+      var blob = null;
+      try {
+        var canvas = renderTop5Canvas();
+        blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.86); });
+      } catch (_) {}
+
+      if (global.RRShareHub && typeof global.RRShareHub.upload === "function") {
+        var res = await global.RRShareHub.upload({
+          type: "theme",
+          title: title,
+          description: desc,
+          payload: {
+            reg: global.selectedRegion || "Seoul",
+            sub: global.selectedSubRegion || "1168000000_Seoul_Gangnam",
+            theme: global.selectedTheme || "hPriceRatio"
+          },
+          imageBlob: blob,
+          fallbackUrl: fallbackUrl
+        });
+        sharePayload.url = res.shareUrl || fallbackUrl;
+        sharePayload.imageUrl = res.imageUrl || "";
+      }
     } catch (_) {}
 
-    if (global.RRShareHub && typeof global.RRShareHub.upload === "function") {
-      var res = await global.RRShareHub.upload({
-        type: "theme",
-        title: title,
-        description: desc,
-        payload: {
-          reg: global.selectedRegion || "Seoul",
-          sub: global.selectedSubRegion || "1168000000_Seoul_Gangnam",
-          theme: global.selectedTheme || "hPriceRatio"
-        },
-        imageBlob: blob,
-        fallbackUrl: fallbackUrl
-      });
-      global.RRShareHub.openSheet({
-        title: title,
-        text: desc,
-        url: res.shareUrl || fallbackUrl,
-        imageUrl: res.imageUrl || ""
-      });
-      return;
-    }
-
-    if (navigator.share) {
-      navigator.share({ title: title, text: desc, url: fallbackUrl }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(fallbackUrl).then(function () {
-        if (typeof toastr !== "undefined") toastr.success("공유 링크가 복사되었습니다.");
-      });
-    }
+    loader.finish(function () {
+      if (global.RRShareHub && typeof global.RRShareHub.openSheet === "function") {
+        global.RRShareHub.openSheet(sharePayload);
+      } else if (navigator.share) {
+        navigator.share({ title: sharePayload.title, text: sharePayload.text, url: sharePayload.url }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(sharePayload.url).then(function () {
+          if (typeof toastr !== "undefined") toastr.success("공유 링크가 복사되었습니다.");
+        });
+      }
+    });
   }
 
   function renderComplexOgCanvas(dataIndex) {
@@ -599,10 +644,14 @@
     return canvas;
   }
 
-  async function shareComplexShortUrl(dataIndex) {
+  async function shareComplexShortUrl(dataIndex, btnEl) {
     var row = (global.sortData && global.sortData.data && global.sortData.data[dataIndex]) || null;
     if (!row && global.aptData && global.aptData.data) row = global.aptData.data[dataIndex];
-    if (!row) return shareThemeShortUrl();
+    if (!row) return shareThemeShortUrl(btnEl);
+
+    var targetBtn = btnEl || document.querySelector("#footer .toShare");
+    var loader = startSharePillLoading(targetBtn);
+    if (!loader) return;
 
     var regLabel = (global.$ ? (global.$("#sido option:selected").text() + " " + global.$("#gungu option:selected").text()) : "").trim();
     var themeLabel = (global.$ ? global.$("#theme option:selected").text() : "테마검색").trim();
@@ -618,42 +667,44 @@
       "&theme=" + encodeURIComponent(global.selectedTheme || "hPriceRatio") +
       (searchCode ? ("&code=" + encodeURIComponent(searchCode)) : "");
 
-    var blob = null;
+    var sharePayload = { title: title, text: desc, url: fallbackUrl, imageUrl: "" };
     try {
-      var canvas = renderComplexOgCanvas(dataIndex);
-      blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.86); });
+      var blob = null;
+      try {
+        var canvas = renderComplexOgCanvas(dataIndex);
+        blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.86); });
+      } catch (_) {}
+
+      if (global.RRShareHub && typeof global.RRShareHub.upload === "function") {
+        var res = await global.RRShareHub.upload({
+          type: "theme",
+          title: title,
+          description: desc,
+          payload: {
+            reg: global.selectedRegion || "Seoul",
+            sub: global.selectedSubRegion || "1168000000_Seoul_Gangnam",
+            theme: global.selectedTheme || "hPriceRatio",
+            code: searchCode
+          },
+          imageBlob: blob,
+          fallbackUrl: fallbackUrl
+        });
+        sharePayload.url = res.shareUrl || fallbackUrl;
+        sharePayload.imageUrl = res.imageUrl || "";
+      }
     } catch (_) {}
 
-    if (global.RRShareHub && typeof global.RRShareHub.upload === "function") {
-      var res = await global.RRShareHub.upload({
-        type: "theme",
-        title: title,
-        description: desc,
-        payload: {
-          reg: global.selectedRegion || "Seoul",
-          sub: global.selectedSubRegion || "1168000000_Seoul_Gangnam",
-          theme: global.selectedTheme || "hPriceRatio",
-          code: searchCode
-        },
-        imageBlob: blob,
-        fallbackUrl: fallbackUrl
-      });
-      global.RRShareHub.openSheet({
-        title: title,
-        text: desc,
-        url: res.shareUrl || fallbackUrl,
-        imageUrl: res.imageUrl || ""
-      });
-      return;
-    }
-
-    if (navigator.share) {
-      navigator.share({ title: title, text: desc, url: fallbackUrl }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(fallbackUrl).then(function () {
-        if (typeof toastr !== "undefined") toastr.success("공유 링크가 복사되었습니다.");
-      });
-    }
+    loader.finish(function () {
+      if (global.RRShareHub && typeof global.RRShareHub.openSheet === "function") {
+        global.RRShareHub.openSheet(sharePayload);
+      } else if (navigator.share) {
+        navigator.share({ title: sharePayload.title, text: sharePayload.text, url: sharePayload.url }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(sharePayload.url).then(function () {
+          if (typeof toastr !== "undefined") toastr.success("공유 링크가 복사되었습니다.");
+        });
+      }
+    });
   }
 
   global.RRThemePro = {
