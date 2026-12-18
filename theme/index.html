@@ -89,7 +89,7 @@
   <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261218" type="text/javascript"></script>
-  <script src="../js/theme_pro.js?v=20261219_1" type="text/javascript"></script>
+  <script src="../js/theme_pro.js?v=20261219_2" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
 
@@ -1719,8 +1719,14 @@
         pillsHtml += "<button type='button' class='" + cls + "' onclick='applyThemeQuickFilter(\"" + f.key + "\")'>" + f.label + "</button>";
       }
     }
+    var mapOpenNow = (typeof RRThemePro !== "undefined" && typeof RRThemePro.isMapOpen === "function")
+      ? RRThemePro.isMapOpen()
+      : $('#themeMapOverlay').is(':visible');
+    var mapBtnHtml = mapOpenNow
+      ? "<i class='fa-solid fa-list'></i> 목록"
+      : "<i class='fa-solid fa-map-location-dot'></i> 지도";
     var toolsHtml =
-      "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'><i class='fa-solid fa-map-location-dot'></i> 지도</button>" +
+      "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'>" + mapBtnHtml + "</button>" +
       "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'><i class='fa-solid fa-download'></i> Top5</button>";
 
     // 상단 별도 바는 제거하고 하단 플로팅바에 요약 텍스트(상단 중앙) + 퀵필터 | 지도 · Top5(하단 한 줄) 통합 배치

@@ -734,6 +734,7 @@
     openRealPlanner: openRealPlannerWithSelected,
     openCompareModal: openCompareModalWithSelected,
     toggleMapView: toggleThemeMapView,
+    isMapOpen: function () { return !!isThemeMapOpen; },
     capturePng: captureThemeTop5Png,
     shareShortUrl: shareThemeShortUrl,
     shareComplexShortUrl: shareComplexShortUrl
