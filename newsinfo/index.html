@@ -299,12 +299,15 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
-    color: #E43B46;
-    font-weight: 800;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: #A84448;
+    font-weight: 700;
+  }
+  .news-meta-sep {
+    color: #CBD5E1;
+    margin: 0 2px;
   }
   .news-source-lbl {
     color: #64748B;
@@ -1012,8 +1015,9 @@
 
     var metaHtml = "<span class='news-cat-chip'>" + escNewsHtml(item.categoryLabel) + "</span>";
     if (item.isHot) {
-      metaHtml += "<span class='news-hot-chip'><i class='fa-solid fa-fire'></i> 주목 이슈" + (item.relatedCount > 1 ? " · 관련보도 " + item.relatedCount + "건" : "") + "</span>";
+      metaHtml += "<span class='news-hot-chip'><i class='fa-solid fa-fire'></i> 주목" + (item.relatedCount > 1 ? item.relatedCount : "") + "</span><span class='news-meta-sep'>|</span>";
     }
+    metaHtml += "<span class='news-source-lbl'>" + escNewsHtml(item.source) + "</span>";
     $("#newsReaderMetaTop").html(metaHtml);
 
     var thumbEl = document.getElementById("newsReaderThumb");
@@ -1129,7 +1133,7 @@
     for (var i = 0; i < filtered.length; i++) {
       var it = filtered[i];
       var hotHtml = it.isHot
-        ? "<span class='news-hot-chip'><i class='fa-solid fa-fire'></i> 주목" + (it.relatedCount > 1 ? " " + it.relatedCount : "") + "</span>"
+        ? "<span class='news-hot-chip'><i class='fa-solid fa-fire'></i> 주목" + (it.relatedCount > 1 ? it.relatedCount : "") + "</span><span class='news-meta-sep'>|</span>"
         : "";
       htmlParts.push(
         "<div class='themeListBox newsCardItem' onclick='openNewsReader(" + i + ")'>" +
