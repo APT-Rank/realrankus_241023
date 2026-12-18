@@ -150,7 +150,7 @@ function showSearchBar(){
 
       var devide_num = 4;
       var dong_cell_width_tunning = 10;
-      if(window.innerWidth <= 800){
+      if(window.innerWidth < 1024){
         if (isEnMode) {
           devide_num = 3;
           dong_cell_width_tunning = 0;

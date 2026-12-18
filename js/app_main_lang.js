@@ -1118,25 +1118,54 @@ $(document).ready(function () {
     });
   }
 
-  //창 크기 조정 완료 시
+  //창 크기 조정 완료 시 (3단계 반응형: >=1280px 600px, 1024~1279px 440px, <=1023px 단일 뷰)
   if (!isMobile) {
+    var syncPcResponsiveLayout = function (isInit) {
+      var w = window.innerWidth;
+      var h = Math.max(window.innerHeight, 500);
+      var bottomH = $("#linkToAptrank_bottom").height() || 50;
+      var topChromeH = ($("#titleBar").height() || 0) + ($("#selections").height() || 0) + ($("#weight").height() || 0);
+      var dongH = $(".dong_selector").height() || 37;
+
+      if (w < 1024) {
+        document.body.classList.add("rr-pc-narrow");
+        var inNarrowMap = document.body.classList.contains("rr-pc-narrow-map");
+        $("#mobile_map_list_icon").html(inNarrowMap ? "<i class='fa-solid fa-list'></i>" : "<i class='fa-solid fa-map'></i>");
+        $("#mobile_map_list_text").html(inNarrowMap ? tSafe("ui.list_view", "목록보기") : tSafe("ui.map_view", "지도보기"));
+        dw = w;
+        dh = Math.max(300, h - topChromeH - bottomH);
+      } else {
+        document.body.classList.remove("rr-pc-narrow");
+        document.body.classList.remove("rr-pc-narrow-map");
+        var listW = w >= 1280 ? 600 : 440;
+        dw = Math.max(320, w - listW);
+        dh = Math.max(300, h - bottomH);
+        // 1024~1279px 중간 PC 폭에서는 지도 시야 확보를 위해 필터 패널을 기본 접힘으로 유지
+        if (w < 1280 && !window.__rrUserToggledFilter && typeof filter_ui !== "undefined" && filter_ui) {
+          filter_ui = false;
+          $("#filterSelector").hide();
+          $("#filterOnOff").css({ background: "#fff", color: "#000" });
+        }
+      }
+
+      if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+        new_window_size = new naver.maps.Size(dw, dh);
+        defaultMap.setSize(new_window_size);
+      }
+
+      $("#dataList_wrapper").css({
+        "margin-top": topChromeH + dongH + 25,
+        height: h - (topChromeH + dongH + 23 + bottomH),
+      });
+    };
+
+    window.syncPcResponsiveLayout = syncPcResponsiveLayout;
+    syncPcResponsiveLayout(true);
+
     $(window).resize(function () {
       clearTimeout(window.resizedFinished);
       window.resizedFinished = setTimeout(function () {
-        var boundedWidth = Math.max(window.innerWidth, 1460);
-        var boundedHeight = Math.max(window.innerHeight, 600);
-        dw = boundedWidth - 600;
-        dh = boundedHeight - $("#linkToAptrank_bottom").height();
-        // 2026-12-18: [원인] Naver Maps SDK 미로드/차단 상태에서 PC 창 리사이즈 시 naver 미정의 ReferenceError 발생 -> [개선] naver.maps 및 defaultMap 존재 여부 가드 추가
-        if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
-          new_window_size = new naver.maps.Size(dw, dh);
-          defaultMap.setSize(new_window_size);
-        }
-
-        $("#dataList_wrapper").css({
-          "margin-top": $("#titleBar").height() + $("#selections").height() + $("#weight").height() + $(".dong_selector").height() + 25,
-          height: boundedHeight - ($("#titleBar").height() + $("#selections").height() + $("#weight").height() + $(".dong_selector").height() + 23 + $("#linkToAptrank_bottom").height()),
-        });
+        syncPcResponsiveLayout(false);
       }, 50);
     });
   }
@@ -1280,6 +1309,7 @@ function syncGradeSelectorHeight() {
  * @description 필터 UI 패널(평형, 가격 슬라이더)의 표시 여부를 토글하고, 활성화 상태에 따라 필터 버튼의 텍스트 및 배경 스타일을 업데이트합니다.
  */
 function filterOnOff() {
+  window.__rrUserToggledFilter = true;
   if (filter_ui) {
     $("#filterSelector").hide();
     if (isMobile) {
@@ -2248,7 +2278,7 @@ function updateTable(month, region) {
 
       let devide_num = 4;
       let dong_cell_width_tunning = 10;
-      if (window.innerWidth <= 800) {
+      if (window.innerWidth < 1024) {
         if (isEn) {
           devide_num = 3;
           dong_cell_width_tunning = 0;

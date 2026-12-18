@@ -614,7 +614,12 @@
   }
 
   #linkToAptrank_bottom {
-    width: 100% !important
+    width: 100% !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  #linkToAptrank_bottom::-webkit-scrollbar {
+    display: none;
   }
 
   .dong_selector {
@@ -626,7 +631,7 @@
     height: 50px;
     background-color: white;
     box-shadow: rgba(50, 50, 93, 0.1) 0px 5px 5px -1px, rgba(0, 0, 0, 0.05) 0px 3px 2px -1px;
-    z-index: 850;
+    z-index: 815;
   }
 
   #dong_list {
@@ -4018,8 +4023,8 @@
     background-color: rgba(255, 255, 255, 0.15);
   }
 
-  /* 모바일: 그래프 모달 최적화 */
-  @media screen and (max-width: 799px) {
+  /* 모바일 / 좁은 창: 그래프 모달 최적화 */
+  @media screen and (max-width: 1023px) {
     #graphModal .modal-dialog {
       /* margin: 10vh auto; */
       max-width: 100%;
@@ -4065,17 +4070,65 @@
     #chartWrapper {
       padding: 8px !important;
     }
+
+    /* PC 브라우저를 1023px 이하로 줄였을 때 단일 화면(목록 우선)으로 깔끔하게 전환 */
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #dataMap,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #gradeSelector,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #filterOnOff,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #filterSelector,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #graphButtonContainer,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #map_banner,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #map_banner2,
+    body.rr-pc-narrow:not(.rr-pc-narrow-map) #map_banner3 {
+      display: none !important;
+    }
+
+    body.rr-pc-narrow.rr-pc-narrow-map #dataList_wrapper,
+    body.rr-pc-narrow.rr-pc-narrow-map .dong_selector {
+      display: none !important;
+    }
+
+    body.rr-pc-narrow.rr-pc-narrow-map #dataMap {
+      display: block !important;
+      position: fixed !important;
+      top: 115px !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      height: calc(100vh - 165px) !important;
+    }
+
+    body.rr-pc-narrow.rr-pc-narrow-map #graphButtonContainer {
+      top: 123px !important;
+      left: 8px !important;
+      transform: none !important;
+    }
+
+    body.rr-pc-narrow #mobile_map_list {
+      display: grid !important;
+      z-index: 960 !important;
+    }
   }
 
   /* 데스크톱: hover 효과 */
-  @media screen and (min-width: 800px) {
+  @media screen and (min-width: 1024px) {
     .gli-dong-btn:hover {
       background-color: rgba(255, 255, 255, 0.2);
       border-color: rgba(255, 255, 255, 0.5);
     }
   }
 
-  @media screen and (min-width: 800px) {
+  :root {
+    --rr-list-w: 600px;
+  }
+
+  @media screen and (min-width: 1024px) and (max-width: 1279px) {
+    :root {
+      --rr-list-w: 440px;
+    }
+  }
+
+  @media screen and (min-width: 1024px) {
     body.modal-open {
       overflow: visible !important;
       padding-right: 0px !important;
@@ -4086,18 +4139,23 @@
     }
 
     #modal .modalWindow {
-      width: 600px;
+      width: var(--rr-list-w);
     }
 
     #close {
-      width: 600px;
+      width: var(--rr-list-w);
     }
 
     #centerBox {
       width: 100%;
       display: grid;
-      grid-template-columns: 600px 1fr;
+      grid-template-columns: var(--rr-list-w) 1fr;
+      overflow-x: hidden;
       /* justify-content:center; */
+    }
+
+    #dataMap {
+      overflow: hidden;
     }
 
     #radarCenterBox {
@@ -4110,7 +4168,7 @@
     #titleBar,
     #titleBar_theme {
       /* margin: 0 auto; */
-      width: 600px;
+      width: var(--rr-list-w);
     }
 
     #titleBar_radar {
@@ -4124,7 +4182,7 @@
     #rearrangeRegionCard,
     #unifiedSearchCard {
       margin-left: 5px;
-      width: 590px;
+      width: calc(var(--rr-list-w) - 10px);
     }
 
     #closeSearch_floating,
@@ -4140,7 +4198,7 @@
     #themeSelections,
     #linkToAptrank {
       /* margin: 0 auto; */
-      width: 600px;
+      width: var(--rr-list-w);
     }
 
     #dataList_wrapper,
@@ -4150,6 +4208,14 @@
     .dong_selector {
       box-shadow: rgba(50, 50, 93, 0.2) 5px 5px 5px -1px, rgba(0, 0, 0, 0.05) 5px 3px 2px -1px;
       z-index: 300;
+    }
+
+    #weight {
+      z-index: 320;
+    }
+
+    .dong_selector {
+      z-index: 310;
     }
 
     .reg_subTable {
@@ -4166,16 +4232,23 @@
     }
 
     .dong_selector {
-      width: 600px;
+      width: var(--rr-list-w);
     }
 
     #baseModal,
     .modal-backdrop {
-      width: 600px
+      width: var(--rr-list-w);
     }
 
     #searchingBox {
-      width: 600px;
+      width: var(--rr-list-w);
+    }
+
+    #graphButtonContainer {
+      top: 12px !important;
+      left: calc(var(--rr-list-w) + 12px) !important;
+      transform: none !important;
+      z-index: 840 !important;
     }
 
     #gradeSelector {
@@ -4189,7 +4262,7 @@
       padding-left: 20px;
       padding-right: 5px;
       border-radius: 8px;
-      width: 400px;
+      width: min(400px, calc(100vw - var(--rr-list-w) - 70px));
       height: auto;
       top: 12px;
       bottom: unset;
@@ -4257,7 +4330,7 @@
       padding-left: 5px;
       padding-right: 5px;
       border-radius: 8px;
-      width: 334px;
+      width: min(334px, calc(100vw - var(--rr-list-w) - 130px));
       height: auto;
       top: 65px;
       bottom: unset;
@@ -4276,7 +4349,7 @@
     #map_banner {
       text-align: center;
       word-break: keep-all;
-      width: 300px;
+      width: min(300px, calc(100vw - var(--rr-list-w) - 24px));
       font-size: 1em;
       padding-top: 5px;
       padding-bottom: 5px;
@@ -4292,7 +4365,7 @@
     #map_banner3 {
       position: absolute;
       display: flex;
-      width: 300px;
+      width: min(300px, calc(100vw - var(--rr-list-w) - 24px));
       height: auto;
       font-size: 1em;
       padding-top: 5px;
@@ -4418,6 +4491,61 @@
     #compare1_option,
     #compare2_option {
       grid-template-columns: 110px 1fr;
+    }
+  }
+
+  /* 중간 PC / 반화면 (1024px ~ 1279px): 리스트 440px + 지도 오버레이 컴팩트 배치 */
+  @media screen and (min-width: 1024px) and (max-width: 1279px) {
+    #gradeSelector {
+      width: min(320px, calc(100vw - var(--rr-list-w) - 66px));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 6px;
+      padding: 7px 10px;
+      top: 10px;
+      right: 52px;
+    }
+
+    #check_grade_S_text,
+    #check_grade_A_text,
+    #check_grade_B_text,
+    #check_grade_C_text {
+      font-size: 0.8em;
+      margin-left: 5px;
+      width: 24px;
+    }
+
+    #graphButtonContainer {
+      top: 54px !important;
+      left: calc(var(--rr-list-w) + 10px) !important;
+      transform: none !important;
+    }
+
+    #graphButton {
+      font-size: 12px;
+      padding: 5px 11px;
+    }
+
+    #filterOnOff {
+      top: 54px;
+      right: 52px;
+      width: 56px;
+      height: 32px;
+      font-size: 0.8em;
+    }
+
+    #filterSelector {
+      top: 54px;
+      right: 114px;
+      width: min(310px, calc(100vw - var(--rr-list-w) - 126px));
+      font-size: 0.8em;
+    }
+
+    #map_banner,
+    #map_banner2,
+    #map_banner3 {
+      width: min(260px, calc(100vw - var(--rr-list-w) - 20px));
+      font-size: 0.85em;
+      padding: 5px 12px;
     }
   }
 

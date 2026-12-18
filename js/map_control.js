@@ -200,10 +200,10 @@ function loadMap(center_x, center_y) {
     zoom_level = 16
   }
   else {
-    var boundedWidth = Math.max(window.innerWidth, 1460);
-    var boundedHeight = Math.max(window.innerHeight, 600);
-    dw = boundedWidth - 600;
-    dh = boundedHeight - $("#linkToAptrank_bottom").height();
+    var listW = window.innerWidth >= 1280 ? 600 : (window.innerWidth >= 1024 ? 440 : 0);
+    var boundedHeight = Math.max(window.innerHeight, 500);
+    dw = Math.max(320, window.innerWidth - listW);
+    dh = boundedHeight - ($("#linkToAptrank_bottom").height() || 50);
     zoom_control = true
     zoom_level = 16
   }
@@ -2230,6 +2230,17 @@ function createTopMarker(markers) {
 }
 
 function mapListModeChange() {
+  if (!isMobile && document.body.classList.contains("rr-pc-narrow")) {
+    var inMap = document.body.classList.toggle("rr-pc-narrow-map");
+    $("#mobile_map_list_icon").html(inMap ? "<i class='fa-solid fa-list'></i>" : "<i class='fa-solid fa-map'></i>");
+    $("#mobile_map_list_text").html(inMap ? tSafe("ui.list_view", "목록보기") : tSafe("ui.map_view", "지도보기"));
+    if (inMap && typeof naver !== "undefined" && naver.maps && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+      var topH = ($("#titleBar").height() || 0) + ($("#selections").height() || 0) + ($("#weight").height() || 0);
+      var botH = $("#linkToAptrank_bottom").height() || 50;
+      defaultMap.setSize(new naver.maps.Size(window.innerWidth, Math.max(300, window.innerHeight - topH - botH)));
+    }
+    return;
+  }
   if (mobile_mode == "map") {
     $("#dataList_wrapper").show()
     $("#dataMap").hide()
