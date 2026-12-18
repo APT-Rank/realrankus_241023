@@ -87,6 +87,15 @@
 
     <link href="../css/style_common.css" rel="stylesheet" />
     <link href="./style_priceCal.css?v=20261205_8" rel="stylesheet" />
+    <style>
+      /* Bootstrap Offcanvas/Modal 열릴 때 스크롤바 소실 및 body padding-right 주입으로 인한 화면 흔들림 방지 */
+      html {
+        scrollbar-gutter: stable;
+      }
+      body {
+        padding-right: 0 !important;
+      }
+    </style>
 
     <script type="text/javascript">
       var UserAgent = navigator.userAgent;

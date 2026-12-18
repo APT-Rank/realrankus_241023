@@ -135,6 +135,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@fnando/sparkline/dist/sparkline.min.js"></script>
 </head>
 <style>
+  /* Bootstrap Offcanvas/Modal 열릴 때 스크롤바 소실 및 body padding-right 주입으로 인한 화면 흔들림 방지 */
+  html {
+    scrollbar-gutter: stable;
+  }
+  body {
+    padding-right: 0 !important;
+  }
   /* 실거래가 카드 하단 영역 및 다운로드 버튼 (A안) */
   .compare_price_container {
     grid-area: compare;

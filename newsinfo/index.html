@@ -99,6 +99,9 @@
   html {
     scrollbar-gutter: stable;
   }
+  body {
+    padding-right: 0 !important;
+  }
   /* [오류] #titleBar_theme에 z-index가 없어 스크롤 시 하단 #newsControlsWrap(z-index:20)이 타이틀바를 뚫고 올라오는 현상 발생 */
   /* [개선방안] #titleBar_theme z-index를 최상단(100)으로 고정하고 #newsControlsWrap은 10으로 낮춰 헤더 겹침 원천 방지 */
   #titleBar_theme {
