@@ -212,7 +212,12 @@
         "<span id='themeMapTitle'>테마 지도 보기</span>" +
         "<button type='button' class='themeMapCloseBtn' onclick='RRThemePro.toggleMapView()'>리스트보기</button>" +
         "</div>" +
-        "<div id='themeNaverMap' class='themeNaverMap'></div>";
+        "<div style='position:relative;flex:1;min-height:0;display:flex;'>" +
+        "<div id='themeNaverMap' class='themeNaverMap' style='flex:1;'></div>" +
+        "<div id='themeMapEmptyNotice' style='display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;background:rgba(15,23,42,0.9);color:#F8FAFC;padding:14px 20px;border-radius:12px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.28);pointer-events:none;white-space:nowrap;'>" +
+        "<i class='fa-solid fa-circle-info' style='color:#FCA5A5;margin-right:6px;'></i>선택한 조건에 해당하는 단지가 없습니다." +
+        "</div>" +
+        "</div>";
       document.body.appendChild(mapWrap);
     }
     mapWrap.style.display = "flex";
@@ -239,10 +244,21 @@
       titleEl.textContent = lastRenderedSummary || "테마 지도 보기";
     }
 
+    // 기존 마커는 조건 결과 유무와 무관하게 먼저 모두 제거한다.
+    for (var i = 0; i < themeMapMarkers.length; i++) {
+      themeMapMarkers[i].setMap(null);
+    }
+    themeMapMarkers = [];
+
+    var emptyNoticeEl = document.getElementById("themeMapEmptyNotice");
     var pts = lastRenderedThemeItems.filter(function (it) {
       return Number(it.lat) > 30 && Number(it.lng) > 120;
     });
-    if (!pts.length) return;
+    if (!pts.length) {
+      if (emptyNoticeEl) emptyNoticeEl.style.display = "block";
+      return;
+    }
+    if (emptyNoticeEl) emptyNoticeEl.style.display = "none";
 
     var centerLat = Number(pts[0].lat);
     var centerLng = Number(pts[0].lng);
@@ -260,11 +276,6 @@
     } else {
       themeMapInstance.setCenter(new naver.maps.LatLng(centerLat, centerLng));
     }
-
-    for (var i = 0; i < themeMapMarkers.length; i++) {
-      themeMapMarkers[i].setMap(null);
-    }
-    themeMapMarkers = [];
 
     var bounds = new naver.maps.LatLngBounds();
     var limit = Math.min(pts.length, 80);
