@@ -16,7 +16,7 @@
     background-color: #801c2d;
   }
   .text-theme{
-    color: #fe4040
+    color: #E43B46
   }
   #titleBar_theme{
     position: fixed;
@@ -29,7 +29,7 @@
     height: 51px;    
     text-align: center;
     line-height: 50px;
-    background-color: #fe4040;
+    background-color: #E43B46;
     z-index: 19;
   }
   #title{
@@ -60,7 +60,7 @@
     text-align: center;
     align-items: center;
     justify-content: center;
-    background-color: #ff3849;    
+    background-color: #E43B46;    
     margin: 0 auto;
     border-bottom-left-radius: 15px;
     border-bottom-right-radius: 15px;
@@ -112,7 +112,7 @@
     text-align: center;
     align-items: center;
     justify-content: center;
-    background-color: #ff3849;    
+    background-color: #E43B46;    
     margin: 0 auto;
     border-bottom-left-radius: 15px;
     border-bottom-right-radius: 15px;
@@ -131,7 +131,7 @@
     text-align: center;
     align-items: center;
     justify-content: center;
-    background-color: #ff3849;    
+    background-color: #E43B46;    
     margin: 0 auto;
     border-bottom-left-radius: 15px;
     border-bottom-right-radius: 15px;
@@ -170,17 +170,17 @@
   .btn-outline-danger{
     width: 95%;
     background-color: white;
-    color: #ff3849;    
-    border-color: #ff3849;
+    color: #E43B46;    
+    border-color: #E43B46;
     border-radius: 2em;    
     padding: 4px 2px 4px 2px;
   }
   .btn-outline-danger:hover, .btn-outline-danger:active, .btn-outline-danger:checked{    
-    background-color: #ff3849 !important;
+    background-color: #E43B46 !important;
     color: white !important;        
   }
   .btn-check:checked+.btn-outline-danger{
-    background-color: #ff3849 !important;        
+    background-color: #E43B46 !important;        
   }
   .btn-check:disabled+.btn, .btn-check[disabled]+.btn{    
     opacity: 0.3 !important;    
@@ -343,7 +343,7 @@
     color: #fff;
     font-size: 0.9em;
     font-weight: 600;
-    background-color: #fe4040;
+    background-color: #E43B46;
     height: 2em;
     width: 100%;
     margin-top: 10px;
@@ -352,7 +352,7 @@
   }
 
   #rankSimul:active{
-    background-color: #d4342e;
+    background-color: #cf1e3b;
   }
 
   .optionSelect{
@@ -392,7 +392,7 @@
   .rankup{
     text-align: center;
     font-size: 0.6em;
-    color:#fe4040
+    color:#E43B46
   }
   .rankdown{
     text-align: center;
@@ -439,7 +439,7 @@
   }  
   .colorTxt{    
     font-weight: 600;
-    color: #fe4040
+    color: #E43B46
   }
   .aptYear{
     font-size: 0.65em;
@@ -454,7 +454,7 @@
   .themePoint, .themePoint2{
     font-size: 0.75em;
     font-weight: 600;
-    color: #fe4040;
+    color: #E43B46;
   }
   .themeDrop{
     font-size: 0.75em;
@@ -488,7 +488,7 @@
     justify-content: center;
     padding-top: 10px;
     padding-bottom: 10px;    
-    background-color: #fe4040;
+    background-color: #E43B46;
     position: fixed;
     top: 50px;
     left: 0;
@@ -502,7 +502,7 @@
     justify-content: center;
     padding-top: 10px;
     padding-bottom: 10px;    
-    background-color: #fe4040;
+    background-color: #E43B46;
     position: fixed;
     top: 50px;
     left: 0;
@@ -516,7 +516,7 @@
     justify-content: center;
     padding-top: 2px;
     padding-bottom: 2px;    
-    background-color: #fe4040;
+    background-color: #E43B46;
     position: fixed;
     top: 95px;
     left: 0;
@@ -826,7 +826,7 @@
     height: 1.3em;
     width: 1.3em;
     margin-top: -0.4em;
-    background-color: #ff3849;
+    background-color: #E43B46;
   }
   input[type=range]::-webkit-slider-thumb:hover, input[type=range]::-webkit-slider-thumb:active{
     background-color: #ffa4ac;
@@ -843,7 +843,7 @@
   #percentWarning{
     font-size: 0.8em;
     font-weight: 600;
-    color: #ff3849;
+    color: #E43B46;
     margin-right: 10px;
   }
 
@@ -866,7 +866,7 @@
     align-content: center;
     justify-content: center;
     border-radius: 50%;
-    background: #ff3849;
+    background: #E43B46;
     z-index: 999;
     position: fixed;
     bottom: 35px;
@@ -1012,7 +1012,7 @@
   .goApt{
     width: 100%;    
     height: 2.5em;
-    background-color: #fe4040;
+    background-color: #E43B46;
     color: white;
     font-weight: 600;
     border-radius: 5px;
@@ -1087,20 +1087,20 @@
     text-align: center;
   }
   .form-check-input:checked{
-    background-color: #fe4040 !important;
-    border-color:  #fe4040 !important;
+    background-color: #E43B46 !important;
+    border-color:  #E43B46 !important;
   }  
   .form-check-input:checked:focus{
     box-shadow: 0 0 0 1px #fff, 0 0 0 0.2rem rgba(255, 200, 200, 0.25);
-    border-color:  #fe4040;
+    border-color:  #E43B46;
   }
   .form-check-input:focus{
     box-shadow: 0 0 0 1px #fff, 0 0 0 0.2rem rgba(255, 200, 200, 0.25);
-    border-color:  #fe4040;
+    border-color:  #E43B46;
   }
   .form-check-input:active{
     background-color: #ffcecc;
-    border-color:  #fe4040;
+    border-color:  #E43B46;
   }
 
   #history_accordion, .accordion-item{
