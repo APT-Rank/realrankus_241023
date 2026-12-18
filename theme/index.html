@@ -86,7 +86,7 @@
   <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261218" type="text/javascript"></script>
-  <script src="../js/theme_pro.js?v=20261218_5" type="text/javascript"></script>
+  <script src="../js/theme_pro.js?v=20261218_6" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
 
@@ -1052,17 +1052,7 @@
     }
     */
 
-    if(UserAgent.indexOf("inApp")>-1){
-      if(checkMobile() == "ios"){
-        shareHtml = "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-      }
-      else{
-        shareHtml = "<div class='tShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"28px\"/></div>"
-      }
-    }
-    else{
-      shareHtml = "<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"      
-    }
+    shareHtml = "<div class='tShare' onClick='RRThemePro.shareShortUrl()' title='테마 공유' aria-label='테마 공유'><i class='fa-solid fa-share-nodes'></i></div>"
     $('#themeShare').html(shareHtml)
 
     tripGuide_html = "<div id='tripGuide' data-bs-toggle='modal' data-bs-target='#toggleModal1' id='myModal' onClick='showDistance(routeArray)'><i class='fa-solid fa-route'></i></div>"
@@ -1441,8 +1431,7 @@
     }
     var toolsHtml =
       "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'>지도보기</button>" +
-      "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'>TOP5 저장</button>" +
-      "<button type='button' class='themeToolBtn' onclick='RRThemePro.shareShortUrl()' title='공유' aria-label='공유'><i class='fa-solid fa-share-nodes'></i></button>";
+      "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'>TOP5 저장</button>";
 
     // 모바일 상단 고정 툴바 동기화
     $('#themeTopActionBar').remove();
@@ -2678,11 +2667,7 @@
     //지도        
     detailHtml += "<div class='card-body' style='padding: 0'>";
 
-    if(apt_type == "EBYG"){
-      go_url = "https://hogangnono.com/apt/" + searchCode
-    }else{
-      go_url = "https://new.land.naver.com/complexes/" + searchCode
-    } 
+    go_url = sURL || ("https://www.realrankus.com/?focusCode=" + encodeURIComponent(String(searchCode)));
     detailHtml += "<div id='part_map_wrap' onClick='goMap(go_url)'>"
     detailHtml += "<div id='detail_map'></div>"
     detailHtml += "</div></div></div>"
@@ -2871,40 +2856,14 @@
 
     footerHtml += "<div class='modal-footer'>"
     var shortRankLabel = rankAddr + " " + setGrade(aptrank_value_score) + "랭크";
-    if(UserAgent.indexOf("inApp")>-1){      
-      footerHtml += "<div class='modalFooterLinkGrid'><button type='button' class='goLink_aptrank' onclick='goMap(\"" + sURL + "\")'>" + shortRankLabel + "</button>"
-      if(apt_type == "EBYG"){        
-        footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"
-      }
-      else{        
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(" + searchCode + ")'>네이버부동산</button></div>"        
-      }
-
-      if(checkMobile() == "ios"){
-        footerHtml += "<div class='toShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"
-      }
-      else{
-        footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"        
-      }      
-      footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
+    footerHtml += "<div class='modalFooterLinkGrid'><button type='button' class='goLink_aptrank' onclick='goMap(\"" + sURL + "\")'>" + shortRankLabel + "</button>"
+    if(apt_type == "EBYG"){
+      footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"
     }
     else{
-      footerHtml += "<div class='modalFooterLinkGrid'><button type='button' class='goLink_aptrank' onclick='goMap(\"" + sURL + "\")'>" + shortRankLabel + "</button>"
-      if(apt_type == "EBYG"){
-        footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"        
-      }
-      else{
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버부동산</button></div>"        
-      }
-
-      if(checkMobile() == "ios"){
-        footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-      }
-      else{
-        footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"
-      }      
-      footerHtml += "<div class='toShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"
+      footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버부동산</button></div>"
     }
+    footerHtml += "<div class='toShare' onClick='RRThemePro.shareComplexShortUrl(" + index + ")' title='단지 공유' aria-label='단지 공유'><i class='fa-solid fa-share-nodes'></i></div>"
     footerHtml += "</div>"
 
     //shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme + "&complex=" + index
