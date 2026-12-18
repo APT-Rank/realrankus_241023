@@ -87,7 +87,7 @@
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
-  <link href="../css/style_theme.css?v=20261218" rel="stylesheet"/>
+  <link href="../css/style_theme.css?v=20261218_2" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -204,7 +204,7 @@
     margin-left: 5px;
     vertical-align: middle;
   }
-  .themeBadgeRed { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+  .themeBadgeRed { background: #FEF2F2; color: #E43B46; border: 1px solid #FECACA; }
   .themeBadgeBlue { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
   .themeBadgeGreen { background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; }
   .themeBadgeGray { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
@@ -2326,24 +2326,25 @@
       }     
 
       detailHtml += "<div class='card-wrapper'>";
-      for(var i in hPrice_info){        
+      for(var i in hPrice_info){
+        var hasValid1 = Array.isArray(hPrice_info[i]) && Array.isArray(cPrice_info[i]) && Number(hPrice_info[i][0]) > 0 && Number(cPrice_info[i][0]) > 0;
         detailHtml += "<div class='ratioCard'>";
 
-        detailHtml += "<div class='popSubTableContent'><div class='popContent'>" + apt_p[i] + "(" + apt_m[i] + "㎡)" + "</div>"        
-        if(gap_ratio[i] < 0){ 
+        detailHtml += "<div class='popSubTableContent'><div class='popContent'>" + apt_p[i] + "(" + apt_m[i] + "㎡)" + "</div>"
+        if(!hasValid1){
+          detailHtml += "<div class='popResult' style='color: #777'>0.00% (0.00억)</div></div>";
+        }
+        else if(gap_ratio[i] < -0.005){
           detailHtml += "<div class='popResult' style='color: #347aeb'>▼" + Math.abs(gap_ratio[i]).toFixed(2) + "% (" + (gap_price[i]/10000).toFixed(2) +"억)</div></div>";
-          //shareText += "ㆍ변동률 : " + "▼" + Math.abs(gap_ratio).toFixed(2) + "% (" + (gap_price/10000).toFixed(2) +"억)" + "\n"
         }
-        else if(gap_ratio[i] == 0){
-          detailHtml += "<div class='popResult' style='color: #777'>" + Math.abs(gap_ratio[i]).toFixed(2) + "% (" + (gap_price[i]/10000).toFixed(2) +"억)</div></div>";
-          //shareText += "ㆍ변동률 : " + "▲" + Math.abs(gap_ratio).toFixed(2) + "% (" + (gap_price/10000).toFixed(2) +"억)" + "\n"
+        else if(gap_ratio[i] > 0.005){
+          detailHtml += "<div class='popResult' style='color: #E43B46'>▲" + Math.abs(gap_ratio[i]).toFixed(2) + "% (+" + Math.abs(gap_price[i]/10000).toFixed(2) +"억)</div></div>";
         }
-        else{          
-          detailHtml += "<div class='popResult' style='color: #E43B46'>▲" + Math.abs(gap_ratio[i]).toFixed(2) + "% (" + (gap_price[i]/10000).toFixed(2) +"억)</div></div>";
-          //shareText += "ㆍ변동률 : " + "▲" + Math.abs(gap_ratio).toFixed(2) + "% (" + (gap_price/10000).toFixed(2) +"억)" + "\n"
+        else{
+          detailHtml += "<div class='popResult' style='color: #E43B46'>최고가 유지 (0.00%)</div></div>";
         }
 
-        if(gap_ratio[i] != 0){
+        if(hasValid1){
           detailHtml += "<div class='popSubTableContent' style='border-bottom:0px'><div class='popContent' font-weight: 600'></div>"
           + "<div class='ratioPopResult'>" + (hPrice_info[i][0]/10000).toFixed(2) + "억 (" + hPrice_info[i][1] + ") → " + (cPrice_info[i][0]/10000).toFixed(2) + "억 (" + cPrice_info[i][1] +")" + "</div></div>";
         }
