@@ -117,41 +117,57 @@
     display: none;
   }
   @media (max-width: 768px) {
-    .themeTopSummaryWrap .themeQuickFilters {
+    .themeTopSummaryWrap {
       display: none;
     }
     .themeFloatingFilters {
       display: flex;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      gap: 7px;
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(62px + env(safe-area-inset-bottom, 0px));
       z-index: 950;
-      max-width: calc(100vw - 24px);
-      padding: 7px 10px;
-      background: rgba(255, 255, 255, 0.95);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
+      width: calc(100vw - 20px);
+      max-width: 520px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.96);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
       border: 1px solid #E2E8F0;
-      border-radius: 999px;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+      box-sizing: border-box;
+    }
+    .themeFloatingSummary {
+      font-size: 0.78em;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1.35;
+      text-align: center;
+      word-break: keep-all;
+    }
+    .themeFloatingPills {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
       overflow-x: auto;
       white-space: nowrap;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
-    .themeFloatingFilters::-webkit-scrollbar {
+    .themeFloatingPills::-webkit-scrollbar {
       display: none;
     }
-    .themeFloatingFilters .themeFilterPill {
+    .themeFloatingPills .themeFilterPill {
       flex: 0 0 auto;
       padding: 5px 11px;
-      font-size: 0.8em;
+      font-size: 0.79em;
     }
     #themeDataList {
-      padding-bottom: 68px;
+      padding-bottom: 108px;
     }
   }
   .themeFilterPill {
@@ -1035,10 +1051,18 @@
     }
     html += "</div>";
 
-    // 모바일 하단 플로팅 퀵필터 동기화
+    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보, 아랫줄: 퀵필터)
     $('#themeFloatingFilters').remove();
-    if (pillsHtml) {
-      $('body').append("<div id='themeFloatingFilters' class='themeFloatingFilters'>" + pillsHtml + "</div>");
+    if (summaryText || pillsHtml) {
+      var floatHtml = "<div id='themeFloatingFilters' class='themeFloatingFilters'>";
+      if (summaryText) {
+        floatHtml += "<div class='themeFloatingSummary'>" + summaryText + "</div>";
+      }
+      if (pillsHtml) {
+        floatHtml += "<div class='themeFloatingPills'>" + pillsHtml + "</div>";
+      }
+      floatHtml += "</div>";
+      $('body').append(floatHtml);
     }
     return html;
   }
