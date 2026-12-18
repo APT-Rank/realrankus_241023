@@ -322,13 +322,13 @@
     $('#setEduValue').html(valEdu_temp)
 
     //$("#rangeLiving").stop().animate()
-    $("#rangeLiving").animate({ value: valLiving_temp}, 250, 'linear')
+    $("#rangeLiving").stop(true, false).animate({ value: valLiving_temp}, 250, 'linear')
     //$("#rangeTrans").stop().animate()
-    $("#rangeTrans").animate({ value: valTrans_temp}, 250, 'linear')
+    $("#rangeTrans").stop(true, false).animate({ value: valTrans_temp}, 250, 'linear')
     //$("#rangeInfra").stop().animate()
-    $("#rangeInfra").animate({ value: valInfra_temp}, 250, 'linear')
+    $("#rangeInfra").stop(true, false).animate({ value: valInfra_temp}, 250, 'linear')
     //$("#rangeEdu").stop().animate()
-    $("#rangeEdu").animate({ value: valEdu_temp}, 250, 'linear')    
+    $("#rangeEdu").stop(true, false).animate({ value: valEdu_temp}, 250, 'linear')    
   }
 
   function updateRangeValue(idname, current){

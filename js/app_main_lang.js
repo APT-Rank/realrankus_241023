@@ -1339,14 +1339,16 @@ function commentbox_animate() {
   fixed_loc = -commentBox_height + 92 + "px";
   if (commentBox_on == true) {
     commentBox_on = false;
-    $("#comment_title").animate({ "font-size": "0.85em" }, 350, "easeInCirc");
-    $("#comment_light").animate({ "background-color": "#ddd" }, 350, "easeInCirc");
-    $("#commentBox").animate({ bottom: fixed_loc }, 350, "easeInCirc");
-    $("#comment_direction").animate({ rotate: "0deg" }, 550, "easeInCirc");
+    $("#comment_title").stop(true, false).animate({ "font-size": "0.85em" }, 350, "easeInCirc");
+    $("#comment_light").stop(true, false).animate({ "background-color": "#ddd" }, 350, "easeInCirc");
+    $("#commentBox").stop(true, false).animate({ bottom: fixed_loc }, 350, "easeInCirc");
+    $("#comment_direction").stop(true, false).animate({ rotate: "0deg" }, 550, "easeInCirc");
     $("#commentBack")
+      .stop(true, false)
       .animate({ opacity: "0" }, 350, "linear")
       .promise()
       .done(function () {
+        if (commentBox_on) return;
         $("#commentBack").hide();
         $("#commentWrapper").css({ "z-index": "850" });
         $("body").css({ "overflow-y": "auto" });
@@ -1362,28 +1364,28 @@ function commentbox_animate() {
     commentBox_on = true;
     $("#commentBack").show();
     $("#commentWrapper").css({ "z-index": "950" });
-    $("#comment_title").animate(
+    $("#comment_title").stop(true, false).animate(
       {
         "font-size": "1.1em",
       },
       350,
       "easeOutCirc",
     );
-    $("#comment_light").animate(
+    $("#comment_light").stop(true, false).animate(
       {
         "background-color": "#E43B46",
       },
       350,
       "easeOutCirc",
     );
-    $("#commentBox").animate(
+    $("#commentBox").stop(true, false).animate(
       {
         bottom: "40px",
       },
       350,
       "easeOutCirc",
     );
-    $("#comment_direction").animate(
+    $("#comment_direction").stop(true, false).animate(
       {
         rotate: "180deg",
       },
@@ -1391,6 +1393,7 @@ function commentbox_animate() {
       "easeInCirc",
     );
     $("#commentBack")
+      .stop(true, false)
       .animate(
         {
           opacity: "0.6",
@@ -1400,6 +1403,7 @@ function commentbox_animate() {
       )
       .promise()
       .done(function () {
+        if (!commentBox_on) return;
         $("body").css({ "overflow-y": "hidden" });
       });
   }
@@ -5193,7 +5197,7 @@ function show_apt(month, filename, sido) {
   selectedSubRegion = filename;
   selectedRegion = $("#sido option:selected").val();
 
-  $("#regionSearchCard").animate(
+  $("#regionSearchCard").stop(true, false).animate(
     {
       opacity: 0.0,
       top: "-150px",
@@ -5201,7 +5205,7 @@ function show_apt(month, filename, sido) {
     400,
     "easeInQuad",
   );
-  $("#closeRegionSearch_floating").animate(
+  $("#closeRegionSearch_floating").stop(true, false).animate(
     {
       opacity: 0.0,
       right: "-200px",
@@ -5211,7 +5215,7 @@ function show_apt(month, filename, sido) {
   );
   $("#regionInputSearch").val("");
 
-  $("#rearrangeRegionCard").animate(
+  $("#rearrangeRegionCard").stop(true, false).animate(
     {
       opacity: 0.0,
       top: "-150px",
@@ -5219,7 +5223,7 @@ function show_apt(month, filename, sido) {
     400,
     "easeInQuad",
   );
-  $("#closeRegionRearrange_floating").animate(
+  $("#closeRegionRearrange_floating").stop(true, false).animate(
     {
       opacity: 0.0,
       right: "-200px",
@@ -5479,31 +5483,58 @@ function showNotice() {
  * @param {HTMLInputElement} selection - 클릭된 라디오 버튼 객체
  */
 function dong_filter(selection) {
+  if (!selection || !selection.id) return;
   $("#blank_list").html("");
   $("#blank_list").css({ height: "3em" });
   selected_class = "." + selection.id;
-  if (selection.id == "dong_0") {
-    $(".listBox2").hide();
-    $(".listBox2").fadeIn(950, "easeOutQuart");
-  } else if (selection.id == "dong_1") {
-    $(".listBox2").hide();
-    $(".liked").fadeIn(950, "easeOutQuart");
-    if ($(".liked").length === 0) {
+
+  var hiddenSet = new Set(Array.isArray(hide_list) ? hide_list.map(String) : []);
+  var targetId = selection.id;
+  var cards = document.querySelectorAll(".listBox2");
+  var likedCount = 0;
+
+  // 개별 카드에 950ms jQuery fadeIn을 걸면 display:grid 충돌 및 애니메이션 큐 누적으로 깜빡임이 발생하므로
+  // 진행 중인 애니메이션을 즉시 정리하고 display를 한 번에 전환한다.
+  for (var idx = 0; idx < cards.length; idx++) {
+    var card = cards[idx];
+    var isExcluded = card.id && hiddenSet.has(card.id);
+    var shouldShow = false;
+    if (!isExcluded) {
+      if (targetId === "dong_0") {
+        shouldShow = true;
+      } else if (targetId === "dong_1") {
+        shouldShow = card.classList.contains("liked");
+        if (shouldShow) likedCount++;
+      } else {
+        shouldShow = card.classList.contains(targetId);
+      }
+    }
+    card.style.opacity = "";
+    card.style.display = shouldShow ? "" : "none";
+  }
+
+  if (targetId === "dong_1") {
+    if (likedCount === 0) {
       $("#blank_list").html("<br>좋아요 단지가 없어요<br><br>가장 먼저 마음에 드는 단지에<br><span style='color:#E43B46'>\"<i class='fa-regular fa-thumbs-up'></i> 좋아요\"</span> 를 해 주시는건 어떨까요?");
       $("#blank_list").css({ height: "10em" });
     } else {
       $("#blank_list").html("");
       $("#blank_list").css({ height: "3em" });
     }
-  } else {
-    $(".listBox2").hide();
-    $(selected_class).fadeIn(950, "easeOutQuart");
   }
-  $("html").scrollTop(0);
 
-  for (i in hide_list) {
-    $("#" + hide_list[i]).hide();
+  var dataListEl = document.getElementById("dataList");
+  if (dataListEl) {
+    dataListEl.style.transition = "none";
+    dataListEl.style.opacity = "0.55";
+    void dataListEl.offsetWidth;
+    dataListEl.style.transition = "opacity 0.16s ease-out";
+    dataListEl.style.opacity = "1";
   }
+
+  var wrapperEl = document.getElementById("dataList_wrapper");
+  if (wrapperEl) wrapperEl.scrollTop = 0;
+  $("html").scrollTop(0);
 }
 
 /**

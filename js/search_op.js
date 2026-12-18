@@ -17,12 +17,12 @@ function showSearchBar(){
 }
   function showAptSearchBar(){    
     //$("#searchCard").slideDown();    
-    $("#searchCard").animate({
+    $("#searchCard").stop(true, false).animate({
       opacity: 1.0,
       top: '0'
     }, 400, 'easeOutQuad'
     );
-    $("#closeSearch_floating").animate({
+    $("#closeSearch_floating").stop(true, false).animate({
       opacity: 1.0,
       right: '5'
     }, 700, 'easeOutQuad'
@@ -34,12 +34,12 @@ function showSearchBar(){
     $('#searchNotice').html(searchNotice)
   }
   function closeSearch(){    
-    $("#searchCard").animate({
+    $("#searchCard").stop(true, false).animate({
       opacity: 0.0,
       top: '-150px'
     }, 400, 'easeInQuad'
     );
-    $("#closeSearch_floating").animate({
+    $("#closeSearch_floating").stop(true, false).animate({
       opacity: 0.0,
       right: '-200px'
     }, 400, 'easeInQuad'
@@ -295,12 +295,12 @@ function showSearchBar(){
   }
 
   function showRegionSearchBar(){     
-    $("#regionSearchCard").animate({
+    $("#regionSearchCard").stop(true, false).animate({
       opacity: 1.0,
       top: '0'
     }, 400, 'easeOutQuad'
     );
-    $("#closeRegionSearch_floating").animate({
+    $("#closeRegionSearch_floating").stop(true, false).animate({
       opacity: 1.0,
       right: '5'
     }, 700, 'easeOutQuad'
@@ -309,12 +309,12 @@ function showSearchBar(){
     $('#regionInputSearch').focus();    
   }
   function closeRegionSearch(){    
-    $("#regionSearchCard").animate({
+    $("#regionSearchCard").stop(true, false).animate({
       opacity: 0.0,
       top: '-150px'
     }, 400, 'easeInQuad'
     );
-    $("#closeRegionSearch_floating").animate({
+    $("#closeRegionSearch_floating").stop(true, false).animate({
       opacity: 0.0,
       right: '-200px'
     }, 400, 'easeInQuad'

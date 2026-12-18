@@ -1150,21 +1150,21 @@
   function simple_and_detail() {
     if (isMobile) {
       if (simple_view == 0) {
-        $(".compare_price_container, .compare_price").slideUp(450)
-        $(".hided_ratio").fadeIn(450)
-        $(".price_content").animate({
+        $(".compare_price_container, .compare_price").stop(true, true).slideUp(220)
+        $(".hided_ratio").stop(true, true).fadeIn(220)
+        $(".price_content").stop(true, true).animate({
           'margin-top': '0px'
-        }, 450)
+        }, 220)
         $(".date_saperator_icon").html("<i class='fa-solid fa-up-right-and-down-left-from-center'></i>")
         $(".hidden_saperator_icon").html("<i class='fa-solid fa-up-right-and-down-left-from-center'></i>")
         simple_view = 1
       }
       else {
-        $(".compare_price_container, .compare_price").slideDown(450)
-        $(".hided_ratio").fadeOut(450)
-        $(".price_content").animate({
+        $(".compare_price_container, .compare_price").stop(true, true).slideDown(220)
+        $(".hided_ratio").stop(true, true).fadeOut(220)
+        $(".price_content").stop(true, true).animate({
           'margin-top': '5px'
-        }, 450)
+        }, 220)
         $(".date_saperator_icon").html("<i class='fa-solid fa-down-left-and-up-right-to-center'></i>")
         $(".hidden_saperator_icon").html("<i class='fa-solid fa-down-left-and-up-right-to-center'></i>")
         simple_view = 0

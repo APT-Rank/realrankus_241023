@@ -1,9 +1,9 @@
 function showAptSearchBar(){
-  $("#searchCard").animate({
+  $("#searchCard").stop(true, false).animate({
     opacity: 1.0,
     top: '0'
   }, 300, 'easeOutQuad');
-  $("#closeSearch_floating").animate({
+  $("#closeSearch_floating").stop(true, false).animate({
     opacity: 1.0,
     right: '5'
   }, 500, 'easeOutQuad');
@@ -15,11 +15,11 @@ function showAptSearchBar(){
 }
 
 function closeSearch(){
-  $("#searchCard").animate({
+  $("#searchCard").stop(true, false).animate({
     opacity: 0.0,
     top: '-150px'
   }, 300, 'easeInQuad');
-  $("#closeSearch_floating").animate({
+  $("#closeSearch_floating").stop(true, false).animate({
     opacity: 0.0,
     right: '-200px'
   }, 300, 'easeInQuad');
@@ -61,11 +61,11 @@ function aptSearch(){
 }
 
 function closeRegionSearch(){
-  $("#regionSearchCard").animate({
+  $("#regionSearchCard").stop(true, false).animate({
     opacity: 0.0,
     top: '-150px'
   }, 300, 'easeInQuad');
-  $("#closeRegionSearch_floating").animate({
+  $("#closeRegionSearch_floating").stop(true, false).animate({
     opacity: 0.0,
     right: '-200px'
   }, 300, 'easeInQuad');

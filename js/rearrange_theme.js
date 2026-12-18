@@ -49,11 +49,11 @@ function showAPTRearrangeBar(){
     $('#rearrangeRank').prop("checked", true)
   }
 
-  $("#rearrangeCard").animate({
+  $("#rearrangeCard").stop(true, false).animate({
     opacity: 1.0,
     top: '0'
   }, 400, 'easeOutQuad');
-  $("#closeRearrange_floating").animate({
+  $("#closeRearrange_floating").stop(true, false).animate({
     opacity: 1.0,
     right: '5'
   }, 700, 'easeOutQuad');
@@ -73,11 +73,11 @@ function showAPTRearrangeBar(){
 }
 
 function closeRearrange(){
-  $("#rearrangeCard").animate({
+  $("#rearrangeCard").stop(true, false).animate({
     opacity: 0.0,
     top: '-150px'
   }, 400, 'easeInQuad');
-  $("#closeRearrange_floating").animate({
+  $("#closeRearrange_floating").stop(true, false).animate({
     opacity: 0.0,
     right: '-200px'
   }, 400, 'easeInQuad');

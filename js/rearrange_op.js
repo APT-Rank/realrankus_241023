@@ -28,12 +28,12 @@ function showRearrangeBar(){
     $('.rearrangeArea').css('padding-top', '5px')
     $('#rearrangeScore').prop("checked", true)  
 
-    $("#rearrangeCard").animate({
+    $("#rearrangeCard").stop(true, false).animate({
       opacity: 1.0,
       top: '0'
     }, 400, 'easeOutQuad'
     );
-    $("#closeRearrange_floating").animate({
+    $("#closeRearrange_floating").stop(true, false).animate({
       opacity: 1.0,
       right: '5'
     }, 700, 'easeOutQuad'
@@ -43,12 +43,12 @@ function showRearrangeBar(){
   }
 
   function closeRearrange(){    
-    $("#rearrangeCard").animate({
+    $("#rearrangeCard").stop(true, false).animate({
       opacity: 0.0,
       top: '-150px'
     }, 400, 'easeInQuad'
     );
-    $("#closeRearrange_floating").animate({
+    $("#closeRearrange_floating").stop(true, false).animate({
       opacity: 0.0,
       right: '-200px'
     }, 400, 'easeInQuad'
@@ -70,12 +70,12 @@ function showRearrangeBar(){
     $('.rearrangeArea').css('padding-top', '3px')
     $('#rearrangeRegionScore').prop("checked", true)
 
-    $("#rearrangeRegionCard").animate({
+    $("#rearrangeRegionCard").stop(true, false).animate({
       opacity: 1.0,
       top: '0'
     }, 400, 'easeOutQuad'
     );
-    $("#closeRegionRearrange_floating").animate({
+    $("#closeRegionRearrange_floating").stop(true, false).animate({
       opacity: 1.0,
       right: '5'
     }, 700, 'easeOutQuad'
@@ -85,12 +85,12 @@ function showRearrangeBar(){
   }
 
   function closeRegionRearrange(){    
-    $("#rearrangeRegionCard").animate({
+    $("#rearrangeRegionCard").stop(true, false).animate({
       opacity: 0.0,
       top: '-150px'
     }, 400, 'easeInQuad'
     );
-    $("#closeRegionRearrange_floating").animate({
+    $("#closeRegionRearrange_floating").stop(true, false).animate({
       opacity: 0.0,
       right: '-200px'
     }, 400, 'easeInQuad'

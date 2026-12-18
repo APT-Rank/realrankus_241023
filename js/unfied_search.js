@@ -33,12 +33,12 @@ function showUnifiedSearchBar(){
 function showUnifiedAptSearchBar(){  
   $("#baseModal").css({'width' : '600px'})
   //$("#searchCard").slideDown();    
-  $("#unifiedSearchCard").animate({
+  $("#unifiedSearchCard").stop(true, false).animate({
     opacity: 1.0,
     top: '0'
   }, 400, 'easeOutQuad'
   );
-  $("#closeUnifiedSearch_floating").animate({
+  $("#closeUnifiedSearch_floating").stop(true, false).animate({
     opacity: 1.0,
     right: '5'
   }, 700, 'easeOutQuad'
@@ -92,12 +92,12 @@ function removeRecent(index){
 }
 
 function closeUnifiedSearch(){
-  $("#unifiedSearchCard").animate({
+  $("#unifiedSearchCard").stop(true, false).animate({
     opacity: 0.0,
     top: '-150px'
   }, 400, 'easeInQuad'
   );
-  $("#closeUnifiedSearch_floating").animate({
+  $("#closeUnifiedSearch_floating").stop(true, false).animate({
     opacity: 0.0,
     right: '-200px'
   }, 400, 'easeInQuad'

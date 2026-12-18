@@ -749,9 +749,9 @@ function mfuRenderPresetsBar() {
 function mfuTogglePcPicker() {
   var $box = $("#mfu_picker_box");
   if ($box.is(":visible")) {
-    $box.slideUp(140, mfuRenderPresetsBar);
+    $box.stop(true, false).slideUp(140, mfuRenderPresetsBar);
   } else {
-    $box.slideDown(140, mfuRenderPresetsBar);
+    $box.stop(true, false).slideDown(140, mfuRenderPresetsBar);
   }
 }
 
@@ -1013,9 +1013,9 @@ function mfuToggleLandPicker(forceState) {
   if (shouldShow) {
     $("#mf_land_group_filter").html($("#mfu_group_filter").html());
     mfuRenderLandPickerGrid();
-    $drawer.slideDown(140);
+    $drawer.stop(true, false).slideDown(140);
   } else {
-    $drawer.slideUp(140);
+    $drawer.stop(true, false).slideUp(140);
   }
 }
 
