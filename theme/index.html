@@ -395,7 +395,7 @@
   .themeCmpFoot { padding: 12px 14px; border-top: 1px solid #E2E8F0; text-align: center; }
   .themeCmpFoot .themeSelBtn { width: 100%; padding: 11px 16px; font-size: 13.5px; border-radius: 10px; }
   .themeMapOverlay {
-    position: fixed; inset: 0; z-index: 100020;
+    position: fixed; inset: 0; z-index: 1040;
     background: #FFFFFF; display: none; flex-direction: column;
   }
   .themeMapHeader {
@@ -415,17 +415,21 @@
   }
   .modalQuickActions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
     margin: 8px 0 10px 0;
   }
   .modalQuickBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border: 1px solid #E2E8F0;
     background: #F8FAFC;
     color: #0F172A;
     border-radius: 8px;
-    padding: 7px 4px;
-    font-size: 12px;
+    padding: 8px 6px;
+    font-size: 12.5px;
     font-weight: 700;
     text-align: center;
     cursor: pointer;
@@ -452,7 +456,7 @@
     border: none;
   }
   .modalScoreLbl { font-size: 11px; color: #64748B; margin-bottom: 2px; }
-  .modalScoreVal { font-size: 14px; font-weight: 800; color: #E43B46; }
+  .modalScoreVal { font-size: 14px; font-weight: 800; color: #000000; }
   #footer .modal-footer {
     display: flex;
     align-items: center;
@@ -2560,19 +2564,17 @@
     detailHtml += "<div id='detail_map'></div>"
     detailHtml += "</div></div></div>"
 
-    // 리얼랭커스 3종 퀵 액션 (레이더맵 / 리얼fly맵 / R랭커스 상세) + 4대 입지점수
+    // 리얼랭커스 2종 퀵 액션 (레이더맵 / 리얼Fly맵) + 4대 입지 랭크
     var mLiv = parseFloat(aptData.data[index]["주거총점"]) || 0;
     var mTra = parseFloat(aptData.data[index]["교통총점"]) || 0;
     var mInf = parseFloat(aptData.data[index]["인프라총점"]) || 0;
     var mEdu = parseFloat(aptData.data[index]["학군총점"]) || 0;
     var radarUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(String(searchCode)) + "&gungu=" + encodeURIComponent(String(selectedSubRegion || ""));
     var flyUrl = "https://www.realrankus.com/complex3d/?code=" + encodeURIComponent(String(searchCode)) + "&region=" + encodeURIComponent(String(selectedRegion || ""));
-    var rrUrl = "https://www.realrankus.com/?focusCode=" + encodeURIComponent(String(searchCode));
 
     detailHtml += "<div class='modalQuickActions'>";
-    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'>레이더맵</button>";
-    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + flyUrl + "\", \"_blank\")'>리얼fly맵 3D</button>";
-    detailHtml += "<button type='button' class='modalQuickBtn' onclick='window.open(\"" + rrUrl + "\", \"_blank\")'>R랭커스 상세</button>";
+    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'><i class='fa-solid fa-bullseye'></i><span>레이더맵</span></button>";
+    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + flyUrl + "\", \"_blank\")'><i class='fa-solid fa-cube'></i><span>리얼Fly맵</span></button>";
     detailHtml += "</div>";
     detailHtml += "<div class='modalScoreGrid'>";
     detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>주거</div><div class='modalScoreVal'>" + setGrade(mLiv) + "</div></div>";
@@ -2815,14 +2817,14 @@
     detailHtml += "</div>";
 
     footerHtml += "<div class='modal-footer'>"
-    var shortRankLabel = "R랭커스 (" + setGrade(aptrank_value_score) + ")";
+    var shortRankLabel = setGrade(aptrank_value_score) + "랭크";
     if(UserAgent.indexOf("inApp")>-1){      
       footerHtml += "<div class='modalFooterLinkGrid'><button type='button' class='goLink_aptrank' onclick='goMap(\"" + sURL + "\")'>" + shortRankLabel + "</button>"
       if(apt_type == "EBYG"){        
         footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"
       }
       else{        
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"        
+        footerHtml += "<button type='button' class='goLink' onclick='openNaver(" + searchCode + ")'>네이버부동산</button></div>"        
       }
 
       if(checkMobile() == "ios"){
@@ -2839,7 +2841,7 @@
         footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"        
       }
       else{
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>N부동산</button></div>"        
+        footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버부동산</button></div>"        
       }
 
       if(checkMobile() == "ios"){
