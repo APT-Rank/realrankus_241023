@@ -253,8 +253,10 @@
     if (limit > 1) {
       themeMapInstance.fitBounds(bounds, { top: 24, right: 24, bottom: 24, left: 24 });
       var fittedZoom = themeMapInstance.getZoom();
-      themeMapInstance.setZoom(Math.min(17, Math.max(fittedZoom + 1, 14)));
+      themeMapInstance.setZoom(Math.min(17, Math.max(fittedZoom + 1, 15)));
+      themeMapInstance.setCenter(new naver.maps.LatLng(centerLat, centerLng));
     } else {
+      themeMapInstance.setCenter(new naver.maps.LatLng(centerLat, centerLng));
       themeMapInstance.setZoom(16);
     }
   }
