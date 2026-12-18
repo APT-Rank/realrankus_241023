@@ -23,30 +23,42 @@
       renderThemeMapMarkers();
     }
     syncThemeSelectBar();
-    if (!sharedCodeAutoOpened && lastRenderedThemeItems.length > 0) {
+    if (!sharedCodeAutoOpened) {
       var targetCode = "";
       if (global.__SHARED_THEME__ && global.__SHARED_THEME__.code) {
-        targetCode = String(global.__SHARED_THEME__.code);
+        targetCode = String(global.__SHARED_THEME__.code).trim();
       } else {
         try {
-          targetCode = new URLSearchParams(global.location.search).get("code") || "";
+          targetCode = String(new URLSearchParams(global.location.search).get("code") || "").trim();
         } catch (_) {}
       }
       if (targetCode) {
+        var foundIdx = -1;
         for (var i = 0; i < lastRenderedThemeItems.length; i++) {
-          if (String(lastRenderedThemeItems[i].code) === targetCode) {
-            sharedCodeAutoOpened = true;
-            var targetIdx = lastRenderedThemeItems[i].dataIdx;
-            setTimeout(function () {
-              if (typeof global.showDetail === "function") {
-                global.showDetail(targetIdx);
-                if (global.$ && global.$("#exampleModal").length) {
-                  global.$("#exampleModal").modal("show");
-                }
-              }
-            }, 120);
+          if (String(lastRenderedThemeItems[i].code || "").trim() === targetCode) {
+            foundIdx = lastRenderedThemeItems[i].dataIdx;
             break;
           }
+        }
+        if (foundIdx < 0 && global.sortData && Array.isArray(global.sortData.data)) {
+          for (var j = 0; j < global.sortData.data.length; j++) {
+            if (String(global.sortData.data[j]["코드"] || "").trim() === targetCode) {
+              foundIdx = j;
+              break;
+            }
+          }
+        }
+        if (foundIdx >= 0) {
+          sharedCodeAutoOpened = true;
+          var targetIdx = foundIdx;
+          setTimeout(function () {
+            if (typeof global.showDetail === "function") {
+              global.showDetail(targetIdx);
+              if (global.$ && global.$("#exampleModal").length) {
+                global.$("#exampleModal").modal("show");
+              }
+            }
+          }, 150);
         }
       }
     }
@@ -660,11 +672,15 @@
     var valScore = parseFloat(row["가치 총점"]) || 0;
     var grade = (typeof global.setGrade === "function") ? global.setGrade(valScore) : "";
 
+    var curReg = (global.$ && global.$("#sido").val()) || global.selectedRegion || "Seoul";
+    var curSub = (global.$ && global.$("#gungu").val()) || global.selectedSubRegion || "1168000000_Seoul_Gangnam";
+    var curTheme = (global.$ && global.$("#theme").val()) || global.selectedTheme || "hPriceRatio";
+
     var title = aptName + " (" + regLabel + " " + grade + "랭크)";
     var desc = regLabel + " " + themeLabel + " / " + aptName + " 상세 입지 및 시세 정보";
-    var fallbackUrl = "https://www.realrankus.com/theme?reg=" + encodeURIComponent(global.selectedRegion || "Seoul") +
-      "&sub=" + encodeURIComponent(global.selectedSubRegion || "1168000000_Seoul_Gangnam") +
-      "&theme=" + encodeURIComponent(global.selectedTheme || "hPriceRatio") +
+    var fallbackUrl = "https://www.realrankus.com/theme?reg=" + encodeURIComponent(curReg) +
+      "&sub=" + encodeURIComponent(curSub) +
+      "&theme=" + encodeURIComponent(curTheme) +
       (searchCode ? ("&code=" + encodeURIComponent(searchCode)) : "");
 
     var sharePayload = { title: title, text: desc, url: fallbackUrl, imageUrl: "" };
@@ -681,9 +697,9 @@
           title: title,
           description: desc,
           payload: {
-            reg: global.selectedRegion || "Seoul",
-            sub: global.selectedSubRegion || "1168000000_Seoul_Gangnam",
-            theme: global.selectedTheme || "hPriceRatio",
+            reg: curReg,
+            sub: curSub,
+            theme: curTheme,
             code: searchCode
           },
           imageBlob: blob,
