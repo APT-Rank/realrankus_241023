@@ -89,7 +89,7 @@
   <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261218" type="text/javascript"></script>
-  <script src="../js/theme_pro.js?v=20261218_8" type="text/javascript"></script>
+  <script src="../js/theme_pro.js?v=20261219_1" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
 
@@ -105,11 +105,7 @@
     font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
   }
   .themeTopSummaryWrap {
-    margin: 6px 10px 10px 10px;
-    padding: 10px 12px;
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
+    display: none;
   }
   .themeSummaryLine {
     font-size: 0.84em;
@@ -118,75 +114,196 @@
     line-height: 1.45;
   }
   .themeQuickFilters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .themeFloatingFilters {
     display: none;
   }
-  @media (max-width: 768px) {
-    .themeTopSummaryWrap {
-      display: none;
+  .themeFloatingDock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 1050;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    pointer-events: none;
+  }
+  .themeFloatingFilters {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 0 1 auto;
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.32);
+    box-sizing: border-box;
+    pointer-events: auto;
+  }
+  .themeFloatingSummary {
+    font-size: 11px;
+    font-weight: 700;
+    color: #F8FAFC;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+  .themeFloatingControlsRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+  }
+  .themeFloatingSep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+    margin: 0 2px;
+  }
+  .themeFloatingTools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .themeFloatingTools .themeToolBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.14);
+    color: #F8FAFC;
+    border-radius: 999px;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .themeFloatingTools .themeToolBtn i {
+    font-size: 10.5px;
+    color: #FCA5A5;
+  }
+  .themeFloatingTools .themeToolBtn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .themeFloatingPills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    min-width: 0;
+  }
+  .themeFloatingPills::-webkit-scrollbar {
+    display: none;
+  }
+  .themeFloatingPills .themeFilterPill {
+    height: 30px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #CBD5E1;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .themeFloatingPills .themeFilterPill:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
+  }
+  .themeFloatingPills .themeFilterPill.active {
+    background: #E43B46;
+    color: #FFFFFF;
+  }
+  .themeTopFab {
+    width: 0;
+    height: 40px;
+    margin-left: -6px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.94);
+    color: #FFFFFF;
+    font-size: 14px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: scale(0.7);
+    pointer-events: none;
+    transition: width 0.22s ease, margin-left 0.22s ease, opacity 0.22s ease, transform 0.22s ease, background 0.15s ease;
+  }
+  .themeTopFab:hover {
+    background: rgba(30, 41, 59, 0.98);
+  }
+  .themeTopFab.visible {
+    width: 40px;
+    margin-left: 0;
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+  #themeDataList {
+    padding-bottom: 136px;
+  }
+  @media (min-width: 800px) {
+    .themeFloatingDock {
+      bottom: 66px;
+      gap: 8px;
     }
     .themeFloatingFilters {
-      display: flex;
-      flex-direction: column;
+      padding: 9px 14px;
       gap: 7px;
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-      z-index: 950;
-      width: calc(100vw - 20px);
-      max-width: 520px;
-      padding: 9px 12px;
-      background: rgba(15, 23, 42, 0.94);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-      box-sizing: border-box;
+      min-width: 480px;
+      max-width: 720px;
     }
     .themeFloatingSummary {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #F8FAFC;
-      line-height: 1.35;
-      text-align: center;
-      word-break: keep-all;
+      font-size: 12px;
     }
-    .themeFloatingPills {
-      display: flex;
-      align-items: center;
-      justify-content: safe center;
-      gap: 6px;
-      width: 100%;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .themeFloatingPills::-webkit-scrollbar {
-      display: none;
+    .themeFloatingTools .themeToolBtn {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 11.5px;
     }
     .themeFloatingPills .themeFilterPill {
-      flex: 0 0 auto;
-      padding: 5px 11px;
-      font-size: 0.79em;
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.22);
-      color: #E2E8F0;
+      height: 32px;
+      padding: 0 13px;
+      font-size: 12px;
     }
-    .themeFloatingPills .themeFilterPill.active {
-      background: #E43B46;
-      border-color: #E43B46;
-      color: #FFFFFF;
+    .themeTopFab {
+      height: 44px;
+      margin-left: -8px;
     }
-    #themeDataList {
-      padding-bottom: 108px;
+    .themeTopFab.visible {
+      width: 44px;
     }
   }
   .themeFilterPill {
@@ -287,33 +404,13 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  .themeFloatingTools {
-    display: none;
-  }
   .themeTopActionBar {
-    display: none;
+    display: none !important;
   }
   @media (max-width: 768px) {
-    .themeTopActionBar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      position: fixed;
-      top: 115px;
-      left: 0;
-      right: 0;
-      z-index: 18;
-      background: rgba(255, 255, 255, 0.96);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid #E2E8F0;
-      padding: 6px 10px;
-      margin: 0;
-    }
     #themeDataList {
-      padding-top: 154px !important;
-      padding-bottom: 108px;
+      padding-top: 115px !important;
+      padding-bottom: 136px;
     }
   }
   .themeListBox {
@@ -1623,37 +1720,49 @@
       }
     }
     var toolsHtml =
-      "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'>지도보기</button>" +
-      "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'>TOP5 저장</button>";
+      "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'><i class='fa-solid fa-map-location-dot'></i> 지도</button>" +
+      "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'><i class='fa-solid fa-download'></i> Top5</button>";
 
-    // 모바일 상단 고정 툴바 동기화
+    // 상단 별도 바는 제거하고 하단 플로팅바에 요약 텍스트(상단 중앙) + 퀵필터 | 지도 · Top5(하단 한 줄) 통합 배치
     $('#themeTopActionBar').remove();
-    $('body').append("<div id='themeTopActionBar' class='themeTopActionBar'>" + toolsHtml + "</div>");
-
-    var html = "<div class='themeTopSummaryWrap'>";
-    html += "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;'>";
-    html += "<div class='themeSummaryLine'>" + summaryText + "</div>";
-    html += "<div class='themeProTools'>" + toolsHtml + "</div>";
-    html += "</div>";
-    if (pillsHtml) {
-      html += "<div class='themeQuickFilters'>" + pillsHtml + "</div>";
-    }
-    html += "</div>";
-
-    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보, 아랫줄: 퀵필터만 깔끔하게 2줄 유지)
+    $('#themeFloatingDock').remove();
     $('#themeFloatingFilters').remove();
-    if (summaryText || pillsHtml) {
-      var floatHtml = "<div id='themeFloatingFilters' class='themeFloatingFilters'>";
-      if (summaryText) {
-        floatHtml += "<div class='themeFloatingSummary'>" + summaryText + "</div>";
-      }
-      if (pillsHtml) {
-        floatHtml += "<div class='themeFloatingPills'>" + pillsHtml + "</div>";
-      }
-      floatHtml += "</div>";
-      $('body').append(floatHtml);
+
+    var dockHtml = "<div id='themeFloatingDock' class='themeFloatingDock'>";
+    dockHtml += "<div id='themeFloatingFilters' class='themeFloatingFilters'>";
+    if (summaryText) {
+      dockHtml += "<div class='themeFloatingSummary'>" + summaryText + "</div>";
     }
-    return html;
+    dockHtml += "<div class='themeFloatingControlsRow'>";
+    if (pillsHtml) {
+      dockHtml += "<div class='themeFloatingPills'>" + pillsHtml + "</div>";
+      dockHtml += "<span class='themeFloatingSep' aria-hidden='true'></span>";
+    }
+    dockHtml += "<div class='themeFloatingTools'>" + toolsHtml + "</div>";
+    dockHtml += "</div>";
+    dockHtml += "</div>";
+    dockHtml += "<button type='button' class='themeTopFab' id='btnThemeScrollTop' aria-label='최상단으로 이동' title='맨 위로'><i class='fa-solid fa-arrow-up'></i></button>";
+    dockHtml += "</div>";
+    $('body').append(dockHtml);
+
+    var curScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    if (curScrollY > 260) {
+      $('#btnThemeScrollTop').addClass('visible');
+    }
+    $('#btnThemeScrollTop').on('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    if (!window.__rrThemeTopScrollBound) {
+      window.__rrThemeTopScrollBound = true;
+      window.addEventListener('scroll', function () {
+        var topBtn = document.getElementById('btnThemeScrollTop');
+        if (!topBtn) return;
+        var y = window.scrollY || document.documentElement.scrollTop || 0;
+        if (y > 260) topBtn.classList.add('visible');
+        else topBtn.classList.remove('visible');
+      }, { passive: true });
+    }
+    return "";
   }
 
   function getFloorRateBadge(rawRate) {

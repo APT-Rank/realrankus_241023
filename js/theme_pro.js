@@ -223,7 +223,9 @@
 
   function updateMapToggleBtnText() {
     document.querySelectorAll(".themeMapToggleBtn").forEach(function (btn) {
-      btn.textContent = isThemeMapOpen ? "리스트보기" : "지도보기";
+      btn.innerHTML = isThemeMapOpen
+        ? "<i class='fa-solid fa-list'></i> 목록"
+        : "<i class='fa-solid fa-map-location-dot'></i> 지도";
     });
   }
 
