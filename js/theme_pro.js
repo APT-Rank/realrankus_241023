@@ -169,7 +169,7 @@
       mapWrap.innerHTML =
         "<div class='themeMapHeader'>" +
         "<span id='themeMapTitle'>테마 지도 보기</span>" +
-        "<button type='button' class='themeMapCloseBtn' onclick='RRThemePro.toggleMapView()'>리스트 보기</button>" +
+        "<button type='button' class='themeMapCloseBtn' onclick='RRThemePro.toggleMapView()'>리스트보기</button>" +
         "</div>" +
         "<div id='themeNaverMap' class='themeNaverMap'></div>";
       document.body.appendChild(mapWrap);
@@ -207,7 +207,12 @@
     if (!themeMapInstance) {
       themeMapInstance = new naver.maps.Map(mapEl, {
         center: new naver.maps.LatLng(centerLat, centerLng),
-        zoom: 14
+        zoom: 16,
+        zoomControl: true,
+        zoomControlOptions: {
+          position: naver.maps.Position.TOP_RIGHT,
+          style: naver.maps.ZoomControlStyle.SMALL
+        }
       });
     } else {
       themeMapInstance.setCenter(new naver.maps.LatLng(centerLat, centerLng));
@@ -246,7 +251,11 @@
       })(pts[m]);
     }
     if (limit > 1) {
-      themeMapInstance.fitBounds(bounds, { top: 40, right: 30, bottom: 40, left: 30 });
+      themeMapInstance.fitBounds(bounds, { top: 24, right: 24, bottom: 24, left: 24 });
+      var fittedZoom = themeMapInstance.getZoom();
+      themeMapInstance.setZoom(Math.min(17, Math.max(fittedZoom + 1, 14)));
+    } else {
+      themeMapInstance.setZoom(16);
     }
   }
 
@@ -272,7 +281,7 @@
     canvas.width = W;
     canvas.height = H;
     var ctx = canvas.getContext("2d");
-    var FONT = "'Spoqa Han Sans Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    var FONT = "'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', 'Malgun Gothic', sans-serif";
 
     ctx.fillStyle = "#F5F7FA";
     ctx.fillRect(0, 0, W, H);
