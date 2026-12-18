@@ -104,7 +104,7 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
 
     var metrics = [
-      { label: "가치 총점", fn: function (r) { var v = parseFloat(r["가치 총점"]); return isNaN(v) ? "-" : v.toFixed(1) + "점"; } },
+      { label: "리얼랭커스 등급", fn: function (r) { return typeof global.setGrade === "function" ? global.setGrade(r["가치 총점"]) : "-"; } },
       { label: "세대수", fn: function (r) { var v = parseFloat(r["세대수"]); return isNaN(v) ? "-" : Math.round(v).toLocaleString() + "세대"; } },
       { label: "준공년차", fn: function (r) { return r["준공년차"] != null ? r["준공년차"] + "년차" : "-"; } },
       { label: "용적률", fn: function (r) { var v = parseFloat(r["용적률"]); return (!v || v <= 0) ? "-" : v + "%"; } },

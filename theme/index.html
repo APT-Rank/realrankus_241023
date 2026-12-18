@@ -84,7 +84,7 @@
   <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261218" type="text/javascript"></script>
-  <script src="../js/theme_pro.js?v=20261218" type="text/javascript"></script>
+  <script src="../js/theme_pro.js?v=20261218_2" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
 
@@ -280,24 +280,33 @@
     white-space: nowrap;
   }
   .themeFloatingTools {
+    display: none;
+  }
+  .themeTopActionBar {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .themeTopActionBar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin: 6px 10px 4px 10px;
+    }
+  }
+  .themeListBox .apt_name {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .themeFloatingTools .themeToolBtn {
-    background: rgba(255,255,255,0.12);
-    border-color: rgba(255,255,255,0.22);
-    color: #F8FAFC;
-    padding: 3px 9px;
+    flex-wrap: wrap;
+    gap: 4px;
+    line-height: 1.3;
   }
   .themeSelectCb {
-    width: 15px;
-    height: 15px;
-    margin-right: 6px;
+    width: 16px;
+    height: 16px;
+    margin: 0 2px 0 0;
+    flex: 0 0 auto;
     accent-color: #E43B46;
-    vertical-align: middle;
     cursor: pointer;
   }
   .themeSelectActionBar {
@@ -1222,6 +1231,16 @@
     }
   }
 
+  function openThemeDetailCard(ev, dataIndex) {
+    if (ev && ev.target && typeof ev.target.closest === "function") {
+      if (ev.target.closest(".themeSelectCb, button, a, input, label, .accordion-button")) {
+        return;
+      }
+    }
+    showDetail(dataIndex);
+    $('#exampleModal').modal('show');
+  }
+
   function renderThemeHeaderBar(summaryText, filters, activeKey) {
     var pillsHtml = "";
     if (filters && filters.length > 0) {
@@ -1234,9 +1253,10 @@
     var toolsHtml =
       "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'>지도</button>" +
       "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'>TOP5 저장</button>" +
-      "<button type='button' class='themeToolBtn' onclick='RRThemePro.shareShortUrl()'>공유</button>";
+      "<button type='button' class='themeToolBtn' onclick='RRThemePro.shareShortUrl()' title='공유' aria-label='공유'><i class='fa-solid fa-share-nodes'></i></button>";
 
-    var html = "<div class='themeTopSummaryWrap'>";
+    var html = "<div class='themeTopActionBar'>" + toolsHtml + "</div>";
+    html += "<div class='themeTopSummaryWrap'>";
     html += "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;'>";
     html += "<div class='themeSummaryLine'>" + summaryText + "</div>";
     html += "<div class='themeProTools'>" + toolsHtml + "</div>";
@@ -1246,7 +1266,7 @@
     }
     html += "</div>";
 
-    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보 + 도구, 아랫줄: 퀵필터)
+    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보, 아랫줄: 퀵필터만 깔끔하게 2줄 유지)
     $('#themeFloatingFilters').remove();
     if (summaryText || pillsHtml) {
       var floatHtml = "<div id='themeFloatingFilters' class='themeFloatingFilters'>";
@@ -1256,7 +1276,6 @@
       if (pillsHtml) {
         floatHtml += "<div class='themeFloatingPills'>" + pillsHtml + "</div>";
       }
-      floatHtml += "<div class='themeFloatingTools'>" + toolsHtml + "</div>";
       floatHtml += "</div>";
       $('body').append(floatHtml);
     }
@@ -1764,8 +1783,8 @@
       var metaSub = (saleEok > 0 ? saleEok.toFixed(1) + "억 / " : "") + Number(house_num).toLocaleString() + "세대"
       if(type == "gapRank" && gapEok >= 0) metaSub = "갭 " + gapEok.toFixed(1) + "억 / 매매 " + saleEok.toFixed(1) + "억"
       else if(type == "jeonseHigh") metaSub = "전세가율 " + jeonsePctStr + " / 매매 " + saleEok.toFixed(1) + "억"
-      else if(type == "eduTop") metaSub = "학군 " + eduScore.toFixed(0) + "점 / 가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점"
-      else if(type == "transTop") metaSub = "교통 " + transScore.toFixed(0) + "점 / 가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점"
+      else if(type == "eduTop") metaSub = "학군 " + eduScore.toFixed(0) + "점 / " + (saleEok > 0 ? saleEok.toFixed(1) + "억" : Number(house_num).toLocaleString() + "세대")
+      else if(type == "transTop") metaSub = "교통 " + transScore.toFixed(0) + "점 / " + (saleEok > 0 ? saleEok.toFixed(1) + "억" : Number(house_num).toLocaleString() + "세대")
 
       renderedMeta.push({
         dataIdx: i, name: aptName, grade: apt_grade, score: rank_value_score,
@@ -1818,7 +1837,7 @@
       } else if(type == "newApt"){
         badgeHtml = getMoveInBadge(buildDate)
       } else if(type == "budgetRank"){
-        badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점</span>"
+        badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>매매 " + saleEok.toFixed(1) + "억</span>"
         pointHtml = "<div class='themePoint'>최근 매매 " + saleEok.toFixed(1) + "억 <span style='color:#555'>/ 전세 " + (jeonseEok > 0 ? jeonseEok.toFixed(1) + "억(" + jeonsePctStr + ")" : "-") + "</span></div>"
       } else if(type == "gapRank"){
         badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>갭 " + gapEok.toFixed(1) + "억</span>"
@@ -1828,13 +1847,13 @@
         pointHtml = "<div class='themePoint'>매매 " + saleEok.toFixed(1) + "억 / 전세 " + jeonseEok.toFixed(1) + "억" + (gapEok >= 0 ? " <span style='color:#555'>(갭 " + gapEok.toFixed(1) + "억)</span>" : "") + "</div>"
       } else if(type == "newLarge"){
         badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>" + aptDuration + "년차 신축</span>"
-        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "최근 매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점</div>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "최근 매매 " + saleEok.toFixed(1) + "억 / " : "") + "전세 " + (jeonseEok > 0 ? jeonseEok.toFixed(1) + "억(" + jeonsePctStr + ")" : "-") + "</div>"
       } else if(type == "eduTop"){
         badgeHtml = "<span class='themeInlineBadge themeBadgeBlue'>학군 " + eduScore.toFixed(0) + "점</span>"
-        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점, 교통 " + transScore.toFixed(0) + "점</div>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "교통 " + transScore.toFixed(0) + "점, " + Number(house_num).toLocaleString() + "세대</div>"
       } else if(type == "transTop"){
         badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>교통 " + transScore.toFixed(0) + "점</span>"
-        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점, 학군 " + eduScore.toFixed(0) + "점</div>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "학군 " + eduScore.toFixed(0) + "점, " + Number(house_num).toLocaleString() + "세대</div>"
       }
 
       var isChecked = (typeof RRThemePro !== "undefined" && RRThemePro.isSelected(searchCode)) ? " checked" : ""
@@ -1850,7 +1869,7 @@
       actionHtml += "</div>"
 
       var addon_html = ""
-      addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>"
+      addon_html += "<div class='themeListBox' onClick='openThemeDetailCard(event, " + i + ")'>"
       addon_html += "<div class='content'>"
       addon_html += "<div class='apt_name'>" + cbHtml + grade_html + aptName + badgeHtml + "</div>"
       addon_html += "<div class='aptYear'>" + aptYear + "</div>"
@@ -2113,7 +2132,7 @@
 
       var addon_html = ""
       addon_html += "<div class='themeListBox'>";
-      addon_html += "<div class='content' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
+      addon_html += "<div class='content' onClick='openThemeDetailCard(event, " + i + ")'>";
       addon_html += "<div>";
       addon_html += "<div class='apt_name'>" + cbHtml + grade_html + aptName + "</div>";
       addon_html += "<div class='aptYear'>" + aptYear + "</div>";
