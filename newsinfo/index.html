@@ -87,6 +87,7 @@
   <script src="../js/search_theme.js" type="text/javascript"></script>
   <script src="../js/rearrange_theme.js" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript" charset='utf-8'></script>
+  <script src="../js/share_hub_client.js?v=20261215_01"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_news.js" type="text/javascript"></script>
   <script src="../js/i18n.js?v=20260607"></script>
@@ -914,15 +915,10 @@
       history.replaceState('', document.title, window.location.pathname);
     })    
 
-    if(checkMobile() == "ios"){
-      shareHtml = "<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"
-    }
-    else{      
-      shareHtml = "<div class='tShare' onClick='kakaoShare(shareTitle, kakaoShareText, shareURL)'><img src=\"kakao_icon.png\" height=\"28px\"/></div>"
-    }    
-    $('#themeShare').html(shareHtml)    
+    shareHtml = "<div class='tShare' id='btnNewsOgShare' onClick='shareNewsWithOg()' title='동적 OG 이미지 공유'><i class='fa-solid fa-share-nodes'></i></div>"
+    $('#themeShare').html(shareHtml)
 
-    shareHtml2 = "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
+    shareHtml2 = "<div class='tShare' onClick='copyCurrentNewsText()' title='헤드라인 텍스트 복사'><i class='fa-regular fa-copy'></i></div>"
     $('#rearrange').html(shareHtml2)    
 
     if(checkMobile() == "ios"){ blank_height = "3em" }
@@ -1299,11 +1295,228 @@
         shareText += "▶안드로이드\nhttps://me2.do/5te9IEA7\n"
         shareText += "▶iOS\nhttps://me2.do/FRc6OZm4\n\n"
 
+        // 공유 단축 URL(__SHARED_NEWS__) 또는 ?cat= 파라미터로 진입 시 해당 카테고리·정렬 자동 복원
+        try {
+          var sharedPayload = window.__SHARED_NEWS__ || null;
+          var sp = new URLSearchParams(window.location.search || "");
+          var initCat = (sharedPayload && sharedPayload.cat) || sp.get("cat") || "";
+          var initSort = (sharedPayload && sharedPayload.sort) || sp.get("sort") || "";
+          if (initCat && NEWS_CAT_LABELS[initCat]) {
+            newsState.category = initCat;
+            $(".news-topic-tab").removeClass("active");
+            $(".news-topic-tab[data-cat='" + initCat + "']").addClass("active");
+          }
+          if (initSort === "latest" || initSort === "attention") {
+            newsState.sort = initSort;
+            $(".news-sort-btn").removeClass("active");
+            $(".news-sort-btn[data-sort='" + initSort + "']").addClass("active");
+          }
+        } catch (e) {}
+
         renderNewsList();
       })
 
     shareTitle = "[리얼랭커스:News]\n"    
     shareURL = "https://www.realrankus.com/newsinfo"    
+  }
+
+  function buildCurrentCategoryShareText(shortUrl) {
+    var catLabel = NEWS_CAT_LABELS[newsState.category] || "#전체";
+    var list = (newsState.filtered && newsState.filtered.length) ? newsState.filtered : newsState.items;
+    var link = shortUrl || ("https://www.realrankus.com/newsinfo" + (newsState.category !== "all" ? "?cat=" + encodeURIComponent(newsState.category) : ""));
+    var txt = today_str2 + " 리얼랭커스 NEWS (" + catLabel + ")\n" + link + "\n\n";
+    list.slice(0, 10).forEach(function (it, i) {
+      txt += (i + 1) + ". " + it.title + (it.source ? " (" + it.source + ")" : "") + "\n";
+    });
+    txt += "\n[리얼랭커스 앱 다운로드]\n▶안드로이드 https://me2.do/5te9IEA7\n▶iOS https://me2.do/FRc6OZm4";
+    return txt;
+  }
+
+  function copyCurrentNewsText() {
+    CopyToClipboard(buildCurrentCategoryShareText(), popMsg);
+  }
+
+  function buildNewsOgCardBlob() {
+    return new Promise(function (resolve) {
+      try {
+        var W = 1200, H = 630;
+        var canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        var ctx = canvas.getContext("2d");
+
+        // 배경 (Clear White + 미세 슬레이트 그라데이션)
+        var bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#FFFFFF");
+        bg.addColorStop(1, "#F8FAFC");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 상단 브랜드 크림슨 바
+        ctx.fillStyle = "#E43B46";
+        ctx.fillRect(0, 0, W, 10);
+
+        var fontSans = "'Noto Sans KR', 'Pretendard Variable', 'Malgun Gothic', sans-serif";
+        var catLabel = NEWS_CAT_LABELS[newsState.category] || "#전체";
+        var sortLabel = newsState.sort === "latest" ? "최신순" : "주목도순";
+
+        // 헤더 영역
+        ctx.fillStyle = "#E43B46";
+        ctx.font = "800 28px " + fontSans;
+        ctx.fillText("RealRankus NEWS", 52, 66);
+
+        // 카테고리 배지
+        ctx.font = "700 22px " + fontSans;
+        var catW = ctx.measureText(catLabel).width + 32;
+        ctx.fillStyle = "#FEF2F2";
+        ctx.strokeStyle = "#FECACA";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(330, 36, catW, 40, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#E43B46";
+        ctx.fillText(catLabel, 346, 64);
+
+        // 우측 날짜 + 정렬
+        ctx.fillStyle = "#64748B";
+        ctx.font = "600 20px " + fontSans;
+        var dateLabel = today_str + "  |  " + sortLabel;
+        var dateW = ctx.measureText(dateLabel).width;
+        ctx.fillText(dateLabel, W - 52 - dateW, 63);
+
+        // 헤더 구분선
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(52, 96);
+        ctx.lineTo(W - 52, 96);
+        ctx.stroke();
+
+        // TOP 5 헤드라인 렌더링
+        var list = (newsState.filtered && newsState.filtered.length) ? newsState.filtered : newsState.items;
+        var top5 = list.slice(0, 5);
+        var startY = 122;
+        var rowH = 84;
+
+        top5.forEach(function (it, idx) {
+          var y = startY + idx * rowH;
+
+          // 번호 박스
+          ctx.fillStyle = idx < 3 ? "#E43B46" : "#334155";
+          ctx.beginPath();
+          ctx.roundRect(52, y + 6, 38, 38, 9);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "800 20px " + fontSans;
+          ctx.textAlign = "center";
+          ctx.fillText(String(idx + 1), 71, y + 32);
+          ctx.textAlign = "left";
+
+          // 제목 (폭 초과 시 말줄임)
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "700 25px " + fontSans;
+          var titleStr = String(it.title || "");
+          var maxTitleW = W - 165;
+          while (titleStr.length > 5 && ctx.measureText(titleStr).width > maxTitleW) {
+            titleStr = titleStr.slice(0, -1);
+          }
+          if (titleStr !== String(it.title || "")) titleStr = titleStr.trim() + "…";
+          ctx.fillText(titleStr, 108, y + 32);
+
+          // 언론사 + 주목 여부 서브라인
+          ctx.fillStyle = "#64748B";
+          ctx.font = "600 16px " + fontSans;
+          var sub = (it.source || "뉴스") + (it.isHot ? "  ·  주목 이슈" : "") + (it.formattedDate ? "  ·  " + it.formattedDate : "");
+          ctx.fillText(sub, 108, y + 60);
+
+          if (idx < top5.length - 1) {
+            ctx.strokeStyle = "#F1F5F9";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(52, y + rowH - 8);
+            ctx.lineTo(W - 52, y + rowH - 8);
+            ctx.stroke();
+          }
+        });
+
+        // 하단 시황 요약 + URL 바
+        ctx.fillStyle = "#0F172A";
+        ctx.fillRect(0, H - 64, W, 64);
+
+        var mkt = window.__rrLatestHourlyMarket || {};
+        var mktParts = [];
+        [["KOSPI", "코스피"], ["SNP", "S&P500"], ["USDKRW", "달러"], ["WTI", "WTI"]].forEach(function (pair) {
+          var row = mkt[pair[0]];
+          if (row && isFinite(Number(row.value)) && Number(row.value) > 0) {
+            mktParts.push(pair[1] + " " + Number(row.value).toLocaleString(undefined, { maximumFractionDigits: 2 }));
+          }
+        });
+        ctx.fillStyle = "#E2E8F0";
+        ctx.font = "600 18px " + fontSans;
+        ctx.fillText(mktParts.length ? mktParts.join("   |   ") : "부동산 · 정책 · 금리 · 증시 핵심 주목 뉴스", 52, H - 25);
+
+        ctx.fillStyle = "#F87171";
+        ctx.font = "700 18px " + fontSans;
+        var footUrl = "realrankus.com/newsinfo";
+        var footW = ctx.measureText(footUrl).width;
+        ctx.fillText(footUrl, W - 52 - footW, H - 25);
+
+        canvas.toBlob(function (blob) { resolve(blob || null); }, "image/jpeg", 0.9);
+      } catch (e) {
+        console.warn("[NewsOG] canvas render failed:", e);
+        resolve(null);
+      }
+    });
+  }
+
+  var isNewsSharing = false;
+  async function shareNewsWithOg() {
+    if (isNewsSharing) return;
+    isNewsSharing = true;
+    var $btn = $("#btnNewsOgShare");
+    var origHtml = $btn.html();
+    $btn.html("<i class='fa-solid fa-spinner fa-spin'></i>");
+
+    try {
+      var catLabel = NEWS_CAT_LABELS[newsState.category] || "#전체";
+      var list = (newsState.filtered && newsState.filtered.length) ? newsState.filtered : newsState.items;
+      var topTitle = list[0] ? list[0].title : "오늘의 핵심 부동산·경제 뉴스";
+      var ogTitle = "리얼랭커스 NEWS " + catLabel + " (" + today_str + ")";
+      var ogDesc = list.slice(0, 3).map(function (it, i) { return (i + 1) + ". " + it.title; }).join(" / ") || topTitle;
+      var fallbackUrl = "https://www.realrankus.com/newsinfo" + (newsState.category !== "all" ? "?cat=" + encodeURIComponent(newsState.category) : "");
+
+      var imageBlob = await buildNewsOgCardBlob();
+      var uploadRes = (window.RRShareHub && typeof window.RRShareHub.upload === "function")
+        ? await window.RRShareHub.upload({
+            type: "news",
+            title: ogTitle,
+            description: ogDesc,
+            payload: { cat: newsState.category, sort: newsState.sort },
+            imageBlob: imageBlob,
+            fallbackUrl: fallbackUrl
+          })
+        : { ok: false, shareUrl: fallbackUrl, imageUrl: "https://www.realrankus.com/newsinfo/thumbnail_newsinfo.png" };
+
+      if (window.RRShareHub && typeof window.RRShareHub.track === "function") {
+        window.RRShareHub.track("news_short");
+      }
+
+      if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+        window.RRShareHub.openSheet({
+          title: ogTitle,
+          text: ogDesc,
+          url: uploadRes.shareUrl || fallbackUrl,
+          imageUrl: uploadRes.imageUrl || "https://www.realrankus.com/newsinfo/thumbnail_newsinfo.png",
+          headerTitle: "뉴스 브리핑 공유"
+        });
+      } else {
+        CopyToClipboard(uploadRes.shareUrl || fallbackUrl, "공유 링크가 복사되었습니다.");
+      }
+    } finally {
+      $btn.html(origHtml);
+      isNewsSharing = false;
+    }
   }
 
   var tickerAnimId = null;
@@ -1331,6 +1544,7 @@
 
   function render_currency_bar(data){
     if(!data) return;
+    window.__rrLatestHourlyMarket = data;
     var itemsConfig = [
       { key: "KOSPI", name: "코스피", unit: "", link: "https://www.realrankus.com/moneyflow/#KO_Stock" },
       { key: "KOSDAQ", name: "코스닥", unit: "", link: "https://www.realrankus.com/moneyflow/#KO_Stock" },

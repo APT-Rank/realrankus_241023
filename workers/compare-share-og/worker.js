@@ -130,6 +130,15 @@ const SERVICE_CONFIG = {
     fallbackThumb: "/theme/thumbnail_theme.png",
     shortPrefix: "/t/",
   },
+  news: {
+    originPath: "/newsinfo/index.html",
+    baseHref: "/newsinfo/",
+    windowVar: "__SHARED_NEWS__",
+    defaultTitle: "리얼랭커스 NEWS",
+    defaultDesc: "부동산, 정책, 금리, 증시 핵심 주목 뉴스를 한눈에 확인하세요 - 리얼랭커스 NEWS",
+    fallbackThumb: "/newsinfo/thumbnail_newsinfo.png",
+    shortPrefix: "/n/",
+  },
 };
 
 function isMobileBrowserUA(ua) {
@@ -396,7 +405,7 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme|news)\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && hubImgMatch) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
@@ -479,6 +488,11 @@ export default {
     const themePage = url.pathname.match(/^\/t\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && themePage) {
       return handleShortPage(request, env, "theme", themePage[1], false);
+    }
+
+    const newsPage = url.pathname.match(/^\/n\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && newsPage) {
+      return handleShortPage(request, env, "news", newsPage[1], false);
     }
 
     // 3-b) 실거래가(/price?cpx=...) 동적 지역명 OG 타이틀 치환
