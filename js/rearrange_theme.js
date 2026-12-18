@@ -21,8 +21,14 @@ function showRearrangeBar(){
     rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
     rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
   }
-  else if(selectedTheme == "hPriceRatio" || selectedTheme == "ratioFrom202107"){
+  else if(selectedTheme == "hPriceRatio" || selectedTheme == "ratioFrom202107" || selectedTheme == "valueUndervalued" || selectedTheme == "nearHigh"){
     rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
+    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+  }
+  else {
+    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
+    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeSaleAsc' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeSaleAsc'>매매가순</label></div>"
+    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
     rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
   }
 
@@ -90,6 +96,7 @@ function rearrangeList(e){
   else if(rearrangeSelection == "rearrangeOld"){ key = "준공년차"; type = "desc"; }
   else if(rearrangeSelection == "rearrangeEnter"){ key = "준공년월"; type = "asc"; }
   else if(rearrangeSelection == "rearrangeRatioAsc"){ key = "용적률"; type = "asc"; }
+  else if(rearrangeSelection == "rearrangeSaleAsc"){ key = "매매실거래가"; type = "asc"; }
 
   var data = aptData.data
   data.sort(function(a, b) {
@@ -99,6 +106,13 @@ function rearrangeList(e){
       var nx = parseFloat(x) || 0;
       var ny = parseFloat(y) || 0;
       return type == "desc" ? (ny - nx) : (nx - ny);
+    }
+    if (key == "매매실거래가") {
+      var sx1 = parseFloat(x);
+      var sy1 = parseFloat(y);
+      if (!sx1 || sx1 <= 0) sx1 = 999999999;
+      if (!sy1 || sy1 <= 0) sy1 = 999999999;
+      return type == "asc" ? (sx1 - sy1) : (sy1 - sx1);
     }
     if (key == "용적률") {
       var fx = parseFloat(x);
@@ -120,7 +134,7 @@ function rearrangeList(e){
   sortData.data = data
   aptData.data = data
 
-  if(selectedTheme == 'hPriceRatio'){
+  if(selectedTheme == 'hPriceRatio' || selectedTheme == 'valueUndervalued' || selectedTheme == 'nearHigh'){
     RatioListUp(aptData, selectedTheme)
   }
   else if(selectedTheme == 'ratioFrom202107'){

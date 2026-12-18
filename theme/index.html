@@ -81,8 +81,10 @@
   <script src="../js/draw_chart.js" type="text/javascript"></script>
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search_theme.js?v=20261218" type="text/javascript"></script>
-  <script src="../js/rearrange_theme.js?v=20261218_2" type="text/javascript"></script>
+  <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
+  <script src="../js/share_hub_client.js?v=20261218" type="text/javascript"></script>
+  <script src="../js/theme_pro.js?v=20261218" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
 
@@ -260,6 +262,157 @@
     font-size: 0.8em;
     color: #475569;
   }
+  .themeProTools {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+  }
+  .themeToolBtn {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .themeFloatingTools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .themeFloatingTools .themeToolBtn {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.22);
+    color: #F8FAFC;
+    padding: 3px 9px;
+  }
+  .themeSelectCb {
+    width: 15px;
+    height: 15px;
+    margin-right: 6px;
+    accent-color: #E43B46;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  .themeSelectActionBar {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 980;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    background: rgba(15, 23, 42, 0.96);
+    color: #FFFFFF;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    font-size: 12px;
+  }
+  .themeSelCount { font-weight: 700; color: #F8FAFC; margin-right: 2px; }
+  .themeSelBtn {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .themeSelBtn.primary { background: #E43B46; color: #FFFFFF; }
+  .themeSelBtn.dark { background: #334155; color: #FFFFFF; }
+  .themeSelBtn.ghost { background: transparent; color: #CBD5E1; border: 1px solid rgba(255,255,255,0.25); }
+  .themeCmpOverlay {
+    position: fixed; inset: 0; z-index: 100050;
+    background: rgba(15, 23, 42, 0.62);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .themeCmpCard {
+    width: 100%; max-width: 640px; max-height: 85vh;
+    background: #FFFFFF; border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.3);
+  }
+  .themeCmpHead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: #E43B46; color: #FFFFFF;
+    font-weight: 700; font-size: 14px;
+  }
+  .themeCmpClose {
+    background: rgba(255,255,255,0.2); border: none; color: #FFFFFF;
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .themeCmpBody { overflow: auto; padding: 12px; }
+  .themeCmpTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .themeCmpTable th, .themeCmpTable td {
+    border: 1px solid #E2E8F0; padding: 7px 6px; text-align: center; word-break: keep-all;
+  }
+  .themeCmpTable th { background: #F8FAFC; font-weight: 700; color: #0F172A; }
+  .themeCmpTable .cmpKey { background: #F8FAFC; font-weight: 700; color: #334155; white-space: nowrap; }
+  .themeCmpFoot { padding: 10px 14px; border-top: 1px solid #E2E8F0; text-align: center; }
+  .themeMapOverlay {
+    position: fixed; inset: 0; z-index: 100020;
+    background: #FFFFFF; display: none; flex-direction: column;
+  }
+  .themeMapHeader {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: #E43B46; color: #FFFFFF;
+    font-size: 13px; font-weight: 700;
+  }
+  .themeMapCloseBtn {
+    background: #FFFFFF; color: #E43B46; border: none;
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .themeNaverMap { flex: 1; width: 100%; height: 100%; }
+  .themeMapPin {
+    background: #E43B46; color: #FFFFFF; border: 1.5px solid #FFFFFF;
+    border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600;
+    white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,0.28); cursor: pointer;
+  }
+  .modalQuickActions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 8px 0 10px 0;
+  }
+  .modalQuickBtn {
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #0F172A;
+    border-radius: 8px;
+    padding: 7px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+  .modalQuickBtn.accent {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #E43B46;
+  }
+  .modalScoreGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .modalScoreCell {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .modalScoreLbl { font-size: 10px; color: #64748B; }
+  .modalScoreVal { font-size: 13px; font-weight: 800; color: #0F172A; }
 </style>
 
 <body ontouchstart="">
@@ -289,16 +442,31 @@
         <div id="sido_selection"><select id="sido" onChange="sidoChange()"></select></div>
         <div id="gungu_selection"><select id="gungu" onChange="updateRegion()"></select></div>        
         <div id="theme_selection">
-          <select id="theme" onChange="updateTheme()">            
-            <option value="under100M">공시가격 1억 이하</option>
-            <option value="under200M" selected>공시가격 2억 이하</option>
-            <!-- <option value="under300M">공시가격 3억 이하</option> -->
-            <option value="under5floor">5층 이하 단지</option>
-            <option value="over30year">30년 이상 단지</option>
-            <option value="newApt">분양권</option>
-            <option value="rebuild">재건축</option>
-            <option value="hPriceRatio">최고가 대비 변동</option>
-            <option value="ratioFrom202107">'21.7월 대비 변동</option>
+          <select id="theme" onChange="updateTheme()">
+            <optgroup label="투자 / 의사결정 큐레이션">
+              <option value="budgetRank">예산별 최고 랭크</option>
+              <option value="valueUndervalued">고랭크 저평가</option>
+              <option value="gapRank">실투자금(갭)별 고랭크</option>
+              <option value="jeonseHigh">전세가율 상위</option>
+              <option value="newLarge">신축 대단지</option>
+              <option value="nearHigh">신고가 / 최고가 근접</option>
+            </optgroup>
+            <optgroup label="입지 특화">
+              <option value="eduTop">학군 특화 (70점+)</option>
+              <option value="transTop">교통 특화 (85점+)</option>
+            </optgroup>
+            <optgroup label="실거래가 변동">
+              <option value="hPriceRatio">최고가 대비 변동</option>
+              <option value="ratioFrom202107">'21.7월 대비 변동</option>
+            </optgroup>
+            <optgroup label="건물 / 공시가 스펙">
+              <option value="under100M">공시가격 1억 이하</option>
+              <option value="under200M" selected>공시가격 2억 이하</option>
+              <option value="under5floor">5층 이하 단지</option>
+              <option value="over30year">30년 이상 단지</option>
+              <option value="newApt">분양권</option>
+              <option value="rebuild">재건축</option>
+            </optgroup>
           </select>
         </div>
       </div>
@@ -1045,7 +1213,7 @@
   function applyThemeQuickFilter(filterKey) {
     themeQuickFilter = filterKey || "all";
     if (!aptData || !aptData.data) return;
-    if (selectedTheme == "hPriceRatio") {
+    if (selectedTheme == "hPriceRatio" || selectedTheme == "valueUndervalued" || selectedTheme == "nearHigh") {
       RatioListUp(aptData, selectedTheme);
     } else if (selectedTheme == "ratioFrom202107") {
       Ratio2ListUp(aptData, selectedTheme);
@@ -1063,15 +1231,22 @@
         pillsHtml += "<button type='button' class='" + cls + "' onclick='applyThemeQuickFilter(\"" + f.key + "\")'>" + f.label + "</button>";
       }
     }
+    var toolsHtml =
+      "<button type='button' class='themeToolBtn themeMapToggleBtn' onclick='RRThemePro.toggleMapView()'>지도</button>" +
+      "<button type='button' class='themeToolBtn' onclick='RRThemePro.capturePng()'>TOP5 저장</button>" +
+      "<button type='button' class='themeToolBtn' onclick='RRThemePro.shareShortUrl()'>공유</button>";
 
     var html = "<div class='themeTopSummaryWrap'>";
+    html += "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;'>";
     html += "<div class='themeSummaryLine'>" + summaryText + "</div>";
+    html += "<div class='themeProTools'>" + toolsHtml + "</div>";
+    html += "</div>";
     if (pillsHtml) {
       html += "<div class='themeQuickFilters'>" + pillsHtml + "</div>";
     }
     html += "</div>";
 
-    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보, 아랫줄: 퀵필터)
+    // 모바일 하단 플로팅 바 동기화 (윗줄: 요약정보 + 도구, 아랫줄: 퀵필터)
     $('#themeFloatingFilters').remove();
     if (summaryText || pillsHtml) {
       var floatHtml = "<div id='themeFloatingFilters' class='themeFloatingFilters'>";
@@ -1081,6 +1256,7 @@
       if (pillsHtml) {
         floatHtml += "<div class='themeFloatingPills'>" + pillsHtml + "</div>";
       }
+      floatHtml += "<div class='themeFloatingTools'>" + toolsHtml + "</div>";
       floatHtml += "</div>";
       $('body').append(floatHtml);
     }
@@ -1200,22 +1376,20 @@
     load_parrtnership(region)
     $.ajaxSetup({ async: true });
 
-    if(type == "hPriceRatio"){
+    if(type == "hPriceRatio" || type == "valueUndervalued" || type == "nearHigh"){
       $.getJSON(url2, function(json) {
-        //console.log(json);
         if (json && Array.isArray(json.data)) {
           json.data.sort(function(a, b) {
             return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
           });
         }
         aptData = json;
-        //sortData = $.extend({}, json);
         sortData = deepCopy(aptData)
-        itemNum = json.data.length;        
+        itemNum = json.data.length;
         if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
       })
       .done(function(){
-        RatioListUp(aptData, type)
+        renderRatioThemeList(aptData, type)
       })
       .fail(function(jqXMLHttpRequest,status,error){
         $("#gungu option:eq(0)").prop("selected", true);
@@ -1386,6 +1560,8 @@
     var lowFarCount = 0
     var largeHouseCount = 0
     var totalNewHouseholds = 0
+    var jeonseHighCount = 0
+    var gapUnder2Count = 0
 
     for(var si = 0 ; si < itemNum ; si++){
       var sItem = listData.data[si]
@@ -1394,18 +1570,31 @@
       var sHouse = parseFloat(sItem["세대수"]) || 0
       var sFar = parseFloat(sItem["용적률"]) || 0
       var sType = sItem["타입"]
-      var sDur = parseFloat(sItem["준공년차"]) || 0
+      var sDur = parseFloat(sItem["준공년차"])
+      if(isNaN(sDur)) sDur = 999
       var sMaxFloor = parseFloat(sItem["최고층"]) || 999
       var sMoveYear = getMoveInYear(sItem["준공년월"])
+      var sSaleEok = (parseFloat(sItem["매매실거래가"]) || 0) / 10000.0
+      var sJeonseEok = (parseFloat(sItem["전세실거래가"]) || 0) / 10000.0
+      var sGapEok = (sSaleEok > 0 && sJeonseEok > 0) ? Math.max(0, sSaleEok - sJeonseEok) : -1
+      var sJeonsePct = parseFloat(String(sItem["전세가율"] || "").replace("%", "")) || 0
+      var sEdu = parseFloat(sItem["학군총점"]) || 0
+      var sTrans = parseFloat(sItem["교통총점"]) || 0
 
       var inTheme = false
       if(type == "under100M" && sMinLand > 0 && sMinLand <= 1) inTheme = true
       else if(type == "under200M" && sMinLand > 0 && sMinLand <= 2) inTheme = true
       else if(type == "under300M" && sMinLand > 0 && sMinLand <= 3) inTheme = true
       else if(type == "under5floor" && sMaxFloor <= 5) inTheme = true
-      else if(type == "over30year" && sDur >= 30) inTheme = true
+      else if(type == "over30year" && sDur >= 30 && sDur < 900) inTheme = true
       else if(type == "newApt" && (sType == "ABYG" || sType == "EBYG")) inTheme = true
       else if(type == "rebuild" && sType == "JGC") inTheme = true
+      else if(type == "budgetRank" && sSaleEok > 0) inTheme = true
+      else if(type == "gapRank" && sGapEok >= 0 && sSaleEok > 0 && sJeonseEok > 0) inTheme = true
+      else if(type == "jeonseHigh" && sJeonsePct >= 50) inTheme = true
+      else if(type == "newLarge" && sDur >= 0 && sDur <= 5 && sHouse >= 500) inTheme = true
+      else if(type == "eduTop" && sEdu >= 70) inTheme = true
+      else if(type == "transTop" && sTrans >= 85) inTheme = true
 
       if(!inTheme) continue
 
@@ -1420,6 +1609,8 @@
       if(sFar > 0 && sFar <= 180) lowFarCount++
       if(sHouse >= 500) largeHouseCount++
       if(type == "newApt") totalNewHouseholds += sHouse
+      if(sJeonsePct >= 70) jeonseHighCount++
+      if(sGapEok >= 0 && sGapEok <= 2) gapUnder2Count++
 
       var passQuick = true
       if(themeQuickFilter === "fullUnder"){
@@ -1431,10 +1622,38 @@
         passQuick = (sHouse >= 300)
       } else if(themeQuickFilter === "h500"){
         passQuick = (sHouse >= 500)
+      } else if(themeQuickFilter === "h1000"){
+        passQuick = (sHouse >= 1000)
       } else if(themeQuickFilter === "thisYear"){
         passQuick = (sMoveYear > 0 && sMoveYear <= curYear)
       } else if(themeQuickFilter === "nextYear"){
         passQuick = (sMoveYear === curYear + 1)
+      } else if(themeQuickFilter === "b5"){
+        passQuick = (sSaleEok > 0 && sSaleEok <= 5)
+      } else if(themeQuickFilter === "b7"){
+        passQuick = (sSaleEok > 0 && sSaleEok <= 7)
+      } else if(themeQuickFilter === "b10"){
+        passQuick = (sSaleEok > 0 && sSaleEok <= 10)
+      } else if(themeQuickFilter === "b15"){
+        passQuick = (sSaleEok > 0 && sSaleEok <= 15)
+      } else if(themeQuickFilter === "g1"){
+        passQuick = (sGapEok >= 0 && sGapEok <= 1)
+      } else if(themeQuickFilter === "g2"){
+        passQuick = (sGapEok >= 0 && sGapEok <= 2)
+      } else if(themeQuickFilter === "g3"){
+        passQuick = (sGapEok >= 0 && sGapEok <= 3)
+      } else if(themeQuickFilter === "j60"){
+        passQuick = (sJeonsePct >= 60)
+      } else if(themeQuickFilter === "j70"){
+        passQuick = (sJeonsePct >= 70)
+      } else if(themeQuickFilter === "j80"){
+        passQuick = (sJeonsePct >= 80)
+      } else if(themeQuickFilter === "y3"){
+        passQuick = (sDur >= 0 && sDur <= 3)
+      } else if(themeQuickFilter === "edu80"){
+        passQuick = (sEdu >= 80)
+      } else if(themeQuickFilter === "trans90"){
+        passQuick = (sTrans >= 90)
       }
 
       if(passQuick){
@@ -1442,117 +1661,143 @@
       }
     }
 
+    // 전세가율 상위 테마는 기본 전세가율 높은 순(랭크순 선택 아닐 때), 나머지는 현재 정렬 순서 유지
+    if(type == "jeonseHigh" && (!rearrangeSelection || rearrangeSelection == "rearrangeRank")){
+      matchedIndices.sort(function(ia, ib){
+        var pa = parseFloat(String(listData.data[ia]["전세가율"] || "").replace("%", "")) || 0
+        var pb = parseFloat(String(listData.data[ib]["전세가율"] || "").replace("%", "")) || 0
+        if(pb !== pa) return pb - pa
+        return (parseFloat(listData.data[ib]["가치 총점"]) || 0) - (parseFloat(listData.data[ia]["가치 총점"]) || 0)
+      })
+    }
+
     var summaryLine = ""
     var quickFilters = []
     var regTitle = $('#sido option:selected').text() + " " + $('#gungu option:selected').text()
     if(type == "under100M"){
-      summaryLine = regTitle + " 공시가 1억 이하 " + matchedIndices.length + "개 단지 / 전 평형 해당 " + fullUnderCount + "개"
+      summaryLine = regTitle + " 공시가 1억 이하 " + matchedIndices.length + "개 / 전 평형 " + fullUnderCount + "개"
       quickFilters = [
-        { key: "all", label: "전체" },
-        { key: "fullUnder", label: "전 평형 1억 이하" },
-        { key: "h300", label: "300세대+" },
-        { key: "h500", label: "500세대+" }
+        { key: "all", label: "전체" }, { key: "fullUnder", label: "전 평형 1억↓" }, { key: "h300", label: "300세대+" }, { key: "h500", label: "500세대+" }
       ]
     } else if(type == "under200M"){
-      summaryLine = regTitle + " 공시가 2억 이하 " + matchedIndices.length + "개 단지 / 전 평형 해당 " + fullUnderCount + "개"
+      summaryLine = regTitle + " 공시가 2억 이하 " + matchedIndices.length + "개 / 전 평형 " + fullUnderCount + "개"
       quickFilters = [
-        { key: "all", label: "전체" },
-        { key: "fullUnder", label: "전 평형 2억 이하" },
-        { key: "h300", label: "300세대+" },
-        { key: "h500", label: "500세대+" }
+        { key: "all", label: "전체" }, { key: "fullUnder", label: "전 평형 2억↓" }, { key: "h300", label: "300세대+" }, { key: "h500", label: "500세대+" }
       ]
     } else if(type == "under5floor" || type == "over30year" || type == "rebuild"){
-      summaryLine = regTitle + " " + matchedIndices.length + "개 단지 / 용적률 180% 이하 " + lowFarCount + "개 / 500세대+ " + largeHouseCount + "개"
+      summaryLine = regTitle + " " + matchedIndices.length + "개 / 용적률 180%↓ " + lowFarCount + "개 / 500세대+ " + largeHouseCount + "개"
       quickFilters = [
-        { key: "all", label: "전체" },
-        { key: "far180", label: "용적률 180% 이하" },
-        { key: "h300", label: "300세대+" },
-        { key: "h500", label: "500세대+" }
+        { key: "all", label: "전체" }, { key: "far180", label: "용적률 180%↓" }, { key: "h300", label: "300세대+" }, { key: "h500", label: "500세대+" }
       ]
     } else if(type == "newApt"){
-      summaryLine = regTitle + " 분양권/예정 " + matchedIndices.length + "개 단지 / 총 " + Math.round(totalNewHouseholds).toLocaleString() + "세대"
+      summaryLine = regTitle + " 분양권/예정 " + matchedIndices.length + "개 / 총 " + Math.round(totalNewHouseholds).toLocaleString() + "세대"
       quickFilters = [
-        { key: "all", label: "전체" },
-        { key: "thisYear", label: "올해 입주" },
-        { key: "nextYear", label: "내년 입주" },
-        { key: "h500", label: "500세대+" }
+        { key: "all", label: "전체" }, { key: "thisYear", label: "올해 입주" }, { key: "nextYear", label: "내년 입주" }, { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "budgetRank"){
+      summaryLine = regTitle + " 예산별 최고 랭크 " + matchedIndices.length + "개 단지"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "b5", label: "5억↓" }, { key: "b7", label: "7억↓" }, { key: "b10", label: "10억↓" }, { key: "b15", label: "15억↓" }
+      ]
+    } else if(type == "gapRank"){
+      summaryLine = regTitle + " 갭 분석 " + matchedIndices.length + "개 / 갭 2억↓ " + gapUnder2Count + "개"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "g1", label: "갭 1억↓" }, { key: "g2", label: "갭 2억↓" }, { key: "g3", label: "갭 3억↓" }, { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "jeonseHigh"){
+      summaryLine = regTitle + " 전세가율 50%+ " + matchedIndices.length + "개 / 70%+ " + jeonseHighCount + "개"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "j60", label: "60%+" }, { key: "j70", label: "70%+" }, { key: "j80", label: "80%+" }, { key: "h300", label: "300세대+" }
+      ]
+    } else if(type == "newLarge"){
+      summaryLine = regTitle + " 신축(5년↓) 대단지 " + matchedIndices.length + "개"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "y3", label: "3년 이내" }, { key: "h1000", label: "1000세대+" }, { key: "b10", label: "10억↓" }
+      ]
+    } else if(type == "eduTop"){
+      summaryLine = regTitle + " 학군 70점+ " + matchedIndices.length + "개 단지"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "edu80", label: "학군 80+" }, { key: "b10", label: "10억↓" }, { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "transTop"){
+      summaryLine = regTitle + " 교통 85점+ " + matchedIndices.length + "개 단지"
+      quickFilters = [
+        { key: "all", label: "전체" }, { key: "trans90", label: "교통 90+" }, { key: "b10", label: "10억↓" }, { key: "h500", label: "500세대+" }
       ]
     }
 
+    var htmlParts = []
+    var renderedMeta = []
     if(summaryLine){
-      $('#themeDataList').append(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
+      htmlParts.push(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
     }
 
-    var requirePreviewLimit = (!login_status && (type == "under5floor" || type == "over30year" || type == "newApt" || type == "rebuild"))
+    var requirePreviewLimit = (!login_status && (type != "under100M" && type != "under200M" && type != "budgetRank"))
     var previewLimit = 5
     var hiddenCount = 0
 
     for(var mi = 0 ; mi < matchedIndices.length ; mi++){
       var i = matchedIndices[mi]
       count += 1
+      var itemObj = listData.data[i]
+      var aptName = itemObj["아파트명"]
+      var apt_type = itemObj["타입"]
+      var aptAddress = itemObj["법정동주소"]
+      var house_num = itemObj["세대수"] || 0
+      var max_floor = itemObj["최고층"]
+      var aptDuration = itemObj["준공년차"]
+      var buildDate = itemObj["준공년월"]
+      var min_land_price = (itemObj["최소공지가"] / 100000000).toFixed(2)
+      var max_land_price = (itemObj["최대공지가"] / 100000000).toFixed(2)
+      var searchCode = itemObj["코드"]
+      var coord_y = itemObj["y"]
+      var coord_x = itemObj["x"]
+      var rank_value_score = itemObj["가치 총점"]
+      var apt_grade = setGrade(rank_value_score)
+      var saleEok = (parseFloat(itemObj["매매실거래가"]) || 0) / 10000.0
+      var jeonseEok = (parseFloat(itemObj["전세실거래가"]) || 0) / 10000.0
+      var gapEok = (saleEok > 0 && jeonseEok > 0) ? Math.max(0, saleEok - jeonseEok) : -1
+      var jeonsePctStr = String(itemObj["전세가율"] || "-")
+      var eduScore = parseFloat(itemObj["학군총점"]) || 0
+      var transScore = parseFloat(itemObj["교통총점"]) || 0
+
+      var metaSub = (saleEok > 0 ? saleEok.toFixed(1) + "억 / " : "") + Number(house_num).toLocaleString() + "세대"
+      if(type == "gapRank" && gapEok >= 0) metaSub = "갭 " + gapEok.toFixed(1) + "억 / 매매 " + saleEok.toFixed(1) + "억"
+      else if(type == "jeonseHigh") metaSub = "전세가율 " + jeonsePctStr + " / 매매 " + saleEok.toFixed(1) + "억"
+      else if(type == "eduTop") metaSub = "학군 " + eduScore.toFixed(0) + "점 / 가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점"
+      else if(type == "transTop") metaSub = "교통 " + transScore.toFixed(0) + "점 / 가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점"
+
+      renderedMeta.push({
+        dataIdx: i, name: aptName, grade: apt_grade, score: rank_value_score,
+        house: house_num, subInfo: metaSub, lat: coord_y, lng: coord_x, code: searchCode
+      })
+
       if(requirePreviewLimit && renderedCount >= previewLimit){
         hiddenCount += 1
         continue
       }
       renderedCount += 1
 
-      var aptName = listData.data[i]["아파트명"]
-      var apt_m = listData.data[i]["전용면적(m2)"]
-      var apt_p = listData.data[i]["전용면적(평)"]
-      var apt_type = listData.data[i]["타입"]
-      var aptAddress = listData.data[i]["법정동주소"]          
-      var house_num = listData.data[i]["세대수"] || 0
-      var max_floor = listData.data[i]["최고층"]
-      var min_floor = listData.data[i]["최저층"]
-      var aptDuration = listData.data[i]["준공년차"]
-      var buildDate = listData.data[i]["준공년월"]
-      var min_land_price = (listData.data[i]["최소공지가"] / 100000000).toFixed(2)
-      var max_land_price = (listData.data[i]["최대공지가"] / 100000000).toFixed(2)
-      var searchCode = listData.data[i]["코드"]
-      var coord_y = listData.data[i]["y"]
-      var coord_x = listData.data[i]["x"]
-      var rank_value_score = listData.data[i]["가치 총점"]
-      var sURL = listData.data[i]["sURL"]
-      var apt_grade = setGrade(rank_value_score)
       var grade_color = ""
-      if(rank_value_score >= 70){
-        grade_color = "#a70000"
-      }
-      else if(rank_value_score < 70 && rank_value_score >= 55){
-        grade_color = "#F72020"
-      }
-      else if(rank_value_score < 55 && rank_value_score >= 40){
-        grade_color = "#F36637"
-      }
-      else{
-        grade_color = "#ED8618"
-      }
+      if(rank_value_score >= 70){ grade_color = "#a70000" }
+      else if(rank_value_score >= 55){ grade_color = "#F72020" }
+      else if(rank_value_score >= 40){ grade_color = "#F36637" }
+      else{ grade_color = "#ED8618" }
       grade_html = "<span class='apt_grade' style='background-color:" + grade_color + "'>" + apt_grade + "</span>"
 
-      var rawFloorRate = listData.data[i]["용적률"]
+      var rawFloorRate = itemObj["용적률"]
       var floor_rate = (rawFloorRate == "0" || !rawFloorRate) ? "--%" : (rawFloorRate + "%")
-      var rawCoverRate = listData.data[i]["건폐율"]
+      var rawCoverRate = itemObj["건폐율"]
       var cover_rate = (rawCoverRate == "0" || !rawCoverRate) ? "--%" : (rawCoverRate + "%")
       var farBadge = getFloorRateBadge(rawFloorRate)
 
       var aptYear = ""
-      if(apt_type == "APT"){        
-        aptYear = buildDate + " (" + aptDuration + "년차)"        
-      }
-      if(apt_type == "JGC"){        
-        aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"        
-      }
-      if(apt_type == "ABYG"){
-        aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)"        
-      }
+      if(apt_type == "APT"){ aptYear = buildDate + " (" + aptDuration + "년차)" }
+      if(apt_type == "JGC"){ aptYear = buildDate + " (" + aptDuration + "년차, 재건축)" }
+      if(apt_type == "ABYG"){ aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)" }
       if(apt_type == "EBYG"){
-        if(buildDate == null){
-          aptYear = "(분양예정)"
-        }
-        else{
-          var strBuilddate = "" + buildDate
-          aptYear = "(분양예정, " + strBuilddate.substr(0, 4) + "-" + strBuilddate.substr(4, 6) + ")"
-        }        
+        if(buildDate == null){ aptYear = "(분양예정)" }
+        else { var sb = "" + buildDate; aptYear = "(분양예정, " + sb.substr(0, 4) + "-" + sb.substr(4, 6) + ")" }
       }
 
       var badgeHtml = ""
@@ -1560,11 +1805,9 @@
       if(type == "under100M" || type == "under200M" || type == "under300M"){
         var limitVal = (type == "under100M") ? 1 : ((type == "under200M") ? 2 : 3)
         var maxNum = parseFloat(max_land_price) || 0
-        if(maxNum > 0 && maxNum <= limitVal){
-          badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>전 평형 " + limitVal + "억 이하</span>"
-        } else {
-          badgeHtml = "<span class='themeInlineBadge themeBadgeGray'>일부 평형</span>"
-        }
+        badgeHtml = (maxNum > 0 && maxNum <= limitVal)
+          ? "<span class='themeInlineBadge themeBadgeGreen'>전 평형 " + limitVal + "억 이하</span>"
+          : "<span class='themeInlineBadge themeBadgeGray'>일부 평형</span>"
         pointHtml = "<div class='themePoint'>공시가격: " + min_land_price + "억 ~ " + max_land_price + "억 <span style='color:#555'>/ 최고 " + max_floor + "층</span></div>"
       } else if(type == "under5floor"){
         badgeHtml = farBadge
@@ -1574,7 +1817,28 @@
         pointHtml = "<div class='themePoint'>용적률 " + floor_rate + ", 건폐율 " + cover_rate + " <span style='color:#555'>/ 최고 " + max_floor + "층</span></div>"
       } else if(type == "newApt"){
         badgeHtml = getMoveInBadge(buildDate)
+      } else if(type == "budgetRank"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점</span>"
+        pointHtml = "<div class='themePoint'>최근 매매 " + saleEok.toFixed(1) + "억 <span style='color:#555'>/ 전세 " + (jeonseEok > 0 ? jeonseEok.toFixed(1) + "억(" + jeonsePctStr + ")" : "-") + "</span></div>"
+      } else if(type == "gapRank"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>갭 " + gapEok.toFixed(1) + "억</span>"
+        pointHtml = "<div class='themePoint'>매매 " + saleEok.toFixed(1) + "억 / 전세 " + jeonseEok.toFixed(1) + "억 <span style='color:#555'>(" + jeonsePctStr + ")</span></div>"
+      } else if(type == "jeonseHigh"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeBlue'>전세가율 " + jeonsePctStr + "</span>"
+        pointHtml = "<div class='themePoint'>매매 " + saleEok.toFixed(1) + "억 / 전세 " + jeonseEok.toFixed(1) + "억" + (gapEok >= 0 ? " <span style='color:#555'>(갭 " + gapEok.toFixed(1) + "억)</span>" : "") + "</div>"
+      } else if(type == "newLarge"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>" + aptDuration + "년차 신축</span>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "최근 매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점</div>"
+      } else if(type == "eduTop"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeBlue'>학군 " + eduScore.toFixed(0) + "점</span>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점, 교통 " + transScore.toFixed(0) + "점</div>"
+      } else if(type == "transTop"){
+        badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>교통 " + transScore.toFixed(0) + "점</span>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "가치 " + (parseFloat(rank_value_score) || 0).toFixed(1) + "점, 학군 " + eduScore.toFixed(0) + "점</div>"
       }
+
+      var isChecked = (typeof RRThemePro !== "undefined" && RRThemePro.isSelected(searchCode)) ? " checked" : ""
+      var cbHtml = "<input type='checkbox' class='themeSelectCb' data-code='" + searchCode + "'" + isChecked + " onclick='RRThemePro.toggleSelect(event, \"" + searchCode + "\")'>"
 
       var actionHtml = "<div id='NLink' class='themeActionBtns'>"
       actionHtml += "<button type='button' class='goRRLink' onclick='openRealRankusComplex(event, \"" + searchCode + "\")'>R랭커스</button>"
@@ -1588,7 +1852,7 @@
       var addon_html = ""
       addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>"
       addon_html += "<div class='content'>"
-      addon_html += "<div class='apt_name'>" + grade_html + aptName + badgeHtml + "</div>"
+      addon_html += "<div class='apt_name'>" + cbHtml + grade_html + aptName + badgeHtml + "</div>"
       addon_html += "<div class='aptYear'>" + aptYear + "</div>"
       addon_html += "<div class='apt_info'>" + Number(house_num).toLocaleString() + "세대 / " + aptAddress + "</div>"
       addon_html += pointHtml
@@ -1598,34 +1862,29 @@
 
       shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
       distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-      $('#themeDataList').append(addon_html)
+      htmlParts.push(addon_html)
     }
 
     if(hiddenCount > 0){
-      $('#themeDataList').append(buildThemeBlurGate(hiddenCount))
+      htmlParts.push(buildThemeBlurGate(hiddenCount))
     }
-
-    routeArray = makeDistanceList(distance_check)
 
     if(count < 1){
       var blankMsg = "조건에 해당하는 아파트 단지가 없습니다."
-      if(themeQuickFilter !== "all"){
-        blankMsg = "선택한 퀵 필터 조건에 해당하는 단지가 없습니다.<br>상단에서 [전체]를 눌러 확인해 보세요."
-      } else if(type == "under100M"){
-        blankMsg = regTitle + "에는 <br> 공시가격 1억 이하 아파트 단지가 없네요."
-      } else if(type == "under200M"){
-        blankMsg = regTitle + "에는 <br> 공시가격 2억 이하 아파트 단지가 없네요."
-      } else if(type == "under5floor"){
-        blankMsg = regTitle + "에는 <br> 5층 이하 아파트 단지가 없네요."
-      } else if(type == "over30year"){
-        blankMsg = regTitle + "에는 <br> 30년 이상 단지가 없네요."
-      } else if(type == "newApt"){
-        blankMsg = regTitle + "에는 <br> 분양권 아파트 단지가 없네요."
-      } else if(type == "rebuild"){
-        blankMsg = regTitle + "에는 <br> 재건축 아파트 단지가 없네요."
+      if(themeQuickFilter !== "all" || themeSearchQuery){
+        blankMsg = "선택한 조건에 해당하는 단지가 없습니다.<br>상단 필터를 [전체]로 변경해 확인해 보세요."
+      } else {
+        blankMsg = regTitle + "에는 조건에 해당하는 단지가 없네요."
       }
-      $('#themeDataList').append("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + blankMsg + "</div></div>")
+      htmlParts.push("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + blankMsg + "</div></div>")
     }
+
+    $('#themeDataList').append(htmlParts.join(""))
+    if(typeof RRThemePro !== "undefined"){
+      RRThemePro.setState(renderedMeta, summaryLine)
+    }
+
+    routeArray = makeDistanceList(distance_check)
     if(listData.length == 0 && type == "tripGuide"){          
       addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 아파트 단지가 없네요. </div></div>"
       shareText = "아파트 단지가 없네요.\n"
@@ -1674,7 +1933,7 @@
     //광고정보표시
     show_partnership()
 
-    var isHighPrice = (type === "hPriceRatio")
+    var isHighPrice = (type === "hPriceRatio" || type === "valueUndervalued" || type === "nearHigh")
     var priceField = isHighPrice ? "최고가정보" : "2021년7월가격"
 
     // 1) 사전 집계 및 퀵 필터 매칭
@@ -1691,6 +1950,7 @@
       var rArr = item["등락률"]
       var pArr = item["전용면적(평)"] || []
       var houseNum = parseFloat(item["세대수"]) || 0
+      var vScore = parseFloat(item["가치 총점"]) || 0
 
       if(!Array.isArray(hArr) || hArr.length === 0 || hArr[0] === '거래 정보 없음') continue
 
@@ -1700,7 +1960,7 @@
         if(rhay.indexOf(rsq) < 0) continue;
       }
 
-      // 500세대+ 필터
+      if(type === "valueUndervalued" && vScore < 55) continue
       if(themeQuickFilter === "h500" && houseNum < 500) continue
 
       // 평형 필터에 맞는 인덱스 목록 수집 (대표 행 자동 상승)
@@ -1715,41 +1975,56 @@
       }
       if(validIdxList.length === 0) continue
 
-      // 대표 인덱스: 거래가격이 있는 첫 번째 매칭 평형 우선
-      var repIdx = validIdxList[0]
+      // 대표 인덱스: 거래가격이 있는 매칭 평형 중 테마 조건에 가장 잘 맞는 평형 선택
+      var repIdx = -1
       for(var vi = 0 ; vi < validIdxList.length ; vi++){
         var cand = validIdxList[vi]
         if(Array.isArray(hArr[cand]) && Array.isArray(cArr[cand]) && Number(hArr[cand][0]) > 0 && Number(cArr[cand][0]) > 0){
-          repIdx = cand
-          break
-        }
-      }
-
-      if(hasAnyValid){
-        var repR = parseFloat(rArr[repIdx])
-        if(!isNaN(repR) && Array.isArray(hArr[repIdx]) && Number(hArr[repIdx][0]) > 0){
-          totalRatioSum += repR
-          totalRatioCnt += 1
-          if(isHighPrice){
-            if(Math.abs(repR) < 0.05) highKeepCount += 1
-            if(repR <= -20) drop20Count += 1
-          } else {
-            if(repR > 0) highKeepCount += 1
-            if(repR < 0) drop20Count += 1
+          if(repIdx < 0) {
+            repIdx = cand
+          } else if(type === "valueUndervalued" && (parseFloat(rArr[cand]) || 0) < (parseFloat(rArr[repIdx]) || 0)) {
+            repIdx = cand
+          } else if(type === "nearHigh" && (parseFloat(rArr[cand]) || -999) > (parseFloat(rArr[repIdx]) || -999)) {
+            repIdx = cand
           }
         }
       }
+      if(repIdx < 0) repIdx = validIdxList[0]
 
-      matchedEntries.push({ dataIdx: i, repIdx: repIdx, idxList: validIdxList })
+      var repHasPrice = Array.isArray(hArr[repIdx]) && Array.isArray(cArr[repIdx]) && Number(hArr[repIdx][0]) > 0 && Number(cArr[repIdx][0]) > 0
+      var repR = parseFloat(rArr[repIdx])
+      if(isNaN(repR)) repR = 0
+
+      if(type === "valueUndervalued" && (!repHasPrice || repR > -10)) continue
+      if(type === "nearHigh"){
+        if(!repHasPrice || repR < -5) continue
+        if(themeQuickFilter === "exactHigh" && Math.abs(repR) >= 0.05) continue
+      }
+
+      if(repHasPrice){
+        totalRatioSum += repR
+        totalRatioCnt += 1
+        if(isHighPrice){
+          if(Math.abs(repR) < 0.05) highKeepCount += 1
+          if(repR <= -20) drop20Count += 1
+        } else {
+          if(repR > 0) highKeepCount += 1
+          if(repR < 0) drop20Count += 1
+        }
+      }
+
+      matchedEntries.push({ dataIdx: i, repIdx: repIdx, idxList: validIdxList, repR: repR, vScore: vScore })
+    }
+
+    // 고랭크 저평가: 조정폭 큰 순(오름차순) 기본 정렬
+    if(type === "valueUndervalued" && (!rearrangeSelection || rearrangeSelection === "rearrangeRank")){
+      matchedEntries.sort(function(a, b){ return a.repR - b.repR })
     }
 
     var regTitle = $('#sido option:selected').text() + " " + $('#gungu option:selected').text()
     var avgVal = totalRatioCnt > 0 ? (totalRatioSum / totalRatioCnt) : 0
     var avgStr = avgVal < 0 ? ("▼" + Math.abs(avgVal).toFixed(1) + "%") : (avgVal > 0 ? ("▲" + avgVal.toFixed(1) + "%") : "0.0%")
-    var summaryLine = isHighPrice
-      ? (regTitle + " " + matchedEntries.length + "개 단지 / 평균 " + avgStr + " / 최고가 유지 " + highKeepCount + "개 / 20%↓ 조정 " + drop20Count + "개")
-      : (regTitle + " " + matchedEntries.length + "개 단지 / 평균 " + avgStr + " / 상승 " + highKeepCount + "개 / 하락 " + drop20Count + "개")
-
+    var summaryLine = ""
     var quickFilters = [
       { key: "all", label: "전체" },
       { key: "p20", label: "20평대" },
@@ -1757,7 +2032,26 @@
       { key: "p40", label: "40평대+" },
       { key: "h500", label: "500세대+" }
     ]
-    $('#themeDataList').append(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
+
+    if(type === "valueUndervalued"){
+      summaryLine = regTitle + " 고랭크 저평가 " + matchedEntries.length + "개 / 평균 " + avgStr + " / 20%↓ " + drop20Count + "개"
+    } else if(type === "nearHigh"){
+      summaryLine = regTitle + " 신고가 근접 " + matchedEntries.length + "개 / 최고가 유지 " + highKeepCount + "개"
+      quickFilters = [
+        { key: "all", label: "전체" },
+        { key: "exactHigh", label: "최고가 유지" },
+        { key: "p30", label: "30평대" },
+        { key: "h500", label: "500세대+" }
+      ]
+    } else if(isHighPrice){
+      summaryLine = regTitle + " " + matchedEntries.length + "개 / 평균 " + avgStr + " / 최고가 유지 " + highKeepCount + "개 / 20%↓ " + drop20Count + "개"
+    } else {
+      summaryLine = regTitle + " " + matchedEntries.length + "개 / 평균 " + avgStr + " / 상승 " + highKeepCount + "개 / 하락 " + drop20Count + "개"
+    }
+
+    var htmlParts = []
+    var renderedMeta = []
+    htmlParts.push(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
 
     var requirePreviewLimit = !login_status
     var previewLimit = 5
@@ -1766,62 +2060,62 @@
     shareText = ""
 
     for(var me = 0 ; me < matchedEntries.length ; me++){
+      var i = matchedEntries[me].dataIdx
+      var repIdx = matchedEntries[me].repIdx
+      var itemObj = listData.data[i]
+      var aptName = itemObj["아파트명"]
+      var apt_m = itemObj["전용면적(m2)"]
+      var apt_p = itemObj["전용면적(평)"]
+      var apt_type = itemObj["타입"]
+      var aptAddress = itemObj["법정동주소"]
+      var house_num = itemObj["세대수"] || 0
+      var aptDuration = itemObj["준공년차"]
+      var buildDate = itemObj["준공년월"]
+      var searchCode = itemObj["코드"]
+      var coord_y = itemObj["y"]
+      var coord_x = itemObj["x"]
+      var hPrice_info = itemObj[priceField]
+      var cPrice_info = itemObj["현재가정보"]
+      var gap_price = itemObj["차액"]
+      var gap_ratio = itemObj["등락률"]
+      var rank_value_score = itemObj["가치 총점"]
+      var apt_grade = setGrade(rank_value_score)
+
+      var repRatioVal = parseFloat(gap_ratio[repIdx])
+      var repRatioLbl = isNaN(repRatioVal) ? "-" : (Math.abs(repRatioVal) < 0.05 && isHighPrice ? "최고가 유지" : (repRatioVal < 0 ? "▼" + Math.abs(repRatioVal).toFixed(1) + "%" : "▲" + repRatioVal.toFixed(1) + "%"))
+      var repCurEok = (Array.isArray(cPrice_info[repIdx]) && Number(cPrice_info[repIdx][0]) > 0) ? ((Number(cPrice_info[repIdx][0]) / 10000).toFixed(1) + "억") : ""
+      renderedMeta.push({
+        dataIdx: i, name: aptName, grade: apt_grade, score: rank_value_score,
+        house: house_num, subInfo: (apt_p[repIdx] || "") + " " + repRatioLbl + (repCurEok ? " (" + repCurEok + ")" : ""),
+        lat: coord_y, lng: coord_x, code: searchCode
+      })
+
       if(requirePreviewLimit && renderedCount >= previewLimit){
         hiddenCount += 1
         continue
       }
       renderedCount += 1
 
-      var i = matchedEntries[me].dataIdx
-      var repIdx = matchedEntries[me].repIdx
-      var idxList = matchedEntries[me].idxList
-
-      var aptName = listData.data[i]["아파트명"]
-      var apt_m = listData.data[i]["전용면적(m2)"]
-      var apt_p = listData.data[i]["전용면적(평)"]
-      var apt_type = listData.data[i]["타입"]
-      var aptAddress = listData.data[i]["법정동주소"]
-      var house_num = listData.data[i]["세대수"] || 0
-      var aptDuration = listData.data[i]["준공년차"]
-      var buildDate = listData.data[i]["준공년월"]
-      var searchCode = listData.data[i]["코드"]
-      var hPrice_info = listData.data[i][priceField]
-      var cPrice_info = listData.data[i]["현재가정보"]
-      var gap_price = listData.data[i]["차액"]
-      var gap_ratio = listData.data[i]["등락률"]
-      var rank_value_score = listData.data[i]["가치 총점"]
-      var apt_grade = setGrade(rank_value_score)
       var grade_color = ""
-      if(rank_value_score >= 70){
-        grade_color = "#a70000"
-      }
-      else if(rank_value_score < 70 && rank_value_score >= 55){
-        grade_color = "#F72020"
-      }
-      else if(rank_value_score < 55 && rank_value_score >= 40){
-        grade_color = "#F36637"
-      }
-      else{
-        grade_color = "#ED8618"
-      }
+      if(rank_value_score >= 70){ grade_color = "#a70000" }
+      else if(rank_value_score >= 55){ grade_color = "#F72020" }
+      else if(rank_value_score >= 40){ grade_color = "#F36637" }
+      else{ grade_color = "#ED8618" }
       grade_html = "<span class='apt_grade' style='background-color:" + grade_color + "'>" + apt_grade + "</span>"
 
       var aptYear = ""
-      if(apt_type == "APT"){
-        aptYear = buildDate + " (" + aptDuration + "년차)"
-      }
-      if(apt_type == "JGC"){
-        aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"
-      }
-      if(apt_type == "ABYG"){
-        aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)"
-      }
+      if(apt_type == "APT"){ aptYear = buildDate + " (" + aptDuration + "년차)" }
+      if(apt_type == "JGC"){ aptYear = buildDate + " (" + aptDuration + "년차, 재건축)" }
+      if(apt_type == "ABYG"){ aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)" }
+
+      var isChecked = (typeof RRThemePro !== "undefined" && RRThemePro.isSelected(searchCode)) ? " checked" : ""
+      var cbHtml = "<input type='checkbox' class='themeSelectCb' data-code='" + searchCode + "'" + isChecked + " onclick='RRThemePro.toggleSelect(event, \"" + searchCode + "\")'>"
 
       var addon_html = ""
       addon_html += "<div class='themeListBox'>";
       addon_html += "<div class='content' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
       addon_html += "<div>";
-      addon_html += "<div class='apt_name'>" + grade_html + aptName + "</div>";
+      addon_html += "<div class='apt_name'>" + cbHtml + grade_html + aptName + "</div>";
       addon_html += "<div class='aptYear'>" + aptYear + "</div>";
       addon_html += "</div>";
       addon_html += "<div class='apt_info'>"+ Number(house_num).toLocaleString() + "세대 / " + aptAddress + "</div>";
@@ -1850,18 +2144,22 @@
       addon_html += "</div>"
       addon_html += "</div>"
 
-      $('#themeDataList').append(addon_html);
+      htmlParts.push(addon_html);
     }
 
     if(matchedEntries.length === 0){
-      $('#themeDataList').append("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>선택한 조건에 해당하는 단지가 없습니다.<br>상단에서 [전체]를 눌러 확인해 보세요.</div></div>")
+      htmlParts.push("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>선택한 조건에 해당하는 단지가 없습니다.<br>상단에서 [전체]를 눌러 확인해 보세요.</div></div>")
     }
 
     if(hiddenCount > 0){
-      $('#themeDataList').append(buildThemeBlurGate(hiddenCount))
+      htmlParts.push(buildThemeBlurGate(hiddenCount))
     }
 
-    $('#themeDataList').append("<div style='height:" + blank_height + "'></div>");
+    htmlParts.push("<div style='height:" + blank_height + "'></div>")
+    $('#themeDataList').append(htmlParts.join(""))
+    if(typeof RRThemePro !== "undefined"){
+      RRThemePro.setState(renderedMeta, summaryLine)
+    }
     saveLocalStorage()
 
     shareTitle = "'" + regTitle + "' " + (isHighPrice ? "최고가 대비 변동\n\n" : "2021년 7월 대비 변동\n\n")
@@ -1869,7 +2167,7 @@
   }
 
   function RatioListUp(listData, type){
-    renderRatioThemeList(listData, "hPriceRatio")
+    renderRatioThemeList(listData, type || "hPriceRatio")
   }
 
   function Ratio2ListUp(listData, type){
@@ -2186,6 +2484,27 @@
     detailHtml += "<div id='part_map_wrap' onClick='goMap(go_url)'>"
     detailHtml += "<div id='detail_map'></div>"
     detailHtml += "</div></div></div>"
+
+    // 리얼랭커스 3종 퀵 액션 (레이더맵 / 리얼fly맵 / R랭커스 상세) + 4대 입지점수
+    var mLiv = parseFloat(aptData.data[index]["주거총점"]) || 0;
+    var mTra = parseFloat(aptData.data[index]["교통총점"]) || 0;
+    var mInf = parseFloat(aptData.data[index]["인프라총점"]) || 0;
+    var mEdu = parseFloat(aptData.data[index]["학군총점"]) || 0;
+    var radarUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(String(searchCode)) + "&gungu=" + encodeURIComponent(String(selectedSubRegion || ""));
+    var flyUrl = "https://www.realrankus.com/complex3d/?code=" + encodeURIComponent(String(searchCode)) + "&region=" + encodeURIComponent(String(selectedRegion || ""));
+    var rrUrl = "https://www.realrankus.com/?focusCode=" + encodeURIComponent(String(searchCode));
+
+    detailHtml += "<div class='modalQuickActions'>";
+    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'>레이더맵</button>";
+    detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + flyUrl + "\", \"_blank\")'>리얼fly맵 3D</button>";
+    detailHtml += "<button type='button' class='modalQuickBtn' onclick='window.open(\"" + rrUrl + "\", \"_blank\")'>R랭커스 상세</button>";
+    detailHtml += "</div>";
+    detailHtml += "<div class='modalScoreGrid'>";
+    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>주거</div><div class='modalScoreVal'>" + mLiv.toFixed(0) + "</div></div>";
+    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>교통</div><div class='modalScoreVal'>" + mTra.toFixed(0) + "</div></div>";
+    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>인프라</div><div class='modalScoreVal'>" + mInf.toFixed(0) + "</div></div>";
+    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>학군</div><div class='modalScoreVal'>" + mEdu.toFixed(0) + "</div></div>";
+    detailHtml += "</div>";
 
     if(selectedTheme == "under100M" || selectedTheme == "under200M" || selectedTheme == "under300M"){
       detailHtml += "<div class='card'>";

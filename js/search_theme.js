@@ -38,7 +38,7 @@ function closeSearch(){
 var _themeSearchTimer = null;
 function reRenderCurrentTheme(){
   if (!aptData || !aptData.data) return;
-  if (selectedTheme == "hPriceRatio") {
+  if (selectedTheme == "hPriceRatio" || selectedTheme == "valueUndervalued" || selectedTheme == "nearHigh") {
     RatioListUp(aptData, selectedTheme);
   } else if (selectedTheme == "ratioFrom202107") {
     Ratio2ListUp(aptData, selectedTheme);
