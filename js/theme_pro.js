@@ -28,19 +28,29 @@
     var c = String(code || "").trim();
     if (!c) return;
     var idx = selectedThemeCompareCodes.indexOf(c);
+    var cb = document.querySelector(".themeSelectCb[data-code='" + c + "']");
     if (idx >= 0) {
       selectedThemeCompareCodes.splice(idx, 1);
+      if (cb) cb.checked = false;
     } else {
       if (selectedThemeCompareCodes.length >= 5) {
         if (typeof toastr !== "undefined") toastr.warning("최대 5개 단지까지 선택할 수 있습니다.");
         else alert("최대 5개 단지까지 선택할 수 있습니다.");
-        var cb = document.querySelector(".themeSelectCb[data-code='" + c + "']");
         if (cb) cb.checked = false;
         return;
       }
       selectedThemeCompareCodes.push(c);
+      if (cb) cb.checked = true;
     }
     syncThemeSelectBar();
+  }
+
+  function toggleSelectWrap(ev, code) {
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    if (ev && ev.target && ev.target.classList && ev.target.classList.contains("themeSelectCb")) {
+      return;
+    }
+    toggleThemeSelect(ev, code);
   }
 
   function clearThemeSelection() {
@@ -110,8 +120,8 @@
       { label: "용적률", fn: function (r) { var v = parseFloat(r["용적률"]); return (!v || v <= 0) ? "-" : v + "%"; } },
       { label: "매매가", fn: function (r) { var p = Array.isArray(r["매매실거래가"]) ? r["매매실거래가"].find(function (x) { return Number(x) > 0; }) : r["매매실거래가"]; return Number(p) > 0 ? (Number(p) / 10000).toFixed(1) + "억" : "-"; } },
       { label: "전세가율", fn: function (r) { var p = Array.isArray(r["전세가율"]) ? r["전세가율"].find(function (x) { return x && x !== "0%"; }) : r["전세가율"]; return p ? String(p) : "-"; } },
-      { label: "주거/교통", fn: function (r) { var a = parseFloat(r["주거총점"]) || 0, b = parseFloat(r["교통총점"]) || 0; return a.toFixed(0) + " / " + b.toFixed(0); } },
-      { label: "인프라/학군", fn: function (r) { var a = parseFloat(r["인프라총점"]) || 0, b = parseFloat(r["학군총점"]) || 0; return a.toFixed(0) + " / " + b.toFixed(0); } }
+      { label: "주거/교통", fn: function (r) { var g = typeof global.setGrade === "function" ? global.setGrade : function(v){ return "-"; }; return g(r["주거총점"]) + " / " + g(r["교통총점"]); } },
+      { label: "인프라/학군", fn: function (r) { var g = typeof global.setGrade === "function" ? global.setGrade : function(v){ return "-"; }; return g(r["인프라총점"]) + " / " + g(r["학군총점"]); } }
     ];
 
     var tbl = "<table class='themeCmpTable'><thead><tr><th>항목</th>";
@@ -172,7 +182,7 @@
 
   function updateMapToggleBtnText() {
     document.querySelectorAll(".themeMapToggleBtn").forEach(function (btn) {
-      btn.textContent = isThemeMapOpen ? "리스트" : "지도";
+      btn.textContent = isThemeMapOpen ? "리스트보기" : "지도보기";
     });
   }
 
@@ -402,6 +412,7 @@
   global.RRThemePro = {
     setState: setLastRenderedThemeState,
     toggleSelect: toggleThemeSelect,
+    toggleSelectWrap: toggleSelectWrap,
     clearSelection: clearThemeSelection,
     isSelected: isThemeCodeSelected,
     openRealPlanner: openRealPlannerWithSelected,
