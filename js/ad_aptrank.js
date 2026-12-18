@@ -142,6 +142,13 @@ function load_parrtnership(region){
             part_eDate_Num = Number(part_eDate.replace(/-/gi, ""))
             //img_url = "apt-rank_blank2"
             page_url = part_detail[part_selection]['homepage']
+            // 비동기 로딩이 리스트 렌더링보다 늦게 끝난 경우 상단에 자동 보강 (프로모션 배너 활성 시 has-pred-promo 규칙으로 숨김 유지)
+            if (document.querySelector('#dataList') && document.querySelector('#dataList').children.length > 0 && !document.querySelector('#dataList > .partBox')) {
+                try {
+                    show_partnership();
+                    $('#dataList > .partBox').prependTo('#dataList');
+                } catch (e) {}
+            }
         })
     //}    
 }
