@@ -891,13 +891,15 @@ if (typeof $ === "function") {
       $checkbox.trigger('change');
     }
   });
-}
 
-$(document).on('change', '.check-facility', function () {
-  const id = $(this).attr('id');
-  const isChecked = $(this).is(':checked');
-  radar_icon_show_hide(id, isChecked);
-});
+  // [오류] jQuery 미로드 환경에서 radar_modal_view.js:896의 $(document).on(...)이 if(typeof $ === "function") 바깥에 있어 ReferenceError 발생
+  // [개선방안] 해당 change 이벤트 바인딩을 typeof $ === "function" 가드 블록 내부로 편입
+  $(document).on('change', '.check-facility', function () {
+    const id = $(this).attr('id');
+    const isChecked = $(this).is(':checked');
+    radar_icon_show_hide(id, isChecked);
+  });
+}
 
 /**
  * @function renderRadarModalView

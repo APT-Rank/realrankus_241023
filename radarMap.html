@@ -54,10 +54,12 @@
 
     gtag("config", "G-TEV7JMPP7S");
 
+    // [오류] iOS Safari·시크릿 탭 등에서 serviceWorker.register() 거부 시 radarMap PROMISE 에러(stack: unavailable) 발생
+    // [개선방안] .catch() 핸들러를 추가해 오프라인 캐시 등록 실패가 전역 에러 로그로 전파되지 않도록 처리
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("serviceWorker.js").then((reg) => {
         //console.log('Service Worker Registered!', reg);
-      });
+      }).catch(() => {});
     }
   </script>
 

@@ -85,8 +85,15 @@ function select_partnership_item(){
     sub_comment = part_detail[part_selection]['sub_comment']
     cell_num = "0" + part_detail[part_selection]['cellphone']          
     phone_num = "0" + part_detail[part_selection]['phone']
-    cell_num_with_pyphen = cell_num.phoneNoRep()
-    phone_num_with_pyphen = phone_num.phoneNoRep()
+    // [오류] share.js의 String.prototype.phoneNoRep 미로드/지연 시 ad_aptrank_price.js:88에서 TypeError(cell_num.phoneNoRep is not a function) 발생
+    // [개선방안] phoneNoRep 존재 여부를 확인하고 미정의 시 자체 정규식 전화번호 하이픈 포맷터로 폴백
+    var formatPhoneSafe = function(numStr) {
+        var s = String(numStr || "");
+        if (typeof s.phoneNoRep === "function") return s.phoneNoRep();
+        return s.replace(/(^02.{0}|^01.{1}|[0-9]{3})([0-9]+)([0-9]{4})/, "$1-$2-$3");
+    };
+    cell_num_with_pyphen = formatPhoneSafe(cell_num)
+    phone_num_with_pyphen = formatPhoneSafe(phone_num)
     img_url = part_detail[part_selection]['icon']
     part_sDate = part_detail[part_selection]['start_date']
     part_sDate_Num = Number(part_sDate.replace(/-/gi, ""))

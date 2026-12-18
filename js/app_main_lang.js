@@ -338,6 +338,11 @@ function notifyNativeAppLoadFailed() {
  * Kakao SDK 초기화, URL 파라미터(apt, reg, sub, mon, complex, sort, cpx) 분석 및 상태 복원,
  * IndexedDB를 통한 로컬 데이터 캐싱 및 지도/마커 초기 렌더링, 모달 여닫기 이벤트 감지 등을 수행합니다.
  */
+/*
+ * [오류] Android 모바일 웹 등에서 jQuery 미로드 시 app_main_lang.js:341에서 ReferenceError($ is not defined) 발생
+ * [개선방안] jQuery 로컬 직접 로드 전환과 함께 최상위 $(document).ready 호출을 typeof $ === "function"으로 가드
+ */
+if (typeof $ === "function") {
 $(document).ready(function () {
   notifyNativeLoadingState();
   $(document).on("ajaxError.nativeStartup", function (_event, _xhr, settings) {
@@ -771,12 +776,16 @@ $(document).ready(function () {
 
     //평형 필터 슬라이더 + 10/20/30/40평형 프리셋
     var filterAreaLabel = tSafe("ui.filter_area", "평형");
+    // [오류] filter.js 미로드/지연 시 app_main_lang.js:779에서 ReferenceError(f_area_min is not defined)로 초기화 중단
+    // [개선방안] f_area_min / f_area_max 미정의 시 기본 범위(0~90) 폴백 값을 사용해 평형 프리셋 및 이후 초기화를 정상 진행
+    var safeAreaMin = typeof f_area_min !== "undefined" ? f_area_min : 0;
+    var safeAreaMax = typeof f_area_max !== "undefined" ? f_area_max : 90;
     var areaPresets = [
       { min: 10, max: 19, label: isEn ? "10s py" : "10평형" },
       { min: 20, max: 29, label: isEn ? "20s py" : "20평형" },
       { min: 30, max: 39, label: isEn ? "30s py" : "30평형" },
       { min: 40, max: 49, label: isEn ? "40s py" : "40평형" },
-      { min: f_area_min, max: f_area_max, label: isEn ? "All" : "전체" }
+      { min: safeAreaMin, max: safeAreaMax, label: isEn ? "All" : "전체" }
     ];
     var areaPresetButtonsHtml = areaPresets.map(function (p) {
       return `<button type='button' class='areaPresetBtn' data-area-min='${p.min}' data-area-max='${p.max}' onclick='selectAreaPreset(${p.min}, ${p.max})'>${p.label}</button>`;
@@ -1156,6 +1165,7 @@ $(document).ready(function () {
     setTimeout(revealMainUi, 50);
   }
 });
+}
 
 /**
  * @function writeIdxedDB
@@ -6964,7 +6974,9 @@ showRegionRearrangeBar = function () {
 };
 
 // Intercept search notice update
-var originalShowAptSearchBar = showAptSearchBar;
+// [오류] search.js 미로드 시 app_main_lang.js:6967에서 ReferenceError(showAptSearchBar is not defined) 발생
+// [개선방안] typeof showAptSearchBar === 'function' 체크로 안전하게 원본 함수를 참조
+var originalShowAptSearchBar = typeof showAptSearchBar === 'function' ? showAptSearchBar : null;
 showAptSearchBar = function () {
   if (typeof originalShowAptSearchBar === 'function') {
     originalShowAptSearchBar();

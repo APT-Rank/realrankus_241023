@@ -28,11 +28,14 @@
 
     gtag('config', 'UA-218993952-1');
 
+    // [오류] iOS Safari·시크릿 탭 등에서 serviceWorker.register() 거부 시 미처리 Promise rejection(stack: unavailable)으로 에러 로그 누적
+    // [개선방안] .catch() 핸들러를 추가해 오프라인 캐시 등록 실패가 전역 PROMISE 에러로 전파되지 않도록 처리
     if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('serviceWorker_theme.js')
       .then((reg) => {
         console.log('Service Worker Registered!', reg);
-      });
+      })
+      .catch(() => {});
     }
   </script>
 
@@ -1027,15 +1030,27 @@
     //document.cookie = "safeCookie2=foo";
     //document.cookie = "crossCookie=bar; SameSite=None; Secure";
 
-    Kakao.init(kakaoKey);
-    countUp(pageName)
+    // [오류] Kakao SDK 또는 regions 배열 미로드 시 theme/index.html $(document).ready에서 TypeError(Cannot read properties of undefined reading 'length') 등으로 초기 렌더링 중단
+    // [개선방안] Kakao.init / countUp / regions 배열 존재 여부를 가드해 외부 스크립트 지연·실패 시에도 페이지 초기화를 보호
+    if (typeof Kakao !== "undefined" && Kakao && typeof Kakao.init === "function") {
+      try {
+        if (typeof Kakao.isInitialized !== "function" || !Kakao.isInitialized()) {
+          Kakao.init(kakaoKey);
+        }
+      } catch (e) {}
+    }
+    if (typeof countUp === "function") {
+      countUp(pageName);
+    }
 
     // SDK 초기화 여부를 판단합니다.
     //console.log(Kakao.isInitialized());
     
     var option = ""
-    for(i = 1 ; i < regions.length ; i++){
-        option += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>"
+    if (typeof regions !== "undefined" && Array.isArray(regions)) {
+      for(i = 1 ; i < regions.length ; i++){
+          option += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>"
+      }
     }
     $('#sido').html(option)
 

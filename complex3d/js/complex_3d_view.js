@@ -85,6 +85,30 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   container.style.touchAction = 'none';
   renderer.domElement.style.touchAction = 'none';
 
+  // [오류] 카카오톡 iOS 인앱 브라우저(WebView) 등에서 메모리 제약/백그라운드 전환으로 WebGL 컨텍스트가 손실되면 three.min.js 내부에서 TypeError 발생 및 3D 화면 멈춤
+  // [개선방안] webglcontextlost / webglcontextrestored 리스너로 렌더 루프를 일시 정지·복구하고, 손실 시 사용자에게 새로고침 안내 배너 표시
+  var isWebglContextLost = false;
+  var webglLostBanner = null;
+  function showWebglLostNotice() {
+    if (webglLostBanner || !container) return;
+    webglLostBanner = document.createElement('div');
+    webglLostBanner.style.cssText = 'position:absolute;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:rgba(15,23,42,0.82);color:#f8fafc;text-align:center;font-size:13px;';
+    webglLostBanner.innerHTML = '<div style="font-weight:700;font-size:15px;">3D 그래픽 컨텍스트가 일시 중단되었습니다</div><div style="color:#cbd5e1;">모바일 메모리 제한으로 화면이 멈췄습니다. 아래 버튼으로 다시 불러와 주세요.</div><button type="button" style="margin-top:4px;padding:8px 16px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;" onclick="location.reload()">3D 다시 불러오기</button>';
+    container.appendChild(webglLostBanner);
+  }
+  renderer.domElement.addEventListener('webglcontextlost', function (e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    isWebglContextLost = true;
+    showWebglLostNotice();
+  }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', function () {
+    isWebglContextLost = false;
+    if (webglLostBanner && webglLostBanner.parentNode) {
+      webglLostBanner.parentNode.removeChild(webglLostBanner);
+      webglLostBanner = null;
+    }
+  }, false);
+
   // =========================================================================
   // ★ [고품질 PBR 건축 텍스처 & IBL 환경맵 엔진 (주간 · 노을 · 야간 연동)] ★
   // - floorplan3d급 프로시저럴 PBR(Diffuse/Bump/Roughness/Emissive) 공유 머티리얼
@@ -7459,7 +7483,17 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
 
     checkHover();
     updateDynamicFog();
-    renderer.render(scene, camera);
+    // [오류] WebGL 컨텍스트 손실 직후 renderer.render() 호출 시 three.min.js:6:275392에서 TypeError 전파
+    // [개선방안] 컨텍스트 손실 플래그 확인 및 try/catch 방어로 루프 크래시 방지
+    if (!isWebglContextLost) {
+      try {
+        renderer.render(scene, camera);
+      } catch (renderErr) {
+        console.warn('[Complex3D] renderer.render failed:', renderErr);
+        isWebglContextLost = true;
+        showWebglLostNotice();
+      }
+    }
   }
   animate();
   if (terrainEnabled) {

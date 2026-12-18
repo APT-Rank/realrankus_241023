@@ -58,10 +58,12 @@
 
     gtag("config", "G-TEV7JMPP7S");
 
+    // [오류] iOS Safari·시크릿 탭 등에서 serviceWorker.register() 거부 시 미처리 PROMISE 에러(stack: unavailable) 발생
+    // [개선방안] .catch() 핸들러를 추가해 오프라인 캐시 등록 실패가 전역 에러 로그로 전파되지 않도록 처리
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("../serviceWorker.js").then((reg) => {
         //console.log('Service Worker Registered!', reg);
-      });
+      }).catch(() => {});
     }
   </script>
 
@@ -130,9 +132,9 @@
     rel="stylesheet" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-    integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-  <script>window.jQuery || document.write('<script src="../js/vendor/jquery-3.6.0.min.js"><\/script>');</script>
+  <!-- [오류] 외부 code.jquery.com CDN 장애·차단 및 모바일 Chrome의 document.write 폴백 무시로 $ is not defined 치명적 먹통 발생 -->
+  <!-- [개선방안] 검증된 로컬 jQuery 3.6.0 번들(../js/vendor/jquery-3.6.0.min.js)을 직접 동기 로드해 외부 CDN 의존성 제거 -->
+  <script src="../js/vendor/jquery-3.6.0.min.js"></script>
   <script defer src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"
     integrity="sha256-AlTido85uXPlSyyaZNsjJXeCs07eSv3r43kyCVc8ChI=" crossorigin="anonymous"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui-touch-punch/0.2.3/jquery.ui.touch-punch.min.js"
@@ -757,10 +759,10 @@
   <script defer src="../js/gli_chart_renderer.js?v=20260614"></script>
   <!-- 2026-11-08: #complex_visit_info 방문자 집계 복원 및 #baseModal 단지 입지분석 이미지 캡처 기능 반영 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
   <script defer src="../js/complex_detail_sections.js?v=20261209_1"></script>
-  <script defer src="../js/radar_modal_view.js?v=20261216_01"></script>
+  <script defer src="../js/radar_modal_view.js?v=20261218_01"></script>
   <script defer src="../js/pred_ticket_manager.js?v=20261215_01"></script>
   <script defer src="../js/price_prediction_modal.js?v=20261215_01"></script>
-  <script defer src="../js/app_main_lang.js?v=20261215_02"></script>
+  <script defer src="../js/app_main_lang.js?v=20261218_02"></script>
   <script defer src="../js/share_hub_client.js?v=20261214_01"></script>
   <script defer src="../js/analytics_tracker.js?v=20261214_02"></script>
 </body>
