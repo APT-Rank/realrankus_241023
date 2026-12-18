@@ -81,7 +81,7 @@
   <script src="../js/draw_chart.js" type="text/javascript"></script>
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search_theme.js" type="text/javascript"></script>
-  <script src="../js/rearrange_theme.js" type="text/javascript"></script>
+  <script src="../js/rearrange_theme.js?v=20261218_2" type="text/javascript"></script>
   <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
@@ -94,6 +94,96 @@
   <script src="../js/doubleSlider.js" type="text/javascript"></script>
 </head>
 <style>
+  .themeTopSummaryWrap {
+    margin: 6px 10px 10px 10px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+  }
+  .themeSummaryLine {
+    font-size: 0.84em;
+    font-weight: 700;
+    color: #1E293B;
+    line-height: 1.45;
+  }
+  .themeQuickFilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .themeFilterPill {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.78em;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .themeFilterPill.active {
+    background: #E43B46;
+    border-color: #E43B46;
+    color: #FFFFFF;
+  }
+  .themeInlineBadge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.72em;
+    font-weight: 700;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .themeBadgeRed { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+  .themeBadgeBlue { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
+  .themeBadgeGreen { background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; }
+  .themeBadgeGray { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+  .themeActionBtns {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .goRRLink {
+    background: #E43B46;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.72em;
+    font-weight: 700;
+    padding: 4px 7px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .themePreviewGate {
+    margin: 12px 10px 18px 10px;
+    padding: 20px 14px;
+    background: linear-gradient(180deg, rgba(248,250,252,0.92), #FFFFFF);
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+  }
+  .themePreviewGateTitle {
+    font-size: 0.92em;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 10px;
+  }
+  .themePreviewBlurSample {
+    filter: blur(4px);
+    user-select: none;
+    pointer-events: none;
+    opacity: 0.55;
+    margin-bottom: 12px;
+    font-size: 0.8em;
+    color: #475569;
+  }
 </style>
 
 <body ontouchstart="">
@@ -133,7 +223,6 @@
             <option value="rebuild">재건축</option>
             <option value="hPriceRatio">최고가 대비 변동</option>
             <option value="ratioFrom202107">'21.7월 대비 변동</option>
-            <option value="tripGuide">현장답사 코스 만들기</option>
           </select>
         </div>
       </div>
@@ -868,7 +957,127 @@
     loadDongList(selectedRegion, selectedSubRegion)
   }
 
+  var themeQuickFilter = "all";
+
+  function openRealRankusComplex(ev, code) {
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    if (!code) return;
+    window.open("https://www.realrankus.com/?focusCode=" + encodeURIComponent(String(code)), "_blank");
+  }
+
+  function applyThemeQuickFilter(filterKey) {
+    themeQuickFilter = filterKey || "all";
+    if (!aptData || !aptData.data) return;
+    if (selectedTheme == "hPriceRatio") {
+      RatioListUp(aptData, selectedTheme);
+    } else if (selectedTheme == "ratioFrom202107") {
+      Ratio2ListUp(aptData, selectedTheme);
+    } else {
+      ListUp(aptData, selectedTheme);
+    }
+  }
+
+  function renderThemeHeaderBar(summaryText, filters, activeKey) {
+    var html = "<div class='themeTopSummaryWrap'>";
+    html += "<div class='themeSummaryLine'>" + summaryText + "</div>";
+    if (filters && filters.length > 0) {
+      html += "<div class='themeQuickFilters'>";
+      for (var fi = 0; fi < filters.length; fi++) {
+        var f = filters[fi];
+        var cls = (f.key === activeKey) ? "themeFilterPill active" : "themeFilterPill";
+        html += "<button type='button' class='" + cls + "' onclick='applyThemeQuickFilter(\"" + f.key + "\")'>" + f.label + "</button>";
+      }
+      html += "</div>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function getFloorRateBadge(rawRate) {
+    var num = parseFloat(rawRate);
+    if (!num || num <= 0) return "";
+    if (num <= 150) return "<span class='themeInlineBadge themeBadgeGreen'>저밀도</span>";
+    if (num <= 200) return "<span class='themeInlineBadge themeBadgeBlue'>중밀도</span>";
+    return "<span class='themeInlineBadge themeBadgeGray'>고밀도</span>";
+  }
+
+  function getMoveInYear(buildDate) {
+    if (!buildDate) return 0;
+    var m = String(buildDate).match(/(20\d{2})/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function getMoveInBadge(buildDate) {
+    var y = getMoveInYear(buildDate);
+    var curY = new Date().getFullYear();
+    if (!y) return "";
+    if (y <= curY) return "<span class='themeInlineBadge themeBadgeRed'>올해 입주</span>";
+    if (y === curY + 1) return "<span class='themeInlineBadge themeBadgeBlue'>내년 입주</span>";
+    return "<span class='themeInlineBadge themeBadgeGray'>" + y + "년 예정</span>";
+  }
+
+  function buildThemeBlurGate(hiddenCount) {
+    var html = "<div class='themePreviewGate'>";
+    html += "<div class='themePreviewBlurSample'>나머지 " + hiddenCount + "개 단지의 상세 지표와 순위가 준비되어 있습니다</div>";
+    html += "<div class='themePreviewGateTitle'>전체 " + (hiddenCount + 5) + "개 단지 확인하기 (무료 로그인)</div>";
+    html += "<div id='aptrankLoginButton' data-bs-toggle='modal' data-bs-target='#loginModal' onClick='showLogin()' style='margin:0 auto;'>리얼랭커스 로그인</div>";
+    html += "</div>";
+    return html;
+  }
+
+  function matchPyeongFilter(pLabel, filterKey) {
+    if (filterKey === "all" || filterKey === "h500") return true;
+    var m = String(pLabel || "").match(/(\d+)/);
+    var p = m ? parseInt(m[1], 10) : 0;
+    if (filterKey === "p20") return p >= 20 && p < 30;
+    if (filterKey === "p30") return p >= 30 && p < 40;
+    if (filterKey === "p40") return p >= 40;
+    return true;
+  }
+
+  function buildRatioRowHtml(ratioVal, priceGap, hInfo, cInfo, pLabel, mLabel, isHighPriceMode, isBody) {
+    var hasValidPrices = Array.isArray(hInfo) && Array.isArray(cInfo) && Number(hInfo[0]) > 0 && Number(cInfo[0]) > 0;
+    var rNum = parseFloat(ratioVal);
+    if (isNaN(rNum)) rNum = 0;
+    var pGapNum = parseFloat(priceGap) || 0;
+
+    var ratioText = "";
+    var ratioClass = "themeZero";
+    if (!hasValidPrices) {
+      ratioText = "0.00% (0.00억)";
+      ratioClass = "themeZero";
+    } else if (rNum < -0.005) {
+      ratioText = "▼" + Math.abs(rNum).toFixed(2) + "% (" + (pGapNum / 10000).toFixed(2) + "억)";
+      ratioClass = "themeDrop";
+    } else if (rNum > 0.005) {
+      ratioText = "▲" + Math.abs(rNum).toFixed(2) + "% (+" + Math.abs(pGapNum / 10000).toFixed(2) + "억)";
+      ratioClass = "themePoint2";
+    } else {
+      ratioText = isHighPriceMode ? "최고가 유지 (0.00%)" : "보합 (0.00%)";
+      ratioClass = isHighPriceMode ? "themePoint2" : "themeZero";
+    }
+
+    var areaText = " <span style='color:#555'> / " + pLabel + "(" + mLabel + "㎡)</span>";
+    var priceLine = hasValidPrices
+      ? (Number(hInfo[0]) / 10000).toFixed(2) + "억 (" + hInfo[1] + ") → " + (Number(cInfo[0]) / 10000).toFixed(2) + "억 (" + cInfo[1] + ")"
+      : "거래 정보가 없어요";
+
+    if (isBody) {
+      return (
+        "<div class='ratioList_body'>" +
+        "<div class='" + ratioClass + "'>" + ratioText + areaText + "</div>" +
+        "<div class='themeInfo'><span style='color:#555'>" + priceLine + "</span></div>" +
+        "</div>"
+      );
+    }
+    return (
+      "<div class='" + ratioClass + "'>" + ratioText + areaText +
+      "<br><span style='color:#555'>" + priceLine + "</span></div>"
+    );
+  }
+
   function updateTable(type, region){
+    themeQuickFilter = "all";
     var distance_check = []
     routeArray = []
     $('div.modal').modal("hide");
@@ -898,10 +1107,16 @@
     if(type == "hPriceRatio"){
       $.getJSON(url2, function(json) {
         //console.log(json);
+        if (json && Array.isArray(json.data)) {
+          json.data.sort(function(a, b) {
+            return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
+          });
+        }
         aptData = json;
         //sortData = $.extend({}, json);
         sortData = deepCopy(aptData)
         itemNum = json.data.length;        
+        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
       })
       .done(function(){
         RatioListUp(aptData, type)
@@ -915,10 +1130,16 @@
     else if(type == "ratioFrom202107"){
       $.getJSON(url3, function(json) {
         //console.log(json);
+        if (json && Array.isArray(json.data)) {
+          json.data.sort(function(a, b) {
+            return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
+          });
+        }
         aptData = json;         
         //sortData = $.extend({}, json);
         sortData = deepCopy(aptData)
         itemNum = json.data.length;
+        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
       })
       .done(function(){
         Ratio2ListUp(aptData, type)
@@ -931,12 +1152,18 @@
     }
     else{
       $.getJSON(url, function(json) {          
+          if (json && Array.isArray(json.data)) {
+            json.data.sort(function(a, b) {
+              return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
+            });
+          }
           aptData = json;
           //sortData = $.extend({}, json);          
           //aptData_original = $.extend({}, json);
           sortData = deepCopy(aptData)
           aptData_original = deepCopy(aptData)
           itemNum = json.data.length;
+          if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
       })
       .done(function(){
         ListUp(aptData, type)
@@ -1018,13 +1245,18 @@
   function ListUp(listData, type){
     $('html').scrollTop(0)    
     $('#themeDataList').html("");
-    $('#guide_and_search').html(tripGuide_html)
+    var search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
+    $('#guide_and_search').html(search_html)
     $("#rearrange").css("visibility", "visible")
+    $("#themeShare").css("visibility", "visible")
+    $("#guide_and_search").css("visibility", "visible")
     var distance_check = []
     routeArray = []
     itemNum = listData.data.length;        
 
     var count = 0
+    var renderedCount = 0
+    var curYear = new Date().getFullYear()
     shareText = ""
 
     if(type == "under100M"){
@@ -1048,46 +1280,126 @@
     if(type == "rebuild"){
       shareText = "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' 재건축\n\n"
     }
-    if(type == "tripGuide"){
-      shareText = "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' 동별 임장 가이드"
-    }
 
     //광고정보표시
     show_partnership()
 
-    //로그인 확인
-    if(!login_status){
-      if(type == "under5floor" || type == "over30year" || type == "newApt" || type == "rebuild" || type == "tripGuide"){
-          $("#themeShare").css("visibility", "hidden")          
-          $("#rearrange").css("visibility", "hidden")
-          $("#guide_and_search").css("visibility", "hidden")
+    // 1) 테마별 대상 사전 집계 (요약 바 및 퀵 필터용)
+    var matchedIndices = []
+    var fullUnderCount = 0
+    var lowFarCount = 0
+    var largeHouseCount = 0
+    var totalNewHouseholds = 0
 
-          var detailHtml = ""  
-          detailHtml += "<div class='loginBox'>"
-          detailHtml += "<div><br></div>"
-          detailHtml += "<div id='aptrankLoginGuide'>리얼랭커스의 모든 테마를 확인하세요</div>"
-          detailHtml += "<div id='aptrankLoginButton' data-bs-toggle='modal' data-bs-target='#loginModal' id='loginPopup' onClick='showLogin()'>리얼랭커스 로그인</div>"
-          detailHtml += "</div>"
-          $('#themeDataList').append(detailHtml)
+    for(var si = 0 ; si < itemNum ; si++){
+      var sItem = listData.data[si]
+      var sMinLand = (sItem["최소공지가"] / 100000000)
+      var sMaxLand = (sItem["최대공지가"] / 100000000)
+      var sHouse = parseFloat(sItem["세대수"]) || 0
+      var sFar = parseFloat(sItem["용적률"]) || 0
+      var sType = sItem["타입"]
+      var sDur = parseFloat(sItem["준공년차"]) || 0
+      var sMaxFloor = parseFloat(sItem["최고층"]) || 999
+      var sMoveYear = getMoveInYear(sItem["준공년월"])
 
-          return
+      var inTheme = false
+      if(type == "under100M" && sMinLand > 0 && sMinLand <= 1) inTheme = true
+      else if(type == "under200M" && sMinLand > 0 && sMinLand <= 2) inTheme = true
+      else if(type == "under300M" && sMinLand > 0 && sMinLand <= 3) inTheme = true
+      else if(type == "under5floor" && sMaxFloor <= 5) inTheme = true
+      else if(type == "over30year" && sDur >= 30) inTheme = true
+      else if(type == "newApt" && (sType == "ABYG" || sType == "EBYG")) inTheme = true
+      else if(type == "rebuild" && sType == "JGC") inTheme = true
+
+      if(!inTheme) continue
+
+      if(type == "under100M" && sMaxLand > 0 && sMaxLand <= 1) fullUnderCount++
+      if(type == "under200M" && sMaxLand > 0 && sMaxLand <= 2) fullUnderCount++
+      if(sFar > 0 && sFar <= 180) lowFarCount++
+      if(sHouse >= 500) largeHouseCount++
+      if(type == "newApt") totalNewHouseholds += sHouse
+
+      var passQuick = true
+      if(themeQuickFilter === "fullUnder"){
+        var limitEok = (type === "under100M") ? 1 : 2
+        passQuick = (sMaxLand > 0 && sMaxLand <= limitEok)
+      } else if(themeQuickFilter === "far180"){
+        passQuick = (sFar > 0 && sFar <= 180)
+      } else if(themeQuickFilter === "h300"){
+        passQuick = (sHouse >= 300)
+      } else if(themeQuickFilter === "h500"){
+        passQuick = (sHouse >= 500)
+      } else if(themeQuickFilter === "thisYear"){
+        passQuick = (sMoveYear > 0 && sMoveYear <= curYear)
+      } else if(themeQuickFilter === "nextYear"){
+        passQuick = (sMoveYear === curYear + 1)
       }
-      else{
-          $("#themeShare").css("visibility", "visible")
-          $("#rearrange").css("visibility", "visible")
-          $("#guide_and_search").css("visibility", "visible")
+
+      if(passQuick){
+        matchedIndices.push(si)
       }
     }
 
-    //console.log(listData)
-    
-    for(var i = 0 ; i < itemNum ; i++){
+    var summaryLine = ""
+    var quickFilters = []
+    var regTitle = $('#sido option:selected').text() + " " + $('#gungu option:selected').text()
+    if(type == "under100M"){
+      summaryLine = regTitle + " 공시가 1억 이하 " + matchedIndices.length + "개 단지 / 전 평형 해당 " + fullUnderCount + "개"
+      quickFilters = [
+        { key: "all", label: "전체" },
+        { key: "fullUnder", label: "전 평형 1억 이하" },
+        { key: "h300", label: "300세대+" },
+        { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "under200M"){
+      summaryLine = regTitle + " 공시가 2억 이하 " + matchedIndices.length + "개 단지 / 전 평형 해당 " + fullUnderCount + "개"
+      quickFilters = [
+        { key: "all", label: "전체" },
+        { key: "fullUnder", label: "전 평형 2억 이하" },
+        { key: "h300", label: "300세대+" },
+        { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "under5floor" || type == "over30year" || type == "rebuild"){
+      summaryLine = regTitle + " " + matchedIndices.length + "개 단지 / 용적률 180% 이하 " + lowFarCount + "개 / 500세대+ " + largeHouseCount + "개"
+      quickFilters = [
+        { key: "all", label: "전체" },
+        { key: "far180", label: "용적률 180% 이하" },
+        { key: "h300", label: "300세대+" },
+        { key: "h500", label: "500세대+" }
+      ]
+    } else if(type == "newApt"){
+      summaryLine = regTitle + " 분양권/예정 " + matchedIndices.length + "개 단지 / 총 " + Math.round(totalNewHouseholds).toLocaleString() + "세대"
+      quickFilters = [
+        { key: "all", label: "전체" },
+        { key: "thisYear", label: "올해 입주" },
+        { key: "nextYear", label: "내년 입주" },
+        { key: "h500", label: "500세대+" }
+      ]
+    }
+
+    if(summaryLine){
+      $('#themeDataList').append(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
+    }
+
+    var requirePreviewLimit = (!login_status && (type == "under5floor" || type == "over30year" || type == "newApt" || type == "rebuild"))
+    var previewLimit = 5
+    var hiddenCount = 0
+
+    for(var mi = 0 ; mi < matchedIndices.length ; mi++){
+      var i = matchedIndices[mi]
+      count += 1
+      if(requirePreviewLimit && renderedCount >= previewLimit){
+        hiddenCount += 1
+        continue
+      }
+      renderedCount += 1
+
       var aptName = listData.data[i]["아파트명"]
       var apt_m = listData.data[i]["전용면적(m2)"]
       var apt_p = listData.data[i]["전용면적(평)"]
       var apt_type = listData.data[i]["타입"]
       var aptAddress = listData.data[i]["법정동주소"]          
-      var house_num = listData.data[i]["세대수"]
+      var house_num = listData.data[i]["세대수"] || 0
       var max_floor = listData.data[i]["최고층"]
       var min_floor = listData.data[i]["최저층"]
       var aptDuration = listData.data[i]["준공년차"]
@@ -1115,22 +1427,13 @@
       }
       grade_html = "<span class='apt_grade' style='background-color:" + grade_color + "'>" + apt_grade + "</span>"
 
-      var floor_rate = ""
-      if(listData.data[i]["용적률"] == "0"){
-        floor_rate = "--%"
-      }
-      else{
-        floor_rate = listData.data[i]["용적률"] + "%"
-      }
+      var rawFloorRate = listData.data[i]["용적률"]
+      var floor_rate = (rawFloorRate == "0" || !rawFloorRate) ? "--%" : (rawFloorRate + "%")
+      var rawCoverRate = listData.data[i]["건폐율"]
+      var cover_rate = (rawCoverRate == "0" || !rawCoverRate) ? "--%" : (rawCoverRate + "%")
+      var farBadge = getFloorRateBadge(rawFloorRate)
 
-      var cover_rate = ""
-      if(listData.data[i]["건폐율"] == "0"){
-        cover_rate = "--%"
-      }
-      else{
-        cover_rate = listData.data[i]["건폐율"] + "%"
-      }
-
+      var aptYear = ""
       if(apt_type == "APT"){        
         aptYear = buildDate + " (" + aptDuration + "년차)"        
       }
@@ -1138,271 +1441,88 @@
         aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"        
       }
       if(apt_type == "ABYG"){
-        aptYear = "(분양권, " + buildDate.substr(0, 7) + " 예정)"        
+        aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)"        
       }
       if(apt_type == "EBYG"){
         if(buildDate == null){
           aptYear = "(분양예정)"
         }
         else{
-          strBuilddate = "" + buildDate
+          var strBuilddate = "" + buildDate
           aptYear = "(분양예정, " + strBuilddate.substr(0, 4) + "-" + strBuilddate.substr(4, 6) + ")"
         }        
       }
 
+      var badgeHtml = ""
+      var pointHtml = ""
+      if(type == "under100M" || type == "under200M" || type == "under300M"){
+        var limitVal = (type == "under100M") ? 1 : ((type == "under200M") ? 2 : 3)
+        var maxNum = parseFloat(max_land_price) || 0
+        if(maxNum > 0 && maxNum <= limitVal){
+          badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>전 평형 " + limitVal + "억 이하</span>"
+        } else {
+          badgeHtml = "<span class='themeInlineBadge themeBadgeGray'>일부 평형</span>"
+        }
+        pointHtml = "<div class='themePoint'>공시가격: " + min_land_price + "억 ~ " + max_land_price + "억 <span style='color:#555'>/ 최고 " + max_floor + "층</span></div>"
+      } else if(type == "under5floor"){
+        badgeHtml = farBadge
+        pointHtml = "<div class='themePoint'>최고 " + max_floor + "층 / 용적률 " + floor_rate + ", 건폐율 " + cover_rate + "</div>"
+      } else if(type == "over30year" || type == "rebuild"){
+        badgeHtml = farBadge
+        pointHtml = "<div class='themePoint'>용적률 " + floor_rate + ", 건폐율 " + cover_rate + " <span style='color:#555'>/ 최고 " + max_floor + "층</span></div>"
+      } else if(type == "newApt"){
+        badgeHtml = getMoveInBadge(buildDate)
+      }
+
+      var actionHtml = "<div id='NLink' class='themeActionBtns'>"
+      actionHtml += "<button type='button' class='goRRLink' onclick='openRealRankusComplex(event, \"" + searchCode + "\")'>리얼랭커스</button>"
+      if(apt_type == "EBYG"){
+        actionHtml += "<button type='button' class='goHGNNLink' onclick='event.stopPropagation(); openHGNN(\"" + searchCode + "\")'>호갱노노</button>"
+      } else {
+        actionHtml += "<button type='button' class='goThemeLink' onclick='event.stopPropagation(); openNaver(" + searchCode + ")'>N부동산</button>"
+      }
+      actionHtml += "</div>"
+
       var addon_html = ""
-      
+      addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>"
+      addon_html += "<div class='content'>"
+      addon_html += "<div class='apt_name'>" + grade_html + aptName + badgeHtml + "</div>"
+      addon_html += "<div class='aptYear'>" + aptYear + "</div>"
+      addon_html += "<div class='apt_info'>" + Number(house_num).toLocaleString() + "세대 / " + aptAddress + "</div>"
+      addon_html += pointHtml
+      addon_html += "</div>"
+      addon_html += actionHtml
+      addon_html += "</div>"
 
-      if(type == "under100M"){            
-        if(min_land_price > 0 && min_land_price <= 1){
-          count += 1;              
-          addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-          addon_html += "<div class='content'>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName
-          addon_html += "<span class='aptYear'>    " + aptYear + "</span></div>";
-          addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
+      shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
+      distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
+      $('#themeDataList').append(addon_html)
+    }
 
-          if(apt_type == "ABYG"){
-            aptAddress = listData.data[i]["법정동주소"]
-            addon_html += aptAddress + "</div>";
-          }
-          else{
-            addon_html += aptAddress + "</div>";
-          }
-
-          addon_html += "<div class='themePoint'>공시가격: " + min_land_price + "억 ~ " + max_land_price + "억 <span style='color:#555'>/ 최고 " + max_floor + "층, 최저 " + min_floor + "층</span></div>";
-          addon_html += "</div>";
-          addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-          shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-          distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-        }
-        $('#themeDataList').append(addon_html);            
-      }
-
-      if(type == "under200M"){            
-        if(min_land_price > 0 && min_land_price <= 2){
-          count += 1;              
-          addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-          addon_html += "<div class='content'>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName;
-          addon_html += "<span class='aptYear'>    " + aptYear + "</span></div>";
-          addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-          if(apt_type == "ABYG"){
-            aptAddress = listData.data[i]["법정동주소"]
-            addon_html += aptAddress + "</div>";
-          }
-          else{
-            addon_html += aptAddress + "</div>";
-          }
-
-          addon_html += "<div class='themePoint'>공시가격: " + min_land_price + "억 ~ " + max_land_price + "억 <span style='color:#555'>/ 최고 " + max_floor + "층, 최저 " + min_floor + "층</span></div>";
-          addon_html += "</div>";
-          addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-          shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-          distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-        }
-        $('#themeDataList').append(addon_html);            
-      }      
-
-      if(type == "under300M"){            
-        if(min_land_price > 0 && min_land_price <= 3){
-          count += 1;              
-          addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-          addon_html += "<div class='content'>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName;
-          addon_html += "<span class='aptYear'>    " + aptYear + "</span></div>";
-          addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-          if(apt_type == "ABYG"){
-            aptAddress = listData.data[i]["법정동주소"]
-            addon_html += aptAddress + "</div>";
-          }
-          else{
-            addon_html += aptAddress + "</div>";
-          }
-
-          addon_html += "<div class='themePoint'>공시가격: " + min_land_price + "억 ~ " + max_land_price + "억 <span style='color:#555'>/ 최고 " + max_floor + "층, 최저 " + min_floor + "층</span></div>";
-          addon_html += "</div>";
-          addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-          shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-          distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-        }
-        $('#themeDataList').append(addon_html);            
-      } 
-
-      if(type == "under5floor"){            
-        if(max_floor <= 5){
-          count += 1;              
-          addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-          addon_html += "<div class='content'>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName;
-          addon_html += "<span class='aptYear'>    " + aptYear + "</span></div>";
-          addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-          if(apt_type == "ABYG"){
-            addon_html += listData.data[i]["법정동주소"] + "</div>";
-          }
-          else{
-            addon_html += aptAddress + "</div>";
-          }
-
-          addon_html += "<div class='themePoint'>최고 " + max_floor + "층, 최저 " + min_floor + "층 <span style='color:#555'>/ 공시가격: " + min_land_price + "억 ~ " + max_land_price + "억</span></div>";
-          addon_html += "</div>";
-          addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-          shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-          distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-        }
-        $('#themeDataList').append(addon_html);
-      }
-
-      if(type == "over30year"){            
-        if(aptDuration >= 30){
-          count += 1;              
-          addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-          addon_html += "<div class='content'>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName;
-          addon_html += "<span class='themePoint' style = 'font-size: 0.9em; margin-left: 5px;'>    " + aptYear + "</span></div>";
-          addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-          if(apt_type == "ABYG"){
-            addon_html += listData.data[i]["법정동주소"] + "</div>";
-          }
-          else{
-            addon_html += aptAddress + "</div>";
-          }
-          
-          addon_html += "</div>";
-          addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-          shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-          distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-        }
-        $('#themeDataList').append(addon_html);
-      }         
-    
-      if(type == "newApt"){
-          if(apt_type == "ABYG" || apt_type == "EBYG"){
-            count += 1;              
-            addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-            addon_html += "<div class='content'>";
-            addon_html += "<div class='apt_name'>" + grade_html + aptName;
-            addon_html += "<span class='aptYear'><span class='themePoint' style = 'font-size: 1.1em'>    " + aptYear + "</span></div>";
-            addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-            if(apt_type == "ABYG" || apt_type == "EBYG"){
-              addon_html += listData.data[i]["법정동주소"] + "</div>";
-            }
-            else{
-              addon_html += aptAddress + "</div>";
-            }
-            addon_html += "</div>";
-            if(apt_type == "ABYG"){
-              addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-            }
-            else{
-              addon_html += "<div id='NLink'><button type='button' class='goHGNNLink' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노</button></div>"
-            }
-            
-
-            shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-            distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-          }
-          $('#themeDataList').append(addon_html);
-        }
-
-      if(type == "rebuild"){
-          if(apt_type == "JGC"){
-            count += 1;              
-            addon_html += "<div class='themeListBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-            addon_html += "<div class='content'>";
-            addon_html += "<div class='apt_name'>" + grade_html + aptName;
-            addon_html += "<span class='aptYear'><span class='themePoint'  style = 'font-size: 1.1em'>    " + aptYear + "</span></div>";
-            addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-            if(apt_type == "ABYG"){
-              addon_html += listData.data[i]["법정동주소"] + "</div>";
-            }
-            else{
-              addon_html += aptAddress + "</div>";
-            }
-
-            addon_html += "<div class='apt_info'><strong>용적률 " + floor_rate + ", 건폐율 " + cover_rate + " / 최고 " + max_floor + "층</strong></div>";
-            addon_html += "</div>";
-            addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-            shareText += "ㆍ" + aptName + " (" + setGrade(rank_value_score) + " 랭크)\n"
-
-            distance_check.push([aptName, coord_y, coord_x, aptAddress, searchCode, house_num, aptYear])
-          }
-          $('#themeDataList').append(addon_html);
-        }            
-    }        
-
-    if(type == "tripGuide"){
-      $('#guide_and_search').html("")
-      $("#rearrange").css("visibility", "hidden")
-      
-      addon_html = "<div class='themeDongList'>";          
-        for (var i  = 0 ; i < dongList.length ; i++){
-          complexCount = 0;              
-          for(var k = 0 ; k < listData.data.length ; k++){
-            searchName = listData.data[k]["법정동주소"]
-            if(searchName.indexOf(dongList[i]) >= 0){
-              complexCount++
-            }
-          }
-
-          if(complexCount > 0){                
-            addon_html += "<div class='dongList' onClick='showGuide(\"" + dongList[i] + "\")'>" + dongList[i] + "<span style='font-size:0.8em'> (" + complexCount + "개 단지)</span></div>"
-          }
-        }
-        addon_html += "<div style='height: 1em'></div>"
-        $('#themeDataList').append(addon_html);
+    if(hiddenCount > 0){
+      $('#themeDataList').append(buildThemeBlurGate(hiddenCount))
     }
 
     routeArray = makeDistanceList(distance_check)
 
-    if(count < 1 && type != "tripGuide"){          
-      if(type == "under100M"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 공시가격 1억 이하 아파트 단지가 없네요. </div></div>"
-        shareText += "공시가격 1억 이하 아파트 단지가 없네요.\n"
+    if(count < 1){
+      var blankMsg = "조건에 해당하는 아파트 단지가 없습니다."
+      if(themeQuickFilter !== "all"){
+        blankMsg = "선택한 퀵 필터 조건에 해당하는 단지가 없습니다.<br>상단에서 [전체]를 눌러 확인해 보세요."
+      } else if(type == "under100M"){
+        blankMsg = regTitle + "에는 <br> 공시가격 1억 이하 아파트 단지가 없네요."
+      } else if(type == "under200M"){
+        blankMsg = regTitle + "에는 <br> 공시가격 2억 이하 아파트 단지가 없네요."
+      } else if(type == "under5floor"){
+        blankMsg = regTitle + "에는 <br> 5층 이하 아파트 단지가 없네요."
+      } else if(type == "over30year"){
+        blankMsg = regTitle + "에는 <br> 30년 이상 단지가 없네요."
+      } else if(type == "newApt"){
+        blankMsg = regTitle + "에는 <br> 분양권 아파트 단지가 없네요."
+      } else if(type == "rebuild"){
+        blankMsg = regTitle + "에는 <br> 재건축 아파트 단지가 없네요."
       }
-      if(type == "under200M"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 공시가격 2억 이하 아파트 단지가 없네요. </div></div>"
-        shareText += "공시가격 2억 이하 아파트 단지가 없네요.\n"
-      }
-      if(type == "under300M"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 공시가격 3억 이하 아파트 단지가 없네요. </div></div>"
-        shareText += "공시가격 3억 이하 아파트 단지가 없네요.\n"
-      }
-      if(type == "under5floor"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 5층 이하 아파트 단지가 없네요. </div></div>"
-        shareText += "5층 이하 아파트 단지가 없네요.\n"
-      }
-      if(type == "over30year"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 30년 이상 단지가 없네요. </div></div>"
-        shareText += "30년 이상 아파트 단지가 없네요.\n"
-      }
-      if(type == "newApt"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 분양권 아파트 단지가 없네요. </div></div>"
-        shareText += "분양권 아파트 단지가 없네요.\n"
-      }
-      if(type == "rebuild"){
-        addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 재건축 아파트 단지가 없네요. </div></div>"
-        shareText += "재건축 아파트 단지가 없네요.\n"
-      }          
-      $('#themeDataList').append(addon_html);         
+      $('#themeDataList').append("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + blankMsg + "</div></div>")
     }
     if(listData.length == 0 && type == "tripGuide"){          
       addon_html = "<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "에는 <br> 아파트 단지가 없네요. </div></div>"
@@ -1439,59 +1559,129 @@
     shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme    
   }
 
-  function RatioListUp(listData, type){
-    $('html').scrollTop(0)    
+  function renderRatioThemeList(listData, type){
+    $('html').scrollTop(0)
     $('#themeDataList').html("");
-    search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
+    var search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
     $('#guide_and_search').html(search_html)
-    //$("#rearrange").css("visibility", "hidden")
+    $("#themeShare").css("visibility", "visible")
+    $("#rearrange").css("visibility", "visible")
+    $("#guide_and_search").css("visibility", "visible")
     itemNum = listData.data.length;
 
     //광고정보표시
     show_partnership()
 
-    //로그인 확인
-    if(!login_status){      
-        $("#themeShare").css("visibility", "hidden")          
-        $("#rearrange").css("visibility", "hidden")
-        $("#guide_and_search").css("visibility", "hidden")
+    var isHighPrice = (type === "hPriceRatio")
+    var priceField = isHighPrice ? "최고가정보" : "2021년7월가격"
 
-        var detailHtml = ""  
-        detailHtml += "<div class='loginBox'>"
-        detailHtml += "<div><br></div>"
-        detailHtml += "<div id='aptrankLoginGuide'>로그인 하시면 상세 정보 확인이 가능해요</div>"
-        detailHtml += "<div id='aptrankLoginButton' data-bs-toggle='modal' data-bs-target='#loginModal' id='loginPopup' onClick='showLogin()'>리얼랭커스 로그인</div>"
-        detailHtml += "</div>"
-        $('#themeDataList').append(detailHtml)
+    // 1) 사전 집계 및 퀵 필터 매칭
+    var matchedEntries = []
+    var totalRatioSum = 0
+    var totalRatioCnt = 0
+    var highKeepCount = 0
+    var drop20Count = 0
 
-        return
-    }
-    else{
-        $("#themeShare").css("visibility", "visible")
-        $("#rearrange").css("visibility", "hidden")
-        $("#guide_and_search").css("visibility", "visible")
-    }
-
-    var count = 0
-    shareText = ""
     for(var i = 0 ; i < itemNum ; i++){
+      var item = listData.data[i]
+      var hArr = item[priceField]
+      var cArr = item["현재가정보"]
+      var rArr = item["등락률"]
+      var pArr = item["전용면적(평)"] || []
+      var houseNum = parseFloat(item["세대수"]) || 0
+
+      if(!Array.isArray(hArr) || hArr.length === 0 || hArr[0] === '거래 정보 없음') continue
+
+      // 500세대+ 필터
+      if(themeQuickFilter === "h500" && houseNum < 500) continue
+
+      // 평형 필터에 맞는 인덱스 목록 수집 (대표 행 자동 상승)
+      var validIdxList = []
+      var hasAnyValid = false
+      for(var k = 0 ; k < hArr.length ; k++){
+        var hasPrice = Array.isArray(hArr[k]) && Array.isArray(cArr[k]) && Number(hArr[k][0]) > 0 && Number(cArr[k][0]) > 0
+        if(hasPrice) hasAnyValid = true
+        if(matchPyeongFilter(pArr[k], themeQuickFilter)){
+          validIdxList.push(k)
+        }
+      }
+      if(validIdxList.length === 0) continue
+
+      // 대표 인덱스: 거래가격이 있는 첫 번째 매칭 평형 우선
+      var repIdx = validIdxList[0]
+      for(var vi = 0 ; vi < validIdxList.length ; vi++){
+        var cand = validIdxList[vi]
+        if(Array.isArray(hArr[cand]) && Array.isArray(cArr[cand]) && Number(hArr[cand][0]) > 0 && Number(cArr[cand][0]) > 0){
+          repIdx = cand
+          break
+        }
+      }
+
+      if(hasAnyValid){
+        var repR = parseFloat(rArr[repIdx])
+        if(!isNaN(repR) && Array.isArray(hArr[repIdx]) && Number(hArr[repIdx][0]) > 0){
+          totalRatioSum += repR
+          totalRatioCnt += 1
+          if(isHighPrice){
+            if(Math.abs(repR) < 0.05) highKeepCount += 1
+            if(repR <= -20) drop20Count += 1
+          } else {
+            if(repR > 0) highKeepCount += 1
+            if(repR < 0) drop20Count += 1
+          }
+        }
+      }
+
+      matchedEntries.push({ dataIdx: i, repIdx: repIdx, idxList: validIdxList })
+    }
+
+    var regTitle = $('#sido option:selected').text() + " " + $('#gungu option:selected').text()
+    var avgVal = totalRatioCnt > 0 ? (totalRatioSum / totalRatioCnt) : 0
+    var avgStr = avgVal < 0 ? ("▼" + Math.abs(avgVal).toFixed(1) + "%") : (avgVal > 0 ? ("▲" + avgVal.toFixed(1) + "%") : "0.0%")
+    var summaryLine = isHighPrice
+      ? (regTitle + " " + matchedEntries.length + "개 단지 / 평균 " + avgStr + " / 최고가 유지 " + highKeepCount + "개 / 20%↓ 조정 " + drop20Count + "개")
+      : (regTitle + " " + matchedEntries.length + "개 단지 / 평균 " + avgStr + " / 상승 " + highKeepCount + "개 / 하락 " + drop20Count + "개")
+
+    var quickFilters = [
+      { key: "all", label: "전체" },
+      { key: "p20", label: "20평대" },
+      { key: "p30", label: "30평대" },
+      { key: "p40", label: "40평대+" },
+      { key: "h500", label: "500세대+" }
+    ]
+    $('#themeDataList').append(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
+
+    var requirePreviewLimit = !login_status
+    var previewLimit = 5
+    var hiddenCount = 0
+    var renderedCount = 0
+    shareText = ""
+
+    for(var me = 0 ; me < matchedEntries.length ; me++){
+      if(requirePreviewLimit && renderedCount >= previewLimit){
+        hiddenCount += 1
+        continue
+      }
+      renderedCount += 1
+
+      var i = matchedEntries[me].dataIdx
+      var repIdx = matchedEntries[me].repIdx
+      var idxList = matchedEntries[me].idxList
+
       var aptName = listData.data[i]["아파트명"]
       var apt_m = listData.data[i]["전용면적(m2)"]
       var apt_p = listData.data[i]["전용면적(평)"]
       var apt_type = listData.data[i]["타입"]
-      var aptAddress = listData.data[i]["법정동주소"]          
-      var house_num = listData.data[i]["세대수"]
+      var aptAddress = listData.data[i]["법정동주소"]
+      var house_num = listData.data[i]["세대수"] || 0
       var aptDuration = listData.data[i]["준공년차"]
       var buildDate = listData.data[i]["준공년월"]
       var searchCode = listData.data[i]["코드"]
-      var coord_y = listData.data[i]["y"]
-      var coord_x = listData.data[i]["x"]
-      var hPrice_info = listData.data[i]["최고가정보"]
+      var hPrice_info = listData.data[i][priceField]
       var cPrice_info = listData.data[i]["현재가정보"]
       var gap_price = listData.data[i]["차액"]
       var gap_ratio = listData.data[i]["등락률"]
       var rank_value_score = listData.data[i]["가치 총점"]
-      var sURL = listData.data[i]["sURL"]
       var apt_grade = setGrade(rank_value_score)
       var grade_color = ""
       if(rank_value_score >= 70){
@@ -1508,277 +1698,74 @@
       }
       grade_html = "<span class='apt_grade' style='background-color:" + grade_color + "'>" + apt_grade + "</span>"
 
-      if(apt_type == "APT"){        
-        aptYear = buildDate + " (" + aptDuration + "년차)"        
+      var aptYear = ""
+      if(apt_type == "APT"){
+        aptYear = buildDate + " (" + aptDuration + "년차)"
       }
-      if(apt_type == "JGC"){        
-        aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"        
+      if(apt_type == "JGC"){
+        aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"
       }
       if(apt_type == "ABYG"){
-        aptYear = "(분양권, " + buildDate.substr(0, 7) + " 예정)"        
+        aptYear = "(분양권, " + String(buildDate || "").substr(0, 7) + " 예정)"
       }
 
       var addon_html = ""
+      addon_html += "<div class='themeListBox'>";
+      addon_html += "<div class='content' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
+      addon_html += "<div>";
+      addon_html += "<div class='apt_name'>" + grade_html + aptName + "</div>";
+      addon_html += "<div class='aptYear'>" + aptYear + "</div>";
+      addon_html += "</div>";
+      addon_html += "<div class='apt_info'>"+ Number(house_num).toLocaleString() + "세대 / " + aptAddress + "</div>";
+      addon_html += "</div>";
+      addon_html += "<div id='NLink' class='themeActionBtns'>"
+      addon_html += "<button type='button' class='goRRLink' onclick='openRealRankusComplex(event, \"" + searchCode + "\")'>리얼랭커스</button>"
+      addon_html += "<button type='button' class='goThemeLink' onclick='event.stopPropagation(); openNaver(" + searchCode + ")'>N부동산</button>"
+      addon_html += "</div>"
 
-      if(hPrice_info[0] != '거래 정보 없음'){
-        addon_html += "<div class='themeListBox'>";
-        addon_html += "<div class='content' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-        addon_html += "<div>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName + "</div>";
-          addon_html += "<div class='aptYear'>" + aptYear + "</div>";
-        addon_html += "</div>";
-        addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-        if(apt_type == "ABYG"){
-          aptAddress = listData.data[i]["법정동주소"]
-          addon_html += aptAddress + "</div>";
-        }
-        else{
-          addon_html += aptAddress + "</div>";
-        }
-
-        //var hPrice = (hPrice_info[0]/10000).toFixed(2)
-        //var cPrice = (cPrice_info[0]/10000).toFixed(2)
-        //var hPrice_date = hPrice_info[1].substr(2, 10)
-        //var cPrice_date = cPrice_info[1].substr(2, 10)
-
-        addon_html += "</div>";
-        addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-        addon_html += "<div class='accordion accordion-flush ratioList' id='accordionFlush'>"
-          addon_html += "<div class='accordion-item'>"
-            addon_html += "<div class='accordion-header'>"
-              addon_html += "<button class='accordion-button collapsed themeDropList' type='button' data-bs-toggle='collapse' data-bs-target='#flush-collapse_" + searchCode + "' aria-expanded='false' aria-controls='flush-collapseOne'>"
-                addon_html += "<div class='themeDrop'>▼" + Math.abs(gap_ratio[0]).toFixed(2) + "% (" + (gap_price[0]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[0] + "(" + apt_m[0] + "㎡)</span>";
-                  if(gap_ratio[0] == 0){
-                    addon_html += "<br><span style='color:#555'>거래 정보가 없어요</span></div>";
-                  }
-                  else{
-                    addon_html += "<br><span style='color:#555'>" + (hPrice_info[0][0]/10000).toFixed(2) + "억 (" + hPrice_info[0][1] + ") → " + (cPrice_info[0][0]/10000).toFixed(2) + "억 (" + cPrice_info[0][1] +")</span></div>";
-                  }                
-              addon_html += "</button>"
-            addon_html += "</div>"
-          addon_html += "<div id='flush-collapse_" + searchCode + "' class='accordion-collapse collapse' data-bs-parent='#accordionFlush'>"
-          addon_html += "<div class='accordion-body themeDropBody'>"            
-          for (var j = 1 ; j < hPrice_info.length ; j++){                
-            addon_html += "<div class='ratioList_body'>"
-              addon_html += "<div class='themeDrop'>▼" + Math.abs(gap_ratio[j]).toFixed(2) + "% (" + (gap_price[j]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[j] + "(" + apt_m[j] + "㎡)</span></div>";
-              if(gap_ratio[j] == 0){
-                addon_html += "<div class='themeInfo'><span style='color:#555'>거래 정보가 없어요</span></div>";
-              }
-              else{
-                addon_html += "<div class='themeInfo'>" + (hPrice_info[j][0]/10000).toFixed(2) + "억 (" + hPrice_info[j][1] + ") → " + (cPrice_info[j][0]/10000).toFixed(2) + "억 (" + cPrice_info[j][1] +")</div>";
-              }              
-            addon_html += "</div>"
-          }
-            
-        addon_html += "</div>"
-        addon_html += "</div>"
-        addon_html += "</div>"
-
-        /*
-        if(i < 5){
-          if (i == 0){
-            shareText += "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' " + "최고가 대비 변동\n\n"
-          }
-          shareText += "#" + aptName + ", " + apt_p + "\n"
-          shareText += hPrice + " → " + cPrice + "억\n"
-          shareText += "(" + gap_ratio.toFixed(2) + "%, " + (gap_price/10000).toFixed(2) + "억) \n\n"          
-        }
-        */
-        
-        $('#themeDataList').append(addon_html);
+      addon_html += "<div class='accordion accordion-flush ratioList' id='accordionFlush'>"
+      addon_html += "<div class='accordion-item'>"
+      addon_html += "<div class='accordion-header'>"
+      addon_html += "<button class='accordion-button collapsed themeDropList' type='button' data-bs-toggle='collapse' data-bs-target='#flush-collapse_" + searchCode + "' aria-expanded='false' aria-controls='flush-collapseOne'>"
+      addon_html += buildRatioRowHtml(gap_ratio[repIdx], gap_price[repIdx], hPrice_info[repIdx], cPrice_info[repIdx], apt_p[repIdx], apt_m[repIdx], isHighPrice, false)
+      addon_html += "</button>"
+      addon_html += "</div>"
+      addon_html += "<div id='flush-collapse_" + searchCode + "' class='accordion-collapse collapse' data-bs-parent='#accordionFlush'>"
+      addon_html += "<div class='accordion-body themeDropBody'>"
+      for (var j = 0 ; j < hPrice_info.length ; j++){
+        if(j === repIdx) continue
+        addon_html += buildRatioRowHtml(gap_ratio[j], gap_price[j], hPrice_info[j], cPrice_info[j], apt_p[j], apt_m[j], isHighPrice, true)
       }
+      addon_html += "</div>"
+      addon_html += "</div>"
+      addon_html += "</div>"
+      addon_html += "</div>"
+      addon_html += "</div>"
+
+      $('#themeDataList').append(addon_html);
     }
+
+    if(matchedEntries.length === 0){
+      $('#themeDataList').append("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 2em'>선택한 조건에 해당하는 단지가 없습니다.<br>상단에서 [전체]를 눌러 확인해 보세요.</div></div>")
+    }
+
+    if(hiddenCount > 0){
+      $('#themeDataList').append(buildThemeBlurGate(hiddenCount))
+    }
+
     $('#themeDataList').append("<div style='height:" + blank_height + "'></div>");
-   
     saveLocalStorage()
 
-    shareTitle = "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' "
-    shareTitle += "최고가 대비 변동\n\n"
-    shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme    
+    shareTitle = "'" + regTitle + "' " + (isHighPrice ? "최고가 대비 변동\n\n" : "2021년 7월 대비 변동\n\n")
+    shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion + "&theme=" + selectedTheme
+  }
+
+  function RatioListUp(listData, type){
+    renderRatioThemeList(listData, "hPriceRatio")
   }
 
   function Ratio2ListUp(listData, type){
-    $('html').scrollTop(0)    
-    $('#themeDataList').html("");
-    search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
-    $('#guide_and_search').html(search_html)
-    //$("#rearrange").css("visibility", "hidden")
-    itemNum = listData.data.length;
-
-    //광고정보표시
-    show_partnership()
-
-    //로그인 확인
-    if(!login_status){      
-        $("#themeShare").css("visibility", "hidden")          
-        $("#rearrange").css("visibility", "hidden")
-        $("#guide_and_search").css("visibility", "hidden")
-
-        var detailHtml = ""  
-        detailHtml += "<div class='loginBox'>"
-        detailHtml += "<div><br></div>"
-        detailHtml += "<div id='aptrankLoginGuide'>로그인 하시면 상세 정보 확인이 가능해요</div>"
-        detailHtml += "<div id='aptrankLoginButton' data-bs-toggle='modal' data-bs-target='#loginModal' id='loginPopup' onClick='showLogin()'>리얼랭커스 로그인</div>"
-        detailHtml += "</div>"
-        $('#themeDataList').append(detailHtml)
-
-        return
-    }
-    else{
-        $("#themeShare").css("visibility", "visible")
-        $("#rearrange").css("visibility", "hidden")
-        $("#guide_and_search").css("visibility", "visible")
-    }
-
-    var count = 0
-    shareText = ""
-    for(var i = 0 ; i < itemNum ; i++){
-      var aptName = listData.data[i]["아파트명"]
-      var apt_m = listData.data[i]["전용면적(m2)"]
-      var apt_p = listData.data[i]["전용면적(평)"]
-      var apt_type = listData.data[i]["타입"]
-      var aptAddress = listData.data[i]["법정동주소"]          
-      var house_num = listData.data[i]["세대수"]
-      var aptDuration = listData.data[i]["준공년차"]
-      var buildDate = listData.data[i]["준공년월"]
-      var searchCode = listData.data[i]["코드"]
-      var coord_y = listData.data[i]["y"]
-      var coord_x = listData.data[i]["x"]
-      var hPrice_info = listData.data[i]["2021년7월가격"]
-      var cPrice_info = listData.data[i]["현재가정보"]
-      var gap_price = listData.data[i]["차액"]
-      var gap_ratio = listData.data[i]["등락률"]
-      var rank_value_score = listData.data[i]["가치 총점"]
-      var sURL = listData.data[i]["sURL"]
-      var apt_grade = setGrade(rank_value_score)
-      var grade_color = ""
-      if(rank_value_score >= 70){
-        grade_color = "#a70000"
-      }
-      else if(rank_value_score < 70 && rank_value_score >= 55){
-        grade_color = "#F72020"
-      }
-      else if(rank_value_score < 55 && rank_value_score >= 40){
-        grade_color = "#F36637"
-      }
-      else{
-        grade_color = "#ED8618"
-      }
-      grade_html = "<span class='apt_grade' style='background-color:" + grade_color + "'>" + apt_grade + "</span>"
-
-      if(apt_type == "APT"){        
-        aptYear = buildDate + " (" + aptDuration + "년차)"        
-      }
-      if(apt_type == "JGC"){        
-        aptYear = buildDate + " (" + aptDuration + "년차, 재건축)"        
-      }
-      if(apt_type == "ABYG"){
-        aptYear = "(분양권, " + buildDate.substr(0, 7) + " 예정)"        
-      }
-
-      var addon_html = ""
-
-      if(hPrice_info[0] != '거래 정보 없음'){
-        addon_html += "<div class='themeListBox'>";
-        addon_html += "<div class='content' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")' >";
-
-        addon_html += "<div>";
-          addon_html += "<div class='apt_name'>" + grade_html + aptName + "</div>";
-          addon_html += "<div class='aptYear'>" + aptYear + "</div>";
-        addon_html += "</div>";
-        addon_html += "<div class='apt_info'>"+ house_num.toLocaleString() + "세대 / ";
-
-        if(apt_type == "ABYG"){
-          aptAddress = listData.data[i]["법정동주소"]
-          addon_html += aptAddress + "</div>";
-        }
-        else{
-          addon_html += aptAddress + "</div>";
-        }
-        //var hPrice = (hPrice_info[0]/10000).toFixed(2)
-        //var cPrice = (cPrice_info[0]/10000).toFixed(2)
-        //var hPrice_date = hPrice_info[1].substr(2, 10)
-        //var cPrice_date = cPrice_info[1].substr(2, 10)
-
-        addon_html += "</div>";
-        addon_html += "<div id='NLink'><button type='button' class='goThemeLink' onclick='openNaver(" + searchCode + ")'>N부동산</button></div>"
-
-        addon_html += "<div class='accordion accordion-flush ratioList' id='accordionFlush'>"
-          addon_html += "<div class='accordion-item'>"
-            addon_html += "<div class='accordion-header'>"
-              addon_html += "<button class='accordion-button collapsed themeDropList' type='button' data-bs-toggle='collapse' data-bs-target='#flush-collapse_" + searchCode + "' aria-expanded='false' aria-controls='flush-collapseOne'>"
-              
-              if(gap_ratio[0] < 0){        
-                addon_html += "<div class='themeDrop'>▼" + Math.abs(gap_ratio[0]).toFixed(2) + "% (" + (gap_price[0]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[0] + "(" + apt_m[0] + "㎡)</span>";
-              }
-              else if(gap_ratio[0] == 0){
-                addon_html += "<div class='themeZero'>" + Math.abs(gap_ratio[0]).toFixed(2) + "% (" + (gap_price[0]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[0] + "(" + apt_m[0] + "㎡)</span>";
-              }
-              else{
-                addon_html += "<div class='themePoint2'>▲" + Math.abs(gap_ratio[0]).toFixed(2) + "% (" + (gap_price[0]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[0] + "(" + apt_m[0] + "㎡)</span>";
-              }
-
-              if(gap_ratio[0] != 0){
-                addon_html += "<br><span style='color:#555'>" + (hPrice_info[0][0]/10000).toFixed(2) + "억 (" + hPrice_info[0][1] + ") → " + (cPrice_info[0][0]/10000).toFixed(2) + "억 (" + cPrice_info[0][1] +")</span></div>";
-              }
-              else{
-                addon_html += "<br><span style='color:#555'>거래 정보가 없어요</span></div>";
-              }
-
-              addon_html += "</button>"
-            addon_html += "</div>"
-          addon_html += "<div id='flush-collapse_" + searchCode + "' class='accordion-collapse collapse' data-bs-parent='#accordionFlush'>"
-          addon_html += "<div class='accordion-body themeDropBody'>"            
-          for (var j = 1 ; j < hPrice_info.length ; j++){                
-            addon_html += "<div class='ratioList_body'>"
-              if(gap_ratio[j] < 0){
-                addon_html += "<div class='themeDrop'>▼" + Math.abs(gap_ratio[j]).toFixed(2) + "% (" + (gap_price[j]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[j] + "(" + apt_m[j] + "㎡)</span></div>";
-              }
-              else if(gap_ratio[j] == 0){
-                addon_html += "<div class='themeZero'>-" + Math.abs(gap_ratio[j]).toFixed(2) + "% (" + (gap_price[j]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[j] + "(" + apt_m[j] + "㎡)</span></div>";                
-              }
-              else{
-                addon_html += "<div class='themePoint2'>▲" + Math.abs(gap_ratio[j]).toFixed(2) + "% (" + (gap_price[j]/10000).toFixed(2) +"억) <span style='color:#555'> / " + apt_p[j] + "(" + apt_m[j] + "㎡)</span></div>";
-              }
-              
-              if(gap_ratio[j] == 0){
-                addon_html += "<div class='themeInfo'><span style='color:#555'>거래 정보가 없어요</span></div>";
-              }
-              else{
-                addon_html += "<div class='themeInfo'>" + (hPrice_info[j][0]/10000).toFixed(2) + "억 (" + hPrice_info[j][1] + ") → " + (cPrice_info[j][0]/10000).toFixed(2) + "억 (" + cPrice_info[j][1] +")</div>";
-              }
-              
-              
-            addon_html += "</div>"
-          }
-            
-        addon_html += "</div>"
-        addon_html += "</div>"
-        addon_html += "</div>"        
-
-        /*
-        if(i < 5){
-          if (i == 0){
-            shareText += "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' " + "2021년 7월 대비 변동\n\n"
-          }
-          shareText += "#" + aptName + ", " + apt_p + "\n"
-          shareText += hPrice + " → " + cPrice + "억\n"
-          shareText += "(" + gap_ratio.toFixed(2) + "%, " + (gap_price/10000).toFixed(2) + "억) \n\n"          
-        }
-        */
-        
-        $('#themeDataList').append(addon_html);
-      }
-    }
-    $('#themeDataList').append("<div style='height:" + blank_height + "'></div>");
-   
-    saveLocalStorage()
-
-    shareTitle = "'" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "' "
-    shareTitle += "2021년 7월 대비 변동\n\n"
-    shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme    
+    renderRatioThemeList(listData, "ratioFrom202107")
   }  
 
   function selectStartPoint(distance_check){
