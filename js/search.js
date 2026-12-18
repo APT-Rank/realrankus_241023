@@ -119,284 +119,273 @@ function showSearchBar(){
       topAptSearch()
     }
     else{
+      // 기존 DOM에 로드된 좋아요 카운트를 스냅샷해 정렬/검색 재렌더 시에도 좋아요 수와 liked 상태를 즉시 유지한다.
+      var prevLikeMap = Object.create(null);
+      var hadLikeSnapshot = false;
+      var likeNodes = document.querySelectorAll("[id^='complex_like_num_']");
+      for (var ln = 0; ln < likeNodes.length; ln++) {
+        var codeKey = likeNodes[ln].id.replace("complex_like_num_", "");
+        var likeVal = parseInt(likeNodes[ln].textContent, 10) || 0;
+        prevLikeMap[codeKey] = likeVal;
+        if (likeVal > 0) hadLikeSnapshot = true;
+      }
+
       $('#dataList').html("");
+      window.__rrDongSortedByLikes = false;
       if(selectedMonth >= 202211){
-        input = $('#inputUnifiedSearch').val()
+        input = $('#inputUnifiedSearch').val() || "";
       }
       else{
-        input = $('#inputSearch').val()
+        input = $('#inputSearch').val() || "";
       }
 
       //광고정보표시
-      show_partnership();
-
-      //동 DB 만들기
-      $("#dataList").append("<div class='dong_selector'><div id='dong_list'></div></div>")
-      /*
-      dongDB = []
-      for (var j = 0; j < itemNum; j++){          
-        var split_addr = (aptData.data[j]["법정동주소"]).split(" ")
-        var dong_name = split_addr[2]
-        if(split_addr[0] == "경기도" || split_addr[0] == "충청남도" || split_addr[0] == "충청북도" || split_addr[0] == "전라북도" || split_addr[0] == "경상북도"  || split_addr[0] == "경상남도"){
-          if(split_addr[1] == "고양시" || split_addr[1] == "안양시" || split_addr[1] == "안산시" || split_addr[1] == "수원시" || split_addr[1] == "용인시" || split_addr[1] == "성남시"
-              || split_addr[1] == "천안시" || split_addr[1] == "청주시" || split_addr[1] == "전주시" || split_addr[1] == "포항시" || split_addr[1] == "창원시"){
-            dong_name = split_addr[3]
-          }
-        }
-        dongDB.push(dong_name)
-
-        //동 이름 중복 제거
-        var filtered_dongDB = dongDB.filter((element, index) => {
-          return dongDB.indexOf(element) === index;
-        });
-        filtered_dongDB = filtered_dongDB.sort()
-        filtered_dongDB.unshift("전체")          
-      }        
-      dongDB = []
-      //동DB에 인덱스 포함해서 저장
-      for (var dongIndex = 0 ; dongIndex < filtered_dongDB.length ; dongIndex++){
-        dongDB.push([filtered_dongDB[dongIndex], dongIndex])
+      if (typeof show_partnership === "function") {
+        try { show_partnership(); } catch (e) {}
       }
-      */
 
+      //동 셀렉터 복원 (app_main_lang.js와 동일 규격)
+      var isEnMode = (typeof isEn !== "undefined" && isEn);
+      $("#dataList").append("<div class='dong_selector'><div id='dong_list'></div></div>");
+
+      var devide_num = 4;
+      var dong_cell_width_tunning = 10;
       if(window.innerWidth <= 800){
-        dong_cell_width = (window.innerWidth/4) * (7/8)
-        btn_width = (dong_cell_width-10) + "px"
+        if (isEnMode) {
+          devide_num = 3;
+          dong_cell_width_tunning = 0;
+        }
+        dong_cell_width = (window.innerWidth / devide_num) * (7 / 8);
+        btn_width = (dong_cell_width - dong_cell_width_tunning) + "px";
       }
       else{
-        dong_cell_width = 90
+        dong_cell_width = isEnMode ? 130 : 90;
+        btn_width = isEnMode ? 120 : 90;
       }
 
-      var columns = "repeat(" + dongDB.length + ", " + dong_cell_width + "px)"
-      $("#dong_list").css({"grid-template-columns" : columns})
+      var columns = "repeat(" + dongDB.length + ", " + dong_cell_width + "px)";
+      $("#dong_list").css({"grid-template-columns" : columns});
 
-      var dong_list_html = ""
+      var dongListParts = [];
+      var dongIndexMap = Object.create(null);
       for (var dongIndex = 0 ; dongIndex < dongDB.length ; dongIndex++){
-        selection_id = 'dong_' + dongDB[dongIndex][1]
-        dong_list_html += "<div><input type='radio' class='btnRadio_tab' name='dong_select' autocomplete='off' id=" + selection_id + " onClick='dong_filter(this)'><label class='btn btn-outline-danger' id='dong_select_" + dongDB[dongIndex][1] + "' for='" + selection_id + "'>#" + dongDB[dongIndex][0] + "</label></div>"                                                
+        selection_id = 'dong_' + dongDB[dongIndex][1];
+        var rawDongLabel = dongDB[dongIndex][0];
+        if (dongIndex >= 2) {
+          dongIndexMap[rawDongLabel] = dongDB[dongIndex][1];
+        }
+        var shownDongLabel = (isEnMode && dongIndex > 1) ? String(rawDongLabel).split("-")[0] : rawDongLabel;
+        dongListParts.push("<div><input type='radio' class='btnRadio_tab' name='dong_select' autocomplete='off' id=" + selection_id + " onClick='dong_filter(this)'><label class='btn btn-outline-danger' id='dong_select_" + dongDB[dongIndex][1] + "' for='" + selection_id + "'>#" + shownDongLabel + "</label></div>");
       }
-      $("#dong_list").html(dong_list_html)
-      $("#dong_0").prop('checked', true)
+      $("#dong_list").html(dongListParts.join(""));
+      $("#dong_0").prop('checked', true);
 
-      selector_width = $(".dong_selector").width()
-      inner_width = dong_cell_width * dongDB.length     
+      selector_width = $(".dong_selector").width();
+      inner_width = dong_cell_width * dongDB.length;
 
       if(isMobile){
-        $(".dong_selector").css({'height':'37px'})
-        //$("#dataList").css({'padding-top':'155px'})
-        $(".btnRadio_tab+label").css({"width" : btn_width})
+        $(".dong_selector").css({'height':'37px'});
+        $(".btnRadio_tab+label").css({"width" : btn_width});
       }
       else{
+        $(".btnRadio_tab+label").css({"width" : btn_width});
         if(selector_width < inner_width){
-          $(".dong_selector").css({'height':'50px'})
-          //$("#dataList").css({'padding-top':'170px'})
+          $(".dong_selector").css({'height':'50px'});
         }
         else{
-          $(".dong_selector").css({'height':'37px'})
-          //$("#dataList").css({'padding-top':'155px'})
-        }          
-      }        
-      //동 DB 생성 완료
-
-      if(sortSelection == "sortDefault"){
-        sortData = aptData
+          $(".dong_selector").css({'height':'37px'});
+        }
       }
 
-      internalSearching = []
+      if(sortSelection == "sortDefault"){
+        sortData = aptData;
+      }
 
-      for(var i = 0 ; i < sortData.data.length ; i++){        
-            var aptName = sortData.data[i]["아파트명"]
-            var searchName = sortData.data[i]["아파트명"] + " " + sortData.data[i]["법정동주소"] + " " + sortData.data[i]["매매타입"]
+      internalSearching = [];
+      var listHtmlParts = [];
+      var renderedCardCount = 0;
+      var reportBannerInserted = false;
+      var hasReportBanner = (typeof report_banner_html !== "undefined" && report_banner_html);
+      var DONG_PROVINCES_WITH_GU = { "경기도": 1, "충청남도": 1, "충청북도": 1, "전북도": 1, "전라북도": 1, "경상북도": 1, "경상남도": 1 };
+      var DONG_CITIES_WITH_GU = {
+        "고양시": 1, "안양시": 1, "안산시": 1, "수원시": 1, "용인시": 1, "성남시": 1, "부천시": 1,
+        "화성시": 1, "천안시": 1, "청주시": 1, "전주시": 1, "포항시": 1, "창원시": 1
+      };
 
-            internalSearching[i] = {"아파트명" : sortData.data[i]["아파트명"], "법정동주소":sortData.data[i]["법정동주소"], "검색코드":sortData.data[i]["검색코드"]}
+      var str_years = typeof tSafe === "function" ? tSafe("ui.report.years_suffix", "년차") : "년차";
+      var str_reconstruction = typeof tSafe === "function" ? tSafe("ui.report.reconstruction", "재건축") : "재건축";
+      var str_pre_sale = typeof tSafe === "function" ? tSafe("ui.report.presale", "분양권") : "분양권";
+      var str_pre_sale_planned = typeof tSafe === "function" ? tSafe("ui.report.presale_scheduled", "분양예정") : "분양예정";
+      var str_expected = typeof tSafe === "function" ? tSafe("ui.report.presale_expected", "예정") : "예정";
+      var str_unknown_house_num = typeof tSafe === "function" ? tSafe("ui.report.unknown_house_num", "세대수 미정") : "세대수 미정";
+      var str_no_sales_info = typeof tSafe === "function" ? tSafe("ui.report.no_sales_info", "거래 정보 없음") : "거래 정보 없음";
+      var str_house_num = typeof tSafe === "function" ? tSafe("ui.report.house_num_unit", "세대") : "세대";
 
-            if(searchName.indexOf(input) >= 0){              
-              var aptName = sortData.data[i]["아파트명"]
-              var apt_m = sortData.data[i]["전용면적(m2)"]
-              var apt_p = sortData.data[i]["전용면적(평)"]
-              var apt_type = sortData.data[i]["매매타입"]
-              var aptAddress = sortData.data[i]["도로명주소"]
-              var aptAddress2 = sortData.data[i]["법정동주소"]
-              var aptValue = Math.round( sortData.data[i]["가치 총점"] * 100 ) / 100
-              var house_num = sortData.data[i]["세대수"]
-              var rank = sortData.data[i]["rank"].toFixed()
-              var last_sales = sortData.data[i]["last_sales"].split(",")
-              var last_sales_date = last_sales[0].toString()
-              var last_sales_price = last_sales[1].toString()
-              var last_sales_area = last_sales[2]
-              last_sales_date_short = last_sales_date.substr(2)
+      var sortName = "";
+      if (sortSelection == "sortDefault"){ sortName = "균형잡힌"; }
+      if (sortSelection == "sortLiving"){ sortName = "주거우선"; }
+      if (sortSelection == "sortTrans"){ sortName = "교통우선"; }
+      if (sortSelection == "sortInfra"){ sortName = "인프라우선"; }
+      if (sortSelection == "sortEdu"){ sortName = "교육우선"; }
+      if (sortSelection == "sortCustom"){ sortName = "커스텀"; }
+      if(rearrangeAPTSelection == "rearrangePrice"){ sortName = "실거래가"; }
+      if(rearrangeAPTSelection == "rearrangeNew"){ sortName = "신축순"; }
+      if(rearrangeAPTSelection == "rearrangeHouse"){ sortName = "세대수순"; }
 
-              //valueSum += aptData.data[i]["가치 총점"]
-              //livingSum += aptData.data[i]["주거총점"]
-              //transportSum += aptData.data[i]["교통총점"]
-              //infraSum += aptData.data[i]["인프라총점"]
-              //eduSum += aptData.data[i]["학군총점"]
+      var showSortTag = (sortSelection != "sortDefault") || (rearrangeAPTSelection != "rearrangeScore" && rearrangeAPTSelection != "rearrangeRank");
 
-              //console.log(valueSum)
+      for(var i = 0 ; i < sortData.data.length ; i++){
+            var row = sortData.data[i];
+            var aptName = row["아파트명"];
+            var aptName_en = row["APT_Name_EN"] || aptName;
+            var searchCode = row["검색코드"];
+            var lawAddr = String(row["법정동주소"] || "");
+            var roadAddr = String(row["도로명주소"] || "");
+            var lawAddrEn = String(row["Law_Addr_EN"] || "");
+            var roadAddrEn = String(row["Road_Addr_EN"] || "");
+            var searchName = aptName + " " + lawAddr + " " + (row["매매타입"] || "");
 
-              complex_grade = setGrade(aptValue)
+            internalSearching[i] = {"아파트명" : aptName, "법정동주소": lawAddr, "검색코드": searchCode};
+
+            if(searchName.indexOf(input) >= 0){
+              var apt_type = row["매매타입"];
+              var aptValue = Math.round(row["가치 총점"] * 100) / 100;
+              var house_num = row["세대수"];
+              var last_sales = String(row["last_sales"] || "1800-01-01,0,").split(",");
+              var last_sales_date = last_sales[0].toString();
+              var last_sales_price = last_sales[1].toString();
+              var last_sales_area = last_sales[2] || "";
+              last_sales_date_short = last_sales_date.substr(2);
+
+              complex_grade = setGrade(aptValue);
 
               if(checkPrice(last_sales[1])){
-                var sortName = ""
-                if (sortSelection == "sortDefault"){ sortName = "균형잡힌" }
-                if (sortSelection == "sortLiving"){ sortName = "주거우선" }
-                if (sortSelection == "sortTrans"){ sortName = "교통우선" }
-                if (sortSelection == "sortInfra"){ sortName = "인프라우선" }
-                if (sortSelection == "sortEdu"){ sortName = "교육우선" }
-                if (sortSelection == "sortCustom"){ sortName = "커스텀" }
+                var split_addr = lawAddr.split(" ");
+                var split_addr_en = lawAddrEn ? lawAddrEn.split(" ") : [];
+                var useThirdIdx = !!(DONG_PROVINCES_WITH_GU[split_addr[0]] && DONG_CITIES_WITH_GU[split_addr[1]]);
+                var idxPos = useThirdIdx ? 3 : 2;
+                var compareDong = isEnMode ? (split_addr_en[idxPos] || split_addr[idxPos] || "") : (split_addr[idxPos] || "");
+                var dongIdx = dongIndexMap[compareDong];
+                var dongClass = dongIdx !== undefined ? "dong_" + dongIdx : "dong_0";
+                var likeCnt = prevLikeMap[searchCode] || 0;
+                var likedClass = likeCnt > 0 ? " liked" : "";
+                var likeColor = likeCnt > 0 ? "#E43B46" : "#999";
 
-                if(rearrangeAPTSelection == "rearrangePrice"){ sortName = "실거래가" }
-                if(rearrangeAPTSelection == "rearrangeNew"){ sortName = "신축순" }
-                if(rearrangeAPTSelection == "rearrangeHouse"){ sortName = "세대수순" }
+                var addon_html = "<div class='listBox2 " + dongClass + likedClass + "' id='aptSelect_" + searchCode + "' onClick='showDetail(" + i + ")' value=" + i + ">";
 
-                for(var j = 0 ; j < dongDB.length ; j++){
-                  if(aptAddress2.indexOf(dongDB[j][0]) > -1){
-                    var dongClass = "dong_" + dongDB[j][1]
-                    var addon_html = "<div class='listBox2 " + dongClass + "' id='myModal' onClick='showDetail(" + i + ")'>";
-                    break
+                addon_html += "<div class='rank_content'>";
+                addon_html += "<div class='ranksame'>RANK</div>";
+                addon_html += "<div class='rank'>" + complex_grade + "</div>";
+                if (showSortTag && sortName) {
+                  addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>";
+                }
+                addon_html += "</div>";
+
+                addon_html += "<div class='content'>";
+                var shownName = isEnMode ? aptName_en : aptName;
+                var str_expected_month = String(row["준공년월"] || "").substr(0, 7);
+                if (isEnMode) {
+                  var dExp = new Date(row["준공년월"]);
+                  if (!isNaN(dExp.getTime())) {
+                    str_expected_month = dExp.toLocaleDateString("en-US", { year: "numeric", month: "short" });
                   }
                 }
-
-                  if(selectedMonth == "202201"){
-                    addon_html += "<div class='rank_content'>"
-
-                    if(sortSelection == "sortDefault"){
-                      //addon_html += "<div class='rank'>" + rank + "위</div>";
-                      addon_html += "<div class='ranksame'>RANK</div>";
-                      addon_html += "<div class='rank'>" + complex_grade + "</div>";
-                    }
-                    else{
-                      //addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                      addon_html += "<div class='ranksame'>RANK</div>";
-                      addon_html += "<div class='rank'>" + complex_grade + "</div>";
-                    }
-                    addon_html += "</div>"
-                  }
-
-                  else{
-                    addon_html += "<div class='rank_content'>"
-
-                    if(sortSelection != "sortDefault"){
-                      //addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                      addon_html += "<div class='ranksame'>RANK</div>";
-                      addon_html += "<div class='rank'>" + complex_grade + "</div>";
-                    }
-                    else{
-                      //addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                      addon_html += "<div class='ranksame'>RANK</div>";
-                      addon_html += "<div class='rank'>" + complex_grade + "</div>";
-                    }
-
-                    if(sortSelection == "sortDefault"){                      
-                      if(rearrangeAPTSelection == "rearrangeScore" || rearrangeAPTSelection == "rearrangeRank" ){
-                        if(sortData.data[i]["rank_gap"] == 0){
-                          //addon_html += "<div class='ranksame'> -- </div>"                          
-                        }
-                        else if(sortData.data[i]["rank_gap"] == 9999){
-                          //addon_html += "<div class='ranksame'> NEW! </div>"
-                        }
-                        else if(sortData.data[i]["rank_gap"] > 0){
-                          //addon_html += "<div class='rankup'> ▲" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                        }
-                        else if(sortData.data[i]["rank_gap"] < 0){
-                          //addon_html += "<div class='rankdown'> ▼" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                        }
-                      }
-                      else{
-                        addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                      }
-                    }
-                    else{
-                      addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                    }
-
-                    /*
-                    if(sortSelection == "sortDefault"){
-                      if(sortData.data[i]["rank_gap"] == 0){
-                        addon_html += "<div class='ranksame'> -- </div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] == 9999){
-                        addon_html += "<div class='ranksame'> NEW! </div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] > 0){
-                        addon_html += "<div class='rankup'> ▲" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] < 0){
-                        addon_html += "<div class='rankdown'> ▼" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                      }
-                    }
-                    else{
-                      addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                    }
-                    */
-
-                    addon_html += "</div>"
-                  }  
-                
-                addon_html += "<div class='content'>";
-                //addon_html += "<div class='apt_name'>" + aptName + " " + apt_p + "(" + apt_m + ")</div>"
-
-                addon_html += "<div class='apt_name'>" + aptName;
-
+                addon_html += "<div class='apt_name'>" + shownName;
                 if(Number(selectedMonth) > 202203){
                   if(apt_type == "아파트"){
-                    addon_html += "<span class='aptYear'> (" + sortData.data[i]["준공년차"] + "년차)</span></div>";
+                    addon_html += "<span class='aptYear'> (" + row["준공년차"] + str_years + ")</span></div>";
                   }
-                  if(apt_type == "재건축"){
-                    addon_html += "<span class='aptYear'> (" + sortData.data[i]["준공년차"] + "년차, 재건축)</span></div>";
+                  else if(apt_type == "재건축"){
+                    addon_html += "<span class='aptYear'> (" + row["준공년차"] + str_years + ", " + str_reconstruction + ")</span></div>";
                   }
-                  if(apt_type == "분양권"){
-                    addon_html += "<span class='aptYear'> (분양권, " + sortData.data[i]["준공년월"].substr(0, 7) + " 예정)</span></div>";
+                  else if(apt_type == "분양권"){
+                    addon_html += "<span class='aptYear'> (" + str_pre_sale + ", " + str_expected_month + " " + str_expected + ")</span></div>";
                   }
-                  if(apt_type == "분양(예정)"){
-                    addon_html += "<span class='aptYear'> (분양예정)</span></div>";
-                  } 
-                }
-                else{
-                  addon_html += "<span class='aptYear'> (" + sortData.data[i]["준공년차"] + "년차)</span></div>";
-                }
-                
-                if(house_num == null){
-                  addon_html += "<div class='apt_info'>" + "세대수 미정 / <span class='aptPrice'>거래 정보 없음</span></div>";
-                }
-                else{            
-                  if(last_sales_date == "1800-01-01"){
-                    addon_html += "<div class='apt_info'><span class='aptNum'>" + house_num.toLocaleString() + "세대</span> / <span class='aptPrice'>거래 정보 없음</span></div>";
+                  else if(apt_type == "분양(예정)"){
+                    addon_html += "<span class='aptYear'> (" + str_pre_sale_planned + ")</span></div>";
                   }
                   else{
-                    addon_html += "<div class='apt_info'><span class='aptNum'>"+ house_num.toLocaleString() + "세대</span> / <span class='aptPrice'>" + Math.round(last_sales_price/100)/100 + "억, " + last_sales_area + ", " + last_sales_date_short + "</span></div>";
+                    addon_html += "</div>";
                   }
                 }
-                if(Number(selectedMonth) > 202203 && (apt_type == "분양권" || apt_type == "분양(예정)")){
-                  addon_html += "<div class='apt_address'>" + sortData.data[i]["법정동주소"] + "</div>";
+                else{
+                  addon_html += "<span class='aptYear'> (" + row["준공년차"] + str_years + ")</span></div>";
+                }
+
+                var str_last_sales_price = Math.round(last_sales_price / 100) / 100 + "억";
+                var str_last_sales_date = last_sales_date_short;
+                var shownArea = last_sales_area;
+                if (isEnMode) {
+                  shownArea = last_sales_area.replace("평", "py");
+                  if (typeof exchange_rate !== "undefined" && exchange_rate) {
+                    str_last_sales_price = (Math.round((last_sales_price * exchange_rate) / 10000) / 100) + "M$";
+                  }
+                  var dSale = new Date(last_sales_date);
+                  if (!isNaN(dSale.getTime())) {
+                    str_last_sales_date = dSale.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+                  }
+                }
+
+                if(house_num == null){
+                  addon_html += "<div class='apt_info'>" + str_unknown_house_num + " / <span class='aptPrice'>" + str_no_sales_info + "</span></div>";
                 }
                 else{
-                  addon_html += "<div class='apt_address'>" + aptAddress2 + "</div>";
+                  if(last_sales_date == "1800-01-01"){
+                    addon_html += "<div class='apt_info'><span class='aptNum'>" + house_num.toLocaleString() + str_house_num + "</span> / <span class='aptPrice'>" + str_no_sales_info + "</span></div>";
+                  }
+                  else{
+                    addon_html += "<div class='apt_info'><span class='aptNum'>"+ house_num.toLocaleString() + str_house_num + "</span> / <span class='aptPrice'>" + str_last_sales_price + ", " + shownArea + ", " + str_last_sales_date + "</span></div>";
+                  }
                 }
 
+                var shownAddress = (Number(selectedMonth) > 202203 && (apt_type == "분양권" || apt_type == "분양(예정)"))
+                  ? (isEnMode ? (lawAddrEn || lawAddr) : lawAddr)
+                  : (isEnMode ? (roadAddrEn || lawAddrEn || lawAddr) : lawAddr);
+                addon_html += "<div class='apt_address'>" + shownAddress + "</div>";
                 addon_html += "</div>";
-                //addon_html += "<div class='value_score'>" + ( Math.round( aptValue * 100 ) / 100 ).toFixed(2) + "점</div>"
-                addon_html += "<div class='value_score'></div>"
-                addon_html += "</div>"
 
-                $('#dataList').append(addon_html);
-              }            
-            }
-            
-            if(rearrangeAPTSelection == "rearrangePrice" || !(minValue == 0 && maxValue == 60)){
-              $(".aptPrice").css({'color': '#fe4040', 'font-weight': '600'})
-            }
-            if(rearrangeAPTSelection == "rearrangeNew"){
-              $(".aptYear").css({'color': '#fe4040', 'font-weight': '600'})
-            }
-            if(rearrangeAPTSelection == "rearrangeHouse"){
-              $(".aptNum").css({'color': '#fe4040', 'font-weight': '600'})
-            }
+                addon_html += "<div class='value_score'>"
+                  + "<div class='complex_list_like' id='complex_" + searchCode + "' style='color:" + likeColor + "'>"
+                  + "<div><i class='fa-solid fa-thumbs-up'></i></div>"
+                  + "<div id='complex_like_num_" + searchCode + "'>" + likeCnt + "</div>"
+                  + "</div>"
+                  + "</div>";
+                addon_html += "</div>";
 
+                listHtmlParts.push(addon_html);
+                renderedCardCount++;
+                if (renderedCardCount === 3 && hasReportBanner) {
+                  listHtmlParts.push(report_banner_html);
+                  reportBannerInserted = true;
+                }
+              }
+            }
           }
-          $('#dataList').append("<div style='height: 3em'></div>");
-          $('html').scrollTop(0)
-        }      
+
+          if (!reportBannerInserted && hasReportBanner) {
+            listHtmlParts.push(report_banner_html);
+          }
+          listHtmlParts.push("<div id='blank_list' style='height: 3em'></div>");
+          $('#dataList').append(listHtmlParts.join(""));
+
+          if(rearrangeAPTSelection == "rearrangePrice" || !(minValue == 0 && maxValue == 60)){
+            $(".aptPrice").css({'color': '#fe4040', 'font-weight': '600'});
+          }
+          if(rearrangeAPTSelection == "rearrangeNew"){
+            $(".aptYear").css({'color': '#fe4040', 'font-weight': '600'});
+          }
+          if(rearrangeAPTSelection == "rearrangeHouse"){
+            $(".aptNum").css({'color': '#fe4040', 'font-weight': '600'});
+          }
+
+          if (!hadLikeSnapshot && typeof complex_list_like_status === "function") {
+            try { complex_list_like_status(); } catch (e) {}
+          }
+
+          var wrapperEl = document.getElementById("dataList_wrapper");
+          if (wrapperEl) wrapperEl.scrollTop = 0;
+          $('html').scrollTop(0);
+        }
   }
 
   function topAptSearch(){

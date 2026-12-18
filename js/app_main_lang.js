@@ -2210,67 +2210,40 @@ function updateTable(month, region) {
         }
       }
 
-      //동 DB 만들기
-      dongDB = [];
+      //동 DB 만들기 (Set 기반 O(N) 수집 + 1회 정렬 + O(1) 인덱스 맵 캐싱)
+      var DONG_PROVINCES_WITH_GU = { "경기도": 1, "충청남도": 1, "충청북도": 1, "전북도": 1, "전라북도": 1, "경상북도": 1, "경상남도": 1 };
+      var DONG_CITIES_WITH_GU = {
+        "고양시": 1, "안양시": 1, "안산시": 1, "수원시": 1, "용인시": 1, "성남시": 1, "부천시": 1,
+        "화성시": 1, "천안시": 1, "청주시": 1, "전주시": 1, "포항시": 1, "창원시": 1
+      };
+      var dongSet = new Set();
+      var itemDongNames = new Array(itemNum);
       $("#dataList").append("<div class='dong_selector'><div id='dong_list'></div></div>");
-      var dong_name = "";
+      window.__rrDongSortedByLikes = false;
+
       for (var j = 0; j < itemNum; j++) {
-        var split_addr = aptData.data[j]["법정동주소"].split(" ");
-        law_addr_en = aptData.data[j]["Law_Addr_EN"];
-        if (law_addr_en == undefined) {
-          law_addr_en = "";
-        }
-        var split_addr_en = law_addr_en.split(" ");
-
-        if (isEn) {
-          dong_name = split_addr_en[2];
-        }
-        else {
-          dong_name = split_addr[2];
-        }
-
-        if (split_addr[0] == "경기도" || split_addr[0] == "충청남도" || split_addr[0] == "충청북도" || split_addr[0] == "전북도" || split_addr[0] == "전라북도" || split_addr[0] == "경상북도" || split_addr[0] == "경상남도") {
-          if (
-            split_addr[1] == "고양시" ||
-            split_addr[1] == "안양시" ||
-            split_addr[1] == "안산시" ||
-            split_addr[1] == "수원시" ||
-            split_addr[1] == "용인시" ||
-            split_addr[1] == "성남시" ||
-            split_addr[1] == "부천시" ||
-            split_addr[1] == "화성시" ||
-            split_addr[1] == "천안시" ||
-            split_addr[1] == "청주시" ||
-            split_addr[1] == "전주시" ||
-            split_addr[1] == "포항시" ||
-            split_addr[1] == "창원시"
-          ) {
-            if (isEn) {
-              dong_name = split_addr_en[3];
-            }
-            else {
-              dong_name = split_addr[3];
-            }
-          }
-        }
-        dongDB.push(dong_name);
-
-        //동 이름 중복 제거
-        var filtered_dongDB = dongDB.filter((element, index) => {
-          return dongDB.indexOf(element) === index;
-        });
-        filtered_dongDB = filtered_dongDB.sort();
-        filtered_dongDB.unshift(" <i class='fa-regular fa-thumbs-up'></i>");
-        if (isEn) {
-          filtered_dongDB.unshift("All");
-        } else {
-          filtered_dongDB.unshift("전체");
-        }
+        var rowData = aptData.data[j];
+        var split_addr = String(rowData["법정동주소"] || "").split(" ");
+        var law_addr_en = rowData["Law_Addr_EN"] || "";
+        var split_addr_en = law_addr_en ? law_addr_en.split(" ") : [];
+        var useThirdIdx = !!(DONG_PROVINCES_WITH_GU[split_addr[0]] && DONG_CITIES_WITH_GU[split_addr[1]]);
+        var idxPos = useThirdIdx ? 3 : 2;
+        var dong_name = isEn ? (split_addr_en[idxPos] || split_addr[idxPos] || "") : (split_addr[idxPos] || "");
+        itemDongNames[j] = dong_name;
+        if (dong_name) dongSet.add(dong_name);
       }
+
+      var filtered_dongDB = Array.from(dongSet).sort();
+      filtered_dongDB.unshift(" <i class='fa-regular fa-thumbs-up'></i>");
+      filtered_dongDB.unshift(isEn ? "All" : "전체");
+
       dongDB = [];
-      //동DB에 인덱스 포함해서 저장
+      var dongIndexMap = Object.create(null);
       for (var dongIndex = 0; dongIndex < filtered_dongDB.length; dongIndex++) {
         dongDB.push([filtered_dongDB[dongIndex], dongIndex]);
+        if (dongIndex >= 2) {
+          dongIndexMap[filtered_dongDB[dongIndex]] = dongIndex;
+        }
       }
 
       let devide_num = 4;
@@ -2278,40 +2251,39 @@ function updateTable(month, region) {
       if (window.innerWidth <= 800) {
         if (isEn) {
           devide_num = 3;
-          dong_cell_width_tunning = 0
+          dong_cell_width_tunning = 0;
         }
         dong_cell_width = (window.innerWidth / devide_num) * (7 / 8);
         btn_width = dong_cell_width - dong_cell_width_tunning + "px";
       } else {
         dong_cell_width = 90;
-        btn_width = 90
+        btn_width = 90;
         if (isEn) {
           dong_cell_width = 130;
-          btn_width = 120
+          btn_width = 120;
         }
       }
 
-      //var columns = "repeat(" + dongDB.length + ", " + dong_cell_width + "px)";
       var columns = "repeat(" + dongDB.length + ", " + dong_cell_width + "px)";
-
       $("#dong_list").css({ "grid-template-columns": columns });
 
-      var dong_list_html = "";
+      var dongListParts = [];
       for (var dongIndex = 0; dongIndex < dongDB.length; dongIndex++) {
         selection_id = "dong_" + dongDB[dongIndex][1];
-        dong_name = dongDB[dongIndex][0];
+        var label_name = dongDB[dongIndex][0];
         if (isEn && dongIndex > 1) {
-          //dong_name을 "-"기준으로 split해서 마지막 단어만 추출 (예: "Gaepo-dong" -> "Gaepo")
-          var dong_name_split = dong_name.split("-");
-          dong_name = dong_name_split[0];
+          label_name = label_name.split("-")[0];
         }
-        dong_list_html += `<div><input type='radio' class='btnRadio_tab' name='dong_select' autocomplete='off' id=${selection_id} onClick='dong_filter(this)'><label class='btn btn-outline-danger' id='dong_select_${dongDB[dongIndex][1]}' for='${selection_id}'>#${dong_name}</label></div>`;
+        dongListParts.push(
+          `<div><input type='radio' class='btnRadio_tab' name='dong_select' autocomplete='off' id=${selection_id} onClick='dong_filter(this)'><label class='btn btn-outline-danger' id='dong_select_${dongDB[dongIndex][1]}' for='${selection_id}'>#${label_name}</label></div>`
+        );
       }
-      $("#dong_list").html(dong_list_html);
+      $("#dong_list").html(dongListParts.join(""));
       $("#dong_0").prop("checked", true);
 
       selector_width = $(".dong_selector").width();
       inner_width = dong_cell_width * dongDB.length;
+      var dongSelectorHeight = 37;
 
       if (isMobile) {
         $(".dong_selector").css({ height: "37px" });
@@ -2319,27 +2291,32 @@ function updateTable(month, region) {
       } else {
         $(".btnRadio_tab+label").css({ width: btn_width });
         if (selector_width < inner_width) {
+          dongSelectorHeight = 50;
           $(".dong_selector").css({ height: "50px" });
         } else {
           $(".dong_selector").css({ height: "37px" });
         }
       }
 
+      var topChromeH = $("#titleBar").height() + $("#selections").height() + $("#weight").height();
+      var bottomBarH = $("#linkToAptrank_bottom").height();
       $("#dataList_wrapper").css({
-        "margin-top": $("#titleBar").height() + $("#selections").height() + $("#weight").height() + $(".dong_selector").height() + 25,
-        height: window.innerHeight - ($("#titleBar").height() + $("#selections").height() + $("#weight").height() + $(".dong_selector").height() + 23 + $("#linkToAptrank_bottom").height()),
+        "margin-top": topChromeH + dongSelectorHeight + 25,
+        height: window.innerHeight - (topChromeH + dongSelectorHeight + 23 + bottomBarH),
       });
 
       if (isMobile) {
         $("#dataMap").css({
-          "margin-top": $("#titleBar").height() + $("#selections").height() + $("#weight").height() + 20,
-          height: window.innerHeight - ($("#titleBar").height() + $("#selections").height() + $("#weight").height() + $("#linkToAptrank_bottom").height() + 20),
+          "margin-top": topChromeH + 20,
+          height: window.innerHeight - (topChromeH + bottomBarH + 20),
         });
       }
       //동 DB 생성 완료
 
       internalSearching = [];
       var listHtmlParts = [];
+      var renderedCardCount = 0;
+      var reportBannerInserted = false;
 
       for (var i = 0; i < itemNum; i++) {
         var aptName = aptData.data[i]["아파트명"];
@@ -2372,16 +2349,10 @@ function updateTable(month, region) {
           aptAddress_en = "";
         }
 
-        var split_addr = aptAddress.split(" ");
-        var split_addr_en = aptAddress_en.split(" ");
-
-        var compare_dong_name = split_addr[2];
-        var compare_dong_name_en = split_addr_en[2];
-
+        var compare_dong_name = itemDongNames[i] || "";
         var str_last_sales_price = last_sales_price;
 
         if (isEn) {
-          compare_dong_name = split_addr_en[2];
           last_sales_area = last_sales_area.replace("평", "py");
           //str_last_sales_price를 달러로 환산하여 표기
           str_last_sales_price = `${Math.round((last_sales_price * exchange_rate) / 10000) / 100}M$`;
@@ -2396,30 +2367,8 @@ function updateTable(month, region) {
           }
 
         } else {
-          compare_dong_name = split_addr[2];
           str_last_sales_price = Math.round(last_sales_price / 100) / 100 + "억";
           str_last_sales_date = last_sales_date_short;
-        }
-        if (
-          split_addr[1] == "고양시" ||
-          split_addr[1] == "안양시" ||
-          split_addr[1] == "안산시" ||
-          split_addr[1] == "수원시" ||
-          split_addr[1] == "용인시" ||
-          split_addr[1] == "성남시" ||
-          split_addr[1] == "부천시" ||
-          split_addr[1] == "화성시" ||
-          split_addr[1] == "천안시" ||
-          split_addr[1] == "청주시" ||
-          split_addr[1] == "전주시" ||
-          split_addr[1] == "포항시" ||
-          split_addr[1] == "창원시"
-        ) {
-          if (isEn) {
-            compare_dong_name = split_addr_en[3];
-          } else {
-            compare_dong_name = split_addr[3];
-          }
         }
 
         valueSum += aptData.data[i]["가치 총점"];
@@ -2439,21 +2388,12 @@ function updateTable(month, region) {
           군구: selectedSubRegion,
         };
 
-        if (i == 3) {
-          listHtmlParts.push(report_banner_html);
-        }
-
         //가격필터 적용 시
         if (checkPrice(last_sales[1])) {
-          for (var j = 0; j < dongDB.length; j++) {
-            var dong_compare = dongDB[j][0];
-            list_id = "aptSelect_" + searchCode;
-            if (compare_dong_name == dong_compare) {
-              var dongClass = "dong_" + dongDB[j][1];
-              var addon_html = "<div class='listBox2 " + dongClass + "' id='" + list_id + "' onClick='showDetail(" + i + ")' value=" + i + ">";
-              break;
-            }
-          }
+          list_id = "aptSelect_" + searchCode;
+          var dongIdx = dongIndexMap[compare_dong_name];
+          var dongClass = dongIdx !== undefined ? "dong_" + dongIdx : "dong_0";
+          var addon_html = "<div class='listBox2 " + dongClass + "' id='" + list_id + "' onClick='showDetail(" + i + ")' value=" + i + ">";
 
 
           addon_html += `
@@ -2550,7 +2490,16 @@ function updateTable(month, region) {
                 `;
 
           listHtmlParts.push(addon_html);
+          renderedCardCount++;
+          if (renderedCardCount === 3 && report_banner_html) {
+            listHtmlParts.push(report_banner_html);
+            reportBannerInserted = true;
+          }
         }
+      }
+
+      if (!reportBannerInserted && report_banner_html) {
+        listHtmlParts.push(report_banner_html);
       }
 
       listHtmlParts.push("<div id='blank_list' style='height: " + blank_height + "'></div>");
@@ -5490,11 +5439,21 @@ function dong_filter(selection) {
 
   var hiddenSet = new Set(Array.isArray(hide_list) ? hide_list.map(String) : []);
   var targetId = selection.id;
-  var cards = document.querySelectorAll(".listBox2");
-  var likedCount = 0;
+  var dataListEl = document.getElementById("dataList");
+  var blankListEl = document.getElementById("blank_list");
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".listBox2"));
+  var likedCards = [];
 
-  // 개별 카드에 950ms jQuery fadeIn을 걸면 display:grid 충돌 및 애니메이션 큐 누적으로 깜빡임이 발생하므로
-  // 진행 중인 애니메이션을 즉시 정리하고 display를 한 번에 전환한다.
+  var getOrigOrder = function (el, fallbackIdx) {
+    var v = Number(el.getAttribute("value"));
+    return isNaN(v) ? fallbackIdx : v;
+  };
+  var getLikeCount = function (el) {
+    var numEl = el.querySelector("[id^='complex_like_num_']");
+    var n = numEl ? parseInt(numEl.textContent, 10) : 0;
+    return isNaN(n) ? 0 : n;
+  };
+
   for (var idx = 0; idx < cards.length; idx++) {
     var card = cards[idx];
     var isExcluded = card.id && hiddenSet.has(card.id);
@@ -5504,7 +5463,7 @@ function dong_filter(selection) {
         shouldShow = true;
       } else if (targetId === "dong_1") {
         shouldShow = card.classList.contains("liked");
-        if (shouldShow) likedCount++;
+        if (shouldShow) likedCards.push({ el: card, likes: getLikeCount(card), order: getOrigOrder(card, idx) });
       } else {
         shouldShow = card.classList.contains(targetId);
       }
@@ -5513,17 +5472,67 @@ function dong_filter(selection) {
     card.style.display = shouldShow ? "" : "none";
   }
 
-  if (targetId === "dong_1") {
-    if (likedCount === 0) {
+  // '좋아요' 필터 선택 시 좋아요 많은 순(동률이면 기존 랭크 순)으로 정렬하고,
+  // 다른 탭으로 돌아갈 때는 원래 랭크 순서로 복원한다.
+  if (dataListEl && targetId === "dong_1") {
+    if (likedCards.length > 0) {
+      likedCards.sort(function (a, b) {
+        if (b.likes !== a.likes) return b.likes - a.likes;
+        return a.order - b.order;
+      });
+      var fragLiked = document.createDocumentFragment();
+      for (var k = 0; k < likedCards.length; k++) {
+        fragLiked.appendChild(likedCards[k].el);
+      }
+      if (blankListEl && blankListEl.parentNode === dataListEl) {
+        dataListEl.insertBefore(fragLiked, blankListEl);
+      } else {
+        dataListEl.appendChild(fragLiked);
+      }
+      window.__rrDongSortedByLikes = true;
+    }
+    if (likedCards.length === 0) {
       $("#blank_list").html("<br>좋아요 단지가 없어요<br><br>가장 먼저 마음에 드는 단지에<br><span style='color:#E43B46'>\"<i class='fa-regular fa-thumbs-up'></i> 좋아요\"</span> 를 해 주시는건 어떨까요?");
       $("#blank_list").css({ height: "10em" });
     } else {
       $("#blank_list").html("");
       $("#blank_list").css({ height: "3em" });
     }
+  } else if (dataListEl && window.__rrDongSortedByLikes && cards.length > 0) {
+    cards.sort(function (a, b) {
+      return getOrigOrder(a, 0) - getOrigOrder(b, 0);
+    });
+    var fragRestore = document.createDocumentFragment();
+    for (var r = 0; r < cards.length; r++) {
+      fragRestore.appendChild(cards[r]);
+    }
+    if (blankListEl && blankListEl.parentNode === dataListEl) {
+      dataListEl.insertBefore(fragRestore, blankListEl);
+    } else {
+      dataListEl.appendChild(fragRestore);
+    }
+    window.__rrDongSortedByLikes = false;
   }
 
-  var dataListEl = document.getElementById("dataList");
+  // 리얼리포트 배너는 어떤 필터 탭에서든 현재 표시 중인 카드의 3번째 뒤(3개 미만이면 맨 뒤)에 위치시킨다.
+  var reportBannerEl = dataListEl ? dataListEl.querySelector(".report_banner") : null;
+  if (dataListEl && reportBannerEl) {
+    var visibleCards = [];
+    var currentCards = dataListEl.querySelectorAll(".listBox2");
+    for (var v = 0; v < currentCards.length; v++) {
+      if (currentCards[v].style.display !== "none") {
+        visibleCards.push(currentCards[v]);
+      }
+    }
+    if (visibleCards.length >= 3) {
+      visibleCards[2].insertAdjacentElement("afterend", reportBannerEl);
+    } else if (blankListEl && blankListEl.parentNode === dataListEl) {
+      dataListEl.insertBefore(reportBannerEl, blankListEl);
+    } else {
+      dataListEl.appendChild(reportBannerEl);
+    }
+  }
+
   if (dataListEl) {
     dataListEl.style.transition = "none";
     dataListEl.style.opacity = "0.55";
