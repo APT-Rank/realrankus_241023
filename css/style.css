@@ -17,6 +17,10 @@
     --doc-height: 100%;
   }
 
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     -ms-overflow-style: none;
     /*min-height: 100vh;

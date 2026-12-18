@@ -1864,11 +1864,15 @@ function initRadarModalMap(aptData) {
   var complex_grade = (typeof setGrade === 'function') ? setGrade(aptValue) : (aptValue >= 70 ? "S" : (aptValue >= 55 ? "A" : (aptValue >= 40 ? "B" : "C")));
 
   var last_sales_raw = aptData["last_sales"] || "";
+  var marker_apt_type = String(aptData["아파트유형"] || "").trim();
   var last_sales_price_kor = "";
   var last_sales_area_kor = "";
 
-  if (last_sales_raw == "BYG") {
+  if (last_sales_raw == "BYG" || marker_apt_type == "분양권" || marker_apt_type == "ABYG") {
     last_sales_price_kor = "분양";
+    last_sales_area_kor = "";
+  } else if (marker_apt_type == "분양(예정)" || marker_apt_type == "EBYG") {
+    last_sales_price_kor = "예정";
     last_sales_area_kor = "";
   } else {
     var last_sales_split = last_sales_raw.split(",");
@@ -1876,7 +1880,7 @@ function initRadarModalMap(aptData) {
     var last_sales_area = last_sales_split[2] || "";
 
     if (isNaN(last_sales_price) || !last_sales_price) {
-      last_sales_price_kor = "정보없음";
+      last_sales_price_kor = (marker_apt_type == "재건축") ? "재건축" : "미거래";
       last_sales_area_kor = "--";
     } else {
       last_sales_price_kor = (Math.round(Number(last_sales_price) / 100) / 100) + "억";

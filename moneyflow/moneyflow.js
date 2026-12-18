@@ -121,7 +121,43 @@ function set_color_tag3(val){
   return [returnVal, val_result, share_text_reult]
 }
 
+// [오류] R2 market_hourly_info.json 또는 실시간 Worker에서 특정 지표(예: Dubai)의 value/diff/rate가 null로 내려오면 .toFixed() 호출 시 TypeError로 우측 대시보드 전체가 중단됨
+// [개선방안] show_hourly_info / show_daily_info 진입 시 모든 hourly_market 항목의 null/NaN 수치를 직전 유효값(monthly_market/daily_market) 또는 0으로 정규화
+function getLatestValidSeriesVal(series) {
+  if (!Array.isArray(series)) return null;
+  for (var i = series.length - 1; i >= 0; i--) {
+    var n = Number(series[i]);
+    if (series[i] !== null && series[i] !== "" && isFinite(n)) return n;
+  }
+  return null;
+}
+
+function sanitizeHourlyMarket() {
+  if (typeof hourly_market === "undefined" || !hourly_market || typeof hourly_market !== "object") return;
+  var fallbackSeriesMap = {
+    Dubai: typeof monthly_market !== "undefined" && monthly_market ? monthly_market["BOK_Oil_Dubai"] : null,
+    YF_WTI: typeof daily_market !== "undefined" && daily_market ? daily_market["yf_WTI"] : null,
+    YF_Brent: typeof daily_market !== "undefined" && daily_market ? daily_market["yf_Brent"] : null,
+    YF_Gold: typeof daily_market !== "undefined" && daily_market ? daily_market["yf_Gold"] : null,
+    YF_Silver: typeof daily_market !== "undefined" && daily_market ? daily_market["yf_Silver"] : null,
+    YF_Copper: typeof daily_market !== "undefined" && daily_market ? daily_market["yf_Copper"] : null
+  };
+  Object.keys(hourly_market).forEach(function (key) {
+    var item = hourly_market[key];
+    if (!item || typeof item !== "object") return;
+    if (item.value === null || item.value === undefined || !isFinite(Number(item.value))) {
+      var fb = getLatestValidSeriesVal(fallbackSeriesMap[key]);
+      item.value = fb !== null ? fb : 0;
+    } else {
+      item.value = Number(item.value);
+    }
+    item.diff = (item.diff === null || item.diff === undefined || !isFinite(Number(item.diff))) ? 0 : Number(item.diff);
+    item.rate = (item.rate === null || item.rate === undefined || !isFinite(Number(item.rate))) ? 0 : Number(item.rate);
+  });
+}
+
 function show_hourly_info(){
+  sanitizeHourlyMarket();
   popMsg = "'" + hourly_updated + "'" + " 시점의\n시장지표가 복사되었습니다."
   hourly_info_txt = "<div onClick='CopyToClipboard(shareText, popMsg)'><button type='button' class='tShare' title='지표 복사'><i class='fa-regular fa-copy'></i></button></div>"
   hourly_info_txt += "<div></div>"
@@ -1151,6 +1187,7 @@ var menu_position = []
 var menu_current_position = []
 
 function show_daily_info(){
+  sanitizeHourlyMarket();
   shortcut_html = ""  
   shortcut_html += "<div id='shortcut_menu_pro'>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Money_Flow' onClick='goScroll(0)' checked><label class='btn btn-outline-danger' id='label_Money_Flow' for='shortcut_Money_Flow'>#MoneyFlow</label></div>"

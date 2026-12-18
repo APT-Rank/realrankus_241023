@@ -100,7 +100,7 @@
   <script src="./biz_share.js?v=20261216_01"></script>
 
   <link href="../css/style_common.css?v=20261206_1" rel="stylesheet"/>
-  <link href="./style_biz.css?v=20261215_02" rel="stylesheet"/>
+  <link href="./style_biz.css?v=20261218_01" rel="stylesheet"/>
 
   <script type="text/javascript">
     var UserAgent = navigator.userAgent;
@@ -275,7 +275,6 @@
           <div id="update_info">업데이트 : 2026-12-02 <br> (2026년 10월 데이터 기준) </div> <!-- 수정 -->
           <div id="go_to_aptrank" onClick="openAptrank()"></div>
           <div id='bizCal' onClick="openURL('https://www.realrankus.com/priceCal')"><button type='button' class='goApt' style='font-size: 0.95em; height: 46px'><i class="fa-solid fa-calculator"></i> 분양가 계산기</button></div>
-          <div id='bizShare'></div>
         </div>
         <div id="dataWrapper">
           <div id="dataList"></div>
@@ -563,9 +562,6 @@
         }
       }
     });
-
-    shareHtml = "<div class='bShare' onClick='shareBizView(event)'><button type='button' class='goApt' style='font-size: 0.95em; height: 46px'><i class='fa-solid fa-share-nodes'></i> 공유하기</button></div>"
-    $('#bizShare').html(shareHtml)
 
     currentMenu = "aptrank_biz"  //offcanvas  
     setOffcanvasMenu() //offcanvas 

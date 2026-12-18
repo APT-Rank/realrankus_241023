@@ -94,7 +94,7 @@
   <script src="../js/ad_aptrank_theme.js" type="text/javascript"></script>
 
   <link href="../css/style_common.css" rel="stylesheet"/>
-  <link href="../css/style_theme.css?v=20261218_3" rel="stylesheet"/>
+  <link href="../css/style_theme.css?v=20261218_4" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -338,6 +338,32 @@
       flex-wrap: wrap;
       gap: 6px;
     }
+    .themeListBox .content {
+      gap: 5px;
+      padding-top: 4px;
+      padding-bottom: 6px;
+    }
+    .themeListBox .apt_name {
+      line-height: 1.5;
+    }
+    .themeListBox .aptYear,
+    .themeListBox .apt_info,
+    .themeListBox .themePoint,
+    .themeListBox .themePoint2,
+    .themeListBox .themeDrop,
+    .themeListBox .themeInfo,
+    .themeListBox .themeZero {
+      line-height: 1.6;
+    }
+    .themeListBox .themeDropList {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+    .themeListBox .ratioCard {
+      line-height: 1.6;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
   }
   .themeListBox .apt_name {
     display: flex;
@@ -366,8 +392,13 @@
     width: 48px;
     min-height: 48px;
     margin-left: auto;
+    margin-right: 0;
+    padding: 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+  .themeListBox .themeDropList {
+    padding-right: 14px !important;
   }
   .themeSelectCb {
     width: 20px;
@@ -485,6 +516,37 @@
     border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600;
     white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,0.28); cursor: pointer;
   }
+  .modalThemeMetaRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .modalRegionChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .modalThemeChip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #E43B46;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
   .modalQuickActions {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -507,25 +569,38 @@
     cursor: pointer;
   }
   .modalQuickBtn.accent {
-    background: #FEF2F2;
-    border-color: #FECACA;
-    color: #E43B46;
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+    color: #334155;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .modalQuickBtn.accent:hover {
+    background: #E2E8F0;
+    border-color: #94A3B8;
+    color: #0F172A;
   }
   .modalScoreGrid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    padding: 8px 4px;
-    margin-bottom: 8px;
+    gap: 0;
+    padding: 10px 0;
+    margin: 4px 0 10px 0;
+    border: none;
     border-top: 1px solid #E2E8F0;
     border-bottom: 1px solid #E2E8F0;
-    background: transparent;
+    border-radius: 0;
+    background: #F8FAFC;
+    cursor: default;
+    user-select: none;
   }
   .modalScoreCell {
-    padding: 2px 0;
+    padding: 2px 4px;
     text-align: center;
     background: transparent;
     border: none;
+  }
+  .modalScoreCell:not(:last-child) {
+    border-right: 1px solid #CBD5E1;
   }
   .modalScoreLbl { font-size: 11px; color: #64748B; margin-bottom: 2px; }
   .modalScoreVal { font-size: 14px; font-weight: 800; color: #000000; }
@@ -542,6 +617,9 @@
   }
   .modalInfoRow:last-child {
     border-bottom: none;
+  }
+  html {
+    scrollbar-gutter: stable;
   }
   html.modal-open,
   body.modal-open {
@@ -576,8 +654,16 @@
   }
   #exampleModal .modal-body {
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 8px 10px;
+  }
+  #exampleModal #detail_map {
+    width: 100% !important;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    box-sizing: border-box;
   }
   #exampleModal .card {
     margin-bottom: 6px;
@@ -625,6 +711,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  #footer .toShare {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  #footer .toShare:hover {
+    background: #E2E8F0;
+    border-color: #94A3B8;
+    color: #0F172A;
   }
   #themeShare .tShare {
     position: relative;
@@ -720,7 +821,7 @@
               <option value="nearHigh">신고가 / 최고가 근접</option>
             </optgroup>
             <optgroup label="입지 특화">
-              <option value="eduTop">학군 특화 (70점+)</option>
+              <option value="eduTop">교육 특화 (70점+)</option>
               <option value="transTop">교통 특화 (85점+)</option>
             </optgroup>
             <optgroup label="실거래가 변동">
@@ -2004,9 +2105,9 @@
         { key: "all", label: "전체" }, { key: "y3", label: "3년 이내" }, { key: "h1000", label: "1000세대+" }, { key: "b10", label: "10억↓" }
       ]
     } else if(type == "eduTop"){
-      summaryLine = regTitle + " 학군 70점+ " + matchedIndices.length + "개 단지"
+      summaryLine = regTitle + " 교육 70점+ " + matchedIndices.length + "개 단지"
       quickFilters = [
-        { key: "all", label: "전체" }, { key: "edu80", label: "학군 80+" }, { key: "b10", label: "10억↓" }, { key: "h500", label: "500세대+" }
+        { key: "all", label: "전체" }, { key: "edu80", label: "교육 80+" }, { key: "b10", label: "10억↓" }, { key: "h500", label: "500세대+" }
       ]
     } else if(type == "transTop"){
       summaryLine = regTitle + " 교통 85점+ " + matchedIndices.length + "개 단지"
@@ -2053,7 +2154,7 @@
       var metaSub = (saleEok > 0 ? saleEok.toFixed(1) + "억 / " : "") + Number(house_num).toLocaleString() + "세대"
       if(type == "gapRank" && gapEok >= 0) metaSub = "갭 " + gapEok.toFixed(1) + "억 / 매매 " + saleEok.toFixed(1) + "억"
       else if(type == "jeonseHigh") metaSub = "전세가율 " + jeonsePctStr + " / 매매 " + saleEok.toFixed(1) + "억"
-      else if(type == "eduTop") metaSub = "학군 " + eduScore.toFixed(0) + "점 / " + (saleEok > 0 ? saleEok.toFixed(1) + "억" : Number(house_num).toLocaleString() + "세대")
+      else if(type == "eduTop") metaSub = "교육 " + eduScore.toFixed(0) + "점 / " + (saleEok > 0 ? saleEok.toFixed(1) + "억" : Number(house_num).toLocaleString() + "세대")
       else if(type == "transTop") metaSub = "교통 " + transScore.toFixed(0) + "점 / " + (saleEok > 0 ? saleEok.toFixed(1) + "억" : Number(house_num).toLocaleString() + "세대")
 
       renderedMeta.push({
@@ -2119,11 +2220,11 @@
         badgeHtml = "<span class='themeInlineBadge themeBadgeGreen'>" + aptDuration + "년차 신축</span>"
         pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "최근 매매 " + saleEok.toFixed(1) + "억 / " : "") + "전세 " + (jeonseEok > 0 ? jeonseEok.toFixed(1) + "억(" + jeonsePctStr + ")" : "-") + "</div>"
       } else if(type == "eduTop"){
-        badgeHtml = "<span class='themeInlineBadge themeBadgeBlue'>학군 " + eduScore.toFixed(0) + "점</span>"
+        badgeHtml = "<span class='themeInlineBadge themeBadgeBlue'>교육 " + eduScore.toFixed(0) + "점</span>"
         pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "교통 " + transScore.toFixed(0) + "점, " + Number(house_num).toLocaleString() + "세대</div>"
       } else if(type == "transTop"){
         badgeHtml = "<span class='themeInlineBadge themeBadgeRed'>교통 " + transScore.toFixed(0) + "점</span>"
-        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "학군 " + eduScore.toFixed(0) + "점, " + Number(house_num).toLocaleString() + "세대</div>"
+        pointHtml = "<div class='themePoint'>" + (saleEok > 0 ? "매매 " + saleEok.toFixed(1) + "억 / " : "") + "교육 " + eduScore.toFixed(0) + "점, " + Number(house_num).toLocaleString() + "세대</div>"
       }
 
       var isChecked = (typeof RRThemePro !== "undefined" && RRThemePro.isSelected(searchCode)) ? " checked" : ""
@@ -2741,8 +2842,10 @@
     }
 
     //타이틀
-    titleHtml += "<div class='popupTitle' style='color: #E43B46; font-size: 0.6em; text-align: center; border-bottom: 1px solid #E43B46; border-top: 1px solid #E43B46;margin-bottom: 10px'>"
-              + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + ", " + $('#theme option:selected').text() + "</div>";
+    titleHtml += "<div class='modalThemeMetaRow'>"
+              + "<span class='modalRegionChip'><i class='fa-solid fa-location-dot' style='font-size:10px;color:#94A3B8;'></i>" + $('#sido option:selected').text() + " " + $('#gungu option:selected').text() + "</span>"
+              + "<span class='modalThemeChip'>" + $('#theme option:selected').text() + "</span>"
+              + "</div>";
     titleHtml += "<div class='popupTitle'><h1 style='font-size: 1em; font-weight: 600'>" + aptName + "</h></div>";
     titleHtml += "<div class='popupSubtitle' style='font-size: 0.6em'>" + aptYear + "</div>";
 
@@ -2765,7 +2868,9 @@
 
     // 리얼랭커스 2종 퀵 액션 (레이더맵 / 리얼Fly맵) + 4대 입지 랭크
     var mLiv = parseFloat(aptData.data[index]["주거총점"]) || 0;
-    var mTra = parseFloat(aptData.data[index]["교통총점"]) || 0;
+    var rawTra = aptData.data[index]["교통총점"];
+    var hasTra = rawTra !== undefined && rawTra !== null && String(rawTra).trim() !== "" && !isNaN(parseFloat(rawTra)) && parseFloat(rawTra) > 0;
+    var mTra = hasTra ? parseFloat(rawTra) : 0;
     var mInf = parseFloat(aptData.data[index]["인프라총점"]) || 0;
     var mEdu = parseFloat(aptData.data[index]["학군총점"]) || 0;
     var radarUrl = "https://www.realrankus.com/radarMap.html?code=" + encodeURIComponent(String(searchCode)) + "&gungu=" + encodeURIComponent(String(selectedSubRegion || ""));
@@ -2775,11 +2880,13 @@
     detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + radarUrl + "\", \"_blank\")'><i class='fa-solid fa-bullseye'></i><span>리얼레이더맵</span></button>";
     detailHtml += "<button type='button' class='modalQuickBtn accent' onclick='window.open(\"" + flyUrl + "\", \"_blank\")'><i class='fa-solid fa-cube'></i><span>리얼Fly맵</span></button>";
     detailHtml += "</div>";
-    detailHtml += "<div class='modalScoreGrid'>";
+    detailHtml += "<div class='modalScoreGrid' style='grid-template-columns: repeat(" + (hasTra ? 4 : 3) + ", 1fr);'>";
     detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>주거</div><div class='modalScoreVal'>" + setGrade(mLiv) + "</div></div>";
-    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>교통</div><div class='modalScoreVal'>" + setGrade(mTra) + "</div></div>";
+    if (hasTra) {
+      detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>교통</div><div class='modalScoreVal'>" + setGrade(mTra) + "</div></div>";
+    }
     detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>인프라</div><div class='modalScoreVal'>" + setGrade(mInf) + "</div></div>";
-    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>학군</div><div class='modalScoreVal'>" + setGrade(mEdu) + "</div></div>";
+    detailHtml += "<div class='modalScoreCell'><div class='modalScoreLbl'>교육</div><div class='modalScoreVal'>" + setGrade(mEdu) + "</div></div>";
     detailHtml += "</div>";
 
     var houseText = (house_num != null && Number(house_num) > 0) ? (Number(house_num).toLocaleString() + "세대") : "미정";
@@ -2964,31 +3071,10 @@
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
 
-    //지도 그리는 함수
-    if (isMobile){
-      var dw = $(window).width() - 40;
-      var dh = 160;
-    }
-    else{
-      var dw = 476;
-      var dh = 180;
-    }
-
-    var detailMapOptions = {
-      center: new naver.maps.LatLng(String(coord_y), String(coord_x)),
-      size: new naver.maps.Size(dw, dh),
-      zoom: 15, //지도의 초기 줌 레벨
-      zoomControl: false, //줌 컨트롤의 표시 여부
-      draggable: false,
-      pinchZoom: false,
-      scrollWheel: false,
-      keyboardShortcuts: false,
-      disableDoubleTapZoom: true,
-      disableDoubleClickZoom: true,
-      disableTwoFingerTapZoom: true,
-    };
-
-    var detailMap = new naver.maps.Map('detail_map', detailMapOptions);
+    //지도 그리는 함수 (모달 표시 완료 후 최종 가로폭을 기준으로 1회 렌더링하여 좌우 흔들림/이동 방지)
+    var dh = isMobile ? 160 : 180;
+    $('#detail_map').css({ height: dh + 'px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' })
+      .html('<div class="spinner-border spinner-border-sm text-secondary" role="status" aria-label="지도 불러오는 중"></div>');
 
     // 리얼랭커스 본 서비스와 동일한 SVG 단지 마커 생성
     var aptValueNum = parseFloat(aptrank_value_score) || 0;
@@ -3008,7 +3094,7 @@
       markerGradeKey = "gradeC";
     }
     var markerGradeText = setGrade(aptValueNum);
-    var markerPriceText = "정보없음";
+    var markerPriceText = (apt_type == "재건축") ? "재건축" : "미거래";
     var markerAreaText = "--";
     var recentDealPrice = Number(aptData.data[index]["최근매매가"]);
     if (recentDealPrice > 0) {
@@ -3018,9 +3104,12 @@
     } else if (Array.isArray(cPrice_info) && cPrice_info.length > 0 && cPrice_info[0] && Number(cPrice_info[0][0]) > 0) {
       markerPriceText = (Number(cPrice_info[0][0]) / 10000).toFixed(1) + "억";
       markerAreaText = (Array.isArray(apt_p) && apt_p[0]) ? String(apt_p[0]) : "--";
-    } else if (apt_type == "ABYG" || apt_type == "EBYG") {
+    } else if (apt_type == "ABYG" || apt_type == "분양권") {
       markerPriceText = "분양";
-      markerAreaText = "--";
+      markerAreaText = "";
+    } else if (apt_type == "EBYG" || apt_type == "분양(예정)") {
+      markerPriceText = "예정";
+      markerAreaText = "";
     } else if (Number(max_land_price) > 0) {
       markerPriceText = max_land_price + "억";
       markerAreaText = "공시가";
@@ -3044,16 +3133,44 @@
       '<text class="cls-5_text" text-anchor="middle" x="17" y="26">' + markerAreaText + '</text>' +
       '</g></svg>';
 
-    var detailMarker = new naver.maps.Marker({
-      position: new naver.maps.LatLng(String(coord_y), String(coord_x)),
-      icon: {
-        content: svg_loc_detail,
-        size: new naver.maps.Size(50, 50),
-        anchor: new naver.maps.Point(25, 25)
-      },
-      zIndex: 100,
-      map: detailMap
-    });
+    var renderDetailMapOnce = function () {
+      var el = document.getElementById('detail_map');
+      if (!el || typeof naver === 'undefined' || !naver.maps) return;
+      var w = Math.floor(el.clientWidth || 0);
+      if (w < 120) w = isMobile ? Math.max(240, $(window).width() - 48) : 440;
+      el.innerHTML = '';
+      el.style.display = 'block';
+      var detailMap = new naver.maps.Map('detail_map', {
+        center: new naver.maps.LatLng(String(coord_y), String(coord_x)),
+        size: new naver.maps.Size(w, dh),
+        zoom: 15,
+        zoomControl: false,
+        draggable: false,
+        pinchZoom: false,
+        scrollWheel: false,
+        keyboardShortcuts: false,
+        disableDoubleTapZoom: true,
+        disableDoubleClickZoom: true,
+        disableTwoFingerTapZoom: true,
+      });
+      new naver.maps.Marker({
+        position: new naver.maps.LatLng(String(coord_y), String(coord_x)),
+        icon: {
+          content: svg_loc_detail,
+          size: new naver.maps.Size(50, 50),
+          anchor: new naver.maps.Point(25, 25)
+        },
+        zIndex: 100,
+        map: detailMap
+      });
+    };
+
+    $('#exampleModal').off('shown.bs.modal.themeDetailMap');
+    if ($('#exampleModal').hasClass('show')) {
+      renderDetailMapOnce();
+    } else {
+      $('#exampleModal').one('shown.bs.modal.themeDetailMap', renderDetailMapOnce);
+    }
 
     //if(UserAgent.indexOf("inApp")>-1){
     //  $('.modal-footer').css({"grid-template-columns" : "0.2fr 1fr 0.2fr", "text-align":"center", "text-align": "-webkit-center"})

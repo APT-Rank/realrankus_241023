@@ -2771,7 +2771,7 @@
           },
           "errors": {
             "$key": {
-              ".write": "newData.exists() || (auth != null && auth.uid === '${uid}')",
+              ".write": "newData.exists() || (${adminRule})",
               ".validate": "newData.isNumber()"
             }
           },
@@ -2791,7 +2791,7 @@
       "error_details": {
         "$date": {
           "$event": {
-            ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && auth != null && auth.uid === '${uid}')",
+            ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && (${adminRule}))",
             ".validate": "newData.hasChildren(['timestamp', 'service', 'tag', 'name', 'message', 'environment', 'browser', 'platform', 'source', 'stack'])",
             "timestamp": { ".validate": "newData.isNumber()" },
             "service": { ".validate": "newData.isString() && newData.val().length <= 32" },
