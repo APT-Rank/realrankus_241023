@@ -1484,10 +1484,16 @@
     // SDK 초기화 여부를 판단합니다.
     //console.log(Kakao.isInitialized());
     
+    // 사용 가능한 테마 지역 매니페스트 로드 (데이터 없는 sido/gungu 자동 제외)
+    loadAvailableThemeRegions();
+
     var option = ""
     if (typeof regions !== "undefined" && Array.isArray(regions)) {
       for(i = 1 ; i < regions.length ; i++){
-          option += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>"
+          var regKey = regions[i][1];
+          if (getGunguListForSido(regKey).length > 0) {
+            option += "<option value='" + regKey + "'>" + regions[i][0] + "</option>"
+          }
       }
     }
     $('#sido').html(option)
@@ -1544,11 +1550,19 @@
 
     $('#themeDataList').html("");
 
+    if (!$("#sido option[value='" + selectedRegion + "']").length) {
+      selectedRegion = $("#sido option:first").val() || "Seoul";
+    }
     $("#sido").val(selectedRegion).prop("selected", true);
     $("#theme").val(selectedTheme).prop("selected", true);
     if (typeof syncThemePickerTrigger === "function") syncThemePickerTrigger();
     optionChange(selectedSubRegion, selectedRegion);
-    $("#gungu").val(selectedSubRegion).prop("selected", true);
+    if ($("#gungu option[value='" + selectedSubRegion + "']").length) {
+      $("#gungu").val(selectedSubRegion).prop("selected", true);
+    } else {
+      selectedSubRegion = $("#gungu option:first").val();
+      $("#gungu").val(selectedSubRegion).prop("selected", true);
+    }
     regionName = $("#sido option:selected").val();
     initSorting()
     updateRegion()
@@ -1689,71 +1703,62 @@
     }    
   }
 
+  var availableThemeRegionsSet = null;
+
+  function loadAvailableThemeRegions() {
+    if (availableThemeRegionsSet !== null) return;
+    try {
+      $.ajax({
+        url: "../theme/" + updatedMonth + "/available_regions.json",
+        dataType: "json",
+        async: false,
+        success: function(data) {
+          if (data && Array.isArray(data.base) && data.base.length > 0) {
+            availableThemeRegionsSet = new Set(data.base);
+          }
+        }
+      });
+    } catch (e) {}
+  }
+
+  function getGunguListForSido(sidoKey) {
+    var raw = [];
+    if(sidoKey == 'Seoul') raw = inSeoul;
+    else if(sidoKey == 'Busan') raw = inBusan;
+    else if(sidoKey == 'Incheon') raw = inIncheon;
+    else if(sidoKey == 'Daegu') raw = inDaegu;
+    else if(sidoKey == 'Gwangju') raw = inGwangju;
+    else if(sidoKey == 'Daejeon') raw = inDaejeon;
+    else if(sidoKey == 'Ulsan') raw = inUlsan;
+    else if(sidoKey == 'Sejong') raw = inSejong;
+    else if(sidoKey == 'Gyeonggi') raw = inGyeonggi;
+    else if(sidoKey == 'Gangwondo') raw = inNewGangwondo;
+    else if(sidoKey == 'Chungcheongbukdo') raw = inChungcheongbukdo;
+    else if(sidoKey == 'Chungcheongnamdo') raw = inChungcheongnamdo;
+    else if(sidoKey == 'Jeollabukdo') raw = inNewJeollabukdo;
+    else if(sidoKey == 'Jeonamgwangju') raw = inJeollanamdo;
+    else if(sidoKey == 'Gyeongsangbukdo') raw = inGyeongsangbukdo;
+    else if(sidoKey == 'Gyeongsangnamdo') raw = inGyeongsangnamdo;
+    else if(sidoKey == 'Jejudo') raw = inJejudo;
+    if (!Array.isArray(raw)) return [];
+    if (!availableThemeRegionsSet || availableThemeRegionsSet.size === 0) return raw;
+    return raw.filter(function(item) {
+      return item && item[1] && availableThemeRegionsSet.has(item[1]);
+    });
+  }
+
   function optionChange(subRegion, upperReion){
     selectedSubRegion = subRegion;
-      if(upperReion == null || upperReion == "" || upperReion == undefined){
-        regionName = $("#sido option:selected").val();
-      }
-      else{
-        regionName = upperReion        
-        $("#gungu").val(selectedSubRegion).prop("selected", true);
-      }      
-      selectedRegion = regionName;
-      $("#sido").val(selectedRegion).prop("selected", true);
-    
-    var changeItem
+    if(upperReion == null || upperReion == "" || upperReion == undefined){
+      regionName = $("#sido option:selected").val();
+    }
+    else{
+      regionName = upperReion;
+    }
+    selectedRegion = regionName;
+    $("#sido").val(selectedRegion).prop("selected", true);
 
-    if(regionName == 'Seoul'){
-      changeItem = inSeoul
-    }
-    if(regionName == 'Busan'){
-      changeItem = inBusan
-    }
-    if(regionName == 'Incheon'){
-      changeItem = inIncheon
-    }
-    if(regionName == 'Daegu'){
-      changeItem = inDaegu
-    }
-    if(regionName == 'Gwangju'){
-      changeItem = inGwangju
-    }
-    if(regionName == 'Daejeon'){
-      changeItem = inDaejeon
-    }
-    if(regionName == 'Ulsan'){
-      changeItem = inUlsan
-    }
-    if(regionName == 'Sejong'){
-      changeItem = inSejong
-    }
-    if(regionName == 'Gyeonggi'){
-      changeItem = inGyeonggi
-    }
-    if(regionName == 'Gangwondo'){
-      changeItem = inNewGangwondo
-    }
-    if(regionName == 'Chungcheongbukdo'){
-      changeItem = inChungcheongbukdo
-    }
-    if(regionName == 'Chungcheongnamdo'){
-      changeItem = inChungcheongnamdo
-    }
-    if(regionName == 'Jeollabukdo'){
-      changeItem = inNewJeollabukdo
-    }
-    if(regionName == 'Jeonamgwangju'){
-      changeItem = inJeollanamdo
-    }
-    if(regionName == 'Gyeongsangbukdo'){
-      changeItem = inGyeongsangbukdo
-    }
-    if(regionName == 'Gyeongsangnamdo'){
-      changeItem = inGyeongsangnamdo
-    }
-    if(regionName == 'Jejudo'){
-      changeItem = inJejudo
-    }
+    var changeItem = getGunguListForSido(regionName);
     $('#gungu').empty();
 
     for(var i = 0 ; i < changeItem.length; i++){
@@ -1761,12 +1766,15 @@
       $('#gungu').append(subOption);
     }
 
-    if(selectedSubRegion == undefined){
-      $("#gungu").val(changeItem[0][1]).prop("selected", true);
-      selectedSubRegion = $("#gungu option:selected").val()
-    }
-    else{
-      $("#gungu").val(selectedSubRegion).prop("selected", true);
+    if(changeItem.length > 0){
+      var hasMatch = selectedSubRegion && changeItem.some(function(it){ return it[1] === selectedSubRegion; });
+      if(!hasMatch){
+        $("#gungu").val(changeItem[0][1]).prop("selected", true);
+        selectedSubRegion = $("#gungu option:selected").val();
+      }
+      else{
+        $("#gungu").val(selectedSubRegion).prop("selected", true);
+      }
     }
     loadDongList(selectedRegion, selectedSubRegion)
     //updateRegion()    
@@ -2169,7 +2177,7 @@
     );
   }
 
-  function updateTable(type, region){
+  function updateTable(type, region, isRetry){
     themeQuickFilter = "all";
     themeSearchQuery = "";
     if ($('#inputSearch').length) $('#inputSearch').val("");
@@ -2179,6 +2187,17 @@
     //$('#sort').css("visibility", "visible")
     $('html').scrollTop(0)
     initSorting()
+
+    var handleLoadFail = function() {
+      var firstOpt = $("#gungu option:eq(0)").val();
+      if (!isRetry && firstOpt && firstOpt !== region) {
+        $("#gungu option:eq(0)").prop("selected", true);
+        selectedSubRegion = firstOpt;
+        updateTable(type, firstOpt, true);
+      } else {
+        $('#themeDataList').html("<div class='content'><div class='apt_name_blank' style='text-align:center; padding-top: 3em; color:#64748B;'>선택하신 지역의 테마 데이터가 아직 준비되지 않았습니다.</div></div>");
+      }
+    };
     //console.log("AAAAAAAAAA", region)
     //url = "https://www.realrankus.com/theme/" + updatedMonth + "/" + region + ".json" + updated_ver
     //url2 = "https://www.realrankus.com/theme/" + updatedMonth + "/" + region + "_ratio.json" + updated_ver
@@ -2215,9 +2234,7 @@
         renderRatioThemeList(aptData, type)
       })
       .fail(function(jqXMLHttpRequest,status,error){
-        $("#gungu option:eq(0)").prop("selected", true);
-        var changeRegion = $("#gungu > option:selected").val();
-        updateTable(type, changeRegion)
+        handleLoadFail();
       })
     }
     else if(type == "ratioFrom202107"){
@@ -2238,9 +2255,7 @@
         Ratio2ListUp(aptData, type)
       })
       .fail(function(jqXMLHttpRequest,status,error){
-        $("#gungu option:eq(0)").prop("selected", true);
-        var changeRegion = $("#gungu > option:selected").val();
-        updateTable(type, changeRegion)
+        handleLoadFail();
       })
     }
     else{
@@ -2262,9 +2277,7 @@
         ListUp(aptData, type)
       })
       .fail(function(jqXMLHttpRequest,status,error){
-        $("#gungu option:eq(0)").prop("selected", true);
-        var changeRegion = $("#gungu > option:selected").val();
-        updateTable(type, changeRegion)
+        handleLoadFail();
       })
   }
 }
