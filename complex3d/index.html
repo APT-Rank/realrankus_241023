@@ -2397,7 +2397,7 @@
   <script src="./js/three.min.js"></script>
   <script src="./js/OrbitControls.js?v=20261214_01"></script>
   <script src="./js/regions_map.js?v=20261111_0835"></script>
-  <script src="./js/complex_3d_view.js?v=20261218_01"></script>
+  <script src="./js/complex_3d_view.js?v=20261220_0095"></script>
 </head>
 <body>
 
@@ -2646,11 +2646,6 @@
           <button class="btn-custom" id="cp-btn-top"><i class="fa-solid fa-border-all me-1"></i>상단 뷰</button>
           <button class="btn-custom" id="cp-btn-bird"><i class="fa-solid fa-cube me-1"></i>조감 뷰</button>
         </div>
-        <div style="margin-top: 6px;">
-          <button class="btn-custom" id="cp-btn-explode" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;">
-            <i class="fa-solid fa-layer-group"></i> <span id="cp-btn-explode-text">💥 층별 분해 뷰 (단면 펼치기)</span>
-          </button>
-        </div>
       </div>
 
       <div class="panel-card">
@@ -2673,10 +2668,17 @@
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; font-weight: 600; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 5px 8px;">
             <span style="white-space: nowrap;">건물</span>
             <div style="display: flex; align-items: center; gap: 4px;">
-              <input type="color" id="building-color-picker" value="#e68f60" style="width: 26px; height: 22px; padding: 0; border: 1px solid #cbd5e1; border-radius: 5px; background: transparent; cursor: pointer;" />
+              <input type="color" id="building-color-picker" value="#f4f7fa" style="width: 26px; height: 22px; padding: 0; border: 1px solid #cbd5e1; border-radius: 5px; background: transparent; cursor: pointer;" />
               <button type="button" id="btn-reset-building-color" class="btn-custom" style="padding: 2px 6px; font-size: 10px; line-height: 1.4; white-space: nowrap;">기본값</button>
             </div>
           </div>
+        </div>
+        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.35);">
+          <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 4px;">
+            <span>🏢 주변건물 투명도</span>
+            <span id="neighbor-transparency-val" style="color: #E43B46; font-weight: 700;">45%</span>
+          </div>
+          <input type="range" id="neighbor-transparency-slider" min="0" max="85" step="5" value="45" style="width: 100%; accent-color: #E43B46; cursor: pointer;" />
         </div>
         <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.35); display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
           <label class="infra-toggle-item">
@@ -2684,7 +2686,7 @@
             <span class="infra-tag">⛰️ <b>지형 고저차</b></span>
           </label>
           <label class="infra-toggle-item">
-            <input type="checkbox" id="layer-map-labels" checked>
+            <input type="checkbox" id="layer-map-labels">
             <span class="infra-tag">🗺️ <b>지도 텍스트</b></span>
           </label>
         </div>
@@ -3489,12 +3491,35 @@
             });
           }
 
-          // 일반 지도 바닥 텍스트 ON/OFF 토글
+          // 일반 지도 바닥 텍스트 ON/OFF 토글 (기본값: OFF)
           var layerMapLabels = document.getElementById('layer-map-labels');
           if (layerMapLabels) {
+            layerMapLabels.checked = false;
             layerMapLabels.addEventListener('change', function () {
               if (viewInstance && typeof viewInstance.setNormalMapLabelsVisible === 'function') {
                 viewInstance.setNormalMapLabelsVisible(layerMapLabels.checked);
+              }
+            });
+          }
+
+          // 선택 단지 제외 모든 주변건물 투명도 슬라이더 (창밖 조망 시에는 무조건 0% 불투명 적용)
+          var LS_NEIGHBOR_TRANSPARENCY_KEY = 'aptRank3d_neighborTransparency';
+          var neighborTransSlider = document.getElementById('neighbor-transparency-slider');
+          var neighborTransVal = document.getElementById('neighbor-transparency-val');
+          if (neighborTransSlider) {
+            var savedTrans = read3dPref(LS_NEIGHBOR_TRANSPARENCY_KEY);
+            var initTrans = (savedTrans !== null && !isNaN(Number(savedTrans))) ? Math.max(0, Math.min(85, Number(savedTrans))) : 45;
+            neighborTransSlider.value = String(initTrans);
+            if (neighborTransVal) neighborTransVal.textContent = initTrans + '%';
+            if (viewInstance && typeof viewInstance.setNeighborTransparency === 'function') {
+              viewInstance.setNeighborTransparency(initTrans);
+            }
+            neighborTransSlider.addEventListener('input', function () {
+              var v = Math.max(0, Math.min(85, Number(neighborTransSlider.value) || 0));
+              if (neighborTransVal) neighborTransVal.textContent = v + '%';
+              save3dPref(LS_NEIGHBOR_TRANSPARENCY_KEY, String(v));
+              if (viewInstance && typeof viewInstance.setNeighborTransparency === 'function') {
+                viewInstance.setNeighborTransparency(v);
               }
             });
           }
