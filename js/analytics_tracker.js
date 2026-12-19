@@ -227,10 +227,11 @@
 
   // Only retain known browser-generated messages; arbitrary exception text can contain user data.
   // 2026-12-18: [원인] iOS Safari/WebKit 표준 에러 문구와 Firebase 에러 코드가 화이트리스트에서 누락되어 "message omitted"로 생략됨 -> [개선] 개인정보 없는 WebKit 표준 에러 및 Firebase/HTTP 에러 코드 허용 추가
+  // 2026-12-19: [원인] setting 속성, 숫자 인덱스(reading '0'), DOMException(Failed to execute), JSON/Syntax 표준 에러가 화이트리스트에서 탈락해 "message omitted"로 집계됨 -> [개선] 개인정보 없는 표준 브라우저/DOM 에러 패턴 확장
   function safeErrorMessage(message) {
     var text = String(message || "").trim().slice(0, 200);
-    if (/^(?:Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError|Error): )?(?:[A-Za-z_$][\w$]{0,40} is not defined|[A-Za-z_$][\w$.]{0,80} is not a function|Cannot read properties of (?:undefined|null) \(reading '[A-Za-z_$][\w$]{0,40}'\)|(?:undefined|null) is not an object \(evaluating '[A-Za-z0-9_$.\[\]()'\"]{1,80}'\)|Can't find variable: [A-Za-z_$][\w$]{0,40}|Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The operation was aborted\.?|The Internet connection appears to be offline\.?|cancelled|Script error\.?)$/.test(text)) return text;
-    if (/^(?:API_ERROR_\d{3}|(?:FIREBASE:)?[a-z0-9_-]{2,24}\/[a-z0-9_-]{2,48}|PERMISSION_DENIED|NETWORK_ERROR|TIMEOUT|AbortError|QuotaExceededError|NotAllowedError|promise_rejection)$/.test(text)) return text;
+    if (/^(?:Uncaught (?:TypeError|ReferenceError|SyntaxError|RangeError|DOMException|Error): )?(?:[A-Za-z_$][\w$]{0,40} is not defined|[A-Za-z_$][\w$.\[\]'"]{0,80} is not a (?:function|constructor|iterable)|Cannot (?:read|set) properties of (?:undefined|null) \((?:reading|setting) '[A-Za-z0-9_$-]{1,50}'\)|Cannot convert undefined or null to object|Cannot destructure property '[A-Za-z0-9_$]{1,40}' of '(?:undefined|null)' as it is (?:undefined|null)\.?|(?:undefined|null) is not an object \(evaluating '[A-Za-z0-9_$.\[\]()'\"]{1,80}'\)|Can't find variable: [A-Za-z_$][\w$]{0,40}|Maximum call stack size exceeded|Unexpected (?:end of JSON input|token [^\s]{1,20}(?: in JSON at position \d+)?|identifier)|Failed to execute '[A-Za-z0-9_]{1,40}' on '[A-Za-z0-9_]{1,40}': [A-Za-z0-9 _().,:'-]{1,100}|ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?|Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The operation was aborted\.?|The Internet connection appears to be offline\.?|cancelled|Script error\.?)$/.test(text)) return text;
+    if (/^(?:API_ERROR_\d{3}|(?:FIREBASE:)?[a-z0-9_-]{2,24}\/[a-z0-9_-]{2,48}|PERMISSION_DENIED|NETWORK_ERROR|TIMEOUT|AbortError|QuotaExceededError|NotAllowedError|SecurityError|InvalidStateError|NotFoundError|promise_rejection)$/.test(text)) return text;
     return "message omitted";
   }
 
