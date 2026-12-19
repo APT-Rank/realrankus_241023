@@ -1941,34 +1941,50 @@
     renderThemePickerSheet();
     var ov = document.getElementById("themePickerOverlay");
     var trg = document.getElementById("themePickerTrigger");
+    var wasOpen = ov && ov.classList.contains("open");
     if (ov) ov.classList.add("open");
     if (trg) trg.setAttribute("aria-expanded", "true");
     document.body.style.overflow = "hidden";
+    if (!wasOpen) {
+      try {
+        if (!history.state || history.state.themePicker !== true) {
+          history.pushState({ themePicker: true }, "", "#theme-picker");
+        }
+      } catch (e) {}
+    }
   }
 
-  function closeThemePicker() {
+  function closeThemePicker(fromPopstate) {
     var ov = document.getElementById("themePickerOverlay");
     var trg = document.getElementById("themePickerTrigger");
-    if (ov) ov.classList.remove("open");
+    if (!ov || !ov.classList.contains("open")) return;
+    ov.classList.remove("open");
     if (trg) trg.setAttribute("aria-expanded", "false");
     document.body.style.overflow = "";
+    if (!fromPopstate && history.state && history.state.themePicker === true) {
+      try { history.back(); } catch (e) {}
+    }
   }
+
+  window.addEventListener("popstate", function () {
+    closeThemePicker(true);
+  });
 
   function selectThemeFromPicker(val) {
     if (!val) return;
     $("#theme").val(val).prop("selected", true);
     syncThemePickerTrigger();
-    closeThemePicker();
+    closeThemePicker(false);
     updateTheme();
   }
 
   $(function () {
     syncThemePickerTrigger();
     $("#themePickerOverlay").on("click", function (e) {
-      if (e.target && e.target.id === "themePickerOverlay") closeThemePicker();
+      if (e.target && e.target.id === "themePickerOverlay") closeThemePicker(false);
     });
     $(document).on("keydown", function (e) {
-      if (e.key === "Escape") closeThemePicker();
+      if (e.key === "Escape") closeThemePicker(false);
     });
   });
 
