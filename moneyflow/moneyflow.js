@@ -132,6 +132,12 @@ function getLatestValidSeriesVal(series) {
   return null;
 }
 
+function parseMarketNum(val) {
+  if (val === null || val === undefined || val === "" || val === "-") return NaN;
+  if (typeof val === "number") return val;
+  return Number(String(val).replace(/,/g, "").trim());
+}
+
 function sanitizeHourlyMarket() {
   if (typeof hourly_market === "undefined" || !hourly_market || typeof hourly_market !== "object") return;
   var fallbackSeriesMap = {
@@ -145,14 +151,17 @@ function sanitizeHourlyMarket() {
   Object.keys(hourly_market).forEach(function (key) {
     var item = hourly_market[key];
     if (!item || typeof item !== "object") return;
-    if (item.value === null || item.value === undefined || !isFinite(Number(item.value))) {
+    var parsedVal = parseMarketNum(item.value);
+    if (!isFinite(parsedVal)) {
       var fb = getLatestValidSeriesVal(fallbackSeriesMap[key]);
       item.value = fb !== null ? fb : 0;
     } else {
-      item.value = Number(item.value);
+      item.value = parsedVal;
     }
-    item.diff = (item.diff === null || item.diff === undefined || !isFinite(Number(item.diff))) ? 0 : Number(item.diff);
-    item.rate = (item.rate === null || item.rate === undefined || !isFinite(Number(item.rate))) ? 0 : Number(item.rate);
+    var parsedDiff = parseMarketNum(item.diff);
+    var parsedRate = parseMarketNum(item.rate);
+    item.diff = isFinite(parsedDiff) ? parsedDiff : 0;
+    item.rate = isFinite(parsedRate) ? parsedRate : 0;
   });
 }
 

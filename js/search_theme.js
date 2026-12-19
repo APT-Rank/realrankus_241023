@@ -60,6 +60,10 @@ function aptSearch(){
   }, 120);
 }
 
+function regionSearch(){
+  // 테마 페이지의 잔존 #regionInputSearch onkeyup 호출 시 ReferenceError 방지
+}
+
 function closeRegionSearch(){
   $("#regionSearchCard").stop(true, false).animate({
     opacity: 0.0,
