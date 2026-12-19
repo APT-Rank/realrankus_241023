@@ -130,6 +130,7 @@ html, body {
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #ffffff;
+  cursor: pointer;
 }
 
 .brand-sub {
@@ -995,11 +996,20 @@ table.data-table tbody tr:hover {
   }
 
   .brand-title {
-    font-size: 15px;
+    font-size: 14.5px;
+    flex-shrink: 0;
   }
 
   .brand-sub {
-    display: none;
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    max-width: 155px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex-shrink: 1;
   }
 
   .nav-links {
@@ -1535,10 +1545,9 @@ button.insight-chip.is-clickable .insight-arrow {
   }
 
   .brand-title {
-    font-size: 15px;
+    font-size: 14.5px;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex-shrink: 0;
   }
 
   .mobile-nav-hamburger {
