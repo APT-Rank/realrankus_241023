@@ -170,12 +170,16 @@
     if (_commentAdminInitialized) return;
     _commentAdminInitialized = true;
 
-    var all_region = [
-      ["서울시", inSeoul], ["부산시", inBusan], ["대구시", inDaegu], ["인천시", inIncheon], ["광주시", inGwangju], ["대전시", inDaejeon],
-      ["울산시", inUlsan], ["세종시", inSejong], ["경기도", inGyeonggi], ["강원도", inNewGangwondo], ["충청북도", inChungcheongbukdo],
-      ["충청남도", inChungcheongnamdo], ["전라북도", inJeollabukdo], ["전라남도", inJeollanamdo], ["경상북도", inGyeongsangbukdo],
-      ["경상남도", inGyeongsangnamdo], ["제주도", inJejudo]
-    ]
+    var all_region_defs = [
+      ["서울시", "inSeoul"], ["부산시", "inBusan"], ["대구시", "inDaegu"], ["인천시", "inIncheon"],
+      ["광주시", "inGwangju"], ["대전시", "inDaejeon"], ["울산시", "inUlsan"], ["세종시", "inSejong"],
+      ["경기도", "inGyeonggi"], ["강원도", "inNewGangwondo"], ["충청북도", "inChungcheongbukdo"],
+      ["충청남도", "inChungcheongnamdo"], ["전라북도", "inNewJeollabukdo"], ["전남광주", "inJeollanamdo"],
+      ["경상북도", "inGyeongsangbukdo"], ["경상남도", "inGyeongsangnamdo"], ["제주도", "inJejudo"]
+    ];
+    var all_region = all_region_defs
+      .map(function (entry) { return [entry[0], window[entry[1]]]; })
+      .filter(function (entry) { return Array.isArray(entry[1]) && entry[1].length > 0; });
 
     var region_menu_html = "<div id='menu_wrapper'>"
     region_menu_html += "<div class='region_menu_depth1'>신고</div>"
