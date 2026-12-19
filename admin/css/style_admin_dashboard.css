@@ -310,10 +310,11 @@ html, body {
 .status-meta {
   display: flex;
   align-items: center;
-  flex: 0 0 330px;
+  flex: 0 0 auto;
+  margin-left: auto;
   min-width: 0;
   max-width: 100%;
-  gap: 12px;
+  gap: 10px;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -321,7 +322,6 @@ html, body {
 .status-meta > span:first-child {
   display: flex;
   align-items: center;
-  flex: 1;
   min-width: 0;
 }
 
@@ -332,7 +332,8 @@ html, body {
 }
 
 #lastUpdatedAt {
-  flex: 0 0 90px;
+  flex: 0 0 auto;
+  white-space: nowrap;
   text-align: right;
   white-space: nowrap;
 }

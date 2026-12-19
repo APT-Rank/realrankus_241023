@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261219_01" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_01" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -95,16 +95,16 @@
             <button type="button" class="btn-primary-sm" id="btnApplyRange">
               <i class="fa-solid fa-magnifying-glass"></i> 조회
             </button>
-            <button type="button" class="btn-secondary-sm" id="btnRefreshAll" aria-label="새로고침" title="새로고침">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6v5h-5M19 11a7 7 0 1 0 .2 4" /></svg>
-              <span class="refresh-label">새로고침</span>
-            </button>
           </div>
         </div>
 
         <div class="status-meta">
           <span><span class="live-dot"></span><span id="loadStatusText">대기 중</span></span>
           <span id="lastUpdatedAt" class="num">-</span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshAll" aria-label="새로고침" title="새로고침">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6v5h-5M19 11a7 7 0 1 0 .2 4" /></svg>
+            <span class="refresh-label">새로고침</span>
+          </button>
         </div>
       </div>
     </section>
