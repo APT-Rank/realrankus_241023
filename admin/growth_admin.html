@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>앱·유입 분석 | 리얼랭커스 관제센터 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261219_01" />
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <script src="./js/admin_auth.js"></script>
+
+  <style>
+    .growth-main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .growth-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .growth-range-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .growth-status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .src-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .src-badge.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .src-badge.unconfigured { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .src-badge.pending { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .src-badge.error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .growth-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .growth-section-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .growth-section-sub {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .growth-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .growth-chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .growth-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      min-width: 0;
+    }
+    .growth-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .growth-chart-box {
+      width: 100%;
+      height: 280px;
+    }
+    .growth-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .growth-modal-overlay.open {
+      display: flex;
+    }
+    .growth-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    }
+    .growth-modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 15px;
+      color: #0f172a;
+    }
+    .growth-modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #334155;
+    }
+    .growth-modal-body code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .guide-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .guide-box h4 {
+      margin: 0 0 6px 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    @media (max-width: 960px) {
+      .growth-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .growth-chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      .growth-main {
+        padding: 12px 10px 56px;
+      }
+      .growth-chart-box {
+        height: 240px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 관리자 인증 게이트 -->
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+    <div style="font-size: 12px; color: #64748b;">리얼랭커스 전용 관제 대시보드 (1인 전용)</div>
+  </div>
+
+  <div id="growthApp" style="display: none;">
+    <!-- 상단 네비게이션 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title" onclick="window.location.href='./dashboard.html'" title="관제센터 초기 화면으로 이동">리얼랭커스 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
+          <a href="./dashboard.html" class="nav-pill"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
+          <a href="./growth_admin.html" class="nav-pill active"><i class="fa-solid fa-mobile-screen-button"></i> 앱·유입 분석</a>
+          <a href="./member_admin.html" class="nav-pill"><i class="fa-solid fa-users-gear"></i> 회원 관리</a>
+          <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
+          <a href="./admin_db_up.html" class="nav-pill"><i class="fa-solid fa-database"></i> DB 업로드</a>
+          <button type="button" class="nav-pill" id="btnOpenSecretsGuide"><i class="fa-solid fa-key"></i> API 연동 가이드</button>
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="growth-main">
+      <!-- 기간 선택 & 새로고침 -->
+      <div class="growth-toolbar">
+        <div class="growth-range-group" id="growthRangeGroup">
+          <button type="button" class="preset-btn active" data-days="7">최근 7일</button>
+          <button type="button" class="preset-btn" data-days="14">최근 14일</button>
+          <button type="button" class="preset-btn" data-days="30">최근 30일</button>
+          <button type="button" class="preset-btn" data-days="90">최근 90일</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span id="growthUpdatedText" style="font-size:12px;color:#64748b;">데이터 불러오는 중...</span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshGrowth"><i class="fa-solid fa-rotate"></i> 새로고침</button>
+        </div>
+      </div>
+
+      <!-- 외부 API 연동 상태 바 -->
+      <div class="growth-status-strip" id="growthStatusStrip">
+        <span style="font-size:12px;font-weight:700;color:#475569;">데이터 소스:</span>
+        <span class="src-badge ok" id="badgeRtdb"><i class="fa-solid fa-bolt"></i> 실시간 RTDB</span>
+        <span class="src-badge unconfigured" id="badgePlay"><i class="fa-brands fa-android"></i> Google Play 확인 중</span>
+        <span class="src-badge unconfigured" id="badgeAsc"><i class="fa-brands fa-apple"></i> App Store 확인 중</span>
+        <span class="src-badge unconfigured" id="badgeGa4"><i class="fa-solid fa-chart-simple"></i> GA4 확인 중</span>
+        <button type="button" class="btn-secondary-sm" id="btnGuideInline" style="margin-left:auto;"><i class="fa-solid fa-circle-question"></i> GitHub Secrets 설정법</button>
+      </div>
+
+      <!-- 섹션 1: Android & iOS 앱 설치·삭제·활성 현황 -->
+      <section>
+        <div class="growth-section-head">
+          <div class="growth-section-title"><i class="fa-solid fa-mobile-screen-button" style="color:#E43B46;"></i> Android / iOS 앱 설치 · 삭제 · 활성 현황</div>
+          <div class="growth-section-sub" id="storeSyncNote">스토어 API 연동 시 공식 설치/삭제 수치가 자동 반영됩니다.</div>
+        </div>
+        <div class="growth-kpi-grid" id="kpiStoreGrid"></div>
+        <div class="growth-chart-grid">
+          <div class="growth-card">
+            <div class="growth-card-title">
+              <span>일별 스토어 설치 vs 삭제 (Android · iOS)</span>
+              <span style="font-size:11px;color:#64748b;" id="storeChartMeta"></span>
+            </div>
+            <div class="growth-chart-box" id="chartStoreInstalls"></div>
+          </div>
+          <div class="growth-card">
+            <div class="growth-card-title">
+              <span>실시간 앱 활성 추이 (RTDB: Android vs iOS)</span>
+              <span style="font-size:11px;color:#64748b;">웹뷰/앱 실시간 PV</span>
+            </div>
+            <div class="growth-chart-box" id="chartRtdbAppTrend"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 섹션 2: 사용자 유입 · 이탈 · 리텐션 -->
+      <section>
+        <div class="growth-section-head">
+          <div class="growth-section-title"><i class="fa-solid fa-arrow-right-to-bracket" style="color:#2563eb;"></i> 사용자 유입 · 이탈률 · 리텐션</div>
+          <div class="growth-section-sub" id="trafficSourceNote">GA4 연동 시 공식 지표 우선, 미연동 시 실시간 RTDB 트래커 지표 표시</div>
+        </div>
+        <div class="growth-kpi-grid" id="kpiTrafficGrid"></div>
+        <div class="growth-chart-grid">
+          <div class="growth-card">
+            <div class="growth-card-title">
+              <span>유입 채널 분포</span>
+              <span style="font-size:11px;color:#64748b;" id="acqSourceBadge"></span>
+            </div>
+            <div class="growth-chart-box" id="chartAcqChannels"></div>
+          </div>
+          <div class="growth-card">
+            <div class="growth-card-title">
+              <span>일별 세션 &amp; 이탈률(Bounce Rate) 추이</span>
+              <span style="font-size:11px;color:#64748b;" id="bounceSourceBadge"></span>
+            </div>
+            <div class="growth-chart-box" id="chartBounceTrend"></div>
+          </div>
+        </div>
+        <div class="growth-card" style="margin-top:14px;">
+          <div class="growth-card-title">
+            <span>페이지별 트래픽 &amp; 이탈률 상위</span>
+            <span style="font-size:11px;color:#64748b;" id="topPagesSourceBadge"></span>
+          </div>
+          <div id="topPagesTableWrap" style="overflow-x:auto;"></div>
+        </div>
+      </section>
+
+      <!-- 섹션 3: 회원 가입 vs 탈퇴 순증감 & 휴면 위험 -->
+      <section>
+        <div class="growth-section-head">
+          <div class="growth-section-title"><i class="fa-solid fa-user-check" style="color:#059669;"></i> 회원 가입 · 탈퇴 순증감 및 휴면 현황</div>
+          <div class="growth-section-sub">RTDB users_moved / users_withdrawn 실시간 집계</div>
+        </div>
+        <div class="growth-kpi-grid" id="kpiMemberGrid"></div>
+        <div class="growth-card">
+          <div class="growth-card-title">
+            <span>일별 신규 가입 vs 회원 탈퇴 추이</span>
+            <span style="font-size:11px;color:#64748b;">선택 기간 기준</span>
+          </div>
+          <div class="growth-chart-box" id="chartMemberFlow"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- GitHub Secrets 설정 가이드 모달 -->
+  <div class="growth-modal-overlay" id="secretsGuideModal">
+    <div class="growth-modal">
+      <div class="growth-modal-head">
+        <span><i class="fa-solid fa-key" style="color:#E43B46;margin-right:6px;"></i>Google Play · App Store · GA4 연동 가이드</span>
+        <button type="button" class="btn-secondary-sm" id="btnCloseSecretsGuide">닫기</button>
+      </div>
+      <div class="growth-modal-body">
+        <p style="margin-top:0;">GitHub 저장소 <b>Settings → Secrets and variables → Actions</b>에 아래 시크릿을 등록한 뒤, <b>Actions → Daily App &amp; Growth Metrics Sync → Run workflow</b>를 실행하면 매일 오전 07:15(KST) 자동 동기화됩니다.</p>
+
+        <div class="guide-box">
+          <h4>1. Google Play Console (Android 설치·삭제·활성 기기)</h4>
+          <div>- <code>GOOGLE_PLAY_SA_JSON</code>: Google Cloud 서비스 계정 JSON 전문 (Play Console → 사용자 및 권한 → 서비스 계정 초대 후 <i>앱 정보 및 재무 보고서 보기</i> 권한 부여)</div>
+          <div>- <code>GOOGLE_PLAY_GCS_BUCKET</code>: Play Console → 보고서 다운로드 → 통계 → 상단의 Cloud Storage URI 중 버킷명 (예: <code>pubsite_prod_rev_0123456789</code>)</div>
+          <div>- <code>GOOGLE_PLAY_PACKAGE_NAME</code>: Android 패키지명 (예: <code>com.realrankus.app</code>)</div>
+        </div>
+
+        <div class="guide-box">
+          <h4>2. App Store Connect API (iOS 다운로드·삭제·세션)</h4>
+          <div>- <code>ASC_ISSUER_ID</code>: App Store Connect → 사용자 및 액세스 → 통합 → App Store Connect API 상단 Issuer ID</div>
+          <div>- <code>ASC_KEY_ID</code>: 생성한 API 키(권한: <i>Admin</i> 또는 <i>App Manager</i>)의 Key ID</div>
+          <div>- <code>ASC_PRIVATE_KEY</code>: 다운로드한 <code>AuthKey_XXXXXX.p8</code> 파일 전체 텍스트</div>
+          <div>- <code>ASC_APP_ID</code>: App Store Connect 앱 정보의 Apple ID 숫자 (예: <code>6441234567</code>)</div>
+        </div>
+
+        <div class="guide-box">
+          <h4>3. GA4 Data API (웹+앱 유입 채널·이탈률·체류시간)</h4>
+          <div>- <code>GA4_PROPERTY_ID</code>: GA4 관리 → 속성 설정의 숫자 속성 ID (예: <code>345678901</code>)</div>
+          <div>- <code>GA4_SA_JSON</code>: GA4 속성 액세스 관리에 <i>뷰어</i>로 추가한 서비스 계정 JSON (<code>GOOGLE_PLAY_SA_JSON</code>과 동일 계정을 쓰면 생략 가능)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/growth_admin.js?v=20261219_01"></script>
+</body>
+
+</html>

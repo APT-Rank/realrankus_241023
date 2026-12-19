@@ -287,6 +287,74 @@
         enqueueServiceStat(pageKey, "inapp", 1);
       }
 
+      // 2026-12-19: 유입 채널(acq), 신규/재방문·앱 최초실행(visitor), 리텐션(retention), 세션 이탈률(session) 집계
+      try {
+        var today = getTodayStr();
+        // 1) 세션 단위 유입 채널 & 다중 페이지 여부
+        var sessPv = Number(sessionStorage.getItem("rr_sess_pv") || "0") + 1;
+        sessionStorage.setItem("rr_sess_pv", String(sessPv));
+        if (sessPv === 1) {
+          enqueueInc("session", "started", 1);
+          if (envKey === "app_android") enqueueInc("session", "started_android", 1);
+          else if (envKey === "app_ios") enqueueInc("session", "started_ios", 1);
+
+          var acqChannel = "direct";
+          var searchStr = (window.location && window.location.search) || "";
+          var utmMatch = searchStr.match(/[?&]utm_source=([^&]+)/i);
+          var utmSrc = utmMatch ? decodeURIComponent(utmMatch[1]).toLowerCase() : "";
+          var refHost = "";
+          if (document.referrer) {
+            try { refHost = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+          }
+          var ownHost = (window.location && window.location.hostname || "").toLowerCase();
+          var isExternalRef = refHost && refHost !== ownHost && refHost.indexOf("realrankus.com") === -1;
+
+          if (window.__SHARED_COMPARE__ || window.__SHARED_REALPLANNER__ || window.__SHARED_RADAR__ || window.__SHARED_FLY3D__ || window.__SHARED_PRED__ || window.__SHARED_FLOORPLAN__ || window.__SHARED_BIZ__ || window.__SHARED_CITYCLASS__ || window.__SHARED_THEME__ || window.__SHARED_NEWS__) {
+            acqChannel = "share_link";
+          } else if (utmSrc.indexOf("kakao") >= 0 || refHost.indexOf("kakao") >= 0 || envKey === "inapp_kakao") {
+            acqChannel = "kakao";
+          } else if (utmSrc.indexOf("naver") >= 0 || refHost.indexOf("naver.com") >= 0 || envKey === "inapp_naver") {
+            acqChannel = "naver";
+          } else if (utmSrc.indexOf("google") >= 0 || refHost.indexOf("google.") >= 0) {
+            acqChannel = "google";
+          } else if (/insta|thread|facebook|fb|youtube|youtu\.be|tiktok|twitter|x\.com/.test(utmSrc + " " + refHost) || envKey === "inapp_instagram") {
+            acqChannel = "social";
+          } else if (isExternalRef) {
+            acqChannel = "referral";
+          } else if (envKey === "app_android" || envKey === "app_ios") {
+            acqChannel = "app_direct";
+          }
+          enqueueInc("acq", acqChannel, 1);
+        } else if (sessPv === 2) {
+          enqueueInc("session", "multi_page", 1);
+        }
+
+        // 2) 일별 신규/재방문, 앱 최초실행(설치 근사), D1/D7/D30 리텐션
+        var firstSeen = localStorage.getItem("rr_first_seen");
+        var lastSeen = localStorage.getItem("rr_last_seen");
+        if (!firstSeen) {
+          localStorage.setItem("rr_first_seen", today);
+          localStorage.setItem("rr_last_seen", today);
+          enqueueInc("visitor", "new", 1);
+          if (envKey === "app_android") enqueueInc("visitor", "app_first_android", 1);
+          else if (envKey === "app_ios") enqueueInc("visitor", "app_first_ios", 1);
+        } else if (lastSeen !== today) {
+          localStorage.setItem("rr_last_seen", today);
+          enqueueInc("visitor", "returning", 1);
+          if (envKey === "app_android") enqueueInc("visitor", "app_ret_android", 1);
+          else if (envKey === "app_ios") enqueueInc("visitor", "app_ret_ios", 1);
+          var tFirst = Date.parse(firstSeen + "T00:00:00Z");
+          var tNow = Date.parse(today + "T00:00:00Z");
+          if (isFinite(tFirst) && isFinite(tNow) && tNow > tFirst) {
+            var diffDays = Math.round((tNow - tFirst) / 86400000);
+            if (diffDays === 1) enqueueInc("retention", "d1", 1);
+            if (diffDays === 7) enqueueInc("retention", "d7", 1);
+            if (diffDays === 30) enqueueInc("retention", "d30", 1);
+            if (diffDays >= 1 && diffDays <= 7) enqueueInc("retention", "w1", 1);
+          }
+        }
+      } catch (e) {}
+
       // Flush in-app escape event recorded early by share.js
       try {
         var inappStep = sessionStorage.getItem("rr_inapp_event");
