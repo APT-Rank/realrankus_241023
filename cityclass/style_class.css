@@ -2618,14 +2618,21 @@
     padding-right: 8px;
   }
   body.cc-web #titleBar_theme .cc-share-btn {
-    background: #F1F5F9;
+    background: #FFFFFF;
     border: 1px solid #CBD5E1;
-    color: #334155;
+    color: #1E293B;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  body.cc-web #titleBar_theme .cc-share-btn .btn_icon_wrap {
+    color: #1E293B;
   }
   body.cc-web #titleBar_theme .cc-share-btn:hover {
-    background: #E2E8F0;
-    border-color: #94A3B8;
-    color: #0F172A;
+    background: #162235;
+    border-color: #162235;
+    color: #FFFFFF;
+  }
+  body.cc-web #titleBar_theme .cc-share-btn:hover .btn_icon_wrap {
+    color: #FFFFFF;
   }
   body.cc-web #titleBar_theme .cc-share-btn.is-sharing {
     background: #162235;
