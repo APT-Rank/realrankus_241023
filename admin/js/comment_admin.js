@@ -36,7 +36,8 @@
     visibleLimit: PAGE_SIZE,
     regionNameMap: {},
     comments: [], // normalized top-level comments (each has .replies[])
-    commentIndex: {}, // `${regionId}::${commentId}` -> comment obj
+    commentIndex: {}, // `${docPath}::${commentId}` -> comment obj
+    commentById: {}, // `${commentId}` -> comment obj (for report lookup across complex subcollections)
     accuses: [], // normalized accuse_list items
     regionStats: [], // active regions with >= 1 comment
     userStatusMap: {} // uid -> RTDB status obj
@@ -192,6 +193,49 @@
   }
 
   /* ---------------- Data Loading & Normalization ---------------- */
+  function fetchComplexSubcollectionDocs(knownRegionIds) {
+    return db
+      .collectionGroup("complex")
+      .get()
+      .then(function (snap) {
+        var docs = [];
+        snap.forEach(function (d) {
+          if (d && d.ref && d.ref.path && d.ref.path.indexOf("realrankus_comment/") === 0) {
+            docs.push(d);
+          }
+        });
+        return { docs: docs, via: "collectionGroup" };
+      })
+      .catch(function (err) {
+        console.warn("[comment_admin] collectionGroup('complex') failed, falling back to per-region scan:", err && err.message);
+        var uniqueIds = Array.from(new Set(knownRegionIds.filter(Boolean)));
+        var docs = [];
+        var BATCH = 20;
+        var idx = 0;
+
+        function nextBatch() {
+          if (idx >= uniqueIds.length) return Promise.resolve({ docs: docs, via: "perRegionFallback" });
+          var slice = uniqueIds.slice(idx, idx + BATCH);
+          idx += BATCH;
+          return Promise.all(
+            slice.map(function (rid) {
+              return db
+                .collection("realrankus_comment")
+                .doc(rid)
+                .collection("complex")
+                .get()
+                .then(function (s) {
+                  s.forEach(function (d) { docs.push(d); });
+                })
+                .catch(function () {});
+            })
+          ).then(nextBatch);
+        }
+
+        return nextBatch();
+      });
+  }
+
   function loadAllData() {
     if (state.loading) return;
     state.loading = true;
@@ -202,19 +246,124 @@
     if (refreshBtn) refreshBtn.disabled = true;
     if (updatedEl) updatedEl.textContent = "불러오는 중...";
 
-    db.collection("realrankus_comment")
-      .get()
-      .then(function (snapshot) {
+    var knownRegionIds = Object.keys(state.regionNameMap);
+
+    Promise.all([
+      db.collection("realrankus_comment").get(),
+      fetchComplexSubcollectionDocs(knownRegionIds)
+    ])
+      .then(function (results) {
+        var topSnapshot = results[0];
+        var complexResult = results[1] || { docs: [] };
+
         var comments = [];
         var commentIndex = {};
+        var commentById = {};
         var accuses = [];
-        var regionStats = [];
+        var regionStatMap = {};
 
-        snapshot.forEach(function (doc) {
-          var docId = doc.id;
+        function ensureRegionStat(regionId, regionName) {
+          if (!regionStatMap[regionId]) {
+            regionStatMap[regionId] = {
+              regionId: regionId,
+              regionName: regionName,
+              commentCount: 0,
+              replyCount: 0,
+              totalCount: 0,
+              todayCount: 0,
+              latestTs: 0
+            };
+          }
+          return regionStatMap[regionId];
+        }
+
+        function ingestCommentDoc(doc, regionId, complexCodeFromPath) {
           var data = doc.data() || {};
+          var docPath = doc.ref.path;
+          var regionName = resolveRegionName(regionId);
+          var entries = Object.entries(data);
+          if (entries.length === 0) return;
 
+          entries.forEach(function (entry) {
+            var commentId = entry[0];
+            var raw = entry[1];
+            if (!raw || typeof raw !== "object") return;
+            // Skip non-comment metadata objects if any exist
+            if (raw.comment === undefined && raw.written === undefined && raw.email === undefined) return;
+
+            var writtenDate = toDateSafe(raw.written);
+            var writtenTs = writtenDate ? writtenDate.getTime() : 0;
+            var complexCode = String(raw.complex_code || complexCodeFromPath || "");
+            var complexName = String(raw.complex_name || "");
+
+            var st = ensureRegionStat(regionId, regionName);
+            if (writtenTs > st.latestTs) st.latestTs = writtenTs;
+            if (isWithin24h(writtenDate)) st.todayCount += 1;
+
+            var replies = [];
+            if (raw.reply && typeof raw.reply === "object") {
+              Object.entries(raw.reply).forEach(function (rEntry) {
+                var rId = rEntry[0];
+                var rRaw = rEntry[1];
+                if (!rRaw || typeof rRaw !== "object") return;
+                var rDate = toDateSafe(rRaw.written);
+                var rTs = rDate ? rDate.getTime() : 0;
+                if (rTs > st.latestTs) st.latestTs = rTs;
+                if (isWithin24h(rDate)) st.todayCount += 1;
+                replies.push({
+                  replyId: rId,
+                  commentId: commentId,
+                  docPath: docPath,
+                  regionId: regionId,
+                  regionName: regionName,
+                  complexCode: complexCode,
+                  complexName: complexName,
+                  email: String(rRaw.email || "(이메일 없음)"),
+                  uid: String(rRaw.uid || ""),
+                  comment: String(rRaw.comment || ""),
+                  likeit: Number(rRaw.likeit || 0),
+                  show: String(rRaw.show || "normal"),
+                  writtenDate: rDate,
+                  writtenTs: rTs
+                });
+              });
+              replies.sort(function (a, b) {
+                return a.writtenTs - b.writtenTs;
+              });
+            }
+
+            st.commentCount += 1;
+            st.replyCount += replies.length;
+            st.totalCount = st.commentCount + st.replyCount;
+
+            var normalized = {
+              commentId: commentId,
+              docPath: docPath,
+              regionId: regionId,
+              regionName: regionName,
+              complexCode: complexCode,
+              complexName: complexName,
+              email: String(raw.email || "(이메일 없음)"),
+              uid: String(raw.uid || ""),
+              comment: String(raw.comment || ""),
+              likeit: Number(raw.likeit || 0),
+              show: String(raw.show || "normal"),
+              writtenDate: writtenDate,
+              writtenTs: writtenTs,
+              replies: replies
+            };
+
+            comments.push(normalized);
+            commentIndex[docPath + "::" + commentId] = normalized;
+            commentById[commentId] = normalized;
+          });
+        }
+
+        // 1) Top-level realrankus_comment docs (accuse_list + legacy region docs)
+        topSnapshot.forEach(function (doc) {
+          var docId = doc.id;
           if (docId === "accuse_list") {
+            var data = doc.data() || {};
             Object.entries(data).forEach(function (entry) {
               var accuseId = entry[0];
               var item = entry[1];
@@ -243,85 +392,21 @@
             });
             return;
           }
+          ingestCommentDoc(doc, docId, "");
+        });
 
-          var regionName = resolveRegionName(docId);
-          var entries = Object.entries(data);
-          var regionCommentCount = 0;
-          var regionReplyCount = 0;
-          var regionTodayCount = 0;
-          var regionLatestTs = 0;
+        // 2) Complex subcollection docs: realrankus_comment/{regionId}/complex/{searchCode}
+        complexResult.docs.forEach(function (doc) {
+          var parts = (doc.ref && doc.ref.path ? doc.ref.path : "").split("/");
+          // ["realrankus_comment", regionId, "complex", complexCode]
+          if (parts.length < 4) return;
+          var regionId = parts[1];
+          var complexCode = parts[3];
+          ingestCommentDoc(doc, regionId, complexCode);
+        });
 
-          entries.forEach(function (entry) {
-            var commentId = entry[0];
-            var raw = entry[1];
-            if (!raw || typeof raw !== "object") return;
-
-            var writtenDate = toDateSafe(raw.written);
-            var writtenTs = writtenDate ? writtenDate.getTime() : 0;
-            if (writtenTs > regionLatestTs) regionLatestTs = writtenTs;
-            if (isWithin24h(writtenDate)) regionTodayCount += 1;
-
-            var replies = [];
-            if (raw.reply && typeof raw.reply === "object") {
-              Object.entries(raw.reply).forEach(function (rEntry) {
-                var rId = rEntry[0];
-                var rRaw = rEntry[1];
-                if (!rRaw || typeof rRaw !== "object") return;
-                var rDate = toDateSafe(rRaw.written);
-                var rTs = rDate ? rDate.getTime() : 0;
-                if (rTs > regionLatestTs) regionLatestTs = rTs;
-                if (isWithin24h(rDate)) regionTodayCount += 1;
-                replies.push({
-                  replyId: rId,
-                  commentId: commentId,
-                  regionId: docId,
-                  regionName: regionName,
-                  email: String(rRaw.email || "(이메일 없음)"),
-                  uid: String(rRaw.uid || ""),
-                  comment: String(rRaw.comment || ""),
-                  likeit: Number(rRaw.likeit || 0),
-                  show: String(rRaw.show || "normal"),
-                  writtenDate: rDate,
-                  writtenTs: rTs
-                });
-              });
-              replies.sort(function (a, b) {
-                return a.writtenTs - b.writtenTs;
-              });
-            }
-
-            regionCommentCount += 1;
-            regionReplyCount += replies.length;
-
-            var normalized = {
-              commentId: commentId,
-              regionId: docId,
-              regionName: regionName,
-              email: String(raw.email || "(이메일 없음)"),
-              uid: String(raw.uid || ""),
-              comment: String(raw.comment || ""),
-              likeit: Number(raw.likeit || 0),
-              show: String(raw.show || "normal"),
-              writtenDate: writtenDate,
-              writtenTs: writtenTs,
-              replies: replies
-            };
-
-            comments.push(normalized);
-            commentIndex[docId + "::" + commentId] = normalized;
-          });
-
-          if (regionCommentCount > 0) {
-            regionStats.push({
-              regionId: docId,
-              regionName: regionName,
-              commentCount: regionCommentCount,
-              replyCount: regionReplyCount,
-              totalCount: regionCommentCount + regionReplyCount,
-              todayCount: regionTodayCount,
-              latestTs: regionLatestTs
-            });
-          }
+        var regionStats = Object.keys(regionStatMap).map(function (k) {
+          return regionStatMap[k];
         });
 
         comments.sort(function (a, b) {
@@ -335,6 +420,7 @@
 
         state.comments = comments;
         state.commentIndex = commentIndex;
+        state.commentById = commentById;
         state.accuses = accuses;
         state.regionStats = regionStats;
         state.visibleLimit = PAGE_SIZE;
@@ -547,7 +633,7 @@
 
     var q = state.searchQuery.trim().toLowerCase();
     if (q) {
-      var hay = [c.regionName, c.regionId, c.email, c.uid, c.comment, c.commentId]
+      var hay = [c.regionName, c.regionId, c.complexName, c.complexCode, c.email, c.uid, c.comment, c.commentId]
         .concat(c.replies.map(function (r) { return r.email + " " + r.uid + " " + r.comment; }))
         .join(" ")
         .toLowerCase();
@@ -635,9 +721,9 @@
                 '<div class="ca-meta-stats"><span><i class="fa-regular fa-heart"></i> ' + r.likeit + "</span></div>" +
                 '<div class="ca-actions">' +
                   (r.show === "normal"
-                    ? '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-region-id="' + escapeHtml(r.regionId) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">숨김</button>'
-                    : '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-region-id="' + escapeHtml(r.regionId) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">복구</button>') +
-                  '<button type="button" class="ca-btn danger" data-action="hard-delete" data-region-id="' + escapeHtml(r.regionId) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">영구 삭제</button>' +
+                    ? '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-doc-path="' + escapeHtml(r.docPath) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">숨김</button>'
+                    : '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-doc-path="' + escapeHtml(r.docPath) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">복구</button>') +
+                  '<button type="button" class="ca-btn danger" data-action="hard-delete" data-doc-path="' + escapeHtml(r.docPath) + '" data-comment-id="' + escapeHtml(r.commentId) + '" data-reply-id="' + escapeHtml(r.replyId) + '">영구 삭제</button>' +
                   (r.uid ? '<button type="button" class="ca-btn" data-action="open-restrict" data-uid="' + escapeHtml(r.uid) + '" data-email="' + escapeHtml(r.email) + '">제재</button>' : "") +
                 "</div>" +
               "</div>" +
@@ -652,6 +738,7 @@
         '<div class="ca-card-head">' +
           '<div class="ca-card-badges">' +
             '<span class="ca-badge region" data-action="filter-region" data-region-id="' + escapeHtml(c.regionId) + '">' + escapeHtml(c.regionName) + "</span>" +
+            (c.complexName ? '<span class="ca-badge complex"><i class="fa-solid fa-building"></i> ' + escapeHtml(c.complexName) + "</span>" : "") +
             '<span class="ca-badge ' + st.cls + '">' + escapeHtml(st.label) + "</span>" +
             (isWithin24h(c.writtenDate) ? '<span class="ca-badge status-normal">NEW</span>' : "") +
           "</div>" +
@@ -672,12 +759,12 @@
           "</div>" +
           '<div class="ca-actions">' +
             (c.show === "normal"
-              ? '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-region-id="' + escapeHtml(c.regionId) + '" data-comment-id="' + escapeHtml(c.commentId) + '">숨김</button>'
-              : '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-region-id="' + escapeHtml(c.regionId) + '" data-comment-id="' + escapeHtml(c.commentId) + '">복구</button>') +
+              ? '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-doc-path="' + escapeHtml(c.docPath) + '" data-comment-id="' + escapeHtml(c.commentId) + '">숨김</button>'
+              : '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-doc-path="' + escapeHtml(c.docPath) + '" data-comment-id="' + escapeHtml(c.commentId) + '">복구</button>') +
             (c.show !== "deleted"
-              ? '<button type="button" class="ca-btn" data-action="set-show" data-show="deleted" data-region-id="' + escapeHtml(c.regionId) + '" data-comment-id="' + escapeHtml(c.commentId) + '">삭제 표시</button>'
+              ? '<button type="button" class="ca-btn" data-action="set-show" data-show="deleted" data-doc-path="' + escapeHtml(c.docPath) + '" data-comment-id="' + escapeHtml(c.commentId) + '">삭제 표시</button>'
               : "") +
-            '<button type="button" class="ca-btn danger" data-action="hard-delete" data-region-id="' + escapeHtml(c.regionId) + '" data-comment-id="' + escapeHtml(c.commentId) + '">영구 삭제</button>' +
+            '<button type="button" class="ca-btn danger" data-action="hard-delete" data-doc-path="' + escapeHtml(c.docPath) + '" data-comment-id="' + escapeHtml(c.commentId) + '">영구 삭제</button>' +
             (c.uid ? '<button type="button" class="ca-btn" data-action="open-restrict" data-uid="' + escapeHtml(c.uid) + '" data-email="' + escapeHtml(c.email) + '">작성자 제재</button>' : "") +
           "</div>" +
         "</div>" +
@@ -686,8 +773,12 @@
     );
   }
 
-  function findTargetComment(regionId, commentId, replyId) {
-    var parent = state.commentIndex[regionId + "::" + commentId];
+  function findTargetComment(docPathOrRegionId, commentId, replyId) {
+    var parent =
+      state.commentIndex[docPathOrRegionId + "::" + commentId] ||
+      state.commentIndex["realrankus_comment/" + docPathOrRegionId + "::" + commentId] ||
+      state.commentById[commentId] ||
+      null;
     if (!parent) return null;
     if (!replyId) return parent;
     for (var i = 0; i < parent.replies.length; i++) {
@@ -725,6 +816,8 @@
 
     container.innerHTML = filtered.map(function (a) {
       var target = findTargetComment(a.regionId, a.commentId, a.replyId);
+      var targetDocPath = target ? target.docPath : (a.regionId ? "realrankus_comment/" + a.regionId : "");
+      var targetComplexName = target && target.complexName ? target.complexName : "";
       var targetMeta = target
         ? showStatusMeta(target.show)
         : { key: "missing", label: "원글 없음(삭제됨)", cls: "status-deleted" };
@@ -744,6 +837,7 @@
                 (a.inProgress ? "미처리" : "처리 완료") +
               "</span>" +
               '<span class="ca-badge region">' + escapeHtml(a.regionName) + "</span>" +
+              (targetComplexName ? '<span class="ca-badge complex"><i class="fa-solid fa-building"></i> ' + escapeHtml(targetComplexName) + "</span>" : "") +
               '<span class="ca-badge status-accused">' + escapeHtml(a.accuseType) + "</span>" +
             "</div>" +
             '<div class="ca-actions">' +
@@ -761,10 +855,10 @@
               '<div class="ca-kv-row"><span class="ca-kv-key">신고자</span><span class="ca-kv-val">' + escapeHtml(a.accuserEmail || "-") + "</span></div>" +
               '<div class="ca-kv-row"><span class="ca-kv-key">대상 ID</span><span class="ca-kv-val num">' + escapeHtml(a.commentId + (a.replyId ? " > " + a.replyId : "")) + "</span></div>" +
               '<div class="ca-actions" style="margin-top:4px;">' +
-                '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-region-id="' + escapeHtml(a.regionId) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">글 숨김</button>" +
-                '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-region-id="' + escapeHtml(a.regionId) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">글 복구</button>" +
-                '<button type="button" class="ca-btn" data-action="set-show" data-show="deleted" data-region-id="' + escapeHtml(a.regionId) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">삭제 표시</button>" +
-                '<button type="button" class="ca-btn danger" data-action="hard-delete" data-region-id="' + escapeHtml(a.regionId) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">영구 삭제</button>" +
+                '<button type="button" class="ca-btn warn" data-action="set-show" data-show="accused" data-doc-path="' + escapeHtml(targetDocPath) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">글 숨김</button>" +
+                '<button type="button" class="ca-btn success" data-action="set-show" data-show="normal" data-doc-path="' + escapeHtml(targetDocPath) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">글 복구</button>" +
+                '<button type="button" class="ca-btn" data-action="set-show" data-show="deleted" data-doc-path="' + escapeHtml(targetDocPath) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">삭제 표시</button>" +
+                '<button type="button" class="ca-btn danger" data-action="hard-delete" data-doc-path="' + escapeHtml(targetDocPath) + '" data-comment-id="' + escapeHtml(a.commentId) + '" data-reply-id="' + escapeHtml(a.replyId) + '"' + (!target ? " disabled" : "") + ">영구 삭제</button>" +
               "</div>" +
             "</div>" +
             '<div class="ca-accuse-box">' +
@@ -831,8 +925,8 @@
   }
 
   /* ---------------- Moderation Actions ---------------- */
-  function setCommentShow(regionId, commentId, replyId, nextShow) {
-    if (!regionId || !commentId) return;
+  function setCommentShow(docPath, commentId, replyId, nextShow) {
+    if (!docPath || !commentId) return;
     var fieldPath = replyId
       ? commentId + ".reply." + replyId + ".show"
       : commentId + ".show";
@@ -840,11 +934,10 @@
     var updateObj = {};
     updateObj[fieldPath] = nextShow;
 
-    db.collection("realrankus_comment")
-      .doc(regionId)
+    db.doc(docPath)
       .update(updateObj)
       .then(function () {
-        var target = findTargetComment(regionId, commentId, replyId);
+        var target = findTargetComment(docPath, commentId, replyId);
         if (target) target.show = nextShow;
         updateKpis();
         renderActiveView();
@@ -857,8 +950,8 @@
       });
   }
 
-  function executeHardDelete(regionId, commentId, replyId) {
-    if (!regionId || !commentId) return;
+  function executeHardDelete(docPath, commentId, replyId) {
+    if (!docPath || !commentId) return;
     var fieldPath = replyId
       ? commentId + ".reply." + replyId
       : commentId;
@@ -866,21 +959,21 @@
     var updateObj = {};
     updateObj[fieldPath] = firebase.firestore.FieldValue.delete();
 
-    db.collection("realrankus_comment")
-      .doc(regionId)
+    db.doc(docPath)
       .update(updateObj)
       .then(function () {
         closeModal();
         if (replyId) {
-          var parent = state.commentIndex[regionId + "::" + commentId];
+          var parent = state.commentIndex[docPath + "::" + commentId];
           if (parent) {
             parent.replies = parent.replies.filter(function (r) { return r.replyId !== replyId; });
           }
         } else {
           state.comments = state.comments.filter(function (c) {
-            return !(c.regionId === regionId && c.commentId === commentId);
+            return !(c.docPath === docPath && c.commentId === commentId);
           });
-          delete state.commentIndex[regionId + "::" + commentId];
+          delete state.commentIndex[docPath + "::" + commentId];
+          delete state.commentById[commentId];
         }
         rebuildRegionStatsFromMemory();
         populateRegionDropdown();
@@ -1010,7 +1103,7 @@
     backdrop.setAttribute("aria-hidden", "true");
   }
 
-  function openHardDeleteModal(regionId, commentId, replyId) {
+  function openHardDeleteModal(docPath, commentId, replyId) {
     var targetLabel = replyId ? "선택한 대댓글" : "선택한 원글 (하위 대댓글 포함)";
     openModal(
       "영구 삭제 확인",
@@ -1025,7 +1118,7 @@
     if (btnCancel) btnCancel.addEventListener("click", closeModal);
     if (btnConfirm) {
       btnConfirm.addEventListener("click", function () {
-        executeHardDelete(regionId, commentId, replyId);
+        executeHardDelete(docPath, commentId, replyId);
       });
     }
   }
@@ -1233,14 +1326,14 @@
           switchTab("feed");
         } else if (action === "set-show") {
           setCommentShow(
-            el.getAttribute("data-region-id"),
+            el.getAttribute("data-doc-path"),
             el.getAttribute("data-comment-id"),
             el.getAttribute("data-reply-id") || "",
             el.getAttribute("data-show")
           );
         } else if (action === "hard-delete") {
           openHardDeleteModal(
-            el.getAttribute("data-region-id"),
+            el.getAttribute("data-doc-path"),
             el.getAttribute("data-comment-id"),
             el.getAttribute("data-reply-id") || ""
           );
