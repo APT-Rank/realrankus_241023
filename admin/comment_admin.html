@@ -126,8 +126,8 @@
 
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-firestore-compat.js"></script>
 
 </body>
@@ -145,7 +145,9 @@
   };
 
   // Initialize Firebase
-  firebase.initializeApp(firebaseConfig);
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
   const comment_db = firebase.firestore()
   var docRef = comment_db.collection("realrankus_comment").doc("region_001")  //지역 변수로 수정
 
@@ -164,34 +166,11 @@
     return n < 10 ? "0" + n : n
   }
 
-  $(document).ready(function () {
+  var _commentAdminInitialized = false;
 
-    firebase.auth().onAuthStateChanged((user) => {
-      if (user) {
-        // User is signed in, see docs for a list of available properties
-        // https://firebase.google.com/docs/reference/js/v8/firebase.User
-        var uid = user.uid;
-        var user_id = user.email
-        var allowed = typeof isAllowedAdminUser === "function"
-          ? isAllowedAdminUser(user)
-          : (user.uid === auth_uid);
-        if (allowed) {
-        }
-        else {
-          alert("권한이 없는 사용자 입니다")
-          location.replace("./index.html")
-        }
-      } else {
-        location.replace("./index.html")
-      }
-    });
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
-    }
-    $(document).on("click", ".region_menu_depth2", function () {
-      $("#menu_area").removeClass("is-open");
-    });
-
+  function initCommentAdminContent() {
+    if (_commentAdminInitialized) return;
+    _commentAdminInitialized = true;
 
     var all_region = [
       ["서울시", inSeoul], ["부산시", inBusan], ["대구시", inDaegu], ["인천시", inIncheon], ["광주시", inGwangju], ["대전시", inDaejeon],
@@ -216,27 +195,56 @@
 
     comment_db.collection("realrankus_comment").get().then((querySnapshot) => {
       querySnapshot.forEach((doc) => {
-        // doc.data() is never undefined for query doc snapshots
-        doc_list = Object.entries(doc.data())
-        $("#menu_" + doc.id).append(" (" + doc_list.length + ")")
-        var count_today = 0
+        var dataObj = doc.data() || {};
+        doc_list = Object.entries(dataObj);
+        $("#menu_" + doc.id).append(" (" + doc_list.length + ")");
+        var count_today = 0;
         for (var i = 0; i < doc_list.length; i++) {
-          var written_date = doc_list[i][1]['written'].toDate()
-          if (yesterday_start <= written_date) {
-            count_today += 1
+          var item = doc_list[i][1];
+          var writtenVal = item && item['written'];
+          if (writtenVal && typeof writtenVal.toDate === "function") {
+            var written_date = writtenVal.toDate();
+            if (yesterday_start <= written_date) {
+              count_today += 1;
+            }
           }
         }
-        $("#menu_" + doc.id).append(" (+" + count_today + ")")
+        $("#menu_" + doc.id).append(" (+" + count_today + ")");
       });
+    }).catch(function (err) {
+      console.error("[comment_admin] realrankus_comment load failed:", err);
+      $("#comment_list").html("<div id='blank_info'><div>댓글 데이터를 불러오지 못했습니다. (" + (err && err.message ? err.message : "권한/네트워크 오류") + ")</div></div>");
     });
 
-    /*
-    show_region_comment(all_region[0][1][0][1], all_region[0][0] + " " + all_region[0][1][0][0])
-    current_selection = all_region[0][1][0][1]
-    $('#menu_' + current_selection).css({'font-weight' : '600', 'color' : '#345ad9', 'padding-left': '15px'})
-    $('#menu_' + current_selection).text("▶ " + all_region[0][1][0][0])
-    */
-    show_accused_list('accuse_list')
+    show_accused_list('accuse_list');
+  }
+
+  $(document).ready(function () {
+
+    firebase.auth().onAuthStateChanged((user) => {
+      if (user) {
+        var uid = user.uid;
+        var user_id = user.email
+        var allowed = typeof isAllowedAdminUser === "function"
+          ? isAllowedAdminUser(user)
+          : (user.uid === auth_uid);
+        if (allowed) {
+          initCommentAdminContent();
+        }
+        else {
+          alert("권한이 없는 사용자 입니다")
+          location.replace("./index.html")
+        }
+      } else {
+        location.replace("./index.html")
+      }
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+    }
+    $(document).on("click", ".region_menu_depth2", function () {
+      $("#menu_area").removeClass("is-open");
+    });
   });
 
   function show_accused_list(div_id) {
@@ -258,8 +266,10 @@
 
     var comment_html = ""
     docRef.get().then((accuse_list) => {
+      var comment_id_list = []
+      var accused_user_list = []
       if (accuse_list.exists) {
-        doc_list = Object.entries(accuse_list.data())
+        doc_list = Object.entries(accuse_list.data() || {})
         if (doc_list.length == 0) {
           comment_html += "<div id='blank_info'>"
           comment_html += "<div>신고 목록이 없습니다.</div>"
@@ -268,8 +278,6 @@
         else {
           doc_list.sort()
           doc_list.reverse()
-          var comment_id_list = []
-          var accused_user_list = []
           doc_list.forEach((doc) => {
             accused_id = doc[0]
             comment_id = doc[1]['comment_id']
@@ -282,13 +290,13 @@
             accuse_type = doc[1]['accuse_type']
             accuse_reason = doc[1]['accuse_reason']
             written = doc[1]['written']
-            accused_content_original = doc[1]['accused_content']
+            accused_content_original = String(doc[1]['accused_content'] || "")
             reply_id = doc[1]['reply_id']
             in_progress = doc[1]['in_progress']
 
             accused_content = accused_content_original.replaceAll("\n", "<br>")
 
-            written_timestamp = written.toDate()
+            written_timestamp = (written && typeof written.toDate === "function") ? written.toDate() : new Date()
             written_date = written_timestamp.getFullYear() + "년 " + (written_timestamp.getMonth() + 1) + "월 " + written_timestamp.getDate() + "일"
             written_time = written_timestamp.getHours() + ":" + (dateReturn(written_timestamp.getMinutes()))
 
@@ -388,8 +396,15 @@
           comment_html += "</div>"
         }
         $('#comment_list').html(comment_html)
-        addon_status(comment_id_list, accused_user_list)
+        if (comment_id_list.length > 0) {
+          addon_status(comment_id_list, accused_user_list)
+        }
+      } else {
+        $('#comment_list').html("<div id='blank_info'><div>신고 목록이 없습니다.</div></div>")
       }
+    }).catch(function (err) {
+      console.error("[comment_admin] accuse_list load failed:", err);
+      $('#comment_list').html("<div id='blank_info'><div>신고 목록을 불러오지 못했습니다. (" + (err && err.message ? err.message : "권한/네트워크 오류") + ")</div></div>")
     })
   }
 
