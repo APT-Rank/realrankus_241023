@@ -991,6 +991,49 @@
     window.addEventListener("resize", syncFixedHeaderHeights);
     window.addEventListener("orientationchange", () => setTimeout(syncFixedHeaderHeights, 120));
 
+    const filterBar = document.getElementById("filterBar");
+    const filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    const btnOpenSheet = document.getElementById("btnOpenFilterSheet");
+    const btnCloseSheet = document.getElementById("btnCloseFilterSheet");
+    const btnMobileRefresh = document.getElementById("btnMobileRefresh");
+    const btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
+    const mobileSummaryEl = document.getElementById("mobileFilterSummary");
+    const setFilterSheetOpen = (open) => {
+      if (!filterBar || !filterBackdrop) return;
+      filterBar.classList.toggle("is-sheet-open", !!open);
+      filterBackdrop.classList.toggle("is-open", !!open);
+    };
+    const updateMobileSummary = () => {
+      if (!mobileSummaryEl) return;
+      const provSel = document.getElementById("providerFilter");
+      const statSel = document.getElementById("statusFilter");
+      const searchInp = document.getElementById("memberSearchInput");
+      const parts = [];
+      if (provSel && provSel.value !== "ALL") parts.push(provSel.value);
+      if (statSel && statSel.value !== "ALL") {
+        const opt = statSel.options[statSel.selectedIndex];
+        parts.push(opt ? opt.textContent : statSel.value);
+      }
+      if (searchInp && searchInp.value.trim()) parts.push("검색: " + searchInp.value.trim().slice(0, 8));
+      mobileSummaryEl.textContent = parts.length ? parts.join(" / ") : "전체 회원 / 검색 필터";
+    };
+    if (btnOpenSheet) btnOpenSheet.addEventListener("click", () => setFilterSheetOpen(true));
+    if (btnCloseSheet) btnCloseSheet.addEventListener("click", () => setFilterSheetOpen(false));
+    if (filterBackdrop) filterBackdrop.addEventListener("click", () => setFilterSheetOpen(false));
+    if (btnMobileRefresh) btnMobileRefresh.addEventListener("click", () => loadAllMembers());
+    if (btnMobileScrollTop) {
+      btnMobileScrollTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    }
+    ["providerFilter", "statusFilter"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", updateMobileSummary);
+    });
+    const mSearchEl = document.getElementById("memberSearchInput");
+    if (mSearchEl) mSearchEl.addEventListener("input", updateMobileSummary);
+    const mClearEl = document.getElementById("btnClearSearch");
+    if (mClearEl) mClearEl.addEventListener("click", () => setTimeout(updateMobileSummary, 20));
+    updateMobileSummary();
+
     document.getElementById("btnLogout").addEventListener("click", () => {
       firebase.auth().signOut().then(() => window.location.replace("./index.html"));
     });

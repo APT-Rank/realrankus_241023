@@ -671,9 +671,40 @@
       });
     }
 
+    var filterBar = document.getElementById("filterBar");
+    var filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    var btnOpenSheet = document.getElementById("btnOpenFilterSheet");
+    var btnCloseSheet = document.getElementById("btnCloseFilterSheet");
+    var btnMobileRefresh = document.getElementById("btnMobileRefresh");
+    var btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
+    var mobileSummaryEl = document.getElementById("mobileFilterSummary");
+    var activeViewLabel = "전체 보기";
+
+    var setFilterSheetOpen = function (open) {
+      if (!filterBar || !filterBackdrop) return;
+      filterBar.classList.toggle("is-sheet-open", !!open);
+      filterBackdrop.classList.toggle("is-open", !!open);
+    };
+    var updateMobileSummary = function () {
+      if (!mobileSummaryEl) return;
+      mobileSummaryEl.textContent = "최근 " + state.days + "일 / " + activeViewLabel;
+    };
+    if (btnOpenSheet) btnOpenSheet.addEventListener("click", function () { setFilterSheetOpen(true); });
+    if (btnCloseSheet) btnCloseSheet.addEventListener("click", function () { setFilterSheetOpen(false); });
+    if (filterBackdrop) filterBackdrop.addEventListener("click", function () { setFilterSheetOpen(false); });
+    if (btnMobileRefresh) btnMobileRefresh.addEventListener("click", loadAllData);
+    if (btnMobileScrollTop) {
+      btnMobileScrollTop.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
     document.querySelectorAll("#growthViewTabs .tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var view = btn.getAttribute("data-gview") || "all";
+        var labelSpan = btn.querySelector("span");
+        activeViewLabel = labelSpan ? labelSpan.textContent : "전체 보기";
+        updateMobileSummary();
         document.querySelectorAll("#growthViewTabs .tab-btn").forEach(function (b) {
           b.classList.toggle("active", b === btn);
         });
@@ -710,9 +741,12 @@
         document.querySelectorAll("#growthRangeGroup .preset-btn").forEach(function (b) { b.classList.remove("active"); });
         btn.classList.add("active");
         state.days = Number(btn.getAttribute("data-days") || 7);
+        updateMobileSummary();
+        setFilterSheetOpen(false);
         loadAllData();
       });
     });
+    updateMobileSummary();
 
     var btnRef = document.getElementById("btnRefreshGrowth");
     if (btnRef) btnRef.addEventListener("click", loadAllData);

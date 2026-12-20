@@ -1776,7 +1776,8 @@ button.insight-chip.is-clickable .insight-arrow {
     color: var(--text-primary);
   }
 
-  .filter-bar {
+  .filter-bar,
+  .subpage-filter-bar {
     position: fixed;
     left: 0;
     right: 0;
@@ -1795,7 +1796,8 @@ button.insight-chip.is-clickable .insight-arrow {
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s;
   }
 
-  .filter-bar.is-sheet-open {
+  .filter-bar.is-sheet-open,
+  .subpage-filter-bar.is-sheet-open {
     transform: translateY(0);
     visibility: visible;
     pointer-events: auto;

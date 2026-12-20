@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_04" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_05" />
 
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
@@ -705,9 +705,13 @@
       </div>
     </header>
 
-    <!-- 상단 검색 · 필터 · 갱신 바 (모니터링 대시보드 스타일) -->
-    <section class="subpage-filter-bar" aria-label="회원 검색 및 새로고침">
+    <!-- 상단 검색 · 필터 · 갱신 바 (모바일에서는 하단 플로팅 바텀시트로 전환) -->
+    <section class="subpage-filter-bar" id="filterBar" aria-label="회원 검색 및 새로고침">
       <div class="subpage-filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-sliders"></i> 회원 검색 및 필터</span>
+          <button type="button" class="btn-secondary-sm" id="btnCloseFilterSheet" aria-label="필터 닫기">닫기</button>
+        </div>
         <div class="member-filter-bar-left">
           <div class="member-search-wrap">
             <i class="fa-solid fa-magnifying-glass"></i>
@@ -841,6 +845,22 @@
         </div>
       </div>
     </main>
+
+    <!-- 모바일 전용 하단 플로팅 필터 캡슐 바 & 시트 백드롭 -->
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop"></div>
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 필터 바">
+      <button type="button" class="mobile-floating-summary" id="btnOpenFilterSheet">
+        <i class="fa-solid fa-sliders"></i>
+        <span id="mobileFilterSummary">전체 회원 / 검색 필터</span>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
   </div>
 
   <!-- 회원 상세 / 관리 모달 -->
@@ -862,7 +882,7 @@
   <!-- 토스트 알림 -->
   <div class="member-toast" id="memberToast"></div>
 
-  <script src="./js/member_admin.js?v=20261220_02"></script>
+  <script src="./js/member_admin.js?v=20261220_03"></script>
 </body>
 
 </html>

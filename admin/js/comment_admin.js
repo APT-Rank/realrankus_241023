@@ -1269,6 +1269,50 @@
       setTimeout(syncFixedHeaderHeights, 120);
     });
 
+    var filterBar = document.getElementById("filterBar");
+    var filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    var btnOpenSheet = document.getElementById("btnOpenFilterSheet");
+    var btnCloseSheet = document.getElementById("btnCloseFilterSheet");
+    var btnMobileRefresh = document.getElementById("btnMobileRefresh");
+    var btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
+    var mobileSummaryEl = document.getElementById("mobileFilterSummary");
+    var setFilterSheetOpen = function (open) {
+      if (!filterBar || !filterBackdrop) return;
+      filterBar.classList.toggle("is-sheet-open", !!open);
+      filterBackdrop.classList.toggle("is-open", !!open);
+    };
+    var updateMobileSummary = function () {
+      if (!mobileSummaryEl) return;
+      var parts = [];
+      if (state.regionFilter !== "ALL") {
+        parts.push(resolveRegionName(state.regionFilter));
+      } else {
+        parts.push("전체 지역");
+      }
+      if (state.searchQuery.trim()) {
+        parts.push("검색: " + state.searchQuery.trim().slice(0, 8));
+      } else {
+        parts.push("검색 필터");
+      }
+      mobileSummaryEl.textContent = parts.join(" / ");
+    };
+    if (btnOpenSheet) btnOpenSheet.addEventListener("click", function () { setFilterSheetOpen(true); });
+    if (btnCloseSheet) btnCloseSheet.addEventListener("click", function () { setFilterSheetOpen(false); });
+    if (filterBackdrop) filterBackdrop.addEventListener("click", function () { setFilterSheetOpen(false); });
+    if (btnMobileRefresh) btnMobileRefresh.addEventListener("click", function () { loadAllData(); });
+    if (btnMobileScrollTop) {
+      btnMobileScrollTop.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    var rSelForSummary = document.getElementById("regionSelectFilter");
+    if (rSelForSummary) rSelForSummary.addEventListener("change", function () { setTimeout(updateMobileSummary, 20); setFilterSheetOpen(false); });
+    var cSearchForSummary = document.getElementById("commentSearchInput");
+    if (cSearchForSummary) cSearchForSummary.addEventListener("input", function () { setTimeout(updateMobileSummary, 140); });
+    var cResetForSummary = document.getElementById("btnResetFilters");
+    if (cResetForSummary) cResetForSummary.addEventListener("click", function () { setTimeout(updateMobileSummary, 20); });
+    updateMobileSummary();
+
     var chipGroup = document.getElementById("filterChipGroup");
     if (chipGroup) {
       chipGroup.addEventListener("click", function (e) {
