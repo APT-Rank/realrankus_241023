@@ -1184,10 +1184,27 @@
   function bindEvents() {
     var ham = document.getElementById("btnMobileNavMenu");
     var nav = document.getElementById("adminNavLinks");
+    var setMobileNavOpen = function (open) {
+      if (!ham || !nav) return;
+      nav.classList.toggle("is-menu-open", !!open);
+      ham.classList.toggle("is-open", !!open);
+      ham.setAttribute("aria-expanded", open ? "true" : "false");
+      var icon = ham.querySelector("i");
+      if (icon) icon.className = open ? "fa-solid fa-xmark" : "fa-solid fa-bars";
+    };
     if (ham && nav) {
-      ham.addEventListener("click", function () {
-        var open = nav.classList.toggle("mobile-open");
-        ham.setAttribute("aria-expanded", open ? "true" : "false");
+      ham.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        setMobileNavOpen(!nav.classList.contains("is-menu-open"));
+      });
+      nav.addEventListener("click", function (ev) {
+        if (ev.target.closest(".nav-pill")) setMobileNavOpen(false);
+      });
+      document.addEventListener("click", function (ev) {
+        if (!nav.classList.contains("is-menu-open")) return;
+        if (!nav.contains(ev.target) && !ham.contains(ev.target)) {
+          setMobileNavOpen(false);
+        }
       });
     }
 

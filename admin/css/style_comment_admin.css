@@ -1,4 +1,10 @@
 /* RealRankus Comment Admin — Modern White Control Center */
+#commentApp {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .comment-main {
   max-width: 1280px;
   margin: 0 auto;
@@ -413,6 +419,7 @@
 .ca-author-email {
   font-weight: 700;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .ca-uid-chip {
@@ -424,6 +431,10 @@
   border-radius: 4px;
   cursor: pointer;
   border: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ca-uid-chip:hover {
@@ -822,19 +833,77 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .comment-main {
-    padding: 12px 10px 60px;
+    padding: 12px 10px 64px;
     gap: 12px;
   }
+  .comment-toolbar {
+    gap: 8px;
+  }
+  .comment-page-title {
+    font-size: 16px;
+  }
+  .comment-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .comment-kpi-grid {
+    gap: 8px;
+  }
   .ca-kpi-card {
-    padding: 13px 14px;
+    padding: 12px 12px;
+    border-radius: 12px;
   }
   .ca-kpi-value {
-    font-size: 22px;
+    font-size: 21px;
+  }
+  .ca-kpi-sub {
+    font-size: 11px;
+  }
+  .comment-tabs-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .ca-tab-btn {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: 11.5px;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .ca-tab-btn i {
+    font-size: 13px;
+  }
+  .ca-tab-badge {
+    min-width: 18px;
+    height: 17px;
+    font-size: 10px;
+    padding: 0 5px;
   }
   .comment-filter-bar {
     padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .ca-chip-group {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .ca-chip-group::-webkit-scrollbar {
+    display: none;
+  }
+  .ca-chip {
+    flex-shrink: 0;
+    padding: 6px 11px;
   }
   .ca-filter-controls {
     width: 100%;
@@ -847,9 +916,43 @@
     flex: 1 1 100%;
   }
   .ca-card {
-    padding: 13px 14px;
+    padding: 12px 13px;
+    border-radius: 12px;
+  }
+  .ca-body {
+    padding: 9px 10px;
+    font-size: 13.5px;
+  }
+  .ca-card-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .ca-actions {
+    width: 100%;
+  }
+  .ca-btn {
+    min-height: 31px;
+    padding: 5px 10px;
+    font-size: 12px;
   }
   .ca-replies {
     padding-left: 10px;
+  }
+  .ca-region-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ca-region-card {
+    padding: 11px 12px;
+    border-radius: 12px;
+  }
+  .ca-region-name {
+    font-size: 13.5px;
+  }
+  .ca-modal-head,
+  .ca-modal-body,
+  .ca-modal-foot {
+    padding: 12px 14px;
   }
 }

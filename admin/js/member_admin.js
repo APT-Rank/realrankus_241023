@@ -953,10 +953,27 @@
   function bindEvents() {
     const mobileBtn = document.getElementById("btnMobileNavMenu");
     const navLinks = document.getElementById("adminNavLinks");
+    const setMobileNavOpen = (open) => {
+      if (!mobileBtn || !navLinks) return;
+      navLinks.classList.toggle("is-menu-open", !!open);
+      mobileBtn.classList.toggle("is-open", !!open);
+      mobileBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      const icon = mobileBtn.querySelector("i");
+      if (icon) icon.className = open ? "fa-solid fa-xmark" : "fa-solid fa-bars";
+    };
     if (mobileBtn && navLinks) {
-      mobileBtn.addEventListener("click", () => {
-        const opened = navLinks.classList.toggle("open");
-        mobileBtn.setAttribute("aria-expanded", String(opened));
+      mobileBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setMobileNavOpen(!navLinks.classList.contains("is-menu-open"));
+      });
+      navLinks.addEventListener("click", (ev) => {
+        if (ev.target.closest(".nav-pill")) setMobileNavOpen(false);
+      });
+      document.addEventListener("click", (ev) => {
+        if (!navLinks.classList.contains("is-menu-open")) return;
+        if (!navLinks.contains(ev.target) && !mobileBtn.contains(ev.target)) {
+          setMobileNavOpen(false);
+        }
       });
     }
 

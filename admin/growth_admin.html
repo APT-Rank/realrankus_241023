@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261219_01" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_01" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -26,6 +26,11 @@
   <script src="./js/admin_auth.js"></script>
 
   <style>
+    #growthApp {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
     .growth-main {
       max-width: 1440px;
       margin: 0 auto;
@@ -33,6 +38,12 @@
       display: flex;
       flex-direction: column;
       gap: 18px;
+    }
+    .growth-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .growth-toolbar {
       display: flex;
@@ -196,13 +207,88 @@
       .growth-chart-grid {
         grid-template-columns: 1fr;
       }
+      .growth-section-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
     }
     @media (max-width: 600px) {
       .growth-main {
-        padding: 12px 10px 56px;
+        padding: 12px 10px 60px;
+        gap: 14px;
+      }
+      .growth-toolbar {
+        padding: 10px 12px;
+        gap: 8px;
+        border-radius: 12px;
+      }
+      .growth-range-group {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+        gap: 5px;
+      }
+      .growth-range-group .preset-btn {
+        padding: 7px 4px;
+        font-size: 12px;
+        text-align: center;
+        justify-content: center;
+      }
+      .growth-toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .growth-status-strip {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+      .src-badge {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      #btnGuideInline {
+        margin-left: 0 !important;
+        width: 100%;
+        justify-content: center;
+        margin-top: 2px;
+      }
+      .growth-section-title {
+        font-size: 14.5px;
+      }
+      .growth-section-sub {
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+      .growth-kpi-grid {
+        gap: 8px;
+      }
+      .growth-kpi-grid .kpi-card {
+        padding: 12px 12px;
+      }
+      .growth-kpi-grid .kpi-value {
+        font-size: 20px;
+      }
+      .growth-card {
+        padding: 12px;
+        border-radius: 12px;
+      }
+      .growth-card-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        font-size: 13px;
       }
       .growth-chart-box {
-        height: 240px;
+        height: 220px;
+      }
+      .growth-modal {
+        max-height: 88vh;
+        border-radius: 14px;
+      }
+      .growth-modal-head,
+      .growth-modal-body {
+        padding: 12px 14px;
       }
     }
   </style>
@@ -247,7 +333,7 @@
           <button type="button" class="preset-btn" data-days="30">최근 30일</button>
           <button type="button" class="preset-btn" data-days="90">최근 90일</button>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="growth-toolbar-right">
           <span id="growthUpdatedText" style="font-size:12px;color:#64748b;">데이터 불러오는 중...</span>
           <button type="button" class="btn-primary-sm" id="btnRefreshGrowth"><i class="fa-solid fa-rotate"></i> 새로고침</button>
         </div>
@@ -372,7 +458,7 @@
     </div>
   </div>
 
-  <script src="./js/growth_admin.js?v=20261219_01"></script>
+  <script src="./js/growth_admin.js?v=20261220_01"></script>
 </body>
 
 </html>
