@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_02" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_03" />
 
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
@@ -25,52 +25,15 @@
   <script src="./js/admin_auth.js"></script>
 
   <style>
-    .member-main {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 20px 20px 64px;
-    }
-
-    .member-tabs {
+    .member-content-stack {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
     }
 
-    .member-tab-group {
-      display: inline-flex;
-      background: #f1f5f9;
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
-      gap: 4px;
-    }
-
-    .member-tab-btn {
-      border: none;
-      background: transparent;
-      color: #475569;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 16px;
-      border-radius: 9px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.16s ease;
-    }
-
-    .member-tab-btn.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-    }
-
-    .member-tab-badge {
+    .dashboard-sidebar .tab-btn .member-tab-badge {
+      margin-left: auto;
       font-size: 11px;
       font-weight: 800;
       padding: 2px 7px;
@@ -79,21 +42,61 @@
       color: #334155;
     }
 
-    .member-tab-btn.active .member-tab-badge {
-      background: #1d4ed8;
+    .dashboard-sidebar .tab-btn.active .member-tab-badge {
+      background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
     }
 
-    .member-tab-btn[data-mode="withdrawn"].active .member-tab-badge {
-      background: #dc2626;
+    .dashboard-sidebar .tab-btn[data-mode="withdrawn"].active .member-tab-badge {
+      background: #ef4444;
       color: #ffffff;
+    }
+
+    .member-filter-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 420px;
+    }
+
+    .member-filter-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .member-kpi-grid {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-sidebar .tab-btn .member-tab-badge {
+        margin-left: 4px;
+        font-size: 10px;
+        padding: 1px 6px;
+      }
+      .member-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .member-kpi-card {
+        padding: 12px;
+        border-radius: 12px;
+      }
+      .member-kpi-val {
+        font-size: 19px;
+      }
+      .member-filter-bar-left,
+      .member-filter-bar-right {
+        width: 100%;
+      }
+      .member-filter-bar-right {
+        justify-content: space-between;
+      }
     }
 
     .member-kpi-card {
@@ -702,69 +705,13 @@
       </div>
     </header>
 
-    <main class="member-main">
-      <!-- 권한/읽기 오류 알림 배너 -->
-      <div id="readErrorBanner" class="member-alert-banner"></div>
-
-      <!-- 활성 회원 / 탈퇴 분리보관 탭 -->
-      <div class="member-tabs">
-        <div class="member-tab-group" role="tablist">
-          <button type="button" class="member-tab-btn active" data-mode="active" role="tab" aria-selected="true">
-            <i class="fa-solid fa-users"></i> 활성 회원
-            <span class="member-tab-badge" id="badgeActiveCount">0</span>
-          </button>
-          <button type="button" class="member-tab-btn" data-mode="withdrawn" role="tab" aria-selected="false">
-            <i class="fa-solid fa-box-archive"></i> 탈퇴 회원 (분리보관)
-            <span class="member-tab-badge" id="badgeWithdrawnCount">0</span>
-          </button>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span id="lastLoadedText" style="font-size:12px; color:#64748b;">대기 중</span>
-          <button type="button" class="member-btn" id="btnRefreshMembers"><i class="fa-solid fa-rotate"></i> 새로고침</button>
-          <button type="button" class="member-btn success" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> CSV 내보내기</button>
-        </div>
-      </div>
-
-      <!-- KPI 요약 카드 -->
-      <section class="member-kpi-grid" id="memberKpiGrid">
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>전체 활성 회원</span><i class="fa-solid fa-users" style="color:#2563eb;"></i></div>
-          <div class="member-kpi-val" id="kpiTotal">-</div>
-          <div class="member-kpi-sub">users_moved 기준</div>
-        </div>
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>네이버 / 카카오 / 애플</span><i class="fa-solid fa-right-to-bracket" style="color:#16a34a;"></i></div>
-          <div class="member-kpi-val" id="kpiProviders" style="font-size:17px; padding-top:4px;">-</div>
-          <div class="member-kpi-sub" id="kpiProviderSub">로그인 수단 분포</div>
-        </div>
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>가격예측 열람 회원</span><i class="fa-solid fa-ticket" style="color:#7c3aed;"></i></div>
-          <div class="member-kpi-val" id="kpiUnlockedUsers">-</div>
-          <div class="member-kpi-sub" id="kpiUnlockedSub">누적 열람 이력 보유</div>
-        </div>
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>보너스 조회권 보유</span><i class="fa-solid fa-gift" style="color:#0891b2;"></i></div>
-          <div class="member-kpi-val" id="kpiBonusUsers">-</div>
-          <div class="member-kpi-sub" id="kpiBonusSub">총 보너스 합계</div>
-        </div>
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>차단 / 프로필 누락</span><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i></div>
-          <div class="member-kpi-val" id="kpiIssues" style="font-size:18px; padding-top:3px;">-</div>
-          <div class="member-kpi-sub">관리 확인 필요</div>
-        </div>
-        <div class="member-kpi-card">
-          <div class="member-kpi-label"><span>탈퇴 분리보관</span><i class="fa-solid fa-box-archive" style="color:#dc2626;"></i></div>
-          <div class="member-kpi-val" id="kpiWithdrawn">-</div>
-          <div class="member-kpi-sub">users_withdrawn 기준</div>
-        </div>
-      </section>
-
-      <!-- 검색 · 필터 · 정렬 툴바 -->
-      <section class="member-toolbar">
-        <div class="member-toolbar-left">
+    <!-- 상단 검색 · 필터 · 갱신 바 (모니터링 대시보드 스타일) -->
+    <section class="subpage-filter-bar" aria-label="회원 검색 및 새로고침">
+      <div class="subpage-filter-bar-inner">
+        <div class="member-filter-bar-left">
           <div class="member-search-wrap">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="memberSearchInput" class="member-search-input" placeholder="닉네임, 이름, 이메일, UID, 연락처, 관리자 메모 검색..." />
+            <input type="text" id="memberSearchInput" class="member-search-input" placeholder="닉네임, 이름, 이메일, UID, 연락처, 메모 검색..." />
             <button type="button" id="btnClearSearch" class="member-search-clear" aria-label="검색어 지우기"><i class="fa-solid fa-circle-xmark"></i></button>
           </div>
           <select id="providerFilter" class="member-select" title="로그인 수단 필터">
@@ -783,53 +730,114 @@
             <option value="HAS_MEMO">관리자 메모 있음</option>
           </select>
         </div>
-        <div class="member-toolbar-right">
-          <select id="sortField" class="member-select" title="정렬 기준">
-            <option value="recent">정렬: 최근 활동/리필순</option>
-            <option value="nickname">정렬: 닉네임순</option>
-            <option value="name">정렬: 이름순</option>
-            <option value="email">정렬: 이메일순</option>
-            <option value="provider">정렬: 로그인 수단순</option>
-            <option value="tickets">정렬: 보유 조회권순</option>
-            <option value="unlocked">정렬: 열람 단지 수순</option>
-            <option value="accused">정렬: 피신고 수순</option>
-          </select>
-          <button type="button" id="btnSortDir" class="member-btn" title="정렬 방향 전환">
-            <i class="fa-solid fa-arrow-down-wide-short"></i> <span>내림차순</span>
-          </button>
+        <div class="status-meta member-filter-bar-right">
+          <span><span class="live-dot"></span><span id="lastLoadedText">대기 중</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshMembers"><i class="fa-solid fa-rotate"></i> 새로고침</button>
+          <button type="button" class="member-btn success" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- 회원 목록 테이블 -->
-      <section class="member-card">
-        <div class="member-table-head-bar">
-          <div>검색 결과 <strong id="filteredCountText">0</strong>명</div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <label for="pageSizeSelect" style="font-size:12px;">페이지당</label>
-            <select id="pageSizeSelect" class="member-select" style="height:28px; font-size:12px;">
-              <option value="30">30명</option>
-              <option value="50" selected>50명</option>
-              <option value="100">100명</option>
-            </select>
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="회원 구분">
+          <div class="tabs-bar" data-cols="2" role="tablist">
+            <button type="button" class="tab-btn member-tab-btn active" data-mode="active" role="tab" aria-selected="true">
+              <i class="fa-solid fa-users"></i>
+              <span>활성 회원</span>
+              <span class="member-tab-badge num" id="badgeActiveCount">0</span>
+            </button>
+            <button type="button" class="tab-btn member-tab-btn" data-mode="withdrawn" role="tab" aria-selected="false">
+              <i class="fa-solid fa-box-archive"></i>
+              <span>탈퇴 보관</span>
+              <span class="member-tab-badge num" id="badgeWithdrawnCount">0</span>
+            </button>
           </div>
+        </aside>
+
+        <div class="dashboard-content member-content-stack">
+          <!-- 권한/읽기 오류 알림 배너 -->
+          <div id="readErrorBanner" class="member-alert-banner"></div>
+
+          <!-- KPI 요약 카드 -->
+          <section class="member-kpi-grid" id="memberKpiGrid">
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>전체 활성 회원</span><i class="fa-solid fa-users" style="color:#2563eb;"></i></div>
+              <div class="member-kpi-val" id="kpiTotal">-</div>
+              <div class="member-kpi-sub">users_moved 기준</div>
+            </div>
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>네이버 / 카카오 / 애플</span><i class="fa-solid fa-right-to-bracket" style="color:#16a34a;"></i></div>
+              <div class="member-kpi-val" id="kpiProviders" style="font-size:17px; padding-top:4px;">-</div>
+              <div class="member-kpi-sub" id="kpiProviderSub">로그인 수단 분포</div>
+            </div>
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>가격예측 열람 회원</span><i class="fa-solid fa-ticket" style="color:#7c3aed;"></i></div>
+              <div class="member-kpi-val" id="kpiUnlockedUsers">-</div>
+              <div class="member-kpi-sub" id="kpiUnlockedSub">누적 열람 이력 보유</div>
+            </div>
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>보너스 조회권 보유</span><i class="fa-solid fa-gift" style="color:#0891b2;"></i></div>
+              <div class="member-kpi-val" id="kpiBonusUsers">-</div>
+              <div class="member-kpi-sub" id="kpiBonusSub">총 보너스 합계</div>
+            </div>
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>차단 / 프로필 누락</span><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i></div>
+              <div class="member-kpi-val" id="kpiIssues" style="font-size:18px; padding-top:3px;">-</div>
+              <div class="member-kpi-sub">관리 확인 필요</div>
+            </div>
+            <div class="member-kpi-card">
+              <div class="member-kpi-label"><span>탈퇴 분리보관</span><i class="fa-solid fa-box-archive" style="color:#dc2626;"></i></div>
+              <div class="member-kpi-val" id="kpiWithdrawn">-</div>
+              <div class="member-kpi-sub">users_withdrawn 기준</div>
+            </div>
+          </section>
+
+          <!-- 회원 목록 테이블 -->
+          <section class="member-card">
+            <div class="member-table-head-bar">
+              <div>검색 결과 <strong id="filteredCountText">0</strong>명</div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <select id="sortField" class="member-select" title="정렬 기준" style="height:30px; font-size:12px;">
+                  <option value="recent">정렬: 최근 활동/리필순</option>
+                  <option value="nickname">정렬: 닉네임순</option>
+                  <option value="name">정렬: 이름순</option>
+                  <option value="email">정렬: 이메일순</option>
+                  <option value="provider">정렬: 로그인 수단순</option>
+                  <option value="tickets">정렬: 보유 조회권순</option>
+                  <option value="unlocked">정렬: 열람 단지 수순</option>
+                  <option value="accused">정렬: 피신고 수순</option>
+                </select>
+                <button type="button" id="btnSortDir" class="member-btn sm" title="정렬 방향 전환">
+                  <i class="fa-solid fa-arrow-down-wide-short"></i> <span>내림차순</span>
+                </button>
+                <label for="pageSizeSelect" style="font-size:12px;">표시</label>
+                <select id="pageSizeSelect" class="member-select" style="height:30px; font-size:12px;">
+                  <option value="30">30명</option>
+                  <option value="50" selected>50명</option>
+                  <option value="100">100명</option>
+                </select>
+              </div>
+            </div>
+            <div class="member-table-wrap">
+              <table class="member-table" id="memberTable">
+                <thead id="memberTableHead"></thead>
+                <tbody id="memberTableBody">
+                  <tr><td colspan="9" class="member-empty">회원 데이터를 불러오는 중...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="member-pagination">
+              <div id="paginationInfo">0 - 0 / 0명</div>
+              <div class="page-btns">
+                <button type="button" class="member-btn sm" id="btnPrevPage"><i class="fa-solid fa-chevron-left"></i> 이전</button>
+                <span id="pageNumberText" style="font-weight:700; padding:0 6px;">1 / 1</span>
+                <button type="button" class="member-btn sm" id="btnNextPage">다음 <i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+            </div>
+          </section>
         </div>
-        <div class="member-table-wrap">
-          <table class="member-table" id="memberTable">
-            <thead id="memberTableHead"></thead>
-            <tbody id="memberTableBody">
-              <tr><td colspan="9" class="member-empty">회원 데이터를 불러오는 중...</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="member-pagination">
-          <div id="paginationInfo">0 - 0 / 0명</div>
-          <div class="page-btns">
-            <button type="button" class="member-btn sm" id="btnPrevPage"><i class="fa-solid fa-chevron-left"></i> 이전</button>
-            <span id="pageNumberText" style="font-weight:700; padding:0 6px;">1 / 1</span>
-            <button type="button" class="member-btn sm" id="btnNextPage">다음 <i class="fa-solid fa-chevron-right"></i></button>
-          </div>
-        </div>
-      </section>
+      </div>
     </main>
   </div>
 
@@ -852,7 +860,7 @@
   <!-- 토스트 알림 -->
   <div class="member-toast" id="memberToast"></div>
 
-  <script src="./js/member_admin.js?v=20261220_01"></script>
+  <script src="./js/member_admin.js?v=20261220_02"></script>
 </body>
 
 </html>

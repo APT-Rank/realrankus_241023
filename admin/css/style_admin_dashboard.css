@@ -1477,12 +1477,9 @@ button.insight-chip.is-clickable .insight-arrow {
 
   #dashboardApp,
   #growthApp,
-  #commentApp {
-    padding-top: calc(var(--topbar-height, 54px) + var(--mobile-sidebar-height, 48px));
-  }
-
+  #commentApp,
   #memberApp {
-    padding-top: var(--topbar-height, 54px);
+    padding-top: calc(var(--topbar-height, 54px) + var(--mobile-sidebar-height, 48px));
   }
 
   .subpage-filter-bar-inner {
@@ -1642,6 +1639,10 @@ button.insight-chip.is-clickable .insight-arrow {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
     overflow-x: visible;
+  }
+
+  .dashboard-sidebar .tabs-bar[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboard-sidebar .tabs-bar[data-cols="4"] {

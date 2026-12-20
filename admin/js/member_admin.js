@@ -977,6 +977,20 @@
       });
     }
 
+    const syncFixedHeaderHeights = () => {
+      const topbar = document.querySelector(".topbar");
+      const sidebar = document.querySelector(".dashboard-sidebar");
+      if (topbar && topbar.offsetHeight) {
+        document.documentElement.style.setProperty("--topbar-height", topbar.offsetHeight + "px");
+      }
+      if (sidebar && sidebar.offsetHeight && window.innerWidth <= 1024) {
+        document.documentElement.style.setProperty("--mobile-sidebar-height", sidebar.offsetHeight + "px");
+      }
+    };
+    syncFixedHeaderHeights();
+    window.addEventListener("resize", syncFixedHeaderHeights);
+    window.addEventListener("orientationchange", () => setTimeout(syncFixedHeaderHeights, 120));
+
     document.getElementById("btnLogout").addEventListener("click", () => {
       firebase.auth().signOut().then(() => window.location.replace("./index.html"));
     });
