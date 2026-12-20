@@ -1391,6 +1391,13 @@
     body.embed-minimal .embed-view-reset {
       display: inline-flex;
     }
+
+    @media print {
+      .embed-label-toggle,
+      .embed-view-reset {
+        display: none !important;
+      }
+    }
     .embed-label-toggle.is-on {
       border-color: rgba(228, 59, 70, 0.7);
     }
@@ -2072,7 +2079,7 @@
     const wrap = document.getElementById("canvas-wrap");
     const labelLayer = document.getElementById("label-layer");
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE_GL ? 1.5 : 2));
     renderer.shadowMap.enabled = true;

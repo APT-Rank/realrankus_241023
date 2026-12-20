@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-20: 리얼리포트 2.0 4단계 위저드(기본정보·예산 / 위치·희망지역 / 우선순위 / 최종정보확인) 리디자인, 3단계 예산 매칭 기준, 1글자 실시간 카카오 장소 후보 드롭다운, 개편 행정구역(전남광주시·전북도) 및 1→4 동적 지역 추가/삭제 개선, 관리자 자동 생성 엔진 직결
+ * - 2026-12-21: 토스트/안내 문구 격식체 통일, 일반 유저 배너 숨김(관리자 및 로컬 서버 전용 노출 + ?as_user=1 미리보기) 적용
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
  */
@@ -86,6 +91,35 @@ var age_description = [
 ]
 /* Report Data Variables End*/
 
+if (typeof window.isRealRankusAdminUser !== 'function') {
+  window.isRealRankusAdminUser = function () {
+    try {
+      var qs = new URLSearchParams(window.location.search || '');
+      if (qs.get('as_user') === '1' || qs.get('admin') === '0' || qs.get('guest') === '1') {
+        return false;
+      }
+    } catch (e) {}
+    var host = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return true;
+    }
+    var user = null;
+    try {
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        user = firebase.auth().currentUser;
+      }
+    } catch (e) {}
+    if (!user) return false;
+    var uid = String(user.uid || '').trim();
+    var email = String(user.email || '').trim().toLowerCase();
+    var allowedUids = ['HbfdqhikSZfwzW44MO7Mzng8Fsi2'];
+    var allowedEmails = ['aptranking@gmail.com', 'anitooni@gmail.com', 'anitooni82@naver.com'];
+    if (uid && allowedUids.indexOf(uid) !== -1) return true;
+    if (email && allowedEmails.indexOf(email) !== -1) return true;
+    return false;
+  };
+}
+
 var report_banner_html = ""
 function reportBannerHtml(){
   var short_region_name = $("#gungu option:selected").text();
@@ -132,14 +166,55 @@ function reportBannerHtml(){
     }  
   }
 
-  report_banner_html = `
+  var isAdminUser = typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser();
+  report_banner_html = isAdminUser
+    ? `
   <div class="report_banner" onClick="openReportRequestModal()">
       ${random_banner_text}
   </div>
   `
+    : "";
 
   $("#map_banner").html(random_banner_text_map)
+  if (!isAdminUser) {
+    $("#map_banner").hide();
+    $(".report_banner").hide();
+  }
 }
+
+(function bindAdminRealReportBannerSync() {
+  if (typeof window === "undefined") return;
+  function syncRealReportAdminVisibility() {
+    var isAdmin = typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser();
+    if (isAdmin) {
+      if (!isMobile || (typeof mobile_mode !== "undefined" && mobile_mode === "map")) {
+        $("#map_banner").show();
+      }
+      if (report_banner_html && $("#dataList .report_banner").length === 0) {
+        var $cards = $("#dataList").children(".listBox, .listBox_m, .card");
+        if ($cards.length >= 3) {
+          $cards.eq(2).after(report_banner_html);
+        } else if ($("#dataList").length) {
+          $("#dataList").prepend(report_banner_html);
+        }
+      }
+      $(".report_banner").show();
+    } else {
+      $("#map_banner").hide();
+      $(".report_banner").hide();
+    }
+  }
+  window.addEventListener("load", function () {
+    syncRealReportAdminVisibility();
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth) {
+        firebase.auth().onAuthStateChanged(function () {
+          setTimeout(syncRealReportAdminVisibility, 120);
+        });
+      }
+    } catch (e) {}
+  });
+})();
 
 function requestReportModal(){
   reportBannerHtml()
@@ -181,36 +256,40 @@ function requestReportModal(){
   var tEduLabel = tSafe('ui.weight_edu', '교육');
 
   var request_html = `
+  <div id="reqWizardBar" class="req-wizard-bar">
+    <button type="button" class="req-wizard-step is-active" data-step="1" onclick="goReqWizardStep(1)"><span class="num">1</span><span>기본 정보 / 예산</span></button>
+    <button type="button" class="req-wizard-step" data-step="2" onclick="goReqWizardStep(2)"><span class="num">2</span><span>위치 / 희망 지역</span></button>
+    <button type="button" class="req-wizard-step" data-step="3" onclick="goReqWizardStep(3)"><span class="num">3</span><span>우선순위</span></button>
+    <button type="button" class="req-wizard-step" data-step="4" onclick="goReqWizardStep(4)"><span class="num">4</span><span>최종정보확인</span></button>
+  </div>
   <div id="reqReportBox">
+          <div class="req-wizard-pane is-active" data-step="1">
           <div id="req_step0">
             <div class="req_stepInfo">${tInfo}</div>
             <div class='req_description'>${tDesc}</div>
             <div class="req_customer_input">
               <div class="req_step1Title">${tName}</div>
-              <div id="div_customer_name"><input class='req_text_input' id='customer_name' type="text" placeholder=""></div>
+              <div id="div_customer_name"><input class='req_text_input' id='customer_name' type="text" placeholder="이름을 입력하세요"></div>
               <div></div>
             </div>
 
-            <div class="req_customer_input">              
-              <div class="req_step1Title">${tEmail}</div>              
-              <div style='display:flex;'><input class='req_text_input' id='customer_email' type="text" placeholder="" style='text-align:left;'></input>@</div>
-              <div>
-                <select class='req_gungu' id="customer_email_domain" onChange="changeEmailDomain(this.value)">
-                  <option value='naver'>naver.com</option>
-                  <option value='gmail' selected>gmail.com</option>
-                  <option value='daum'>daum.net</option>
-                  <option value='hanmail'>hanmail.net</option>
-                  <option value='nate'>nate.com</option>
-                  <option value='custom'>${tEnterDomain}</option>
-                </select>
+            <div class="req_customer_input">
+              <div class="req_step1Title">${tEmail}</div>
+              <div style="grid-column: 2 / -1;">
+                <input class='req_text_input' id='customer_email_single' type="email" placeholder="example@gmail.com" style="width:100%; text-align:left;" oninput="syncSingleEmailToLegacy(this.value)" />
+                <div style="display:none;">
+                  <input id='customer_email' type="text" />
+                  <select id="customer_email_domain" onChange="changeEmailDomain(this.value)">
+                    <option value='naver'>naver.com</option>
+                    <option value='gmail' selected>gmail.com</option>
+                    <option value='daum'>daum.net</option>
+                    <option value='hanmail'>hanmail.net</option>
+                    <option value='nate'>nate.com</option>
+                    <option value='custom'>${tEnterDomain}</option>
+                  </select>
+                  <div id="customer_email_domain_input"><input id='customer_email_domain_custom' type="text" /></div>
+                </div>
               </div>
-            </div>
-            <div class="req_customer_input" id="customer_email_domain_input" style="display:none;">              
-              <div> </div>              
-              <div> </div>
-              <div>
-                <input class='req_text_input' id='customer_email_domain_custom' type="text" style="text-align:left;" placeholder="abc.com"></input>
-              </div>              
             </div>
 
             <div class="req_customer_input">
@@ -302,9 +381,34 @@ function requestReportModal(){
                 <div class='req_number_input_sub' id='req_number_input_won2'>${tWon}</div>
                 <div id="req_budget_kor2">0 ${tWon}</div>
               </div>
+
+              <div id="reqTotalBudgetBar" class="req-total-budget-bar" style="display:none;"></div>
+
+              <div class="req_budget_match_box" style="margin-top:12px; padding:12px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+                <div style="font-size:0.82rem; font-weight:700; color:#0f172a; margin-bottom:6px;">예산 매칭 기준 (실거래가 대비 시장 호가 괴리 대응)</div>
+                <div style="font-size:0.76rem; color:#475569; line-height:1.5; margin-bottom:10px;">
+                  본 리포트의 단지 선정은 국토교통부 최근 실거래가 기준입니다. 시장 상황에 따라 실제 매물 호가는 최근 실거래가보다 <strong>높거나 낮게(약 ±5~15%)</strong> 형성될 수 있으므로 원하시는 매칭 성향을 선택해 주세요.
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
+                  <label style="display:flex; align-items:flex-start; gap:6px; padding:8px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:0.75rem; cursor:pointer;">
+                    <input type="radio" name="budgetMatchMode" value="real_trade" checked onchange="updateReqTotalBudgetSummary()" style="margin-top:2px;" />
+                    <span><strong style="display:block; color:#0f172a;">실거래가 기준</strong>예산 70~105% 매칭</span>
+                  </label>
+                  <label style="display:flex; align-items:flex-start; gap:6px; padding:8px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:0.75rem; cursor:pointer;">
+                    <input type="radio" name="budgetMatchMode" value="conservative" onchange="updateReqTotalBudgetSummary()" style="margin-top:2px;" />
+                    <span><strong style="display:block; color:#0f172a;">보수적 매칭</strong>상승장/호가 우위 (65~95%)</span>
+                  </label>
+                  <label style="display:flex; align-items:flex-start; gap:6px; padding:8px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; font-size:0.75rem; cursor:pointer;">
+                    <input type="radio" name="budgetMatchMode" value="aggressive" onchange="updateReqTotalBudgetSummary()" style="margin-top:2px;" />
+                    <span><strong style="display:block; color:#0f172a;">적극적 매칭</strong>하락장/급매 네고 (75~115%)</span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
+          </div>
 
+          <div class="req-wizard-pane" data-step="2">
           <div id="req_step2">
             <div class="req_stepInfo">${tLocation}</div>
             <div class='req_description'>${tLocationDesc}</div>
@@ -312,11 +416,16 @@ function requestReportModal(){
               <div><input type="radio" class="btn-check" name="btnTransport" autocomplete="off" id="movingPublic" onchange="changeMovingMethod('public')" checked/><label class="btn btn-outline-danger" for="movingPublic">${tPublic}</label></div>
               <div><input type="radio" class="btn-check" name="btnTransport" autocomplete="off" id="movingDriving" onchange="changeMovingMethod('driving')"/><label class="btn btn-outline-danger" for="movingDriving">${tDriving}</label></div>                
             </div>
-            <div id="req_map_search">
-              <div><i class="fa-solid fa-magnifying-glass"></i></div>
-              <div><input type='text' id ='req_input_search' onkeyup="searchFindKey(event)"></div>
-              <div id="req_input_del_all" onclick="$('#req_input_search').val('')"><i class="fa-solid fa-circle-xmark"></i></div>
-              <div><button id='req_run_search' onclick="searchAndMove()">${tSearchMap}</button></div>
+            <div class="req-search-wrap">
+              <div id="req_map_search">
+                <div class="req-search-field">
+                  <i class="fa-solid fa-magnifying-glass req-search-icon" aria-hidden="true"></i>
+                  <input type='text' id='req_input_search' autocomplete="off" placeholder="예: 강남역, 판교테크노밸리, 서울특별시청" onkeyup="searchFindKey(event)">
+                  <button type="button" id="req_input_del_all" aria-label="검색어 지우기" onclick="clearReqSearchInput()"><i class="fa-solid fa-circle-xmark"></i></button>
+                </div>
+                <button type="button" id='req_run_search' onclick="searchAndMove(false)">${tSearchMap}</button>
+              </div>
+              <div id="req_search_results" class="req-search-results" style="display:none;"></div>
             </div>
             <div id="req_map"></div>
           </div>
@@ -328,64 +437,75 @@ function requestReportModal(){
               <div class="req_fav_region" id="req_fav_region1">
                 <div><select class='req_sido' id="req_sido1" onChange="req_sidoChange(1)"></select></div>
                 <div><select class='req_gungu' id="req_gungu1" onChange="req_gunguChange(1)"></select></div>
-                <div></div>
+                <button type="button" class="req_fav_remove" id='req_fav_remove1' aria-label="지역 삭제" onclick="req_regionOff(1)"><i class="fa-solid fa-circle-minus"></i></button>
               </div>
 
-              <div id="req_add_region2"><button class='req_add_region' id="req_add_region2" onclick="req_regionOn(2)">${tAddRegion}</button></div>
-
-              <div class="req_fav_region" id="req_fav_region2">
+              <div class="req_fav_region is-hidden" id="req_fav_region2">
                 <div><select class='req_sido' id="req_sido2" onChange="req_sidoChange(2)"></select></div>
                 <div><select class='req_gungu' id="req_gungu2" onChange="req_gunguChange(2)"></select></div>
-                <div class="req_fav_remove" id='req_fav_remove2' onclick="req_regionOff(2)"><i class="fa-solid fa-circle-minus"></i></div>
+                <button type="button" class="req_fav_remove" id='req_fav_remove2' aria-label="지역 삭제" onclick="req_regionOff(2)"><i class="fa-solid fa-circle-minus"></i></button>
               </div>
 
-              <div id="req_add_region3"><button class='req_add_region' id="req_add_region3" onclick="req_regionOn(3)">${tAddRegion}</button></div>
-
-              <div class="req_fav_region" id="req_fav_region3">
+              <div class="req_fav_region is-hidden" id="req_fav_region3">
                 <div><select class='req_sido' id="req_sido3" onChange="req_sidoChange(3)"></select></div>
                 <div><select class='req_gungu' id="req_gungu3" onChange="req_gunguChange(3)"></select></div>
-                <div class="req_fav_remove" id='req_fav_remove3' onclick="req_regionOff(3)"><i class="fa-solid fa-circle-minus"></i></div>
+                <button type="button" class="req_fav_remove" id='req_fav_remove3' aria-label="지역 삭제" onclick="req_regionOff(3)"><i class="fa-solid fa-circle-minus"></i></button>
               </div>
 
-              <div id="req_add_region4"><button class='req_add_region' id="req_add_region4" onclick="req_regionOn(4)">${tAddRegion}</button></div>
-
-              <div class="req_fav_region" id="req_fav_region4">
+              <div class="req_fav_region is-hidden" id="req_fav_region4">
                 <div><select class='req_sido' id="req_sido4" onChange="req_sidoChange(4)"></select></div>
                 <div><select class='req_gungu' id="req_gungu4" onChange="req_gunguChange(4)"></select></div>
-                <div class="req_fav_remove" id='req_fav_remove4' onclick="req_regionOff(4)"><i class="fa-solid fa-circle-minus"></i></div>
+                <button type="button" class="req_fav_remove" id='req_fav_remove4' aria-label="지역 삭제" onclick="req_regionOff(4)"><i class="fa-solid fa-circle-minus"></i></button>
+              </div>
+
+              <div id="req_add_region_wrap">
+                <button type="button" class='req_add_region' id="req_add_region_btn" onclick="req_addNextRegion()">${tAddRegion} (1/4)</button>
               </div>
             </div>
           </div>
+          </div>
 
+          <div class="req-wizard-pane" data-step="3">
           <div id="req_step4">
             <div class="req_stepInfo">${tPriorities}</div>
             <div class='req_description'>${tPrioritiesDesc}</div>
+            <div class="req-preset-row">
+              <button type="button" class="req-preset-btn is-active" data-preset="balanced" onclick="applyReqPriorityPreset('balanced')">균형형</button>
+              <button type="button" class="req-preset-btn" data-preset="transport" onclick="applyReqPriorityPreset('transport')">출퇴근(교통) 중시</button>
+              <button type="button" class="req-preset-btn" data-preset="education" onclick="applyReqPriorityPreset('education')">학군(교육) 중시</button>
+              <button type="button" class="req-preset-btn" data-preset="living" onclick="applyReqPriorityPreset('living')">신축(주거) 중시</button>
+            </div>
             <div id="req_step4Content">
               <div class='req_priority_range'>
                 <div><label for="range_living" class="form-label">${tLivingLabel}</label></div>
-                <div><input type="range" class="form-range" min="0" max="100" step="5" id="range_living" value="100" oninput="update_range_val('Living', this)"></div>
+                <div><input type="range" class="form-range req-modern-range" min="0" max="100" step="5" id="range_living" value="100" style="--range-pct:100%;" oninput="update_range_val('Living', this)"></div>
                 <div class='req_range_val' id="range_living_val">100</div>
               </div>
 
               <div class='req_priority_range'>
                 <div><label for="range_trans" class="form-label">${tTransLabel}</label></div>
-                <div><input type="range" class="form-range" min="0" max="100" step="5" id="range_trans" value="100" oninput="update_range_val('Trans', this)"></div>
+                <div><input type="range" class="form-range req-modern-range" min="0" max="100" step="5" id="range_trans" value="100" style="--range-pct:100%;" oninput="update_range_val('Trans', this)"></div>
                 <div class='req_range_val' id="range_trans_val">100</div>
               </div>
 
               <div class='req_priority_range'>
                 <div><label for="range_infra" class="form-label">${tInfraLabel}</label></div>
-                <div><input type="range" class="form-range" min="0" max="100" step="5" id="range_infra" value="100" oninput="update_range_val('Infra', this)"></div>
+                <div><input type="range" class="form-range req-modern-range" min="0" max="100" step="5" id="range_infra" value="100" style="--range-pct:100%;" oninput="update_range_val('Infra', this)"></div>
                 <div class='req_range_val' id="range_infra_val">100</div>
               </div>
               <div class='req_priority_range'>
                 <div><label for="range_edu" class="form-label">${tEduLabel}</label></div>
-                <div><input type="range" class="form-range" min="0" max="100" step="5" id="range_edu" value="100" oninput="update_range_val('Edu', this)"></div>
+                <div><input type="range" class="form-range req-modern-range" min="0" max="100" step="5" id="range_edu" value="100" style="--range-pct:100%;" oninput="update_range_val('Edu', this)"></div>
                 <div class='req_range_val' id="range_edu_val">100</div>
               </div>
 
             </div>
-          </div>          
+          </div>
+          </div>
+
+          <div class="req-wizard-pane" data-step="4">
+            <div id="reqStep4ConfirmBody"></div>
+          </div>
         </div>
   `
 
@@ -427,46 +547,19 @@ function requestReportModal(){
           ` + request_html + `
         </div> 
         <div class="modal-footer" id="requestReportModalFooter">
-          <div class="generate"><button id="req_btn_temp_save" onclick="reportTempSave()">${tTempSave}</button></div>
-          <div class="generate"><button id="req_btn_temp_load" onclick="reportTempLoad()">${tLoadTempFull}</button></div>
-          <div class="generate"><button id="req_btn_generate" onclick="resultConfirm()">${tConfirmInfo}</button></div>
+          <div class="req-footer-left">
+            <button type="button" id="req_btn_temp_save" onclick="reportTempSave()">${tTempSave}</button>
+            <button type="button" id="req_btn_temp_load" onclick="reportTempLoad()">${tLoadTempFull}</button>
+          </div>
+          <div class="req-footer-right">
+            <button type="button" id="req_btn_prev_step" onclick="moveReqWizardStep(-1)" style="display:none;">이전</button>
+            <button type="button" id="req_btn_next_step" onclick="moveReqWizardStep(1)">다음 단계</button>
+            <button type="button" id="req_btn_final_confirm" onclick="submitReportRequest()" style="display:none;">${tSubmit}</button>
+          </div>
         </div>
       </div>
 
-      <div class="modal-content" id="requestReportConfirmModalContent">
-        <div class="modal-header" id="requestReportFinalConfirmModalHeader">
-          <h5 class="modal-title" id="requestReportFinalConfirmModalLabel" onClick="reportBack()"><i class="fa-solid fa-angle-left"></i> ${tConfirmTitle}</h5>
-          <div style="text-align:center;">
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-        </div>
-        <div class="modal-body" id="requestReportFinalConfirmModalBody"></div> 
-        <div class="modal-footer" id="requestReportFinalConfirmModalFooter">
-        <div class='req_description_notice' style="text-align:left; font-size: 1em; font-weight:600;">
-          <ul>
-            <li onClick="CopyToClipboard('신협 137015668232', '${tCopiedAccount}')">${tAccountNo} <span style='color:#aaa'>${tCopyBtn}</span></li>
-            <li>${tAccountHolder}</li>
-            <li>${tAccountPrice}</li>            
-          </ul>
-        </div>
-
-        <div class='req_description_notice' style="text-align:left; font-size: 1em; font-weight:600;">
-          <div id="req_receipt_request">
-            <ul> <li>${tCashReceipt}</li> </ul>
-            <div id="req_receipt_option">            
-              <div><input class="form-check-input" type="radio" name="btnReceipt" autocomplete="off" id="receiptNo" value="no" onChange="receiptOptionChanged()" checked><label for="receiptNo"> ${tReceiptNo}</label></div>
-              <div><input class="form-check-input" type="radio" name="btnReceipt" autocomplete="off" id="receiptYes" value="yes" onChange="receiptOptionChanged()"/><label for="receiptYes"> ${tReceiptYes}</label>
-              ${tPhoneNo} : 
-              <input id='receipt_phone' type="tel" placeholder="01012345678" disabled> )</div>            
-            </div>
-          </div>
-        </div>
-        <div style='display:grid; grid-template-columns:1fr 3fr 1fr; column-gap:10px; padding-top:10px;'>          
-          <div class="generate"><button id="req_btn_final_cancel" onClick="reportBack()"><i class="fa-solid fa-angle-left"></i> ${tBack}</button></div>          
-          <div class="generate"><button id="req_btn_final_confirm" onclick="submitReportRequest()">${tSubmit}</button></div>
-          <div class="generate"><button id="req_btn_final_cancel" data-bs-dismiss="modal">${tClose}</button></div>
-        </div>
-      </div>
+      <div class="modal-content" id="requestReportConfirmModalContent" style="display:none;"></div>
 
     </div>
   </div>
@@ -498,15 +591,8 @@ function requestReportModal(){
   $("#req_gungu3").html(req_subOption);
   $("#req_gungu4").html(req_subOption);
 
-  $("#req_add_region3").hide()
-  $("#req_add_region4").hide()
-  $("#req_fav_region2").hide()
-  $("#req_fav_region3").hide()
-  $("#req_fav_region4").hide()
-
-  $("#req_fav_remove2").hide()
-  $("#req_fav_remove3").hide()
-  $("#req_fav_remove4").hide()
+  reqActiveRegionCount = 1;
+  syncReqRegionsUI();
 
   changeAge( $("#customer_age option:selected").val() )
 
@@ -607,7 +693,17 @@ function changeFamily(val){
   }
 }
 
-function update_range_val(category, obj){      
+function syncReqRangeTrack(el) {
+  if (!el) return;
+  var min = Number(el.min || 0);
+  var max = Number(el.max || 100);
+  var val = Number(el.value || 0);
+  var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  el.style.setProperty("--range-pct", pct + "%");
+}
+
+function update_range_val(category, obj){
+  syncReqRangeTrack(obj);
   if(category == "Living"){
     $("#range_living_val").html(obj.value)
     priority_living = obj.value
@@ -653,6 +749,128 @@ function changeNumberFormat(index, obj){
   if(index == 2){
     budget_loan = pureNum
   }
+  if (typeof updateReqTotalBudgetSummary === "function") {
+    updateReqTotalBudgetSummary();
+  }
+}
+
+var reqWizardCurrentStep = 1;
+
+function goReqWizardStep(step) {
+  var target = Math.max(1, Math.min(4, Number(step) || 1));
+  if (target === 4) {
+    var ok = resultConfirm(true);
+    if (!ok) {
+      return;
+    }
+  }
+  reqWizardCurrentStep = target;
+  $("#reqWizardBar .req-wizard-step").each(function () {
+    var s = Number($(this).attr("data-step"));
+    $(this).toggleClass("is-active", s === target);
+    $(this).toggleClass("is-done", s < target);
+  });
+  $("#reqReportBox .req-wizard-pane").each(function () {
+    var s = Number($(this).attr("data-step"));
+    $(this).toggleClass("is-active", s === target);
+  });
+  $("#req_btn_prev_step").toggle(target > 1);
+  $("#req_btn_next_step").toggle(target < 4);
+  $("#req_btn_next_step").text(target === 3 ? "최종정보확인" : "다음 단계");
+  $("#req_btn_final_confirm").toggle(target === 4);
+
+  var bodyEl = document.getElementById("requestReportModalBody");
+  if (bodyEl) bodyEl.scrollTop = 0;
+
+  if (target === 2) {
+    setTimeout(function () {
+      try {
+        window.dispatchEvent(new Event("resize"));
+        if (typeof req_showMap === "function") {
+          var y = typeof fav_point_y !== "undefined" && fav_point_y ? fav_point_y : 37.5665;
+          var x = typeof fav_point_x !== "undefined" && fav_point_x ? fav_point_x : 126.978;
+          req_showMap(y, x);
+        }
+      } catch (e) {}
+    }, 80);
+  }
+}
+
+function moveReqWizardStep(delta) {
+  goReqWizardStep(reqWizardCurrentStep + delta);
+}
+
+function syncSingleEmailToLegacy(rawEmail) {
+  var val = String(rawEmail || "").trim();
+  var parts = val.split("@");
+  $("#customer_email").val(parts[0] || "");
+  if (parts.length === 2 && parts[1]) {
+    var dom = parts[1].trim();
+    var domSelect = document.getElementById("customer_email_domain");
+    if (domSelect) {
+      var matched = false;
+      for (var i = 0; i < domSelect.options.length; i++) {
+        if (domSelect.options[i].text === dom || domSelect.options[i].value === dom) {
+          domSelect.selectedIndex = i;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        $("#customer_email_domain").val("custom");
+        $("#customer_email_domain_custom").val(dom);
+      }
+    }
+  }
+}
+
+function updateReqTotalBudgetSummary() {
+  var bar = document.getElementById("reqTotalBudgetBar");
+  if (!bar) return;
+  var c = Number(String($("#budget_cash").val() || "0").replace(/[^0-9]/g, "")) || 0;
+  var l = Number(String($("#budget_loan").val() || "0").replace(/[^0-9]/g, "")) || 0;
+  var total = c + l;
+  if (total <= 0) {
+    bar.style.display = "none";
+    return;
+  }
+  var mode = $("input[name='budgetMatchMode']:checked").val() || "real_trade";
+  var minR = mode === "conservative" ? 0.65 : mode === "aggressive" ? 0.75 : 0.70;
+  var maxR = mode === "conservative" ? 0.95 : mode === "aggressive" ? 1.15 : 1.05;
+  var minEok = ((total * minR) / 100000000).toFixed(2);
+  var maxEok = ((total * maxR) / 100000000).toFixed(2);
+  bar.innerHTML =
+    "<span>총 가용 예산 <strong>" +
+    formatBudget(total) +
+    "</strong></span><span>추천 매칭 실거래 구간 <strong>" +
+    minEok +
+    "억 ~ " +
+    maxEok +
+    "억</strong></span>";
+  bar.style.display = "flex";
+}
+
+function applyReqPriorityPreset(preset) {
+  var map = {
+    balanced: { l: 100, t: 100, i: 100, e: 100 },
+    transport: { l: 70, t: 100, i: 70, e: 50 },
+    education: { l: 70, t: 50, i: 70, e: 100 },
+    living: { l: 100, t: 50, i: 85, e: 50 },
+  };
+  var cfg = map[preset] || map.balanced;
+  var setRange = function (id, cat, val) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.value = val;
+    update_range_val(cat, el);
+  };
+  setRange("range_living", "Living", cfg.l);
+  setRange("range_trans", "Trans", cfg.t);
+  setRange("range_infra", "Infra", cfg.i);
+  setRange("range_edu", "Edu", cfg.e);
+  $(".req-preset-btn").each(function () {
+    $(this).toggleClass("is-active", $(this).attr("data-preset") === preset);
+  });
 }
 
 function numInputFocusBlur(num, status){
@@ -664,35 +882,85 @@ function numInputFocusBlur(num, status){
   }
 }
 
-function req_regionOn(index){
-  //console.log("regionOn called : " + index)
-  $("#req_fav_remove2").hide()
-  $("#req_fav_remove3").hide()
-  $("#req_fav_remove4").hide()      
+var reqActiveRegionCount = 1;
 
-  $("#req_add_region" + index).hide()
-  $("#req_fav_region" + index).show()
-  $("#req_fav_remove" + index).show()
-  if(index < 5){
-    $("#req_add_region" + (index+1)).show()
+function rebuildWantedRegions() {
+  wanted_region = [];
+  wanted_region_str = [];
+  for (var i = 1; i <= reqActiveRegionCount; i++) {
+    var sidoVal = $("#req_sido" + i + " option:selected").val();
+    var gunguVal = $("#req_gungu" + i + " option:selected").val();
+    var sidoTxt = $("#req_sido" + i + " option:selected").text();
+    var gunguTxt = $("#req_gungu" + i + " option:selected").text();
+    if (sidoVal && gunguVal) {
+      wanted_region.push([sidoVal, gunguVal]);
+      wanted_region_str.push(sidoTxt + " " + gunguTxt);
+    }
+  }
+}
+
+function syncReqRegionsUI() {
+  if (reqActiveRegionCount < 1) reqActiveRegionCount = 1;
+  if (reqActiveRegionCount > 4) reqActiveRegionCount = 4;
+
+  for (var i = 1; i <= 4; i++) {
+    var $row = $("#req_fav_region" + i);
+    var $rem = $("#req_fav_remove" + i);
+    if (i <= reqActiveRegionCount) {
+      $row.removeClass("is-hidden");
+      if (reqActiveRegionCount > 1) {
+        $rem.removeClass("is-hidden");
+      } else {
+        $rem.addClass("is-hidden");
+      }
+    } else {
+      $row.addClass("is-hidden");
+      $rem.addClass("is-hidden");
+    }
   }
 
-  wanted_region[index-1] = [$("#req_sido" + index + " option:selected").val(), $("#req_gungu" + index + " option:selected").val()]
-  wanted_region_str[index-1] = $("#req_sido" + index + " option:selected").text() + " " + $("#req_gungu" + index + " option:selected").text()
+  var $addWrap = $("#req_add_region_wrap");
+  var $addBtn = $("#req_add_region_btn");
+  if (reqActiveRegionCount >= 4) {
+    $addWrap.addClass("is-hidden");
+  } else {
+    $addWrap.removeClass("is-hidden");
+    var tAddRegion = tSafe('ui.report.add_region', '+ 지역추가');
+    $addBtn.text(tAddRegion + " (" + reqActiveRegionCount + "/4)");
+  }
+
+  rebuildWantedRegions();
 }
-function req_regionOff(index){
-  $("#req_fav_remove2").hide()
-  $("#req_fav_remove3").hide()
-  $("#req_fav_remove4").hide() 
 
-  $("#req_add_region" + (index)).show()
-  $("#req_add_region" + (index+1)).hide()
+function req_addNextRegion() {
+  if (reqActiveRegionCount >= 4) return;
+  reqActiveRegionCount += 1;
+  syncReqRegionsUI();
+}
 
-  $("#req_fav_remove" + (index-1)).show()
-  $("#req_fav_region" + (index)).hide()
+function req_regionOn(index) {
+  var target = Number(index) || (reqActiveRegionCount + 1);
+  if (target > 4) target = 4;
+  if (target > reqActiveRegionCount) {
+    reqActiveRegionCount = target;
+  }
+  syncReqRegionsUI();
+}
 
-  wanted_region.splice(index-1, 1);
-  wanted_region_str.splice(index-1, 1);
+function req_regionOff(index) {
+  var idx = Number(index);
+  if (reqActiveRegionCount <= 1 || idx < 1 || idx > reqActiveRegionCount) return;
+
+  for (var i = idx; i < reqActiveRegionCount; i++) {
+    var nextSido = $("#req_sido" + (i + 1)).val();
+    var nextGungu = $("#req_gungu" + (i + 1)).val();
+    $("#req_sido" + i).val(nextSido);
+    req_optionChange(i);
+    $("#req_gungu" + i).val(nextGungu);
+  }
+
+  reqActiveRegionCount -= 1;
+  syncReqRegionsUI();
 }
 
 function req_showMap(coord_y, coord_x){
@@ -750,39 +1018,124 @@ function req_showMap(coord_y, coord_x){
     });
 }
 
-function searchAndMove(){
-  input_text = $("#req_input_search").val()
-  if(input_text == ""){
-    return
+var reqSearchDebounceTimer = null;
+var reqSearchCandidates = [];
+
+function escapeReqHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function hideReqSearchResults() {
+  $("#req_search_results").hide().empty();
+}
+
+function clearReqSearchInput() {
+  $("#req_input_search").val("").focus();
+  reqSearchCandidates = [];
+  hideReqSearchResults();
+}
+
+function selectReqSearchCandidate(idx) {
+  var doc = reqSearchCandidates[idx];
+  if (!doc) return;
+  var map_x = doc.x;
+  var map_y = doc.y;
+  var address = doc.road_address_name || doc.address_name || doc.place_name || "";
+
+  fav_point_x = map_x;
+  fav_point_y = map_y;
+  fav_point_address = address;
+
+  if (typeof naver !== "undefined" && naver && naver.maps && req_detailMap && req_detailMarker) {
+    var new_center = new naver.maps.LatLng(map_y, map_x);
+    req_detailMap.setCenter(new_center);
+    req_detailMarker.setPosition(new_center);
   }
+
+  $("#req_input_search").val(doc.place_name || address);
+  hideReqSearchResults();
+}
+
+function renderReqSearchCandidates(docs) {
+  reqSearchCandidates = Array.isArray(docs) ? docs : [];
+  var $box = $("#req_search_results");
+  if (!$box.length) return;
+
+  if (!reqSearchCandidates.length) {
+    $box
+      .html('<div class="req-search-empty">' + escapeReqHtml(tSafe('ui.report.no_search_result', '검색 결과가 없습니다.')) + '</div>')
+      .show();
+    return;
+  }
+
+  var html = reqSearchCandidates
+    .map(function (doc, idx) {
+      var title = doc.place_name || doc.address_name || "";
+      var addr = doc.road_address_name || doc.address_name || "";
+      var cat = doc.category_group_name || "";
+      return (
+        '<button type="button" class="req-search-item" onclick="selectReqSearchCandidate(' +
+        idx +
+        ')">' +
+        '<div class="req-search-item-top">' +
+        '<span class="req-search-item-name">' +
+        escapeReqHtml(title) +
+        "</span>" +
+        (cat ? '<span class="req-search-item-cat">' + escapeReqHtml(cat) + "</span>" : "") +
+        "</div>" +
+        (addr ? '<div class="req-search-item-addr">' + escapeReqHtml(addr) + "</div>" : "") +
+        "</button>"
+      );
+    })
+    .join("");
+
+  $box.html(html).show();
+}
+
+function searchAndMove(isLiveTyping) {
+  var input_text = ($("#req_input_search").val() || "").trim();
+  if (!input_text) {
+    hideReqSearchResults();
+    return;
+  }
+
   $.ajax({
-    type : "GET",
-    headers : {
-      "Authorization" : "KakaoAK a9beb4e1299d7fac7e38fdecb8f8038e",
+    type: "GET",
+    headers: {
+      Authorization: "KakaoAK a9beb4e1299d7fac7e38fdecb8f8038e",
     },
-    url : "https://dapi.kakao.com/v2/local/search/keyword.json?query=" + input_text,
-    async : false,
-    success : function(response) {
-      if(response['documents'].length == 0){
-        $("#req_input_search").val("")
-        alert(tSafe('ui.report.no_search_result', "검색 결과가 없어요!"))
-        return
+    url:
+      "https://dapi.kakao.com/v2/local/search/keyword.json?size=10&query=" +
+      encodeURIComponent(input_text),
+    async: true,
+    success: function (response) {
+      var docs = (response && response.documents) || [];
+      if (docs.length === 0) {
+        if (!isLiveTyping) {
+          renderReqSearchCandidates([]);
+        } else {
+          hideReqSearchResults();
+        }
+        return;
       }
-      //console.log(response['documents'][0])
-      map_x = response['documents'][0]['x']
-      map_y = response['documents'][0]['y']
-      address = response['documents'][0]['address_name']
-      new_center = new naver.maps.LatLng(map_y, map_x)      
-
-      fav_point_x = map_x
-      fav_point_y = map_y
-      fav_point_address = address
-
-      req_detailMap.setCenter(new_center);
-      req_detailMarker.setPosition(new_center);
-      $("#req_input_search").val("")
-    }
-  }) 
+      if (!isLiveTyping && docs.length === 1) {
+        reqSearchCandidates = docs;
+        selectReqSearchCandidate(0);
+        return;
+      }
+      renderReqSearchCandidates(docs);
+    },
+    error: function () {
+      if (!isLiveTyping) {
+        alert("장소 검색 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+    },
+  });
 }
 
 function getAddress_by_kakao(map_x, map_y){
@@ -800,7 +1153,7 @@ function getAddress_by_kakao(map_x, map_y){
     async : false,
     success: function (response) {
       if (response.documents.length === 0) {
-        alert(tSafe('ui.report.no_address_found', "주소를 찾을 수 없어요!"));
+        alert(tSafe('ui.report.no_address_found', "주소를 찾을 수 없습니다."));
         return;
       }
 
@@ -827,23 +1180,38 @@ function getAddress_by_kakao(map_x, map_y){
 
 function searchFindKey(e){
   if(e.keyCode == 13){
-    searchAndMove()
+    if (reqSearchDebounceTimer) clearTimeout(reqSearchDebounceTimer);
+    searchAndMove(false);
+    return;
   }
+  if(e.keyCode == 27){
+    hideReqSearchResults();
+    return;
+  }
+  if (reqSearchDebounceTimer) clearTimeout(reqSearchDebounceTimer);
+  reqSearchDebounceTimer = setTimeout(function () {
+    searchAndMove(true);
+  }, 280);
 }
 
+$(document).on("click", function (e) {
+  if (!$(e.target).closest(".req-search-wrap").length) {
+    hideReqSearchResults();
+  }
+});
+
 function req_gunguChange(index) {
-  wanted_region[index-1] = [$("#req_sido" + index + " option:selected").val(), $("#req_gungu" + index + " option:selected").val()]
-  wanted_region_str[index-1] = $("#req_sido" + index + " option:selected").text() + " " + $("#req_gungu" + index + " option:selected").text()
+  rebuildWantedRegions();
 }
 
 function req_sidoChange(index) {
   req_optionChange(index);
 }
 
-function req_optionChange(index) {      
+function req_optionChange(index) {
   req_regionName = $("#req_sido" + index + " option:selected").val();
   req_selectedRegion = req_regionName;
-  var req_changeItem;
+  var req_changeItem = [];
   if (req_regionName == "Korea") {
     req_changeItem = inKorea;
   }
@@ -875,7 +1243,7 @@ function req_optionChange(index) {
     req_changeItem = inGyeonggi;
   }
   if (req_regionName == "Gangwondo") {
-    req_changeItem = inNewGangwondo;
+    req_changeItem = typeof inNewGangwondo !== "undefined" ? inNewGangwondo : inGangwondo;
   }
   if (req_regionName == "Chungcheongbukdo") {
     req_changeItem = inChungcheongbukdo;
@@ -884,9 +1252,9 @@ function req_optionChange(index) {
     req_changeItem = inChungcheongnamdo;
   }
   if (req_regionName == "Jeollabukdo") {
-    req_changeItem = inJeollabukdo;
+    req_changeItem = typeof inNewJeollabukdo !== "undefined" ? inNewJeollabukdo : inJeollabukdo;
   }
-  if (req_regionName == "Jeollanamdo") {
+  if (req_regionName == "Jeonamgwangju" || req_regionName == "Jeollanamdo") {
     req_changeItem = inJeollanamdo;
   }
   if (req_regionName == "Gyeongsangbukdo") {
@@ -897,6 +1265,9 @@ function req_optionChange(index) {
   }
   if (req_regionName == "Jejudo") {
     req_changeItem = inJejudo;
+  }
+  if (!Array.isArray(req_changeItem)) {
+    req_changeItem = [];
   }
   $("#req_gungu" + index).empty();
 
@@ -910,8 +1281,7 @@ function req_optionChange(index) {
     $("#req_gungu" + index).append(subOption);
   }
 
-  wanted_region[index-1] = [$("#req_sido" + index + " option:selected").val(), $("#req_gungu" + index + " option:selected").val()]
-  wanted_region_str[index-1] = $("#req_sido" + index + " option:selected").text() + " " + $("#req_gungu" + index + " option:selected").text()
+  rebuildWantedRegions();
 }
 
 function changeMovingMethod(type){
@@ -920,7 +1290,7 @@ function changeMovingMethod(type){
 
 var report_obj = {}
 
-function resultConfirm(){
+function resultConfirm(inlineStepMode){
   getAddress_by_kakao(fav_point_x, fav_point_y)
 
   confirmed_name_val = $("#customer_name").val()
@@ -974,6 +1344,14 @@ function resultConfirm(){
   confirmed_priority_infra = priority_infra
   confirmed_priority_edu = priority_edu
 
+  var confirmed_budget_match_mode = $("input[name='budgetMatchMode']:checked").val() || "real_trade";
+  var budgetMatchLabelMap = {
+    real_trade: "실거래가 기준 (가용 예산 70~105%)",
+    conservative: "보수적 매칭 / 상승장, 호가 우위 대비 (65~95%)",
+    aggressive: "적극적 매칭 / 하락장, 급매 네고 대비 (75~115%)",
+  };
+  var confirmed_budget_match_label = budgetMatchLabelMap[confirmed_budget_match_mode] || budgetMatchLabelMap.real_trade;
+
   //모든 변수 하나의 배열로 만들어 로컬스토리지에 저장
   report_obj = {
     name_val: confirmed_name_val,
@@ -1008,6 +1386,8 @@ function resultConfirm(){
 
     budget_cash: confirmed_budget_cash,
     budget_loan: confirmed_budget_loan,
+    budget_match_mode: confirmed_budget_match_mode,
+    budget_match_label: confirmed_budget_match_label,
 
     trans_method: confirmed_trans_method,
 
@@ -1026,29 +1406,34 @@ function resultConfirm(){
 
   //이름이 반드시 입력되었는지 확인
   if(confirmed_name_val == ""){
-    toastMessage(tSafe('ui.report.err_name', "고객 이름을 입력해 주세요!"), 2000)
-    return
+    toastMessage(tSafe('ui.report.err_name', "고객 이름을 입력해 주십시오."), 2000)
+    if (inlineStepMode) goReqWizardStep(1);
+    return false;
   }
   //이메일 주소가 반드시 입력되었는지 확인
   if($("#customer_email").val() == ""){
-    toastMessage(tSafe('ui.report.err_email', "이메일 주소를 입력해 주세요!"), 2000)
-    return
+    toastMessage(tSafe('ui.report.err_email', "이메일 주소를 입력해 주십시오."), 2000)
+    if (inlineStepMode) goReqWizardStep(1);
+    return false;
   }
 
   //confirmed_email이 이메일 정규식을 통과하는지 확인
   email_regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if(!email_regex.test(confirmed_email_full)){
-    toastMessage(tSafe('ui.report.err_email_invalid', "올바른 이메일 주소를 입력해 주세요!"), 2000)
-    return
+    toastMessage(tSafe('ui.report.err_email_invalid', "올바른 이메일 주소를 입력해 주십시오."), 2000)
+    if (inlineStepMode) goReqWizardStep(1);
+    return false;
   }  
   
   //현금 예산이 반드시 입력되었는지 확인
   if(confirmed_budget_cash == 0 && confirmed_budget_loan == 0){
-    toastMessage(tSafe('ui.report.err_budget', "사용 가능 예산을 입력해 주세요!"), 2000)
-    return
+    toastMessage(tSafe('ui.report.err_budget', "사용 가능 예산을 입력해 주십시오."), 2000)
+    if (inlineStepMode) goReqWizardStep(1);
+    return false;
   }
 
-  loadReportFinalConfirmModal(report_obj)
+  loadReportFinalConfirmModal(report_obj);
+  return true;
 }
 
 function reportTempSave(){
@@ -1121,14 +1506,14 @@ function reportTempSave(){
   }
   localStorage.setItem("temp_report_obj", JSON.stringify(temp_report_obj))
 
-  toastMessage(tSafe('ui.report.saved_temp', "임시저장이 완료되었어요!"), 2000)
+  toastMessage(tSafe('ui.report.saved_temp', "임시저장이 완료되었습니다."), 2000)
 }
 
 function reportTempLoad(){
   //console.log("reportTempLoad called")
   temp_report_str = localStorage.getItem("temp_report_obj")
   if(temp_report_str == null){
-    toastMessage(tSafe('ui.report.no_temp_data', "저장된 임시데이터가 없어요!"), 2000)
+    toastMessage(tSafe('ui.report.no_temp_data', "저장된 임시 데이터가 없습니다."), 2000)
     return
   }
   temp_report_obj = JSON.parse(temp_report_str)
@@ -1175,32 +1560,36 @@ function reportTempLoad(){
   req_detailMarker.setPosition(new naver.maps.LatLng(Number(fav_point_y), Number(fav_point_x)));
   req_detailMap.setCenter(new naver.maps.LatLng(Number(fav_point_y), Number(fav_point_x)));
 
-  wanted_region_load = temp_report_obj.wanted_region
+  wanted_region_load = temp_report_obj.wanted_region || [];
+  reqActiveRegionCount = Math.min(4, Math.max(1, wanted_region_load.length));
 
-  for(var i=1; i<=wanted_region_load.length; i++){
-    $("#req_sido" + i + " option[value='" + wanted_region_load[i-1][0] + "']").prop('selected', true)
-    req_optionChange(i)     
-    $("#req_gungu" + i + " option[value='" + wanted_region_load[i-1][1] + "']").prop('selected', true)
-
-    if(i > 1){
-      req_regionOn(i)
+  for(var i=1; i<=reqActiveRegionCount; i++){
+    if (wanted_region_load[i-1]) {
+      $("#req_sido" + i + " option[value='" + wanted_region_load[i-1][0] + "']").prop('selected', true)
+      req_optionChange(i)
+      $("#req_gungu" + i + " option[value='" + wanted_region_load[i-1][1] + "']").prop('selected', true)
     }
   }
+  syncReqRegionsUI();
 
   $("#range_living").val(temp_report_obj.priority_living)
   $("#range_living_val").html(temp_report_obj.priority_living)
   priority_living = temp_report_obj.priority_living
+  syncReqRangeTrack(document.getElementById("range_living"))
   $("#range_trans").val(temp_report_obj.priority_trans)
   $("#range_trans_val").html(temp_report_obj.priority_trans)
   priority_trans = temp_report_obj.priority_trans
+  syncReqRangeTrack(document.getElementById("range_trans"))
   $("#range_infra").val(temp_report_obj.priority_infra)
   $("#range_infra_val").html(temp_report_obj.priority_infra)
   priority_infra = temp_report_obj.priority_infra
+  syncReqRangeTrack(document.getElementById("range_infra"))
   $("#range_edu").val(temp_report_obj.priority_edu)
   $("#range_edu_val").html(temp_report_obj.priority_edu)
   priority_edu = temp_report_obj.priority_edu
+  syncReqRangeTrack(document.getElementById("range_edu"))
 
-  toastMessage(tSafe('ui.report.loaded_temp', "임시저장이 불러와졌어요!"), 2000)
+  toastMessage(tSafe('ui.report.loaded_temp', "임시저장 데이터를 불러왔습니다."), 2000)
 }
 
 function changeEmailDomain(val){
@@ -1227,10 +1616,31 @@ function closeAllModals(){
 }
 
 function openReportRequestModal(){  
+  if (!(typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser())) {
+    if (typeof toastMessage === "function") {
+      toastMessage("현재 리얼리포트 서비스는 관리자 점검 중입니다.", 2500);
+    }
+    return;
+  }
   closeAllModals()
   $("#requestReportModalContent").show()
   $("#requestReportConfirmModalContent").hide()
   $("#requestReportModal .modal-dialog").removeClass("modal-md").addClass("modal-lg")
+  goReqWizardStep(1)
+  // 로그인 사용자 이름/이메일 자동 채움 (비어있을 때만)
+  try {
+    var curUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+    if (curUser) {
+      if (curUser.displayName && !$("#customer_name").val()) {
+        $("#customer_name").val(curUser.displayName);
+      }
+      if (curUser.email && !$("#customer_email_single").val()) {
+        $("#customer_email_single").val(curUser.email);
+        syncSingleEmailToLegacy(curUser.email);
+      }
+    }
+  } catch (e) {}
+  updateReqTotalBudgetSummary();
   openModal("requestReportModal")
   $(".modal-backdrop").css({"width":"100%"})
 }
@@ -1283,16 +1693,51 @@ function loadReportFinalConfirmModal(report_obj){
   var tInfraText = tSafe('ui.weight_infra', '인프라');
   var tEduText = tSafe('ui.weight_edu', '교육');
 
+  var isAdminBeta =
+    typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser();
+
+  var tCopiedAccount = tSafe('ui.report.copied_account', '계좌번호가 복사되었습니다.');
+  var tAccountNo = tSafe('ui.report.account_no', '입금 계좌번호 : 신협 137-015-668232');
+  var tCopyBtn = tSafe('ui.report.copy_btn', '[복사하기]');
+  var tAccountHolder = tSafe('ui.report.account_holder', '예금주 : 리얼랭커스(이주호)');
+  var tAccountPrice = tSafe('ui.report.account_price', '금액 : 29,900원');
+  var tCashReceipt = tSafe('ui.report.cash_receipt', '현금영수증 발행 여부');
+  var tReceiptNo = tSafe('ui.report.receipt_no', '미발행');
+  var tReceiptYes = tSafe('ui.report.receipt_yes', '발행 (');
+  var tPhoneNo = tSafe('ui.report.phone_no', '휴대폰 번호');
+
+  var paymentCardHtml = isAdminBeta
+    ? ""
+    : `
+    <div class="req-confirm-card">
+      <div class="req_final_confirm_title">입금 및 현금영수증 안내</div>
+      <div class='req_description_notice' style="text-align:left; font-size:0.84rem; font-weight:600; margin-bottom:10px;">
+        <ul style="margin:0; padding-left:18px;">
+          <li style="cursor:pointer;" onClick="CopyToClipboard('신협 137015668232', '${tCopiedAccount}')">${tAccountNo} <span style='color:#4f46e5;'>${tCopyBtn}</span></li>
+          <li>${tAccountHolder}</li>
+          <li>${tAccountPrice}</li>
+        </ul>
+      </div>
+      <div id="req_receipt_request" style="font-size:0.82rem; font-weight:600;">
+        <div style="margin-bottom:6px; color:#334155;">${tCashReceipt}</div>
+        <div id="req_receipt_option" style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input class="form-check-input" type="radio" name="btnReceipt" autocomplete="off" id="receiptNo" value="no" onChange="receiptOptionChanged()" checked> ${tReceiptNo}</label>
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input class="form-check-input" type="radio" name="btnReceipt" autocomplete="off" id="receiptYes" value="yes" onChange="receiptOptionChanged()"/> ${tReceiptYes} ${tPhoneNo} : <input id='receipt_phone' type="tel" placeholder="01012345678" style="width:150px !important; display:inline-block; padding:4px 8px !important;" disabled> )</label>
+        </div>
+      </div>
+    </div>
+    `;
+
+  var noticeHtml = isAdminBeta
+    ? "<ul><li>입력 정보를 최종 확인하신 뒤 아래 버튼을 누르시면 리얼리포트가 즉시 자동 생성됩니다.</li></ul>"
+    : `<ul><li>${tConfirmDesc1}</li><li>${tConfirmDesc2}</li><li>${tConfirmDesc3}</li></ul>`;
+
   var confirm_html = `
-    <div id='req_description_notice' style='margin-bottom:15px'>
-      <ul>
-        <li>${tConfirmDesc1}</li>
-        <li>${tConfirmDesc2}</li>
-        <li>${tConfirmDesc3}</li>
-      </ul>
+    <div id="req_description_notice" style="margin-bottom:4px;">
+      ${noticeHtml}
     </div>
 
-    <div id="req_step0">
+    <div class="req-confirm-card">
       <div class="req_final_confirm_title">${tCustInfoTitle}</div>
       <div class="req_final_confirm_table">
         <div>${tCustNameLabel}</div>
@@ -1313,22 +1758,24 @@ function loadReportFinalConfirmModal(report_obj){
         <div>${tCustIncomeLabel}</div>
         <div class="req_final_confirm_value">` + customer_income + `</div>
       </div>
-      </div>
+    </div>
 
-    <div id="req_step0">
-
-    <div class="req_final_confirm_title">${tBudgetTitle}</div>
+    <div class="req-confirm-card">
+      <div class="req_final_confirm_title">${tBudgetTitle}</div>
       <div class="req_final_confirm_table">
         <div>${tBudgetCashLabel}</div>
         <div class="req_final_confirm_value">` + customer_budget_cash + `</div>
 
         <div>${tBudgetLoanLabel}</div>
         <div class="req_final_confirm_value">` + customer_budget_loan + `</div>
+
+        <div>예산 매칭 기준</div>
+        <div class="req_final_confirm_value">` + (report_obj.budget_match_label || "실거래가 기준 (가용 예산 70~105%)") + `</div>
       </div>
     </div>
 
-    <div id="req_step0">
-    <div class="req_final_confirm_title">${tLocationTitle}</div>
+    <div class="req-confirm-card">
+      <div class="req_final_confirm_title">${tLocationTitle}</div>
       <div class="req_final_confirm_table">
         <div>${tFavLocationLabel}</div>
         <div class="req_final_confirm_value">` + customer_fav_point_address + `</div>
@@ -1337,7 +1784,7 @@ function loadReportFinalConfirmModal(report_obj){
         <div class="req_final_confirm_value">` + customer_wanted_region_str + `</div>
 
         <div>${tPriorityLabel}</div>
-        <div class="req_final_confirm_value" style="display:grid; grid-template-columns:1fr 1fr; row-gap:5px;" >
+        <div class="req_final_confirm_value" style="display:grid; grid-template-columns:1fr 1fr; row-gap:5px;">
           <div>${tLivingText} : ` + customer_priority_living + `</div>
           <div>${tTransText} : ` + customer_priority_trans + `</div>
           <div>${tInfraText} : ` + customer_priority_infra + `</div>
@@ -1345,14 +1792,12 @@ function loadReportFinalConfirmModal(report_obj){
         </div>
       </div>
     </div>
-  `  
-  $("#requestReportFinalConfirmModalBody").html(confirm_html)
 
-  //requestReportModal바로 아래 div의 modal-lg를 modal-md로 바꾸기
-  $("#requestReportModal .modal-dialog").removeClass("modal-lg").addClass("modal-md")  
-  $("#requestReportModalContent").hide()
-  $("#requestReportConfirmModalContent").show()
-  //openModal("requestReportFinalConfirmModal")
+    ${paymentCardHtml}
+  `;
+
+  $("#reqStep4ConfirmBody").html(confirm_html);
+  $("#req_btn_final_confirm").text(isAdminBeta ? "적정가 및 맞춤 리포트 만들기" : tSafe('ui.report.submit', '리포트 요청하기'));
 
   if(isMobile){
     $("#req_description_notice").css("font-size", "0.75em")
@@ -1411,7 +1856,7 @@ function submitReportRequest(){
 
   //sendTelegram_single_message(telegram_message)
 
-  db_domain_txt = report_obj.email_full.replace("@", "_").replace(".", "_")
+  db_domain_txt = report_obj.email_full.replace(/[@.#$\[\]\/]/g, "_")
 
   //Firebase Realtime Database에 저장할 데이터 형식으로 변환
   var requestData = {
@@ -1447,6 +1892,10 @@ function submitReportRequest(){
 
       budget_cash: report_obj.budget_cash,
       budget_loan: report_obj.budget_loan,
+      budget_match_mode: report_obj.budget_match_mode || "real_trade",
+      budget_match_label: report_obj.budget_match_label || "실거래가 기준 (가용 예산 70~105%)",
+      uid: (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : "",
+      payment_status: "pending_payment",
 
       trans_method: report_obj.trans_method,
 
@@ -1480,19 +1929,44 @@ function submitReportRequest(){
 
   //현금영수증을 요청했으나, 전화번호가 비어있으면 오류 메시지 출력 후 함수 종료
   if(receipt_requested && (receipt_phone == "" || receipt_phone == null)){
-    toastMessage(tSafe('ui.report.err_receipt_phone', "현금영수증 발급을 위해 휴대폰번호 또는 사업자등록번호를 입력해 주세요!"), 2000)
+    toastMessage(tSafe('ui.report.err_receipt_phone', "현금영수증 발급을 위해 휴대폰번호 또는 사업자등록번호를 입력해 주십시오."), 2000)
     return
   }
 
-  requestReport_db.database().ref(db_domain_txt + "_" + str_now).set(requestData)
+  var fullDbKey = db_domain_txt + "_" + str_now;
+  var isAdminAutoRun =
+    typeof window.isRealRankusAdminUser === "function" &&
+    window.isRealRankusAdminUser() &&
+    typeof window.startBackgroundReportGenerator === "function";
+
+  if (isAdminAutoRun) {
+    requestData.paid = true;
+    requestData.payment_status = "admin_beta";
+    requestData.progress = "Generating";
+    window.lastReportOrderData = Object.assign({ dbKey: fullDbKey, orderId: fullDbKey }, requestData);
+
+    // RTDB 저장은 비동기로 시도하되, 실패하더라도 관리자 자동 생성 엔진은 즉시 실행
+    try {
+      if (typeof requestReport_db !== "undefined" && requestReport_db.database) {
+        requestReport_db.database().ref(fullDbKey).set(requestData).catch(function (err) {
+          console.warn("Admin RTDB log save skipped:", err);
+        });
+      }
+    } catch (e) {}
+
+    closeAllModals();
+    window.startBackgroundReportGenerator(fullDbKey);
+    return;
+  }
+
+  requestReport_db.database().ref(fullDbKey).set(requestData)
   .then(() => {
-    //console.log("Document written with ID: ", docRef.id);
     sendTelegram_single_message(telegram_message)
-    toastMessage(tSafe('ui.report.submit_success', "리포트 요청이 완료되었어요! 입금 확인 후 리포트 제작이 시작됩니다."), 2000)
+    toastMessage(tSafe('ui.report.submit_success', "리포트 요청이 완료되었습니다. 입금 확인 후 리포트 제작이 시작됩니다."), 2000)
     closeAllModals()
   })
   .catch((error) => {
     console.error("Error adding document: ", error);
-    toastMessage(tSafe('ui.report.submit_error', "리포트 요청 중 오류가 발생했어요. 다시 시도해 주세요."), 2000)
+    toastMessage(tSafe('ui.report.submit_error', "리포트 요청 중 오류가 발생했습니다. 다시 시도해 주십시오."), 2000)
   });
 }

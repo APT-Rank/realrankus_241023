@@ -1,0 +1,32 @@
+name = "realrankus-ai-diagnosis"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[vars]
+FIREBASE_PROJECT_ID = "aptrank-cc61b"
+FIREBASE_DATABASE_URL = "https://aptrank-cc61b-default-rtdb.firebaseio.com"
+R2_PRED_PREFIX = "predictions"
+GEMINI_MODEL = "gemini-3.8-flash"
+# 프로토타입 단계: 관리자 전용 ("true") / 추후 유료 출시 시 "false" + REQUIRE_PAID_PLAN = "true"로 전환
+REQUIRE_ADMIN_ONLY = "true"
+REQUIRE_PAID_PLAN = "false"
+ADMIN_ALLOWED_EMAILS = "aptranking@gmail.com,anitooni@gmail.com,anitooni82@naver.com"
+ADMIN_ALLOWED_UIDS = "HbfdqhikSZfwzW44MO7Mzng8Fsi2"
+
+[[r2_buckets]]
+binding = "PRED_BUCKET"
+bucket_name = "realrankus-predictions-private"
+
+[[durable_objects.bindings]]
+name = "GEMINI_PROXY"
+class_name = "GeminiProxyDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GeminiProxyDO"]

@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-20: 단지 상세 모달 '랭크 시뮬레이션' 상단에 관리자 전용 매수/매도 전략 리포트 버튼 추가
+ * - 2026-12-21: 리얼리포트 배너(.report_banner, #map_banner) 관리자 및 로컬 서버 전용 노출 가드 적용
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: open Price Prediction to all users and add slim AI forecast promo banner / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
  * - 2026-12-08: restore original parent/child loader flow with identical visual design / stabilize complex visit and like loading
@@ -1935,7 +1940,11 @@ function updateRegion() {
       $("#map_banner2").hide();
       if (!isMobile || mobile_mode === "map") {
         $("#graphButtonContainer").show();
-        $("#map_banner").show();
+        if (typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser()) {
+          $("#map_banner").show();
+        } else {
+          $("#map_banner").hide();
+        }
         $("#map_banner3").show();
       }
       updateTable(selectedMonth, selectedSubRegion);
@@ -2521,14 +2530,24 @@ function updateTable(month, region) {
 
           listHtmlParts.push(addon_html);
           renderedCardCount++;
-          if (renderedCardCount === 3 && report_banner_html) {
+          if (
+            renderedCardCount === 3 &&
+            report_banner_html &&
+            typeof window.isRealRankusAdminUser === "function" &&
+            window.isRealRankusAdminUser()
+          ) {
             listHtmlParts.push(report_banner_html);
             reportBannerInserted = true;
           }
         }
       }
 
-      if (!reportBannerInserted && report_banner_html) {
+      if (
+        !reportBannerInserted &&
+        report_banner_html &&
+        typeof window.isRealRankusAdminUser === "function" &&
+        window.isRealRankusAdminUser()
+      ) {
         listHtmlParts.push(report_banner_html);
       }
 
@@ -3232,9 +3251,14 @@ function showDetail(index, forceMapCenter) {
         `;
 
     detailHtml += `<div class='card-body' style='padding-top: 2px'>`;
+    var adminAiDiagBtnHtml =
+      typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser()
+        ? `<div id='btn_ai_diagnosis' onclick='openAiDiagnosisModal(aptData.data,${index})'>매수/매도 전략 리포트 <span class='aiDiagAdminBadge'>ADMIN BETA</span></div>`
+        : "";
     if (selectedMonth == thisMonth) {
       detailHtml += `
             <div id='advanced_feature'>
+            ${adminAiDiagBtnHtml}
             <div class='advanced_feature_row'>
             <div id='rankSimul' onclick='openSimulation(aptData.data,${index})'>${tSafe('ui.report.simul_button', '랭크 시뮬레이션')}</div>
             <div id='btn_complex_compare' onclick='openCompare(aptData.data[${index}])'>${tSafe('ui.report.compare_button', '단지 비교하기')}</div>
@@ -3244,6 +3268,7 @@ function showDetail(index, forceMapCenter) {
           `;
     } else {
       detailHtml += `
+            ${adminAiDiagBtnHtml}
             <div id='rankSimul' onclick='openSimulation(aptData.data,${index})'>${tSafe('ui.report.simul_button', '랭크 시뮬레이션')}</div>
             <div id='btn_realplanner_start' onclick='openRealPlannerFromComplex(aptData.data[${index}])'>현재 단지부터 답사 코스 만들기 <span id='newFeature'>NEW!!</span></div>
           `;

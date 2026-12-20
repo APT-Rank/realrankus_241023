@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-20: Cloudflare Worker(/api/real-report) + Private R2 GLI 2.0 가격예측 연동, R2 우선 시세 로드, 3단계 예산 매칭 필터, 지역별 균등 라운드 로빈 TOP 10 선정, PDF QR코드 URI 링크 삽입 및 전 페이지 머릿글/바닥글/워터마크 추가
+ * - 2026-12-21: 상승장/하락장 용어 통일, 인쇄/PDF 전용 4x 고해상도(PNG) 캡처, Pretendard Variable 폰트 통일, QR 새창 열기, 표지 점선 제거 및 마지막장 이용안내/면책고지 보강
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-02: 폰트 체계 정리
  */
@@ -75,33 +80,53 @@
     return R * c;
   }
 
+  function sanitizeNoMiddleDot(text) {
+    if (typeof text !== 'string') return text;
+    return text.replace(/\s*[·ㆍ]\s*/g, ', ');
+  }
+
+  function syncReportFloatingBadgeVisibility() {
+    var progressOpen = $('#reportProgressModal').hasClass('show');
+    var viewerOpen = $('#reportViewerModal').hasClass('show');
+    if (progressOpen || viewerOpen) {
+      $('#reportFloatingProgress').hide();
+      return;
+    }
+    if (window.reportEngineState.isRunning || window.reportEngineState.percent >= 100) {
+      $('#reportFloatingProgress').show();
+    } else {
+      $('#reportFloatingProgress').hide();
+    }
+  }
+
   /**
-   * Progress UI 갱신 함수
+   * Progress UI 갱신 함수 (아이콘 없음, Gemini/AI 용어 없음)
    */
   function updateProgressUI(percent, stepText, detailLog) {
     window.reportEngineState.percent = percent;
     window.reportEngineState.stepText = stepText;
     window.reportEngineState.detailLog = detailLog;
 
-    // 1. 모달 내부 게이지 & 문구 업데이트
+    // 1. 모달 내부 게이지 & 문구 업데이트 (매수/매도 전략 모달과 동일한 중앙 스피너 + 프로그레스 컨셉)
+    var cleanStepText = String(stepText || '리포트 생성 중입니다...').replace(/\s*\(\d+%\)\s*$/, '');
     $('#rpmProgressBar').css('width', percent + '%').attr('aria-valuenow', percent);
     $('#rpmPercentText').text(percent + '%');
-    $('#rpmStepText').text(stepText);
-    $('#rpmDetailLog').html('<i class="fa-solid fa-spinner fa-spin me-1"></i> ' + detailLog);
+    $('#rpmStepText').text(cleanStepText);
+    $('#rpmDetailLog').text(detailLog);
+    $('#rpmMainSpinner').toggle(percent < 100);
 
-    // 2. 상단 플로팅 뱃지 업데이트
-    $('#reportFloatingProgress').show();
+    // 2. 상단 플로팅 뱃지 텍스트 업데이트 (진행 모달이 떠 있는 동안은 미표시)
     $('#rfpSpinner').show();
     $('#rfpCheck').hide();
     $('#rfpText').text('리포트 생성 중... ' + percent + '%');
 
     // 100% 완료 상태 처리
     if (percent >= 100) {
-      $('#rpmProgressBar')
-        .removeClass('progress-bar-animated progress-bar-striped bg-danger')
-        .addClass('bg-success');
-      $('#rpmStepText').html('<span class="text-success"><i class="fa-solid fa-circle-check"></i> ' + stepText + '</span>');
-      $('#rpmDetailLog').html('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + detailLog);
+      $('#rpmMainSpinner').hide();
+      $('#rpmProgressBar').removeClass('is-error').addClass('is-complete');
+      $('#rpmStepText').addClass('is-complete').text(cleanStepText);
+      $('#rpmPercentText').addClass('is-complete');
+      $('#rpmDetailLog').text(detailLog);
       $('#rpmBackgroundBtn').hide();
       $('#rpmCompleteBtn').show();
 
@@ -110,6 +135,8 @@
       $('#rfpText').text('리포트 완성! 확인하기');
       $('#reportFloatingProgress').addClass('report-floating-badge-complete');
     }
+
+    syncReportFloatingBadgeVisibility();
   }
 
   /**
@@ -117,11 +144,23 @@
    */
   $(document).on('show.bs.modal shown.bs.modal', '#reportProgressModal', function () {
     $('.modal-backdrop').css({ width: '100%' });
+    $('#reportFloatingProgress').hide();
+  });
+
+  $(document).on('hidden.bs.modal', '#reportProgressModal', function () {
+    syncReportFloatingBadgeVisibility();
+  });
+
+  $(document).on('show.bs.modal shown.bs.modal', '#reportViewerModal', function () {
+    $('#reportFloatingProgress').hide();
   });
 
   window.openReportProgressModal = function () {
     var modalEl = document.getElementById('reportProgressModal');
     if (!modalEl) return;
+
+    // 진행 모달을 여는 즉시 상단 플로팅 배지는 숨김
+    $('#reportFloatingProgress').hide();
 
     // 만약 requestReportModal 등 다른 모달이 열려있다면 안전하게 닫기
     try {
@@ -150,8 +189,7 @@
         $('.modal-backdrop').css({ width: '100%' });
       }, 50);
 
-      // 플로팅 뱃지도 함께 노출
-      $('#reportFloatingProgress').show();
+      $('#reportFloatingProgress').hide();
     }, 200);
   };
 
@@ -238,27 +276,39 @@
   }
 
   /**
-   * 지역별 아파트 데이터 JSON 다운로드
+   * 지역별 아파트 데이터 JSON 다운로드 (Cloudflare R2 우선 + www.realrankus.com 폴백)
    */
   async function fetchRegionData(regionCode, preferredMonth) {
-    var monthsToTry = [preferredMonth, '202607', '202606', '202605'];
+    var curMonth =
+      preferredMonth ||
+      (typeof window.thisMonth !== 'undefined' && window.thisMonth) ||
+      (typeof window.selectedMonth !== 'undefined' && window.selectedMonth) ||
+      '202612';
+    var monthsToTry = [curMonth, '202612', '202611', '202610'];
+    var tried = Object.create(null);
     for (var i = 0; i < monthsToTry.length; i++) {
-      var m = monthsToTry[i];
-      if (!m) continue;
-      var url = 'https://www.realrankus.com/' + m + '/' + regionCode + '.json';
-      try {
-        var res = await fetch(url);
-        if (res.ok) {
-          var json = await res.json();
-          if (json && Array.isArray(json.data) && json.data.length > 0) {
-            return json.data.map(function (item) {
-              item.subRegion = regionCode;
-              return item;
-            });
+      var m = String(monthsToTry[i] || '').trim();
+      if (!m || tried[m]) continue;
+      tried[m] = true;
+      var urls = [
+        'https://data.realrankus.com/data/monthly/' + m + '/' + regionCode + '.json',
+        'https://www.realrankus.com/' + m + '/' + regionCode + '.json',
+      ];
+      for (var u = 0; u < urls.length; u++) {
+        try {
+          var res = await fetch(urls[u]);
+          if (res.ok) {
+            var json = await res.json();
+            if (json && Array.isArray(json.data) && json.data.length > 0) {
+              return json.data.map(function (item) {
+                item.subRegion = regionCode;
+                return item;
+              });
+            }
           }
+        } catch (err) {
+          console.warn(urls[u] + ' 로드 실패:', err);
         }
-      } catch (err) {
-        console.warn(`${url} 로드 실패:`, err);
       }
     }
     return [];
@@ -319,9 +369,11 @@
     window.reportEngineState.error = null;
 
     // 모달 초기 상태 리셋 & 오픈
-    $('#rpmProgressBar')
-      .removeClass('bg-success')
-      .addClass('progress-bar-animated progress-bar-striped bg-danger');
+    $('#rpmMainSpinner').show();
+    $('#rpmProgressBar').removeClass('is-complete is-error').css('width', '0%');
+    $('#rpmStepText').removeClass('is-complete');
+    $('#rpmPercentText').removeClass('is-complete').text('0%');
+    $('#reportFloatingProgress').removeClass('report-floating-badge-complete');
     $('#rpmBackgroundBtn').show();
     $('#rpmCompleteBtn').hide();
     openReportProgressModal();
@@ -360,9 +412,9 @@
       reportStep(10, '후보 지역 아파트 실거래 빅데이터 수집 중... (10%)', '선택하신 관심 지역의 최신 실거래 및 가치평가 데이터를 병렬 다운로드합니다.');
       
       var targetMonth =
-        typeof window.selectedMonth !== 'undefined' && window.selectedMonth
-          ? window.selectedMonth
-          : '202607';
+        (typeof window.selectedMonth !== 'undefined' && window.selectedMonth) ||
+        (typeof window.thisMonth !== 'undefined' && window.thisMonth) ||
+        '202612';
 
       var wantedRegions = orderData.wanted_region || [];
       if (wantedRegions.length === 0) {
@@ -381,6 +433,11 @@
           `[${rName || rCode}] 지역 실거래 빅데이터 수집 중... (${r + 1}/${wantedRegions.length})`
         );
         var regData = await fetchRegionData(rCode, targetMonth);
+        for (var rd = 0; rd < regData.length; rd++) {
+          regData[rd]._regionIdx = r;
+          regData[rd]._regionCode = rCode;
+          regData[rd]._regionName = rName || rCode;
+        }
         mergedList = mergedList.concat(regData);
       }
 
@@ -403,14 +460,25 @@
       // =========================================================================
       // [3단계: 20%] 예산 및 4대 가치 가중치 필터링 & 정렬
       // =========================================================================
-      reportStep(20, '예산 및 우선순위 알고리즘 단지 필터링 중... (20%)', '가용 예산 범위(현금+대출)와 주거·교통·인프라·교육 가중치를 분석합니다.');
+      reportStep(20, '예산 및 우선순위 알고리즘 단지 필터링 중... (20%)', '가용 예산 범위(현금+대출)와 주거, 교통, 인프라, 교육 가중치를 분석합니다.');
 
       var budgetCash = Number(orderData.budget_cash) || 0;
       var budgetLoan = Number(orderData.budget_loan) || 0;
       var totalBudgetManwon = (budgetCash + budgetLoan) / 10000; // 만원 단위 (예: 12억 -> 120000)
 
-      var minBudget = totalBudgetManwon * 0.7;
-      var maxBudget = totalBudgetManwon * 1.2;
+      // 예산 매칭 성향 (실거래가 기준 / 보수적(호가 상승 대비) / 적극적(호가 하락·급매 대비))
+      var matchMode = String(orderData.budget_match_mode || 'real_trade');
+      var minRatio = 0.70;
+      var maxRatio = 1.05;
+      if (matchMode === 'conservative') {
+        minRatio = 0.65;
+        maxRatio = 0.95;
+      } else if (matchMode === 'aggressive') {
+        minRatio = 0.75;
+        maxRatio = 1.15;
+      }
+      var minBudget = totalBudgetManwon * minRatio;
+      var maxBudget = totalBudgetManwon * maxRatio;
 
       // 예산 필터링 함수
       function filterByBudget(complexes, minB, maxB) {
@@ -510,8 +578,37 @@
         String(depDate.getDate()).padStart(2, '0') +
         '0750';
 
-      // 상위 최대 15개 후보군에 대해 이동시간 산출
-      var candidatePool = filteredByBudget.slice(0, 15);
+      // 선택된 지역별 균등 분배로 상위 10개 후보 선정 (라운드 로빈)
+      var regionBuckets = [];
+      for (var rb = 0; rb < wantedRegions.length; rb++) {
+        regionBuckets.push([]);
+      }
+      for (var fb = 0; fb < filteredByBudget.length; fb++) {
+        var rIdx = typeof filteredByBudget[fb]._regionIdx === 'number' ? filteredByBudget[fb]._regionIdx : 0;
+        if (!regionBuckets[rIdx]) regionBuckets[rIdx] = [];
+        regionBuckets[rIdx].push(filteredByBudget[fb]);
+      }
+
+      var balancedTop10 = [];
+      var bucketPos = regionBuckets.map(function () { return 0; });
+      while (balancedTop10.length < 10) {
+        var addedInRound = false;
+        for (var b = 0; b < regionBuckets.length && balancedTop10.length < 10; b++) {
+          if (bucketPos[b] < regionBuckets[b].length) {
+            balancedTop10.push(regionBuckets[b][bucketPos[b]]);
+            bucketPos[b] += 1;
+            addedInRound = true;
+          }
+        }
+        if (!addedInRound) break;
+      }
+
+      // 균등 선정된 10개 단지를 맞춤 점수 내림차순으로 정렬
+      balancedTop10.sort(function (a, b) {
+        return (b.custom_value || 0) - (a.custom_value || 0);
+      });
+
+      var candidatePool = balancedTop10;
 
       for (var cIdx = 0; cIdx < candidatePool.length; cIdx++) {
         var cItem = candidatePool[cIdx];
@@ -586,16 +683,16 @@
       }
 
       // =========================================================================
-      // [6단계: 32% ~ 98%] Gemini AI 맞춤형 종합 리포트 생성 (균등 분할 프로그레스 시뮬레이션)
+      // [6단계: 32% ~ 98%] 맞춤형 종합 리포트 작성 (균등 분할 프로그레스 시뮬레이션)
       // =========================================================================
       var simPercent = 32;
       reportStep(
         simPercent,
-        `Gemini AI 수석 멘토 총평 집필 중... (${simPercent}%)`,
-        `Google Gemini AI가 ${customerName}님의 생애주기와 가용 예산을 종합 분석하여 Consulting Note를 작성하고 있습니다.`
+        `맞춤형 총평 작성 중... (${simPercent}%)`,
+        `리얼랭커스 정량 분석 엔진이 ${customerName}님의 생애주기와 가용 예산을 종합 분석하여 컨설팅 노트를 작성하고 있습니다.`
       );
 
-      // AI 응답 대기 시간(약 15~30초) 동안 32%에서 98%까지 일정한 간격으로 부드럽게 상승
+      // 응답 대기 시간(약 15~30초) 동안 32%에서 98%까지 일정한 간격으로 부드럽게 상승
       aiSimInterval = setInterval(function () {
         if (!window.reportEngineState.isRunning) {
           stopAiSimTicker();
@@ -609,8 +706,8 @@
         var simDetailMsg = '';
 
         if (simPercent < 42) {
-          simStepTitle = `Gemini AI 수석 멘토 총평 집필 중... (${simPercent}%)`;
-          simDetailMsg = `Google Gemini AI가 ${customerName}님의 생애주기와 가용 예산을 분석하여 Consulting Note를 작성하고 있습니다.`;
+          simStepTitle = `맞춤형 총평 작성 중... (${simPercent}%)`;
+          simDetailMsg = `리얼랭커스 정량 분석 엔진이 ${customerName}님의 생애주기와 가용 예산을 분석하여 컨설팅 노트를 작성하고 있습니다.`;
         } else if (simPercent < 92 && top10.length > 0) {
           var aptIdx = Math.min(
             top10.length - 1,
@@ -618,7 +715,7 @@
           );
           var curAptName = top10[aptIdx]['아파트명'] || `추천 단지 ${aptIdx + 1}`;
           simStepTitle = `추천 단지별 1:1 정밀 브리핑 작성 중... (${simPercent}%)`;
-          simDetailMsg = `[${aptIdx + 1}/${top10.length}] '${curAptName}' 단지의 강점·고려사항 및 실거주/투자 가치를 집필하고 있습니다.`;
+          simDetailMsg = `[${aptIdx + 1}/${top10.length}] '${curAptName}' 단지의 장점, 고려할 점 및 실거주/투자 가치를 정리하고 있습니다.`;
         } else {
           simStepTitle = `리포트 레이아웃 조립 및 최종 검수 중... (${simPercent}%)`;
           simDetailMsg = `생성된 10개 단지 브리핑과 예상도달가격, 입지 차트 데이터를 보고서 양식으로 통합하고 있습니다.`;
@@ -648,30 +745,82 @@
       var aiResult = {
         userGuide: '',
         complexAnalyses: [],
+        predictionsByCode: {},
       };
 
       try {
-        var functionsInstance = firebase.app().functions('asia-northeast3');
-        var generateAIFn = functionsInstance.httpsCallable('generateReportAI');
+        var workerBase =
+          (window.AI_DIAGNOSIS_API_BASE || 'https://realrankus-ai-diagnosis.anitooni.workers.dev').replace(/\/+$/, '');
+        var curAuthUser =
+          typeof firebase !== 'undefined' && firebase.auth ? firebase.auth().currentUser : null;
+        if (!curAuthUser) {
+          throw new Error('AUTH_REQUIRED');
+        }
+        var idToken = await curAuthUser.getIdToken();
 
-        var aiResponse = await generateAIFn({
-          customerInfo: customerInfoPromptText,
-          customerName: customerName,
-          complexList: top10,
+        var workerComplexPayload = top10.map(function (c) {
+          var matchedAreas = (c.possible || []).map(function (p) {
+            return {
+              area: p[0] || '',
+              salesText: p[1] || '',
+              latestTradeEok: Number(((Number(p[3]) || 0) / 10000).toFixed(2)),
+            };
+          });
+          return {
+            code: String(c['검색코드'] || ''),
+            name: c['아파트명'] || '',
+            address: c['법정동주소'] || c['도로명주소'] || '',
+            age_years: c['준공년차'] || '',
+            households: Number(c['세대수'] || 0),
+            gli_score: Number(Number(c['가치 총점'] || 0).toFixed(2)),
+            custom_score: Number(Number(c.custom_value || 0).toFixed(2)),
+            living_score: Number(c['주거총점'] || 0),
+            transport_score: c['교통총점'] === 'NA' ? 0 : Number(c['교통총점'] || 0),
+            infra_score: Number(c['인프라총점'] || 0),
+            edu_score: Number(c['학군총점'] || 0),
+            moving_time_kor: c.moving_time_kor || '',
+            matched_areas: matchedAreas,
+          };
         });
 
-        if (aiResponse.data && aiResponse.data.success) {
-          aiResult.userGuide = aiResponse.data.userGuide || '';
-          aiResult.complexAnalyses = aiResponse.data.complexAnalyses || [];
-          console.log('[Step 3 Engine] Gemini AI 생성 응답 수신 성공:', aiResult);
+        var workerRes = await fetch(workerBase + '/api/real-report', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + idToken,
+          },
+          body: JSON.stringify({
+            customerName: customerName,
+            customerInfo: customerInfoPromptText,
+            budgetSummary: {
+              totalBudgetEok: Number((totalBudgetManwon / 10000).toFixed(2)),
+              cashEok: Number((budgetCash / 100000000).toFixed(2)),
+              loanEok: Number((budgetLoan / 100000000).toFixed(2)),
+              matchMode: matchMode,
+              matchLabel: orderData.budget_match_label || '실거래가 기준',
+            },
+            complexList: workerComplexPayload,
+          }),
+        });
+
+        if (!workerRes.ok) {
+          throw new Error('REAL_REPORT_WORKER_' + workerRes.status);
+        }
+        var wJson = await workerRes.json();
+        if (wJson && wJson.success) {
+          aiResult.userGuide = wJson.userGuide || '';
+          aiResult.complexAnalyses = wJson.complexAnalyses || [];
+          aiResult.predictionsByCode = wJson.predictionsByCode || {};
+          console.log('[Step 3 Engine] Cloudflare Worker 리얼리포트 응답 수신 성공');
         }
       } catch (aiErr) {
-        console.warn('Gemini AI Cloud Function 호출 중 오류 발생, 고품질 폴백 생성:', aiErr);
-        aiResult.userGuide = `${customerName}님의 생애주기(${ageDes}기)와 예산(${totalBudgetManwon.toLocaleString()}만원)에 최적화된 상위 10개 단지 추천 리포트입니다.`;
+        console.warn('Cloudflare Worker 리얼리포트 호출 오류, 폴백 생성:', aiErr);
+        aiResult.userGuide = `${customerName}님의 생애주기(${ageDes}기)와 예산(${(totalBudgetManwon / 10000).toFixed(2)}억원)에 최적화된 상위 ${top10.length}개 단지 추천 리포트입니다.`;
         aiResult.complexAnalyses = top10.map(function (c) {
           return {
+            code: String(c['검색코드'] || ''),
             name: c['아파트명'],
-            analysis: `${c['아파트명']} 1:1 맞춤 분석|||가용 예산 내에서 우수한 입지 가치와 거주 만족도를 누릴 수 있는 단지입니다.|||<ul><li>우수한 가치 총점 (${Number(c['가치 총점']).toFixed(1)}점)</li><li>안정적인 대단지 환경</li></ul>|||<ul><li>주변 호재 및 실거래 추이 모니터링 권장</li></ul>`,
+            analysis: `${c['아파트명']} 1:1 맞춤 분석|||가용 예산 내에서 우수한 입지 가치와 거주 만족도를 누릴 수 있는 단지입니다.|||<ul><li>우수한 가치 총점 (${Number(c['가치 총점']).toFixed(1)}점)</li><li>안정적인 대단지 환경</li></ul>|||<ul><li>실제 매물 호가와 실거래가 괴리 및 주변 호재 추이 확인 권장</li></ul>`,
           };
         });
       } finally {
@@ -681,14 +830,22 @@
       // =========================================================================
       // [7단계: 100%] 리포트 데이터 구성 완료 및 RTDB 보관
       // =========================================================================
-      reportStep(100, '리포트 완성! (100%)', '🎉 고객님만을 위한 1:1 맞춤형 부동산 추천 리포트가 성공적으로 완성되었습니다.');
+      reportStep(100, '리포트 완성! (100%)', '고객님만을 위한 1:1 맞춤형 부동산 추천 리포트가 완성되었습니다.');
 
-      // 각 단지별 등급 및 분석 데이터 바인딩
+      // 각 단지별 등급, 분석 코멘트 및 Private R2 가격예측 시나리오 바인딩
       for (var k = 0; k < top10.length; k++) {
+        var cCode = String(top10[k]['검색코드'] || '');
         top10[k].grade = setGrade_overide(top10[k]['가치 총점']);
         top10[k].custom_grade = setGrade_overide(top10[k].custom_value);
-        if (aiResult.complexAnalyses[k]) {
-          top10[k].ai_analysis = aiResult.complexAnalyses[k].analysis;
+        if (aiResult.predictionsByCode && cCode && aiResult.predictionsByCode[cCode]) {
+          top10[k].prediction = aiResult.predictionsByCode[cCode];
+        }
+        var matchedAnalysis =
+          (aiResult.complexAnalyses || []).find(function (a) {
+            return a && ((a.code && String(a.code) === cCode) || a.name === top10[k]['아파트명']);
+          }) || aiResult.complexAnalyses[k];
+        if (matchedAnalysis && matchedAnalysis.analysis) {
+          top10[k].ai_analysis = matchedAnalysis.analysis;
         }
       }
 
@@ -736,8 +893,8 @@
       );
 
       $('#rpmProgressBar')
-        .removeClass('progress-bar-animated progress-bar-striped bg-success')
-        .addClass('bg-secondary');
+        .removeClass('is-complete')
+        .addClass('is-error');
 
       if (typeof onError === 'function') {
         onError(error);
@@ -877,20 +1034,22 @@
 
     var labels = ['주거', '교통', '인프라', '교육'];
     var data = [lScore, tScore, iScore, eScore];
+    var barColors = ['#5c6b9c', '#5d9382', '#c69c6d', '#7b8794'];
 
     if (Number(tScore) === 0) {
       labels = ['주거', '인프라', '교육'];
       data = [lScore, iScore, eScore];
+      barColors = ['#5c6b9c', '#c69c6d', '#7b8794'];
     }
 
     var colorArray = [];
     var alignArray = [];
     for (var i = 0; i < data.length; i++) {
       if (Number(data[i]) < 85) {
-        colorArray.push('black');
+        colorArray.push('#334155');
         alignArray.push('end');
       } else {
-        colorArray.push('white');
+        colorArray.push('#ffffff');
         alignArray.push('start');
       }
     }
@@ -905,7 +1064,8 @@
         datasets: [
           {
             data: data,
-            backgroundColor: ['#e31939', '#e31939', '#e31939', '#e31939'],
+            backgroundColor: barColors,
+            borderRadius: 5,
             barThickness: 14,
           },
         ],
@@ -920,9 +1080,9 @@
             color: colorArray,
             align: alignArray,
             anchor: 'end',
-            offset: 2,
+            offset: 3,
             textAlign: 'center',
-            font: { weight: 'bold' },
+            font: { weight: '700', size: 11 },
           },
         },
         animation: { duration: 0 },
@@ -931,6 +1091,12 @@
             type: 'linear',
             min: 0,
             max: 100,
+            grid: { color: '#e2e8f0' },
+            ticks: { font: { size: 10 }, color: '#64748b' },
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' }, color: '#334155' },
           },
         },
       },
@@ -947,7 +1113,7 @@
     var todayStr = reportData.todayStr || new Date().toISOString().slice(0, 10);
     var orderData = reportData.orderData || {};
     var top10 = reportData.top10 || [];
-    var userGuide = reportData.userGuide || '';
+    var userGuide = sanitizeNoMiddleDot(reportData.userGuide || '');
     var complexAnalyses = reportData.complexAnalyses || [];
 
     var dateParts = todayStr.split('-');
@@ -1030,13 +1196,34 @@
       var grade = c.grade || setGrade_overide(aptValue);
       var movingTimeKor = c.moving_time_kor || '약 30분';
       var movingIcon = c.moving_method === 'driving' ? 'fa-car-side' : 'fa-van-shuttle';
-      var sUrl = c['sURL'] || 'https://www.realrankus.com';
+      var rawSUrl = String(c['sURL'] || '').trim();
+      var sUrl = rawSUrl ? (/^https?:\/\//i.test(rawSUrl) ? rawSUrl : 'https://' + rawSUrl) : 'https://www.realrankus.com';
 
-      // 평형별 실거래 및 예상도달가격
+      // 평형별 실거래 및 가격예측(GLI 2.0: 현재/낙관/비관 + 예상 도달 날짜) 연계
       var pyListHtml = '';
       var possibleArr = c.possible || [];
+      var predTypes = c.prediction && Array.isArray(c.prediction.types) ? c.prediction.types : [];
       var nowDate = new Date();
       var minDate = new Date('2021-07-30');
+
+      function matchPredTypeForArea(areaLabel) {
+        if (!predTypes.length) return null;
+        var m = String(areaLabel || '').match(/\(([\d.]+)\)/);
+        var excl = m ? Number(m[1]) : 0;
+        if (excl > 0) {
+          var best = predTypes[0];
+          var bestDiff = Infinity;
+          for (var ti = 0; ti < predTypes.length; ti++) {
+            var d = Math.abs(Number(predTypes[ti].excl_m2 || 0) - excl);
+            if (d < bestDiff) {
+              bestDiff = d;
+              best = predTypes[ti];
+            }
+          }
+          return best;
+        }
+        return predTypes[0];
+      }
 
       for (var pIdx = 0; pIdx < possibleArr.length; pIdx++) {
         var pItem = possibleArr[pIdx];
@@ -1045,27 +1232,51 @@
         var comparePrice = Number(pItem[3]) || 0;
         var targetPriceVal = Number(pItem[4]) || 0;
 
-        var targetPriceEok =
-          targetPriceVal > 0
-            ? (targetPriceVal / 10000).toFixed(2) + '억'
-            : (comparePrice / 10000).toFixed(2) + '억';
+        var matchedPred = matchPredTypeForArea(areaText);
+        var targetPriceHtml = '';
 
-        var lastDateStr = salesText.slice(-11, salesText.length - 1);
-        var compareDate = new Date(lastDateStr);
-        var monthDiff = !isNaN(compareDate.getTime())
-          ? Math.ceil((nowDate - compareDate) / (24 * 60 * 60 * 1000 * 30))
-          : 0;
+        if (matchedPred && matchedPred.current && matchedPred.current.total_eok) {
+          var curEok = Number(matchedPred.current.total_eok).toFixed(2) + '억';
+          var curDate = matchedPred.current.target_date ? '(' + matchedPred.current.target_date + ')' : '';
+          var optEok = matchedPred.optimistic && matchedPred.optimistic.total_eok ? Number(matchedPred.optimistic.total_eok).toFixed(2) + '억' : '-';
+          var optDate = matchedPred.optimistic && matchedPred.optimistic.target_date ? '(' + matchedPred.optimistic.target_date + ')' : '';
+          var pesEok = matchedPred.pessimistic && matchedPred.pessimistic.total_eok ? Number(matchedPred.pessimistic.total_eok).toFixed(2) + '억' : '-';
+          var pesDate = matchedPred.pessimistic && matchedPred.pessimistic.target_date ? '(' + matchedPred.pessimistic.target_date + ')' : '';
 
-        var targetPriceKor = `→ 예상도달가격 : ${targetPriceEok}`;
-        if (monthDiff > 12) {
-          if (compareDate < minDate) {
-            targetPriceKor = `<i class="fa-solid fa-triangle-exclamation"></i> → 예상도달가격 예측 정보 부족`;
-          } else {
-            targetPriceKor = `<i class="fa-solid fa-triangle-exclamation"></i> → 예상도달가격 : ${targetPriceEok}`;
+          targetPriceHtml =
+            `<span style="color:#334155; font-size:0.92em;">` +
+            `<strong style="color:#5c6b9c;">현재 ${curEok}${curDate}</strong> / ` +
+            `<strong style="color:#4f8371;">상승장 ${optEok}${optDate}</strong> / ` +
+            `<strong style="color:#a85d5d;">하락장 ${pesEok}${pesDate}</strong>` +
+            `</span>`;
+        } else {
+          var targetPriceEok =
+            targetPriceVal > 0
+              ? (targetPriceVal / 10000).toFixed(2) + '억'
+              : (comparePrice / 10000).toFixed(2) + '억';
+
+          var lastDateStr = salesText.slice(-11, salesText.length - 1);
+          var compareDate = new Date(lastDateStr);
+          var monthDiff = !isNaN(compareDate.getTime())
+            ? Math.ceil((nowDate - compareDate) / (24 * 60 * 60 * 1000 * 30))
+            : 0;
+
+          var targetPriceKor = `→ 예상도달가격 : ${targetPriceEok}`;
+          if (monthDiff > 12) {
+            if (compareDate < minDate) {
+              targetPriceKor = `<i class="fa-solid fa-triangle-exclamation"></i> → 예상도달가격 예측 정보 부족`;
+            } else {
+              targetPriceKor = `<i class="fa-solid fa-triangle-exclamation"></i> → 예상도달가격 : ${targetPriceEok}`;
+            }
           }
+          targetPriceHtml = `<span style="color: #b61313">${targetPriceKor}</span>`;
         }
 
-        pyListHtml += `<div>${areaText} / ${salesText} <span style="color: #b61313">${targetPriceKor}</span></div>`;
+        pyListHtml += `<div><strong>${areaText}</strong> / 실거래 ${salesText} <span style="margin-left:4px;">${targetPriceHtml}</span></div>`;
+      }
+
+      if (possibleArr.length > 0) {
+        pyListHtml += `<div style="grid-column:1/-1; font-size:0.78em; color:#64748b; margin-top:2px;">위 가격은 국토교통부 최근 실거래가 및 리얼랭커스 가격예측 기준이며, 실제 시장 호가는 시장 상황 및 매물 조건에 따라 높거나 낮게 형성될 수 있습니다.</div>`;
       }
 
       var pyMultiColClass = possibleArr.length >= 4 ? 'py_multi_col' : '';
@@ -1076,10 +1287,10 @@
         (complexAnalyses[i] && complexAnalyses[i].analysis) ||
         `${aptName} 맞춤형 분석|||우수한 입지 밸런스를 갖춘 추천 단지입니다.|||<ul><li>우수한 가치 총점 (${aptValue.toFixed(1)}점)</li></ul>|||<ul><li>실거래 추이 확인 권장</li></ul>`;
       var aiParts = String(rawAi).replace(/\n/g, '').split('|||');
-      var aiHeadline = aiParts[0] || `${aptName} 1:1 입지 브리핑`;
-      var aiStory = aiParts[1] || '';
-      var aiStrength = aiParts[2] || '';
-      var aiWeakness = aiParts[3] || '';
+      var aiHeadline = sanitizeNoMiddleDot(aiParts[0] || `${aptName} 1:1 입지 브리핑`);
+      var aiStory = sanitizeNoMiddleDot(aiParts[1] || '');
+      var aiStrength = sanitizeNoMiddleDot(aiParts[2] || '');
+      var aiWeakness = sanitizeNoMiddleDot(aiParts[3] || '');
 
       complexHtml += `
         <div class="report_apt">
@@ -1098,7 +1309,7 @@
             <div class="complex_score">
               <div class="graph"><canvas id="user_complex_score_${i}"></canvas></div>
               <div class="report_info">
-                <a href="${sUrl}" target="_blank"><div class="complex_QR" id="user_complex_QR_${i}"></div></a>
+                <a class="complex_QR_link" href="${sUrl}" target="_blank" rel="noopener noreferrer" onclick="window.open(this.href, '_blank', 'noopener,noreferrer'); return false;"><div class="complex_QR" id="user_complex_QR_${i}"></div></a>
                 <div class="complex_QR_notice">
                   <ul>
                     <li>입지 점수의 분석 결과는 리얼랭커스 QR코드를 통해 확인할 수 있습니다.</li>
@@ -1112,9 +1323,9 @@
           <div class="complex_comment">
             <div class="complex_headline" id="user_complex_headline_${i}">${aiHeadline}</div>
             <div class="complex_content" id="user_complex_story_${i}">${aiStory}</div>
-            <div class="complex_strength">이 단지의 강점은요,</div>
+            <div class="complex_strength">단지의 장점</div>
             <div class="complex_content" id="user_complex_strength_${i}">${aiStrength}</div>
-            <div class="complex_weakness">고려할 점은요,</div>
+            <div class="complex_weakness">고려할 점</div>
             <div class="complex_content" id="user_complex_weakness_${i}">${aiWeakness}</div>
           </div>
         </div>
@@ -1143,11 +1354,15 @@
     // 5. 맺음말 (End of Document)
     var eodTopHtml = `
       <div>
-        <ul>
-          <li>리얼랭커스의 추천 보고 결과는 투자지표가 아니며, 투자 판단에 대한 모든 책임은 본인에게 있습니다.</li>
-          <li>보고서의 모든 결과는 발행일 기준으로 설정된 내용이며, 정책 또는 사회적 상황의 변화를 반영하지 않습니다.</li>
-          <li>예상도달가격은 달러와 원화의 총 통화량과 상승률을 반영하여 산출됩니다.</li>
-          <li>보고서의 추천 결과는 최대 10개까지 표시됩니다.</li>
+        <div style="font-size:0.95em; font-weight:800; color:#0f172a; margin-bottom:8px;">이용 안내 및 면책 고지</div>
+        <ul style="margin:0; padding-left:18px;">
+          <li>리얼랭커스의 추천 보고 결과는 투자 권유나 수익 보장이 아니며, 최종 매수/매도 및 계약 체결에 대한 모든 판단과 책임은 이용자 본인에게 있습니다.</li>
+          <li>본 리포트의 분석 수치 및 예상 도달 가격은 발행일로부터 30일(또는 차기 월간 데이터 갱신 시점)까지 유효한 참고 자료입니다.</li>
+          <li>보고서의 모든 결과는 발행일 기준으로 작성되었으며, 발행 이후 발생하는 부동산 정책, 대출 규제, 금리, 세제 또는 사회적 상황의 변화를 반영하지 않습니다.</li>
+          <li>단지 선정 및 가격은 국토교통부 최근 실거래가와 리얼랭커스 가격예측(현재, 상승장, 하락장) 기준이며, 실제 매물 호가는 시장 상황에 따라 실거래가보다 높거나 낮게 형성될 수 있습니다.</li>
+          <li>실제 매물의 권리관계, 등기부등본, 건물 하자, 관리비 및 재건축 분담금 등은 반드시 현장 답사와 전문가 확인을 거쳐 최종 판단하시기 바랍니다.</li>
+          <li>대중교통 이동시간은 직선거리 기반 추정치이며, 자차 이동시간은 실제 도로 교통 상황에 따라 차이가 발생할 수 있습니다. 추천 단지는 최대 10개까지 표시됩니다.</li>
+          <li>본 리포트의 저작권은 리얼랭커스에 있으며, 무단 복제, 재배포 및 상업적 이용을 금합니다.</li>
         </ul>
       </div>
     `;
@@ -1182,10 +1397,11 @@
         item['학군총점']
       );
 
-      var qrUrl = item['sURL'] || 'https://www.realrankus.com';
-      var qrImgSrc = 'https://quickchart.io/qr?text=' + encodeURIComponent(qrUrl);
+      var rawQrUrl = String(item['sURL'] || '').trim();
+      var qrUrl = rawQrUrl ? (/^https?:\/\//i.test(rawQrUrl) ? rawQrUrl : 'https://' + rawQrUrl) : 'https://www.realrankus.com';
+      var qrImgSrc = 'https://quickchart.io/qr?size=260&margin=1&text=' + encodeURIComponent(qrUrl);
       $('#' + qrDivId).html(
-        `<img src="${qrImgSrc}" height="90px" crossorigin="anonymous" /><br>${todayStr}`
+        `<img src="${qrImgSrc}" width="84" height="84" style="display:block;width:84px;height:84px;" crossorigin="anonymous" /><span class="complex_QR_date">${todayStr}</span>`
       );
     }
   }
@@ -1268,6 +1484,7 @@
         법정동주소: c['법정동주소'] || '',
         도로명주소: c['도로명주소'] || '',
         '가치 총점': c['가치 총점'] || 0,
+        prediction: c.prediction || null,
         주거총점: c['주거총점'] || 0,
         교통총점: c['교통총점'] || 0,
         인프라총점: c['인프라총점'] || 0,
@@ -1351,9 +1568,9 @@
     }
 
     $('#reportStorageStatusBadge')
-      .removeClass('bg-secondary')
-      .addClass('bg-success')
-      .html('<i class="fa-solid fa-cloud-check me-1"></i>내 보관함 자동 저장 완료');
+      .removeClass('badge bg-secondary bg-success')
+      .addClass('rr-storage-status-text')
+      .html('<span class="rr-archive-link-slot">내 보관함</span> 자동 저장 완료');
   }
 
   /**
@@ -1478,7 +1695,7 @@
    * - Page 3 ~ N+2: 추천 단지 1번 ~ 10번 (.report_apt 각각 1페이지, 모든 단지 페이지의 박스 가로 크기 190mm로 100% 동일)
    * - 마지막 별도 Page: 감사합니다 / 리얼랭커스 맺음말 (#user_end_of_document)
    */
-  async function buildReportPdfPerPage() {
+  async function buildReportPdfPerPage(onPageProgress) {
     var JsPDFClass =
       (window.jspdf && window.jspdf.jsPDF) ||
       window.jsPDF ||
@@ -1491,6 +1708,23 @@
     var viewerBody = document.getElementById('reportViewerBody');
     var prevScrollTop = viewerBody ? viewerBody.scrollTop : 0;
     if (viewerBody) viewerBody.scrollTop = 0;
+
+    // 인쇄/PDF 캡처 시에만 Chart.js 해상도 3배 임시 상향 (화면 시인성 유지)
+    function setAllUserChartsDpr(dprValue) {
+      for (var cid in userReportCharts) {
+        if (!Object.prototype.hasOwnProperty.call(userReportCharts, cid)) continue;
+        var ch = userReportCharts[cid];
+        if (!ch || !ch.options) continue;
+        try {
+          ch.options.devicePixelRatio = dprValue;
+          ch.resize();
+          ch.update('none');
+        } catch (e) {}
+      }
+    }
+
+    var nativeDpr = window.devicePixelRatio || 1;
+    setAllUserChartsDpr(4);
 
     try {
       var pdf = new JsPDFClass({
@@ -1518,6 +1752,10 @@
       var pageW = 210;
       var pageH = 297;
 
+      if (typeof onPageProgress === 'function') {
+        onPageProgress(5);
+      }
+
       for (var idx = 0; idx < pageNodes.length; idx++) {
         var item = pageNodes[idx];
         var targetEl = item.el;
@@ -1528,31 +1766,59 @@
         }
 
         var marginX = item.fullBleed ? 0 : 10;
-        var marginY = item.fullBleed ? 0 : 10;
+        var marginY = 14;
         var maxW = pageW - marginX * 2; // 190mm (일반/단지 페이지) 또는 210mm (표지/맺음말)
-        var maxH = pageH - marginY * 2; // 277mm (일반/단지 페이지) 또는 297mm (표지/맺음말)
+        var maxH = pageH - marginY * 2; // 269mm (전 페이지 머리글/바닥글 공간 확보)
 
         var restoreFn = null;
         var prevEodBorder = '';
         var prevEodMinH = '';
         var prevEodH = '';
+        var prevCoverBorder = '';
+        var prevCoverMinH = '';
+        var prevCoverH = '';
+        var qrLinkMeta = null;
 
-        if (item.type === 'apt') {
+        if (item.type === 'cover') {
+          prevCoverBorder = targetEl.style.borderBottom;
+          prevCoverMinH = targetEl.style.minHeight;
+          prevCoverH = targetEl.style.height;
+          targetEl.style.borderBottom = 'none';
+          targetEl.style.minHeight = '1020px';
+          targetEl.style.height = '1020px';
+        } else if (item.type === 'apt') {
           // 가로 폭 730px 기준 A4 1페이지 최대 허용 픽셀 높이 (~1064px)
           var maxDomH = Math.floor(730 * (maxH / maxW));
           restoreFn = fitAptBoxHeightKeepingWidth(targetEl, maxDomH);
+
+          // QR 코드 클릭 링크 좌표 사전 측정 (fit 적용 상태 기준)
+          var qrAnchor = targetEl.querySelector('a.complex_QR_link, .report_info a[href]');
+          if (qrAnchor && qrAnchor.href) {
+            var tRect = targetEl.getBoundingClientRect();
+            var qRect = qrAnchor.getBoundingClientRect();
+            if (tRect.width > 0 && tRect.height > 0 && qRect.width > 0 && qRect.height > 0) {
+              qrLinkMeta = {
+                url: qrAnchor.href,
+                rx: (qRect.left - tRect.left) / tRect.width,
+                ry: (qRect.top - tRect.top) / tRect.height,
+                rw: qRect.width / tRect.width,
+                rh: qRect.height / tRect.height,
+              };
+            }
+          }
         } else if (item.type === 'eod') {
-          // 마지막 페이지(감사합니다, 리얼랭커스)는 점선 제거 및 A4 전체 페이지 비율(794 x 1122)로 보정하여 별도 1페이지 구성
+          // 마지막 페이지(Disclaimer 상단 고정 + 감사합니다 중앙 + 서명 하단)
           prevEodBorder = targetEl.style.borderTop;
           prevEodMinH = targetEl.style.minHeight;
           prevEodH = targetEl.style.height;
           targetEl.style.borderTop = 'none';
-          targetEl.style.minHeight = '1122px';
-          targetEl.style.height = '1122px';
+          targetEl.style.minHeight = '1020px';
+          targetEl.style.height = '1020px';
         }
 
+        var captureScale = item.type === 'apt' ? 4 : 3;
         var canvas = await html2canvas(targetEl, {
-          scale: 2,
+          scale: captureScale,
           useCORS: true,
           allowTaint: false,
           backgroundColor: '#ffffff',
@@ -1577,13 +1843,20 @@
         if (restoreFn) {
           restoreFn();
         }
+        if (item.type === 'cover') {
+          targetEl.style.borderBottom = prevCoverBorder;
+          targetEl.style.minHeight = prevCoverMinH;
+          targetEl.style.height = prevCoverH;
+        }
         if (item.type === 'eod') {
           targetEl.style.borderTop = prevEodBorder;
           targetEl.style.minHeight = prevEodMinH;
           targetEl.style.height = prevEodH;
         }
 
-        var imgData = canvas.toDataURL('image/jpeg', 0.96);
+        var usePng = item.type === 'apt';
+        var imgData = usePng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.98);
+        var imgFmt = usePng ? 'PNG' : 'JPEG';
 
         // [핵심] 모든 아파트 단지 페이지(type === 'apt')는 가로 크기(renderW)를 maxW(190mm)로 100% 동일하게 고정!
         var renderW = maxW;
@@ -1602,11 +1875,69 @@
         var offsetX = item.type === 'apt' ? marginX : marginX + (maxW - renderW) / 2;
         var offsetY = marginY;
 
-        pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderW, renderH, undefined, 'FAST');
+        pdf.addImage(imgData, imgFmt, offsetX, offsetY, renderW, renderH, undefined, 'FAST');
+
+        // PDF 내 QR 코드 영역에 실제 클릭 가능한 URI 링크 주석 삽입
+        if (qrLinkMeta && typeof pdf.link === 'function') {
+          var linkX = offsetX + qrLinkMeta.rx * renderW;
+          var linkY = offsetY + qrLinkMeta.ry * renderH;
+          var linkW = qrLinkMeta.rw * renderW;
+          var linkH = qrLinkMeta.rh * renderH;
+          pdf.link(linkX, linkY, linkW, linkH, { url: qrLinkMeta.url });
+        }
+
+        // 머리글 / 바닥글 (첫 페이지·마지막 페이지 포함 전 페이지 적용) + 워터마크 (본문 페이지)
+        try {
+          // 1) 상단 머리글
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text('REALRANKUS REAL REPORT', 10, 8.2);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setTextColor(148, 163, 184);
+          pdf.text('www.realrankus.com', 200, 8.2, { align: 'right' });
+          pdf.setDrawColor(203, 213, 225);
+          pdf.setLineWidth(0.2);
+          pdf.line(10, 10.2, 200, 10.2);
+
+          // 2) 하단 바닥글
+          pdf.setDrawColor(226, 232, 240);
+          pdf.setLineWidth(0.2);
+          pdf.line(10, 286.5, 200, 286.5);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(7);
+          pdf.setTextColor(148, 163, 184);
+          pdf.text('© REALRANKUS / Quantitative Real Estate Analysis Report', 10, 291.2);
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(71, 85, 105);
+          pdf.text((idx + 1) + ' / ' + pageNodes.length, 200, 291.2, { align: 'right' });
+
+          // 3) 중앙 대각선 워터마크 (본문 페이지)
+          if (!item.fullBleed && typeof pdf.saveGraphicsState === 'function' && typeof pdf.GState === 'function') {
+            pdf.saveGraphicsState();
+            pdf.setGState(new pdf.GState({ opacity: 0.055 }));
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(54);
+            pdf.setTextColor(15, 23, 42);
+            pdf.text('REALRANKUS', 105, 165, { align: 'center', angle: 32 });
+            pdf.restoreGraphicsState();
+          }
+        } catch (wmErr) {}
+
+        if (typeof onPageProgress === 'function' && pageNodes.length > 0) {
+          var pct = Math.min(99, Math.round(((idx + 1) / pageNodes.length) * 100));
+          onPageProgress(pct);
+        }
+      }
+
+      if (typeof onPageProgress === 'function') {
+        onPageProgress(100);
       }
 
       return pdf;
     } finally {
+      setAllUserChartsDpr(nativeDpr);
       if (viewerBody) viewerBody.scrollTop = prevScrollTop;
     }
   }
@@ -1689,24 +2020,34 @@
 
     var reportData = window.lastGeneratedReportData || {};
     var customerName = reportData.customerName || '고객';
-    var todayStr = (reportData.todayStr || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
-    var fileName = `${customerName}님을_위한_리얼랭커스_추천보고서_${todayStr}.pdf`;
+    var now = new Date();
+    var tsStr =
+      now.getFullYear().toString() +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      String(now.getDate()).padStart(2, '0') +
+      '_' +
+      String(now.getHours()).padStart(2, '0') +
+      String(now.getMinutes()).padStart(2, '0') +
+      String(now.getSeconds()).padStart(2, '0');
+    var fileName = `${customerName}님을_위한_리얼랭커스_추천보고서_${tsStr}.pdf`;
 
     var $btn = $('#btnDownloadReportPdf');
     var origHtml = $btn.html();
-    $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i>단지별 PDF 생성 중...');
-
-    if (typeof toastMessage === 'function') {
-      toastMessage('📄 단지별 1페이지 A4 고해상도 PDF를 생성 중입니다. 잠시만 기다려 주세요...', 4000);
-    }
+    var updatePdfBtnProgress = function (pct) {
+      var p = Math.max(0, Math.min(100, Number(pct) || 0));
+      $btn
+        .prop('disabled', true)
+        .html('<span class="rr-btn-spinner" aria-hidden="true"></span><span>PDF 생성중...' + p + '%</span>');
+    };
+    updatePdfBtnProgress(0);
 
     try {
-      var pdfDoc = await buildReportPdfPerPage();
+      var pdfDoc = await buildReportPdfPerPage(updatePdfBtnProgress);
       if (pdfDoc) {
         pdfDoc.save(fileName);
         $btn.prop('disabled', false).html(origHtml);
         if (typeof toastMessage === 'function') {
-          toastMessage('🎉 단지별 1페이지 PDF 파일 다운로드가 완료되었습니다!', 3000);
+          toastMessage('단지별 1페이지 PDF 파일 다운로드가 완료되었습니다.', 3000);
         }
         return;
       }
@@ -1728,7 +2069,7 @@
         await html2pdf().set(options).from(element).save();
         $btn.prop('disabled', false).html(origHtml);
         if (typeof toastMessage === 'function') {
-          toastMessage('🎉 PDF 파일 다운로드가 완료되었습니다!', 3000);
+          toastMessage('PDF 파일 다운로드가 완료되었습니다.', 3000);
         }
         return;
       }
@@ -1761,11 +2102,28 @@
     // 현재 Chart.js 캔버스들을 이미지 데이터 URL로 추출하여 인쇄창에 그대로 주입
     var canvasDataMap = {};
     var top10 = reportData.top10 || [];
+    var prevNativeDpr = window.devicePixelRatio || 1;
     for (var i = 0; i < top10.length; i++) {
-      var cEl = document.getElementById('user_complex_score_' + i);
+      var cidKey = 'user_complex_score_' + i;
+      var chInst = userReportCharts[cidKey];
+      if (chInst && chInst.options) {
+        try {
+          chInst.options.devicePixelRatio = 4;
+          chInst.resize();
+          chInst.update('none');
+        } catch (e) {}
+      }
+      var cEl = document.getElementById(cidKey);
       if (cEl && cEl.toDataURL) {
         try {
-          canvasDataMap['user_complex_score_' + i] = cEl.toDataURL('image/png');
+          canvasDataMap[cidKey] = cEl.toDataURL('image/png', 1.0);
+        } catch (e) {}
+      }
+      if (chInst && chInst.options) {
+        try {
+          chInst.options.devicePixelRatio = prevNativeDpr;
+          chInst.resize();
+          chInst.update('none');
         } catch (e) {}
       }
     }
@@ -1782,6 +2140,7 @@
       <head>
         <meta charset="utf-8" />
         <title>${docTitle}</title>
+        <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -1791,7 +2150,7 @@
             margin: 0;
             padding: 0;
             background: #fff;
-            font-family: 'Spoqa Han Sans Neo', sans-serif;
+            font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
             color: #111;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -1801,14 +2160,14 @@
             margin: 0 auto;
             background: #fff;
           }
-          hr { border: 1px solid #aaa; margin: 16px 0; }
-          .reportFocus { font-weight: 700; color: #0820a8; }
+          hr { border: none; border-top: 1px solid #e2e8f0; margin: 16px 0; }
+          .reportFocus { font-weight: 700; color: #312e81; }
           #user_cover_page {
             width: 100%;
-            height: 275mm;
+            height: 252mm;
             display: grid;
             grid-template-rows: 1fr 2.2fr 1fr;
-            padding: 40px 35px;
+            padding: 32px 35px;
             box-sizing: border-box;
             page-break-after: always;
             break-after: page;
@@ -1833,7 +2192,7 @@
           }
           #user_consulting_note_wrapper {
             margin: 16px 0; padding: 18px; background: #f8fafc;
-            border-left: 4px solid #0820a8; border-radius: 6px;
+            border: 1px solid #e2e8f0; border-radius: 6px;
           }
           #user_consulting_note_title { font-size: 1.2em; font-weight: 700; font-style: italic; margin-bottom: 10px; color: #162235; }
           #user_consulting_note { font-size: 0.94em; line-height: 1.6em; color: #334155; }
@@ -1846,7 +2205,7 @@
             page-break-after: always; break-after: page;
             page-break-inside: avoid; break-inside: avoid;
           }
-          .report_apt_name { font-weight: 700; font-size: 1.18em; color: #a80808; margin-bottom: 6px; }
+          .report_apt_name { font-weight: 800; font-size: 1.18em; color: #0f172a; margin-bottom: 6px; }
           .aptYear { font-size: 0.82em; color: #64748b; font-weight: 500; }
           .report_apt_info {
             display: grid; grid-template-columns: 28px 1fr; row-gap: 4px;
@@ -1867,7 +2226,9 @@
           .complex_score { display: grid; row-gap: 6px; }
           .complex_score .graph { height: 145px; width: 100%; }
           .report_info { display: grid; grid-template-columns: 95px 1fr; column-gap: 10px; border-top: 1px solid #ddd; padding-top: 6px; align-items: center; }
-          .complex_QR { text-align: center; font-size: 0.7em; }
+          .complex_QR { text-align: center; font-size: 0.7em; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+          .complex_QR_link { text-decoration: none !important; color: #334155 !important; display: inline-flex; flex-direction: column; align-items: center; }
+          .complex_QR_date { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: #334155 !important; text-decoration: none !important; }
           .complex_QR_notice { font-size: 0.72em; color: #666; line-height: 1.38; }
           .complex_QR_notice ul { padding-left: 16px; margin-bottom: 0; }
           .complex_comment { font-size: 0.88em; color: #333; margin-top: 6px; }
@@ -1878,19 +2239,90 @@
           .complex_strength, .complex_weakness { font-size: 0.95em; font-weight: 700; margin-top: 8px; margin-bottom: 4px; color: #1e293b; }
           .complex_content { line-height: 1.54em; margin-bottom: 6px; font-size: 0.92em; }
           #user_end_of_document {
-            width: 100%; height: 275mm; display: grid; grid-template-rows: 1fr 3fr 1fr;
-            padding: 40px 35px; box-sizing: border-box; page-break-before: always; break-before: page;
+            width: 100%; height: 252mm; display: grid; grid-template-rows: auto 1fr auto;
+            padding: 20px 30px; box-sizing: border-box; page-break-before: always; break-before: page;
           }
-          #user_eod_top { font-size: 0.92em; color: #475569; line-height: 1.75; text-align: left; }
-          #user_eod_middle { font-size: 2.5em; font-weight: 900; text-align: center; display: grid; align-content: center; justify-content: center; }
-          #user_eod_bottom { display: grid; align-items: end; text-align: center; margin-bottom: 40px; }
-          @page { size: A4 portrait; margin: 8mm; }
+          #user_eod_top { font-size: 0.84em; color: #475569; line-height: 1.68; text-align: left; align-self: start; }
+          #user_eod_middle { font-size: 2.4em; font-weight: 900; text-align: center; display: grid; align-content: center; justify-content: center; }
+          #user_eod_bottom { display: grid; align-items: end; text-align: center; margin-bottom: 16px; }
+          .rr-print-watermark { display: none; }
+          @page {
+            size: A4 portrait;
+            margin: 20mm 10mm 20mm 10mm;
+            @top-left {
+              content: "REALRANKUS REAL REPORT";
+              font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+              font-size: 8pt;
+              font-weight: 700;
+              color: #64748b;
+              letter-spacing: 0.04em;
+              vertical-align: top;
+              padding-top: 6mm;
+              padding-bottom: 3pt;
+              margin-bottom: 6mm;
+              border-bottom: 0.5pt solid #cbd5e1;
+            }
+            @top-right {
+              content: "www.realrankus.com";
+              font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+              font-size: 8pt;
+              font-weight: 600;
+              color: #94a3b8;
+              vertical-align: top;
+              padding-top: 6mm;
+              padding-bottom: 3pt;
+              margin-bottom: 6mm;
+              border-bottom: 0.5pt solid #cbd5e1;
+            }
+            @bottom-left {
+              content: "© REALRANKUS / 본 리포트는 참고용 정량 분석 자료입니다.";
+              font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+              font-size: 7.5pt;
+              color: #94a3b8;
+              vertical-align: bottom;
+              padding-top: 3pt;
+              padding-bottom: 6mm;
+              margin-top: 6mm;
+              border-top: 0.5pt solid #e2e8f0;
+            }
+            @bottom-right {
+              content: counter(page) " / " counter(pages);
+              font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+              font-size: 8pt;
+              font-weight: 700;
+              color: #475569;
+              vertical-align: bottom;
+              padding-top: 3pt;
+              padding-bottom: 6mm;
+              margin-top: 6mm;
+              border-top: 0.5pt solid #e2e8f0;
+            }
+          }
           @media print {
             #printActionHeader { display: none !important; }
+            .rr-print-watermark {
+              display: flex !important;
+              position: fixed !important;
+              inset: 0 !important;
+              align-items: center !important;
+              justify-content: center !important;
+              pointer-events: none !important;
+              z-index: 9999 !important;
+            }
+            .rr-print-watermark span {
+              font-size: 62px !important;
+              font-weight: 900 !important;
+              letter-spacing: 0.2em !important;
+              color: rgba(15, 23, 42, 0.055) !important;
+              transform: rotate(-32deg) !important;
+              white-space: nowrap !important;
+              user-select: none !important;
+            }
           }
         </style>
       </head>
       <body>
+        <div class="rr-print-watermark" aria-hidden="true"><span>REALRANKUS</span></div>
         <div id="printActionHeader" style="position: sticky; top: 0; z-index: 999; background: #162235; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center;">
           <div><strong>🖨️ 인쇄 / PDF로 저장</strong> (인쇄 대상에서 <strong>'PDF로 저장'</strong>을 선택하시면 초고화질 원본 PDF로 저장됩니다)</div>
           <button onclick="window.print()" style="background: #E43B46; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer;">지금 인쇄 / PDF 저장</button>

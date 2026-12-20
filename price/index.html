@@ -124,7 +124,7 @@
   <script src="../js/kakao_sendtome.js" type="text/javascript"></script>
   <script src="../js/notice_aptrank.js?v=20261103_1" type="text/javascript"></script>
   <script src="../js/ad_aptrank_price.js?v=20261218_05" type="text/javascript"></script>
-  <script src="../js/request_report.js" type="text/javascript"></script>
+  <script src="../js/request_report.js?v=20261220_13" type="text/javascript"></script>
 
   <link href="../css/style_common.css" rel="stylesheet" />
   <link href="../css/style_price.css?v=20261218_05" rel="stylesheet" />
@@ -1603,7 +1603,7 @@
         for (var i = 0; i < itemNum; i++) {
           addon_html = ""
 
-          if (i == 1) { $('#dataList').append(report_banner_html); }
+          if (i == 1 && typeof window.isRealRankusAdminUser === 'function' && window.isRealRankusAdminUser() && report_banner_html) { $('#dataList').append(report_banner_html); }
 
           deal_count = itemNum
           for (var j = 0; j < sep_array.length; j++) {
@@ -2815,7 +2815,7 @@
 
             popMsg = "'" + "전체시도" + "'" + " 거래량 정보가 복사되었습니다."
 
-            if (i == 1) { $('#dataList').append(report_banner_html); }
+            if (i == 1 && typeof window.isRealRankusAdminUser === 'function' && window.isRealRankusAdminUser() && report_banner_html) { $('#dataList').append(report_banner_html); }
             $('#dataList').append(addon_html);
 
             //scrollTo(0, lastScrollY_d00)
@@ -2977,7 +2977,7 @@
             popMsg = "'" + regionName + "'" + " 거래량 정보가 복사되었습니다."
 
             $('#dataList').append(addon_html);
-            if ((regCode.split("_")).length == 2) { $('#dataList').append(report_banner_html); }
+            if ((regCode.split("_")).length == 2 && typeof window.isRealRankusAdminUser === 'function' && window.isRealRankusAdminUser() && report_banner_html) { $('#dataList').append(report_banner_html); }
           }
         }
       }

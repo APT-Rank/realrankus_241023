@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-20: 전략 리포트 임베드용 clean/daytime=1 정오(12:30) 고정 모드 및 동호수 hover/클릭 비활성화(__COMPLEX3D_FORCE_DAYTIME, __COMPLEX3D_DISABLE_PICK) 추가
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: upgrade to procedural PBR facades (day/sunset/night), IBL env maps, and 3D rooftop modeling / guard syncArchitecturalTimeTextures before PBR materials initialize / add DEM terrain normal map, anisotropy, and context building PBR/Fake-AO/skirts / remove diagonal rooftop grid/facade mapping on apartments and surrounding buildings / align rooftop parapets/penthouse to per-line max floors on stepped buildings and fix 1-floor facade UV / normalize arc-length side UVs, vary night window lights, and unify seamless loading screen / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
  * - 2026-12-08: add infra labels toggle, normal map text toggle, and mobile dong/infra label toggles
@@ -1183,7 +1187,9 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   scene.add(sunLight.target);
 
   var now = new Date();
-  var currentHour = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+  var __c3dQs = new URLSearchParams(window.location.search || '');
+  var __c3dForceDaytime = Boolean(window.__COMPLEX3D_FORCE_DAYTIME) || __c3dQs.get('daytime') === '1' || __c3dQs.get('clean') === '1';
+  var currentHour = __c3dForceDaytime ? 12.5 : (now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600);
   var currentSeason = 'equinox';
   var isNightMode = false;
   var currentWireframeHex = 0x1e293b;
@@ -6825,6 +6831,10 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
   container.addEventListener('mousemove', onMouseMove);
 
   function checkHover() {
+    if (window.__COMPLEX3D_DISABLE_PICK) {
+      if (tooltip) tooltip.style.display = 'none';
+      return;
+    }
     // ★ 창밖 조망 모드에서는 다른 동/층 호버, 롤오버, 툴팁 일체 차단 ★
     if (isPOVMode && currentPOVSubMode === 'outward') {
       if (hoveredFloor) {
@@ -7904,6 +7914,7 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       try { e.target.releasePointerCapture(e.pointerId); } catch (err) {}
     }
     isDraggingPOVLook = false;
+    if (window.__COMPLEX3D_DISABLE_PICK) return;
     // ★ 창밖 조망 시 다른 동/층 클릭 일체 차단 (단, 태양 궤적 노드 클릭은 지원) ★
     if (isPOVMode && currentPOVSubMode === 'outward') {
       var dx = e.clientX - pointerDownInfo.x;

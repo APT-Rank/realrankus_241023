@@ -2392,14 +2392,52 @@
       margin-top: 2px;
       flex-shrink: 0;
     }
+
+    /* 리포트 임베드 전용 클린 모드 (?clean=1): 타이틀, 콘트롤패널, 바텀시트, 툴바, HUD 숨김 */
+    body.is-report-clean .top-bar,
+    body.is-report-clean .control-panel,
+    body.is-report-clean .nav-toolbar,
+    body.is-report-clean .map-controls,
+    body.is-report-clean .capture-floating-btn,
+    body.is-report-clean .dir-info-panel,
+    body.is-report-clean .pov-fov-floating-bar,
+    body.is-report-clean .mobile-sheet-header,
+    body.is-report-clean .bottom-hint,
+    body.is-report-clean .cardinal-indicator,
+    body.is-report-clean .compass-container,
+    body.is-report-clean .sun-tracker-hud,
+    body.is-report-clean .sun-tracker-card,
+    body.is-report-clean .sun-tracker,
+    body.is-report-clean #sun-tracker-hud,
+    body.is-report-clean #sun-tracker-card,
+    body.is-report-clean #sun-screen-tracker,
+    body.is-report-clean #dong-selection-panel {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
   </style>
 
   <script src="./js/three.min.js"></script>
   <script src="./js/OrbitControls.js?v=20261214_01"></script>
   <script src="./js/regions_map.js?v=20261111_0835"></script>
-  <script src="./js/complex_3d_view.js?v=20261220_0095"></script>
+  <script src="./js/complex_3d_view.js?v=20261220_0098"></script>
 </head>
 <body>
+  <script>
+    (function () {
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        if (qs.get("clean") === "1") {
+          document.body.classList.add("is-report-clean");
+          window.__COMPLEX3D_DISABLE_PICK = true;
+        }
+        if (qs.get("daytime") === "1" || qs.get("clean") === "1") {
+          window.__COMPLEX3D_FORCE_DAYTIME = true;
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- 부모 모달 로더(#complex3d_modal_loader)와 동일한 디자인의 3D 로딩 오버레이 -->
   <div id="loading-overlay">
@@ -3252,6 +3290,15 @@
           }
           updateComplexViewTimeSliderGradient();
           syncTimeSliderNightThumb(parseFloat(timeSlider.value));
+
+          try {
+            if (window.__COMPLEX3D_FORCE_DAYTIME) {
+              timeSlider.value = '12.5';
+              updateTimeDisplay(12.5);
+              syncTimeSliderNightThumb(12.5);
+              viewInstance.setTime(12.5);
+            }
+          } catch (e) {}
 
           timeSlider.addEventListener('input', function (e) {
             var h = parseFloat(e.target.value);
