@@ -2125,14 +2125,14 @@
               x: { min: "original", max: "original", minRange: 6 }
             },
             pan: {
-              enabled: true,
+              enabled: !isChartLocked,
               mode: "x",
               threshold: 5,
               onPanComplete: function (c) { syncPredZoomResetBtn(c.chart); }
             },
             zoom: {
-              wheel: { enabled: true, speed: 0.12 },
-              pinch: { enabled: true },
+              wheel: { enabled: !isChartLocked, speed: 0.12 },
+              pinch: { enabled: !isChartLocked },
               drag: { enabled: false },
               mode: "x",
               onZoomComplete: function (c) { syncPredZoomResetBtn(c.chart); }
