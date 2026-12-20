@@ -1148,6 +1148,9 @@ table.data-table tbody tr:hover {
     align-items: center;
     gap: 8px;
     font-size: 11.5px;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
   }
 
   .status-meta > span {
@@ -1157,12 +1160,11 @@ table.data-table tbody tr:hover {
     white-space: nowrap;
   }
 
-  .status-meta .btn-primary-sm,
   #btnRefreshAll,
   #btnRefreshGrowth,
   #btnRefreshMembers,
   #btnRefreshComments {
-    display: inline-flex !important;
+    margin-left: auto;
     flex-shrink: 0;
     white-space: nowrap;
   }
@@ -1303,12 +1305,9 @@ table.data-table tbody tr:hover {
 }
 
 @media (max-width: 400px) {
+  #btnRefreshAll .refresh-label,
   #btnApplyRange i {
     display: none;
-  }
-
-  #btnRefreshAll .refresh-label {
-    display: inline !important;
   }
 
   @media (max-width: 480px) {
