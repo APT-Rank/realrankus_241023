@@ -2052,9 +2052,10 @@
             borderWidth: 1.9,
             fill: false,
             tension: 0.42,
+            clip: { left: 0, top: 8, right: 10, bottom: 8 },
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
-              return (rel === optSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
+              return (rel === optSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
             },
             pointBackgroundColor: "#e43b46",
             pointBorderColor: "#ffffff",
@@ -2068,9 +2069,10 @@
             borderWidth: 2.2,
             fill: false,
             tension: 0.42,
+            clip: { left: 0, top: 8, right: 10, bottom: 8 },
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
-              return (rel === curSolidSteps || c.dataIndex === branchEndIdx) ? 3.8 : 0;
+              return (rel === curSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.8 : 0;
             },
             pointBackgroundColor: "#0f172a",
             pointBorderColor: "#ffffff",
@@ -2084,9 +2086,10 @@
             borderWidth: 1.9,
             fill: false,
             tension: 0.42,
+            clip: { left: 0, top: 8, right: 10, bottom: 8 },
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
-              return (rel === pesSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
+              return (rel === pesSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
             },
             pointBackgroundColor: "#2563eb",
             pointBorderColor: "#ffffff",
