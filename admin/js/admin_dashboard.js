@@ -658,15 +658,42 @@
     summaryEl.textContent = dateLabel + " / " + svcLabel;
   }
 
-  function setMobileFilterSheetOpen(open) {
+  let _mobileFilterSheetHistoryPushed = false;
+
+  function setMobileFilterSheetOpen(open, fromPopState) {
     const bar = document.getElementById("filterBar");
     const backdrop = document.getElementById("mobileFilterBackdrop");
     const floating = document.getElementById("mobileFloatingFilter");
     if (!bar) return;
-    bar.classList.toggle("is-sheet-open", !!open);
-    if (backdrop) backdrop.classList.toggle("is-open", !!open);
-    if (floating) floating.classList.toggle("is-sheet-open", !!open);
+    const wasOpen = bar.classList.contains("is-sheet-open");
+    const nextOpen = !!open;
+    bar.classList.toggle("is-sheet-open", nextOpen);
+    if (backdrop) backdrop.classList.toggle("is-open", nextOpen);
+    if (floating) floating.classList.toggle("is-sheet-open", nextOpen);
+
+    if (nextOpen && !wasOpen) {
+      if (!_mobileFilterSheetHistoryPushed && window.history && typeof window.history.pushState === "function") {
+        window.history.pushState({ adminFilterSheet: true }, "");
+        _mobileFilterSheetHistoryPushed = true;
+      }
+    } else if (!nextOpen && wasOpen) {
+      if (fromPopState) {
+        _mobileFilterSheetHistoryPushed = false;
+      } else if (_mobileFilterSheetHistoryPushed) {
+        _mobileFilterSheetHistoryPushed = false;
+        if (window.history && typeof window.history.back === "function") {
+          window.history.back();
+        }
+      }
+    }
   }
+
+  window.addEventListener("popstate", () => {
+    const bar = document.getElementById("filterBar");
+    if (bar && bar.classList.contains("is-sheet-open")) {
+      setMobileFilterSheetOpen(false, true);
+    }
+  });
 
   function switchDashboardTab(tab, options) {
     if (!tab) return;

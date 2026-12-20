@@ -993,16 +993,43 @@
 
     const filterBar = document.getElementById("filterBar");
     const filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    const floatingWrap = document.getElementById("mobileFloatingFilter");
     const btnOpenSheet = document.getElementById("btnOpenFilterSheet");
     const btnCloseSheet = document.getElementById("btnCloseFilterSheet");
     const btnMobileRefresh = document.getElementById("btnMobileRefresh");
     const btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
     const mobileSummaryEl = document.getElementById("mobileFilterSummary");
-    const setFilterSheetOpen = (open) => {
+    let filterSheetHistoryPushed = false;
+    const setFilterSheetOpen = (open, fromPopState) => {
       if (!filterBar || !filterBackdrop) return;
-      filterBar.classList.toggle("is-sheet-open", !!open);
-      filterBackdrop.classList.toggle("is-open", !!open);
+      const wasOpen = filterBar.classList.contains("is-sheet-open");
+      const nextOpen = !!open;
+      filterBar.classList.toggle("is-sheet-open", nextOpen);
+      filterBackdrop.classList.toggle("is-open", nextOpen);
+      if (floatingWrap) floatingWrap.classList.toggle("is-sheet-open", nextOpen);
+      if (nextOpen && !wasOpen) {
+        if (!filterSheetHistoryPushed && window.history && typeof window.history.pushState === "function") {
+          window.history.pushState({ adminFilterSheet: true }, "");
+          filterSheetHistoryPushed = true;
+        }
+      } else if (!nextOpen && wasOpen) {
+        if (fromPopState) {
+          filterSheetHistoryPushed = false;
+        } else if (filterSheetHistoryPushed) {
+          filterSheetHistoryPushed = false;
+          if (window.history && typeof window.history.back === "function") {
+            window.history.back();
+          }
+        }
+      }
     };
+    window.addEventListener("popstate", () => {
+      if (filterBar && filterBar.classList.contains("is-sheet-open")) {
+        setFilterSheetOpen(false, true);
+      }
+    });
+    const btnTopRefMembers = document.getElementById("btnRefreshMembers");
+    if (btnTopRefMembers) btnTopRefMembers.addEventListener("click", () => setFilterSheetOpen(false));
     const updateMobileSummary = () => {
       if (!mobileSummaryEl) return;
       const provSel = document.getElementById("providerFilter");

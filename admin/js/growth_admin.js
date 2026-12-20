@@ -673,18 +673,43 @@
 
     var filterBar = document.getElementById("filterBar");
     var filterBackdrop = document.getElementById("mobileFilterBackdrop");
+    var floatingWrap = document.getElementById("mobileFloatingFilter");
     var btnOpenSheet = document.getElementById("btnOpenFilterSheet");
     var btnCloseSheet = document.getElementById("btnCloseFilterSheet");
     var btnMobileRefresh = document.getElementById("btnMobileRefresh");
     var btnMobileScrollTop = document.getElementById("btnMobileScrollTop");
     var mobileSummaryEl = document.getElementById("mobileFilterSummary");
     var activeViewLabel = "전체 보기";
+    var filterSheetHistoryPushed = false;
 
-    var setFilterSheetOpen = function (open) {
+    var setFilterSheetOpen = function (open, fromPopState) {
       if (!filterBar || !filterBackdrop) return;
-      filterBar.classList.toggle("is-sheet-open", !!open);
-      filterBackdrop.classList.toggle("is-open", !!open);
+      var wasOpen = filterBar.classList.contains("is-sheet-open");
+      var nextOpen = !!open;
+      filterBar.classList.toggle("is-sheet-open", nextOpen);
+      filterBackdrop.classList.toggle("is-open", nextOpen);
+      if (floatingWrap) floatingWrap.classList.toggle("is-sheet-open", nextOpen);
+      if (nextOpen && !wasOpen) {
+        if (!filterSheetHistoryPushed && window.history && typeof window.history.pushState === "function") {
+          window.history.pushState({ adminFilterSheet: true }, "");
+          filterSheetHistoryPushed = true;
+        }
+      } else if (!nextOpen && wasOpen) {
+        if (fromPopState) {
+          filterSheetHistoryPushed = false;
+        } else if (filterSheetHistoryPushed) {
+          filterSheetHistoryPushed = false;
+          if (window.history && typeof window.history.back === "function") {
+            window.history.back();
+          }
+        }
+      }
     };
+    window.addEventListener("popstate", function () {
+      if (filterBar && filterBar.classList.contains("is-sheet-open")) {
+        setFilterSheetOpen(false, true);
+      }
+    });
     var updateMobileSummary = function () {
       if (!mobileSummaryEl) return;
       mobileSummaryEl.textContent = "최근 " + state.days + "일 / " + activeViewLabel;
@@ -693,6 +718,8 @@
     if (btnCloseSheet) btnCloseSheet.addEventListener("click", function () { setFilterSheetOpen(false); });
     if (filterBackdrop) filterBackdrop.addEventListener("click", function () { setFilterSheetOpen(false); });
     if (btnMobileRefresh) btnMobileRefresh.addEventListener("click", loadAllData);
+    var btnTopRef = document.getElementById("btnRefreshGrowth");
+    if (btnTopRef) btnTopRef.addEventListener("click", function () { setFilterSheetOpen(false); });
     if (btnMobileScrollTop) {
       btnMobileScrollTop.addEventListener("click", function () {
         window.scrollTo({ top: 0, behavior: "smooth" });
