@@ -335,8 +335,8 @@
         if (metaEl) metaEl.textContent = (play ? "Play " : "") + (asc ? "AppStore" : "");
         chStore.setOption({
           tooltip: { trigger: "axis" },
-          legend: { bottom: 0, textStyle: { fontSize: 11 } },
-          grid: { top: 20, left: 42, right: 16, bottom: 38 },
+          legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
+          grid: { top: 24, left: 12, right: 16, bottom: 44, containLabel: true },
           xAxis: { type: "category", data: shortDates },
           yAxis: { type: "value" },
           series: [
@@ -369,8 +369,8 @@
     if (chApp) {
       chApp.setOption({
         tooltip: { trigger: "axis" },
-        legend: { bottom: 0, textStyle: { fontSize: 11 } },
-        grid: { top: 20, left: 46, right: 16, bottom: 38 },
+        legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
+        grid: { top: 24, left: 12, right: 16, bottom: 44, containLabel: true },
         xAxis: { type: "category", data: dateKeys.map(function (d) { return d.slice(5); }) },
         yAxis: { type: "value" },
         series: [
@@ -490,7 +490,7 @@
       chAcq.setOption({
         tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
         legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
-        series: [{ type: "pie", radius: ["44%", "70%"], center: ["50%", "44%"], data: pieData, label: { show: false } }],
+        series: [{ type: "pie", radius: ["40%", "64%"], center: ["50%", "42%"], data: pieData, label: { show: false } }],
       }, true);
     }
 
@@ -503,8 +503,8 @@
       if (bounceBadge) bounceBadge.textContent = ga4 ? "GA4 공식 지표" : "실시간 RTDB";
       chBounce.setOption({
         tooltip: { trigger: "axis" },
-        legend: { bottom: 0, textStyle: { fontSize: 11 } },
-        grid: { top: 20, left: 46, right: 46, bottom: 38 },
+        legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
+        grid: { top: 34, left: 12, right: 12, bottom: 44, containLabel: true },
         xAxis: { type: "category", data: dateKeys.map(function (d) { return d.slice(5); }) },
         yAxis: [
           { type: "value", name: "세션" },
@@ -625,8 +625,8 @@
     if (chMem) {
       chMem.setOption({
         tooltip: { trigger: "axis" },
-        legend: { bottom: 0, textStyle: { fontSize: 11 } },
-        grid: { top: 20, left: 42, right: 16, bottom: 38 },
+        legend: { bottom: 0, type: "scroll", textStyle: { fontSize: 11 } },
+        grid: { top: 24, left: 12, right: 16, bottom: 44, containLabel: true },
         xAxis: { type: "category", data: dateKeys.map(function (d) { return d.slice(5); }) },
         yAxis: { type: "value" },
         series: [
