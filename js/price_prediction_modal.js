@@ -303,11 +303,15 @@
       "        </div>",
       "        <div class='predChartCard'>",
       "          <div class='predChartMetaRow'>",
-      "            <span id='predChartHeading' class='predChartHeading'>매매 시세 및 3대 시나리오 예측</span>",
+      "            <span id='predChartHeading' class='predChartHeading'>매매 시세 및 7년 시나리오 예측</span>",
       "            <span class='predChartLegend'>",
       "              <span class='lgDot is-opt'></span>상승장",
       "              <span class='lgDot is-cur'></span>현재",
       "              <span class='lgDot is-pes'></span>조정장",
+      "              <span class='predLegendSep'>|</span>",
+      "              <span class='predLineGuide is-solid'></span>1~3년",
+      "              <span class='predLineGuide is-dashed'></span>4~5년",
+      "              <span class='predLineGuide is-light'></span>6~7년",
       "            </span>",
       "          </div>",
       "          <div class='predChartCanvasWrap'>",
@@ -319,6 +323,7 @@
       "        </div>",
       "        <div id='predCoreLockWrap' class='predCoreLockWrap'>",
       "          <div id='predScenarioCards' class='predScenarioCards'></div>",
+      "          <div id='predYearlyStrip' class='predYearlyStrip'></div>",
       "          <div id='predEvidenceBox' class='predEvidenceBox'></div>",
       "          <div id='predUnlockGate' class='predUnlockGate' style='display:none;' data-html2canvas-ignore='true'>",
       "            <div class='predUnlockCard'>",
@@ -1608,6 +1613,118 @@
     });
   }
 
+  // 2026-12-21: 7년 연도별 통합 예측 리졸버 (JSON yearly_forecast 우선, 구버전/프리뷰는 자동 산출)
+  function resolveYearlyForecast(payload, typeObj) {
+    if (typeObj && typeObj.yearly_forecast && Array.isArray(typeObj.yearly_forecast.years) && typeObj.yearly_forecast.years.length >= 7) {
+      return typeObj.yearly_forecast;
+    }
+    var sc = (typeObj && typeObj.scenarios) || {};
+    var ev = (typeObj && typeObj.evidence) || {};
+    var m = ev.metrics || {};
+    var dates = (payload && Array.isArray(payload.dates)) ? payload.dates : [];
+    var baseYear = 2026;
+    if (dates.length > 0) {
+      var py = parseInt(String(dates[dates.length - 1] || "").slice(0, 4), 10);
+      if (isFinite(py) && py >= 2020) baseYear = py;
+    }
+    var years = [];
+    for (var yk = 1; yk <= 7; yk++) years.push(baseYear + yk);
+
+    var salesSc = sc.sales || {};
+    var anchorEok = Number(salesSc.latest_eok || (salesSc.current && salesSc.current.total_eok) || 10);
+    var estEok = Number((salesSc.current && salesSc.current.total_eok) || anchorEok);
+    var optEok = Number((salesSc.optimistic && salesSc.optimistic.total_eok) || (estEok * 1.1));
+    var pesEok = Number((salesSc.pessimistic && salesSc.pessimistic.total_eok) || (estEok * 0.9));
+
+    var mfGapPct = (m.moneyflow_gap_pct !== undefined && m.moneyflow_gap_pct !== null && isFinite(Number(m.moneyflow_gap_pct)))
+      ? Number(m.moneyflow_gap_pct) : null;
+    var popGate = 0.6;
+    var effGapPct = mfGapPct !== null ? (mfGapPct > 0 ? mfGapPct * popGate : mfGapPct) : 0;
+    var mfStatus = m.moneyflow_status || (mfGapPct !== null
+      ? (mfGapPct < -5 ? "선반영 (기간조정 구간)" : (mfGapPct > 5 ? "저평가 (장기 회귀 여력)" : "통화량 균형 구간"))
+      : "통화량 균형 가정");
+
+    var upsideIdx = Number(m.upside_index !== undefined ? m.upside_index : 50);
+    var downsideIdx = Number(m.downside_index !== undefined ? m.downside_index : 50);
+    var bokCagr = 0.042;
+    var baseLongRate = Math.max(0.008, Math.min(0.062, 0.035 + (effGapPct / 100) * 0.08));
+    var optLongRate = Math.max(baseLongRate + 0.012, Math.min(0.085, baseLongRate + 0.015 + (upsideIdx / 100) * 0.018));
+    var pesLongRate = Math.max(-0.025, Math.min(baseLongRate - 0.012, baseLongRate - 0.018 - (downsideIdx / 100) * 0.015));
+
+    var baseMonth = 12;
+    if (dates.length > 0) {
+      var pm2 = parseInt(String(dates[dates.length - 1] || "").slice(4, 6), 10);
+      if (isFinite(pm2) && pm2 >= 1 && pm2 <= 12) baseMonth = pm2;
+    }
+    var parseTdYears = function (tdRaw, fallbackYrs) {
+      if (!tdRaw || tdRaw === "-") return fallbackYrs;
+      if (tdRaw === "도달완료") return 0.5;
+      var mTd = String(tdRaw).trim().match(/^(\d{4})-(\d{2})$/);
+      if (!mTd) return fallbackYrs;
+      var diffM = (parseInt(mTd[1], 10) - baseYear) * 12 + (parseInt(mTd[2], 10) - baseMonth);
+      return Math.max(0.25, Math.min(5.0, diffM / 12.0));
+    };
+
+    var build7y = function (aEok, tEok, tdRaw, lRate, cagrAnc) {
+      var tdYrs = parseTdYears(tdRaw, 1.5);
+      var farR = lRate * 0.55 + cagrAnc * 0.45;
+      var out = [];
+      for (var yr = 1; yr <= 7; yr++) {
+        var val;
+        if (yr <= tdYrs) {
+          // 기존 도달 시점(3년 초과 포함)까지는 기존 목표가(tEok) 경로를 그대로 실선 유지
+          var prog = yr / Math.max(0.25, tdYrs);
+          val = aEok + (tEok - aEok) * prog;
+        } else {
+          var prevVal = (yr - 1) < tdYrs ? tEok : out[out.length - 1];
+          var dtRem = yr - Math.max(tdYrs, yr - 1);
+          var stepR = yr <= 3 ? (0.035 * 0.7 + lRate * 0.3) : (yr <= 5 ? lRate : farR);
+          val = prevVal * Math.pow(1 + stepR, dtRem);
+        }
+        out.push(Number(Math.max(0.1, val).toFixed(2)));
+      }
+      return out;
+    };
+
+    var curTdRaw = resolveScenarioTargetDate(payload, typeObj, "current");
+    var optTdRaw = resolveScenarioTargetDate(payload, typeObj, "optimistic");
+    var pesTdRaw = resolveScenarioTargetDate(payload, typeObj, "pessimistic");
+
+    var sCur = build7y(anchorEok, estEok, curTdRaw, baseLongRate, bokCagr);
+    var sOpt = build7y(anchorEok, optEok, optTdRaw, optLongRate, bokCagr + 0.015);
+    var sPes = build7y(anchorEok, pesEok, pesTdRaw, pesLongRate, Math.max(0, bokCagr - 0.025));
+
+    var jrBase = Number((sc.jeonse && sc.jeonse.ratio_used_pct) || 55) / 100;
+    var jrOpt = Math.min(0.9, jrBase + 0.02);
+    var jrPes = Math.max(0.3, jrBase - 0.02);
+    var jCur = sCur.map(function (v) { return Number((v * jrBase).toFixed(2)); });
+    var jOpt = sOpt.map(function (v) { return Number((v * jrOpt).toFixed(2)); });
+    var jPes = sPes.map(function (v) { return Number((v * jrPes).toFixed(2)); });
+
+    var stdDep = Number((sc.wolse && sc.wolse.std_deposit_man) || 5000);
+    var convBase = Number((sc.wolse && sc.wolse.conversion_rate_pct) || 5.0) / 100;
+    var convOpt = convBase + 0.005;
+    var convPes = Math.max(0.02, convBase - 0.005);
+    var toWolse = function (arr, conv) {
+      return arr.map(function (v) { return Math.round(Math.max(0, (v * 10000 - stdDep)) * conv / 12); });
+    };
+
+    return {
+      years: years,
+      horizons: { solid_until: 3, dashed_until: 5, light_dashed_until: 7 },
+      moneyflow: {
+        gap_pct: mfGapPct,
+        effective_gap_pct: Number(effGapPct.toFixed(2)),
+        pop_gate: popGate,
+        status: mfStatus,
+        long_growth_pct: Number((baseLongRate * 100).toFixed(2))
+      },
+      sales: { current: sCur, optimistic: sOpt, pessimistic: sPes },
+      jeonse: { current: jCur, optimistic: jOpt, pessimistic: jPes },
+      wolse: { current: toWolse(jCur, convBase), optimistic: toWolse(jOpt, convOpt), pessimistic: toWolse(jPes, convPes) }
+    };
+  }
+
   function renderPredictionChart(typeObj) {
     var canvas = document.getElementById("predScenarioChart");
     if (!canvas || typeof Chart === "undefined") return;
@@ -1660,44 +1777,29 @@
 
     var unitSuffix = trade === "wolse" ? "만" : "억";
     var isChartLocked = !!predState.isLocked;
-    var curTarget, optTarget, pesTarget;
+    var yf = resolveYearlyForecast(predState.payload, typeObj);
+    var yfYears = yf.years || [2027, 2028, 2029, 2030, 2031, 2032, 2033];
+    var optYrVals, curYrVals, pesYrVals;
+
     if (isChartLocked) {
       // 2026-12-06: 잠금 상태에서는 실제 예측값을 차트/캔버스에 전혀 그리지 않고 과거가 기반 더미 곡선만 렌더 (F12 블러 제거 우회 차단)
       var dummyBase = (lastActual !== null && isFinite(lastActual) && lastActual > 0) ? lastActual : (trade === "wolse" ? 100 : 10);
-      optTarget = Number((dummyBase * 1.12).toFixed(2));
-      curTarget = Number((dummyBase * 1.03).toFixed(2));
-      pesTarget = Number((dummyBase * 0.91).toFixed(2));
       if (lastActual === null) lastActual = dummyBase;
+      optYrVals = [1.04, 1.09, 1.14, 1.20, 1.26, 1.32, 1.38].map(function (m) { return Number((dummyBase * m).toFixed(2)); });
+      curYrVals = [1.02, 1.05, 1.08, 1.11, 1.15, 1.19, 1.23].map(function (m) { return Number((dummyBase * m).toFixed(2)); });
+      pesYrVals = [0.98, 0.96, 0.94, 0.93, 0.94, 0.96, 0.98].map(function (m) { return Number((dummyBase * m).toFixed(2)); });
     } else {
-      if (trade === "sales") {
-        curTarget = sc.sales.current.total_eok;
-        optTarget = sc.sales.optimistic.total_eok;
-        pesTarget = sc.sales.pessimistic.total_eok;
-      } else if (trade === "jeonse") {
-        curTarget = sc.jeonse.current.total_eok;
-        optTarget = sc.jeonse.optimistic.total_eok;
-        pesTarget = sc.jeonse.pessimistic.total_eok;
-      } else {
-        curTarget = sc.wolse.current.monthly_man;
-        optTarget = sc.wolse.optimistic.monthly_man;
-        pesTarget = sc.wolse.pessimistic.monthly_man;
-      }
-      if (lastActual === null) lastActual = curTarget;
+      var tradeSeries = yf[trade] || yf.sales;
+      optYrVals = tradeSeries.optimistic.slice(0, 7);
+      curYrVals = tradeSeries.current.slice(0, 7);
+      pesYrVals = tradeSeries.pessimistic.slice(0, 7);
+      if (lastActual === null) lastActual = curYrVals[0];
     }
-
-    var fmtShortDate = function (raw) {
-      if (!raw || raw === "-") return "";
-      var dm = String(raw).match(/^(\d{4})-(\d{2})$/);
-      if (dm) return "'" + dm[1].slice(2) + "." + dm[2];
-      return String(raw);
-    };
 
     var curDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "current");
     var optDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "optimistic");
     var pesDateRaw = isChartLocked ? "-" : resolveScenarioTargetDate(predState.payload, typeObj, "pessimistic");
-    var branchDates = [null, fmtShortDate(optDateRaw), fmtShortDate(curDateRaw), fmtShortDate(pesDateRaw)];
 
-    // 2026-12-02: 시나리오별 서로 다른 도달 예상 시점을 X축 개별 종료 인덱스로 반영
     var baseYear = 2026;
     var baseMonth = 12;
     if (dates.length > 0) {
@@ -1712,11 +1814,6 @@
       }
     }
 
-    var addMonthsShort = function (m) {
-      var d = new Date(baseYear, (baseMonth - 1) + m, 1);
-      return "'" + String(d.getFullYear()).slice(2) + "." + String(d.getMonth() + 1).padStart(2, "0");
-    };
-
     var parseTargetMonths = function (raw, fallbackMonths) {
       if (!raw || raw === "-") return fallbackMonths;
       if (raw === "도달완료") return 6;
@@ -1728,66 +1825,68 @@
       return fallbackMonths;
     };
 
+    // 2026-12-21: 7년(6개월 단위 14스텝) 통합 시계열.
+    // 기본 1~3년(6스텝) 실선, 4~5년(10스텝) 점선, 6~7년(14스텝) 연한 점선.
+    // 단, 기존 도달 시점이 3년 초과(예: 2030~2031년 도달)인 시나리오는 해당 도달 시점까지 실선 유지!
     var optMonths = parseTargetMonths(optDateRaw, 18);
     var curMonths = parseTargetMonths(curDateRaw, 12);
     var pesMonths = parseTargetMonths(pesDateRaw, 12);
-    var maxMonths = Math.max(optMonths, curMonths, pesMonths, 12);
-    var stepMonths = maxMonths <= 24 ? 1 : (maxMonths <= 48 ? 2 : 3);
-    var forecastCount = Math.max(6, Math.ceil(maxMonths / stepMonths));
-
-    var optSteps = Math.max(2, Math.min(forecastCount, Math.round(optMonths / stepMonths)));
-    var curSteps = Math.max(2, Math.min(forecastCount, Math.round(curMonths / stepMonths)));
-    var pesSteps = Math.max(2, Math.min(forecastCount, Math.round(pesMonths / stepMonths)));
+    var optSolidSteps = Math.max(6, Math.min(10, Math.round(optMonths / 6)));
+    var curSolidSteps = Math.max(6, Math.min(10, Math.round(curMonths / 6)));
+    var pesSolidSteps = Math.max(6, Math.min(10, Math.round(pesMonths / 6)));
+    var dashedUntilSteps = 10; // 5년
+    var forecastCount = 14;    // 7년 (6개월 간격 14스텝)
 
     var forecastSteps = [];
-    for (var fm = 1; fm <= forecastCount; fm++) {
-      forecastSteps.push(addMonthsShort(fm * stepMonths));
+    for (var yi = 0; yi < 7; yi++) {
+      var yrShort = String(yfYears[yi]).slice(2);
+      forecastSteps.push("'" + yrShort + ".06");
+      forecastSteps.push("'" + yrShort + ".12");
     }
     var fullLabels = histLabels.concat(forecastSteps);
     var padNulls = function (len) { return Array.apply(null, Array(len)).map(function () { return null; }); };
 
-    // 과거 월별 변동성 산출 (실제 단지 변동 폭 반영)
-    var relMoves = [];
-    for (var mv = 1; mv < histValues.length; mv++) {
-      if (histValues[mv] > 0 && histValues[mv - 1] > 0) {
-        relMoves.push(Math.abs((histValues[mv] - histValues[mv - 1]) / histValues[mv - 1]));
-      }
-    }
-    var avgRelVol = relMoves.length
-      ? relMoves.reduce(function (a, b) { return a + b; }, 0) / relMoves.length
-      : 0.012;
-    var waveAmp = Math.max(0.008, Math.min(0.026, avgRelVol * 1.15));
-
     var actualSeries = histValues.concat(padNulls(forecastCount));
     var baseAnchorIdx = Math.max(0, histValues.length - 1);
-    var branchEndIndices = [
-      baseAnchorIdx,
-      baseAnchorIdx + optSteps,
-      baseAnchorIdx + curSteps,
-      baseAnchorIdx + pesSteps
-    ];
+    var branchEndIdx = baseAnchorIdx + forecastCount;
+    var branchEndIndices = [baseAnchorIdx, branchEndIdx, branchEndIdx, branchEndIdx];
+    var endYrLabel = "'" + String(yfYears[6]).slice(2);
+    var branchDates = [null, endYrLabel, endYrLabel, endYrLabel];
 
-    var makeFluctuatingBranch = function (targetVal, branchSteps, phaseShift, cycleBias) {
+    var make7YearBranch = function (yrVals) {
       var prefix = padNulls(baseAnchorIdx);
       var pts = [lastActual];
-      for (var step = 1; step <= branchSteps; step++) {
-        var t = step / branchSteps;
-        // S-커브 추세 + 계절성 파동(봄/가을 이사철) + 단기 조정 파동 (각 시나리오의 도달 시점에서 정확히 목표가에 수렴)
-        var easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        var trendVal = lastActual + (targetVal - lastActual) * easeT;
-        var envelope = Math.sin(Math.PI * t);
-        var seasonal = Math.sin(step * 1.05 + phaseShift) * 0.65 + Math.cos(step * 2.15 + phaseShift * 0.7) * 0.35;
-        var waveDelta = trendVal * waveAmp * envelope * (seasonal + cycleBias * 0.25);
-        var val = step === branchSteps ? targetVal : Number(Math.max(0.1, trendVal + waveDelta).toFixed(2));
-        pts.push(val);
+      var prev = lastActual;
+      for (var y = 0; y < 7; y++) {
+        var next = Number(yrVals[y]);
+        var mid = Number(((prev + next) / 2).toFixed(2));
+        pts.push(mid);
+        pts.push(Number(next.toFixed(2)));
+        prev = next;
       }
-      var suffix = padNulls(Math.max(0, forecastCount - branchSteps));
-      return prefix.concat(pts, suffix);
+      return prefix.concat(pts);
     };
 
-    var optSeries = makeFluctuatingBranch(optTarget, optSteps, 0.4, 0.6);
-    var curSeries = makeFluctuatingBranch(curTarget, curSteps, 1.3, 0.0);
-    var pesSeries = makeFluctuatingBranch(pesTarget, pesSteps, 2.5, -0.6);
+    var optSeries = make7YearBranch(optYrVals);
+    var curSeries = make7YearBranch(curYrVals);
+    var pesSeries = make7YearBranch(pesYrVals);
+
+    var makeSegmentStyle = function (solidSteps, rgbStr) {
+      return {
+        borderDash: function (ctx) {
+          var rel = ctx.p1DataIndex - baseAnchorIdx;
+          if (rel <= solidSteps) return [];
+          if (rel <= dashedUntilSteps) return [6, 4];
+          return [3, 4];
+        },
+        borderColor: function (ctx) {
+          var rel = ctx.p1DataIndex - baseAnchorIdx;
+          if (rel <= solidSteps) return "rgba(" + rgbStr + ", 1)";
+          if (rel <= dashedUntilSteps) return "rgba(" + rgbStr + ", 0.82)";
+          return "rgba(" + rgbStr + ", 0.38)";
+        }
+      };
+    };
 
     var allNums = actualSeries.concat(optSeries, curSeries, pesSeries).filter(function (v) { return v !== null && isFinite(v); });
     var minY = allNums.length ? Math.min.apply(null, allNums) : 0;
@@ -1852,37 +1951,49 @@
             label: "상승장 가정",
             data: optSeries,
             borderColor: "#e43b46",
+            segment: makeSegmentStyle(optSolidSteps, "228, 59, 70"),
             borderWidth: 1.8,
             fill: false,
-            tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === branchEndIndices[1] ? 4 : 0; },
+            tension: 0.35,
+            pointRadius: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              return (rel === optSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
+            },
             pointBackgroundColor: "#e43b46",
             pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5
+            pointBorderWidth: 1.4
           },
           {
             label: "현재 적정가",
             data: curSeries,
             borderColor: "#0f172a",
+            segment: makeSegmentStyle(curSolidSteps, "15, 23, 42"),
             borderWidth: 2.1,
             fill: false,
-            tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === branchEndIndices[2] ? 4.2 : 0; },
+            tension: 0.35,
+            pointRadius: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              return (rel === curSolidSteps || c.dataIndex === branchEndIdx) ? 3.8 : 0;
+            },
             pointBackgroundColor: "#0f172a",
             pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5
+            pointBorderWidth: 1.4
           },
           {
             label: "조정장 가정",
             data: pesSeries,
             borderColor: "#2563eb",
+            segment: makeSegmentStyle(pesSolidSteps, "37, 99, 235"),
             borderWidth: 1.8,
             fill: false,
-            tension: 0.42,
-            pointRadius: function (c) { return c.dataIndex === branchEndIndices[3] ? 4 : 0; },
+            tension: 0.35,
+            pointRadius: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              return (rel === pesSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
+            },
             pointBackgroundColor: "#2563eb",
             pointBorderColor: "#ffffff",
-            pointBorderWidth: 1.5
+            pointBorderWidth: 1.4
           }
         ]
       },
@@ -2029,7 +2140,9 @@
 
     var titleMap = { sales: "매매", jeonse: "전세", wolse: "월세" };
     document.getElementById("predChartHeading").textContent =
-      titleMap[trade] + " 시세 추이 및 3대 시나리오 예측";
+      titleMap[trade] + " 시세 추이 및 7년 시나리오 예측";
+
+    var yearlyStripEl = document.getElementById("predYearlyStrip");
 
     // 2026-12-06: 잠금 상태에서는 실제 예측 가격·도달시점·근거·지표를 DOM에 아예 삽입하지 않음 (F12 CSS 블러 제거 우회 차단)
     if (predState.isLocked) {
@@ -2041,6 +2154,17 @@
           "<div class='predScenarioCard is-cur is-selected'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>현재 적정가</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>",
           "<div class='predScenarioCard is-opt'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>상승장 가정</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>",
           "<div class='predScenarioCard is-pes'><span class='predScRadio' aria-hidden='true'></span><span class='predScContent'><span class='predScLabel'>조정장 가정</span><strong class='predScPrice'>• • •억</strong><span class='predScSub'>예측 시점 비공개</span></span></div>"
+        ].join("");
+      }
+      if (yearlyStripEl) {
+        yearlyStripEl.innerHTML = [
+          "<div class='predYearlyHeader'><span>연도별 예측 (향후 7년)</span><span class='predYearlyTag'>1~3년 실선 · 4~5년 점선 · 6~7년 연한점선</span></div>",
+          "<div class='predYearlyGrid'>",
+          ["2027", "2028", "2029", "2030", "2031", "2032", "2033"].map(function (yr, idx) {
+            var cls = idx < 3 ? "is-solid" : (idx < 5 ? "is-dashed" : "is-light");
+            return "<div class='predYearlyCell " + cls + "'><span class='predYrLabel'>" + yr + "년</span><strong class='predYrVal'>• •억</strong><span class='predYrPct'>비공개</span></div>";
+          }).join(""),
+          "</div>"
         ].join("");
       }
       var lockedEvBox = document.getElementById("predEvidenceBox");
@@ -2173,6 +2297,59 @@
 
     var activeScKey = predState.activeScenario;
     var scLabelKo = activeScKey === "optimistic" ? "상승장 가정 산출 이유" : (activeScKey === "pessimistic" ? "조정장 가정 산출 이유" : "현재 적정가 산출 이유");
+    var scShortKo = activeScKey === "optimistic" ? "상승장 가정" : (activeScKey === "pessimistic" ? "조정장 가정" : "현재 적정가");
+
+    // 2026-12-21: 7년 연도별 예측 스트립 렌더링
+    var yfData = resolveYearlyForecast(predState.payload, typeObj);
+    if (yearlyStripEl && yfData && Array.isArray(yfData.years)) {
+      var tradeArr = (yfData[trade] && yfData[trade][activeScKey]) || (yfData.sales && yfData.sales[activeScKey]) || [];
+      var baseCompareVal = 0;
+      if (trade === "sales") baseCompareVal = Number((sc.sales && sc.sales.latest_eok) || 0);
+      else if (trade === "jeonse") baseCompareVal = Number((sc.jeonse && sc.jeonse.current && sc.jeonse.current.total_eok) || 0);
+      else baseCompareVal = Number((sc.wolse && sc.wolse.current && sc.wolse.current.monthly_man) || 0);
+
+      var activeTdRaw = resolveScenarioTargetDate(predState.payload, typeObj, activeScKey);
+      var activeSolidUntilYr = yfData.years[2] || 2029;
+      var tdMatch = String(activeTdRaw || "").match(/^(\d{4})-(\d{2})$/);
+      if (tdMatch) {
+        var tdYr = parseInt(tdMatch[1], 10);
+        if (tdYr > activeSolidUntilYr) activeSolidUntilYr = Math.min(yfData.years[4] || 2031, tdYr);
+      }
+
+      var mfMeta = yfData.moneyflow || {};
+      var mfTagText = mfMeta.status
+        ? ("통화량 기준: " + mfMeta.status + (mfMeta.gap_pct !== null && mfMeta.gap_pct !== undefined ? " (" + (mfMeta.gap_pct >= 0 ? "+" : "") + mfMeta.gap_pct + "%)" : ""))
+        : "1~3년 실선 · 4~5년 점선 · 6~7년 연한점선";
+
+      yearlyStripEl.innerHTML = [
+        "<div class='predYearlyHeader'>",
+        "  <span><strong>" + scShortKo + "</strong> 연도별 예상가 (7년)</span>",
+        "  <span class='predYearlyTag'>" + mfTagText + "</span>",
+        "</div>",
+        "<div class='predYearlyGrid'>",
+        yfData.years.slice(0, 7).map(function (yr, idx) {
+          var val = Number(tradeArr[idx] || 0);
+          var valText = trade === "wolse" ? (Math.round(val).toLocaleString() + "만") : (val.toFixed(1) + "억");
+          var pctStr = "-";
+          var pctCls = "";
+          if (baseCompareVal > 0 && val > 0) {
+            var diffP = ((val / baseCompareVal) - 1) * 100;
+            pctStr = (diffP >= 0 ? "+" : "") + diffP.toFixed(1) + "%";
+            pctCls = diffP > 0.2 ? "is-up" : (diffP < -0.2 ? "is-dn" : "");
+          }
+          var tierCls = (yr <= activeSolidUntilYr) ? "is-solid" : (idx < 5 ? "is-dashed" : "is-light");
+          var scCls = activeScKey === "optimistic" ? "is-opt" : (activeScKey === "pessimistic" ? "is-pes" : "is-cur");
+          return [
+            "<div class='predYearlyCell " + tierCls + " " + scCls + "'>",
+            "  <span class='predYrLabel'>" + yr + "년</span>",
+            "  <strong class='predYrVal'>" + valText + "</strong>",
+            "  <span class='predYrPct " + pctCls + "'>" + pctStr + "</span>",
+            "</div>"
+          ].join("");
+        }).join(""),
+        "</div>"
+      ].join("");
+    }
     var rationaleRaw = r[activeScKey] || "";
     var formatRationaleBulletsHtml = function (rawText) {
       var items = [];
@@ -2245,7 +2422,7 @@
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
       "</div>",
       rationaleHtml,
-      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 앞으로 예상되는 상승장, 현재 적정가, 조정장 시세 흐름입니다.</p>",
+      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 향후 7년(실선: 1~3년 또는 도달시점 / 점선: 4~5년 통화량 회귀 / 연한 점선: 6~7년 장기 추세) 예상 시세 흐름입니다.</p>",
       "<div class='predEvMetricsGrid'>",
       "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>" + activeTargetDateKo + (activeAlreadyReached ? " (기 도달)" : (activeScKey === "current" && activeInterval ? " (" + activeInterval + ")" : "")) + "</strong></div>",
       "  <div class='predEvMetric'><span>입지/생활 점수 (GLI)</span><strong>" + (m.gli_score || "-") + "점 (1점당 " + (m.price_per_gli_point || "-") + "만/평)</strong></div>",
@@ -2255,7 +2432,7 @@
       "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>PIR " + (m.biz_pir !== undefined ? m.biz_pir + "배" : "-") + ", " + divHint + "(" + divVal + "%)</strong></div>",
       "</div>",
       "<div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
-      "<p class='predEvDisclaimer' style='margin:8px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 본 화면의 예측 가격, 도달 시점 및 모든 분석 수치는 과거 실거래가, 입지, 거시 지표를 기반으로 산출된 통계적 추정치이며 단순 참고용입니다. 실제 거래가격과 차이가 발생할 수 있으며, 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
+      "<p class='predEvDisclaimer' style='margin:8px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 유의사항: 1~3년(실선)은 입지(GLI)·지역 수급(BIZ)·현재 금리 기반 추정이며, 4~5년(점선) 및 6~7년(연한 점선) 구간은 한국 총통화량(MoneyFlow) 장기 회귀 추세를 반영한 참고 시뮬레이션입니다. 예측 기간이 길어질수록 금리·정책·공급 변화에 따른 오차 범위가 커질 수 있으며, 모든 수치는 단순 참고용으로 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
     ].join("");
   }
 
