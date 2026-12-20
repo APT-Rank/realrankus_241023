@@ -2298,27 +2298,59 @@
     }
   }
 
-  /* 2026-12-21: 7년 연도별 예측 스트립 및 차트 선 스타일 범례 */
+  /* 2026-12-21: 7년 연도별 예측 스트립 및 차트 선 스타일 범례 + 좌우 줌 초기화 버튼 */
+  .predChartLegendWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .predChartLegend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .predLgItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .predLineSvg {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+
   .predLegendSep {
-    margin: 0 4px;
+    margin: 0 2px;
     color: #cbd5e1;
   }
 
-  .predLineGuide {
-    display: inline-block;
-    width: 14px;
-    height: 0;
-    vertical-align: middle;
-    margin: 0 3px 1px 4px;
+  .predChartZoomResetBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1.4;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
-  .predLineGuide.is-solid {
-    border-top: 2px solid #334155;
-  }
-  .predLineGuide.is-dashed {
-    border-top: 2px dashed #475569;
-  }
-  .predLineGuide.is-light {
-    border-top: 2px dotted rgba(71, 85, 105, 0.45);
+
+  .predChartZoomResetBtn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
   }
 
   .predYearlyStrip {
@@ -2415,8 +2447,11 @@
     .predYearlyGrid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .predLegendSep,
-    .predLineGuide {
-      display: none;
+    .predChartLegendWrap {
+      justify-content: flex-start;
+    }
+    .predChartLegend {
+      font-size: 10.5px;
+      gap: 4px 6px;
     }
   }

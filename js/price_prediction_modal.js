@@ -304,15 +304,18 @@
       "        <div class='predChartCard'>",
       "          <div class='predChartMetaRow'>",
       "            <span id='predChartHeading' class='predChartHeading'>매매 시세 및 7년 시나리오 예측</span>",
-      "            <span class='predChartLegend'>",
-      "              <span class='lgDot is-opt'></span>상승장",
-      "              <span class='lgDot is-cur'></span>현재",
-      "              <span class='lgDot is-pes'></span>조정장",
-      "              <span class='predLegendSep'>|</span>",
-      "              <span class='predLineGuide is-solid'></span>1~3년",
-      "              <span class='predLineGuide is-dashed'></span>4~5년",
-      "              <span class='predLineGuide is-light'></span>6~7년",
-      "            </span>",
+      "            <div class='predChartLegendWrap'>",
+      "              <span class='predChartLegend'>",
+      "                <span class='predLgItem'><span class='lgDot is-opt'></span>상승장</span>",
+      "                <span class='predLgItem'><span class='lgDot is-cur'></span>현재</span>",
+      "                <span class='predLgItem'><span class='lgDot is-pes'></span>조정장</span>",
+      "                <span class='predLegendSep'>|</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-width='2.2'/></svg>1~3년</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#475569' stroke-width='2.2' stroke-dasharray='5 3'/></svg>4~5년</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#64748b' stroke-opacity='0.48' stroke-width='2.2' stroke-dasharray='2.5 3'/></svg>6~7년</span>",
+      "              </span>",
+      "              <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' style='display:none;' title='차트 확대/이동 초기화' data-html2canvas-ignore='true'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
+      "            </div>",
       "          </div>",
       "          <div class='predChartCanvasWrap'>",
       "            <canvas id='predScenarioChart'></canvas>",
@@ -374,6 +377,15 @@
     closeBtn.addEventListener("click", function () {
       closePricePredictionModal();
     });
+    var zoomResetBtn = document.getElementById("predChartZoomResetBtn");
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener("click", function () {
+        if (predModalChart && typeof predModalChart.resetZoom === "function") {
+          predModalChart.resetZoom();
+          zoomResetBtn.style.display = "none";
+        }
+      });
+    }
     var captureBtn = document.getElementById("predCaptureFab");
     if (captureBtn) {
       captureBtn.addEventListener("click", function () {
@@ -1825,26 +1837,41 @@
       return fallbackMonths;
     };
 
-    // 2026-12-21: 7년(6개월 단위 14스텝) 통합 시계열.
-    // 기본 1~3년(6스텝) 실선, 4~5년(10스텝) 점선, 6~7년(14스텝) 연한 점선.
+    // 2026-12-21: 7년(분기별 3개월 단위 28스텝) 플럭츄에이션 곡선 + 단기/중기/장기 배경색 + 좌우 줌/팬
+    // 기본 1~3년(12스텝) 실선, 4~5년(20스텝) 점선, 6~7년(28스텝) 연한 점선.
     // 단, 기존 도달 시점이 3년 초과(예: 2030~2031년 도달)인 시나리오는 해당 도달 시점까지 실선 유지!
     var optMonths = parseTargetMonths(optDateRaw, 18);
     var curMonths = parseTargetMonths(curDateRaw, 12);
     var pesMonths = parseTargetMonths(pesDateRaw, 12);
-    var optSolidSteps = Math.max(6, Math.min(10, Math.round(optMonths / 6)));
-    var curSolidSteps = Math.max(6, Math.min(10, Math.round(curMonths / 6)));
-    var pesSolidSteps = Math.max(6, Math.min(10, Math.round(pesMonths / 6)));
-    var dashedUntilSteps = 10; // 5년
-    var forecastCount = 14;    // 7년 (6개월 간격 14스텝)
+    var optSolidSteps = Math.max(12, Math.min(20, Math.round(optMonths / 3)));
+    var curSolidSteps = Math.max(12, Math.min(20, Math.round(curMonths / 3)));
+    var pesSolidSteps = Math.max(12, Math.min(20, Math.round(pesMonths / 3)));
+    var shortEndSteps = 12;    // 단기 1~3년 (12분기)
+    var dashedUntilSteps = 20; // 중기 4~5년 (20분기)
+    var forecastCount = 28;    // 장기 6~7년 (28분기)
 
     var forecastSteps = [];
     for (var yi = 0; yi < 7; yi++) {
       var yrShort = String(yfYears[yi]).slice(2);
+      forecastSteps.push("'" + yrShort + ".03");
       forecastSteps.push("'" + yrShort + ".06");
+      forecastSteps.push("'" + yrShort + ".09");
       forecastSteps.push("'" + yrShort + ".12");
     }
     var fullLabels = histLabels.concat(forecastSteps);
     var padNulls = function (len) { return Array.apply(null, Array(len)).map(function () { return null; }); };
+
+    // 과거 월별 변동성 산출 -> 자연스러운 시장 파동(Fluctuation) 진폭 결정
+    var relMoves = [];
+    for (var mv = 1; mv < histValues.length; mv++) {
+      if (histValues[mv] > 0 && histValues[mv - 1] > 0) {
+        relMoves.push(Math.abs((histValues[mv] - histValues[mv - 1]) / histValues[mv - 1]));
+      }
+    }
+    var avgRelVol = relMoves.length
+      ? relMoves.reduce(function (a, b) { return a + b; }, 0) / relMoves.length
+      : 0.014;
+    var waveAmp = Math.max(0.012, Math.min(0.032, avgRelVol * 1.35));
 
     var actualSeries = histValues.concat(padNulls(forecastCount));
     var baseAnchorIdx = Math.max(0, histValues.length - 1);
@@ -1853,23 +1880,37 @@
     var endYrLabel = "'" + String(yfYears[6]).slice(2);
     var branchDates = [null, endYrLabel, endYrLabel, endYrLabel];
 
-    var make7YearBranch = function (yrVals) {
+    var make7YearWaveBranch = function (yrVals, phaseShift, cycleBias) {
       var prefix = padNulls(baseAnchorIdx);
       var pts = [lastActual];
       var prev = lastActual;
+      var stepNum = 0;
       for (var y = 0; y < 7; y++) {
         var next = Number(yrVals[y]);
-        var mid = Number(((prev + next) / 2).toFixed(2));
-        pts.push(mid);
-        pts.push(Number(next.toFixed(2)));
+        for (var q = 1; q <= 4; q++) {
+          stepNum++;
+          var t = q / 4;
+          var easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          var trendVal = prev + (next - prev) * easeT;
+          if (q === 4) {
+            pts.push(Number(next.toFixed(2)));
+          } else {
+            // 분기별 계절성(봄/가을 이사철) + 중기 사이클 파동 (연말 포인트는 정확히 yrVals[y] 통과)
+            var env = Math.sin(Math.PI * t);
+            var wave = Math.sin(stepNum * 1.25 + phaseShift) * 0.65 + Math.cos(stepNum * 0.55 + phaseShift * 1.3) * 0.35;
+            var damp = y >= 5 ? 0.85 : 1.0;
+            var delta = trendVal * waveAmp * env * (wave + cycleBias * 0.25) * damp;
+            pts.push(Number(Math.max(0.1, trendVal + delta).toFixed(2)));
+          }
+        }
         prev = next;
       }
       return prefix.concat(pts);
     };
 
-    var optSeries = make7YearBranch(optYrVals);
-    var curSeries = make7YearBranch(curYrVals);
-    var pesSeries = make7YearBranch(pesYrVals);
+    var optSeries = make7YearWaveBranch(optYrVals, 0.4, 0.5);
+    var curSeries = make7YearWaveBranch(curYrVals, 1.5, 0.0);
+    var pesSeries = make7YearWaveBranch(pesYrVals, 2.7, -0.5);
 
     var makeSegmentStyle = function (solidSteps, rgbStr) {
       return {
@@ -1882,8 +1923,8 @@
         borderColor: function (ctx) {
           var rel = ctx.p1DataIndex - baseAnchorIdx;
           if (rel <= solidSteps) return "rgba(" + rgbStr + ", 1)";
-          if (rel <= dashedUntilSteps) return "rgba(" + rgbStr + ", 0.82)";
-          return "rgba(" + rgbStr + ", 0.38)";
+          if (rel <= dashedUntilSteps) return "rgba(" + rgbStr + ", 0.84)";
+          return "rgba(" + rgbStr + ", 0.40)";
         }
       };
     };
@@ -1893,7 +1934,64 @@
     var maxY = allNums.length ? Math.max.apply(null, allNums) : 10;
     var span = Math.max(0.5, maxY - minY);
 
+    var zoomResetBtnEl = document.getElementById("predChartZoomResetBtn");
+    if (zoomResetBtnEl) zoomResetBtnEl.style.display = "none";
+    var syncPredZoomResetBtn = function (chart) {
+      if (!zoomResetBtnEl) return;
+      var isZ = Boolean(chart && typeof chart.isZoomedOrPanned === "function" && chart.isZoomedOrPanned());
+      zoomResetBtnEl.style.display = isZ ? "inline-flex" : "none";
+    };
+
     var ctx = canvas.getContext("2d");
+    var isMobChart = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
+
+    // 단기(1~3년) · 중기(4~5년) · 장기(6~7년) 배경색 및 구간 캡션 플러그인
+    var predHorizonZonesPlugin = {
+      id: "predHorizonZones",
+      beforeDatasetsDraw: function (chart) {
+        var area = chart.chartArea;
+        var xScale = chart.scales && chart.scales.x;
+        if (!area || !xScale) return;
+        var c = chart.ctx;
+        var zones = [
+          { start: baseAnchorIdx, end: baseAnchorIdx + shortEndSteps, fill: "rgba(37, 99, 235, 0.045)", label: "단기 (1~3년)", color: "rgba(37, 99, 235, 0.68)" },
+          { start: baseAnchorIdx + shortEndSteps, end: baseAnchorIdx + dashedUntilSteps, fill: "rgba(245, 158, 11, 0.06)", label: "중기 (4~5년)", color: "rgba(180, 83, 9, 0.72)" },
+          { start: baseAnchorIdx + dashedUntilSteps, end: baseAnchorIdx + forecastCount, fill: "rgba(100, 116, 139, 0.075)", label: "장기 (6~7년)", color: "rgba(71, 85, 105, 0.68)" }
+        ];
+        c.save();
+        for (var zi = 0; zi < zones.length; zi++) {
+          var z = zones[zi];
+          var x1 = Math.max(area.left, Math.min(area.right, xScale.getPixelForValue(z.start)));
+          var x2 = Math.max(area.left, Math.min(area.right, xScale.getPixelForValue(z.end)));
+          if (x2 <= x1 + 1) continue;
+          c.fillStyle = z.fill;
+          c.fillRect(x1, area.top, x2 - x1, area.bottom - area.top);
+
+          // 좌측 경계 세로 점선
+          if (x1 > area.left + 1 && x1 < area.right - 1) {
+            c.beginPath();
+            c.setLineDash([3, 3]);
+            c.strokeStyle = "rgba(148, 163, 184, 0.42)";
+            c.lineWidth = 1;
+            c.moveTo(x1, area.top);
+            c.lineTo(x1, area.bottom);
+            c.stroke();
+            c.setLineDash([]);
+          }
+
+          // 구간 상단 라벨 (폭이 충분할 때만)
+          if (x2 - x1 >= (isMobChart ? 34 : 52)) {
+            c.font = (isMobChart ? "600 9px " : "700 10px ") + "'Noto Sans KR', sans-serif";
+            c.fillStyle = z.color;
+            c.textAlign = "center";
+            c.textBaseline = "top";
+            c.fillText(z.label, (x1 + x2) / 2, area.top + 4);
+          }
+        }
+        c.restore();
+      }
+    };
+
     var predForecastBlurSyncPlugin = {
       id: "predForecastBlurSync",
       afterLayout: function (chart) {
@@ -1910,9 +2008,8 @@
       }
     };
     var pluginsList = typeof ChartDataLabels !== "undefined"
-      ? [ChartDataLabels, predForecastBlurSyncPlugin]
-      : [predForecastBlurSyncPlugin];
-    var isMobChart = window.matchMedia && window.matchMedia("(max-width: 860px)").matches;
+      ? [predHorizonZonesPlugin, ChartDataLabels, predForecastBlurSyncPlugin]
+      : [predHorizonZonesPlugin, predForecastBlurSyncPlugin];
 
     predModalChart = new Chart(ctx, {
       type: "line",
@@ -1942,7 +2039,7 @@
             },
             fill: true,
             borderWidth: 2.2,
-            tension: 0.35,
+            tension: 0.38,
             spanGaps: true,
             pointRadius: 0,
             pointHoverRadius: 4
@@ -1952,9 +2049,9 @@
             data: optSeries,
             borderColor: "#e43b46",
             segment: makeSegmentStyle(optSolidSteps, "228, 59, 70"),
-            borderWidth: 1.8,
+            borderWidth: 1.9,
             fill: false,
-            tension: 0.35,
+            tension: 0.42,
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === optSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
@@ -1968,9 +2065,9 @@
             data: curSeries,
             borderColor: "#0f172a",
             segment: makeSegmentStyle(curSolidSteps, "15, 23, 42"),
-            borderWidth: 2.1,
+            borderWidth: 2.2,
             fill: false,
-            tension: 0.35,
+            tension: 0.42,
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === curSolidSteps || c.dataIndex === branchEndIdx) ? 3.8 : 0;
@@ -1984,9 +2081,9 @@
             data: pesSeries,
             borderColor: "#2563eb",
             segment: makeSegmentStyle(pesSolidSteps, "37, 99, 235"),
-            borderWidth: 1.8,
+            borderWidth: 1.9,
             fill: false,
-            tension: 0.35,
+            tension: 0.42,
             pointRadius: function (c) {
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === pesSolidSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
@@ -2023,6 +2120,24 @@
         },
         plugins: {
           legend: { display: false },
+          zoom: {
+            limits: {
+              x: { min: "original", max: "original", minRange: 6 }
+            },
+            pan: {
+              enabled: true,
+              mode: "x",
+              threshold: 5,
+              onPanComplete: function (c) { syncPredZoomResetBtn(c.chart); }
+            },
+            zoom: {
+              wheel: { enabled: true, speed: 0.12 },
+              pinch: { enabled: true },
+              drag: { enabled: false },
+              mode: "x",
+              onZoomComplete: function (c) { syncPredZoomResetBtn(c.chart); }
+            }
+          },
           tooltip: {
             backgroundColor: "rgba(15, 23, 42, 0.92)",
             padding: 8,
