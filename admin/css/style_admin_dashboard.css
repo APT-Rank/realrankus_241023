@@ -48,10 +48,29 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-#dashboardApp {
+#dashboardApp,
+#growthApp,
+#commentApp,
+#memberApp {
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
+}
+
+.subpage-filter-bar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.subpage-filter-bar-inner {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .num {
@@ -1456,8 +1475,19 @@ button.insight-chip.is-clickable .insight-arrow {
     -webkit-transform: translateZ(0);
   }
 
-  #dashboardApp {
+  #dashboardApp,
+  #growthApp,
+  #commentApp {
     padding-top: calc(var(--topbar-height, 54px) + var(--mobile-sidebar-height, 48px));
+  }
+
+  #memberApp {
+    padding-top: var(--topbar-height, 54px);
+  }
+
+  .subpage-filter-bar-inner {
+    padding: 10px 14px;
+    gap: 8px;
   }
 
   @media (min-width: 769px) {
@@ -1612,6 +1642,10 @@ button.insight-chip.is-clickable .insight-arrow {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
     overflow-x: visible;
+  }
+
+  .dashboard-sidebar .tabs-bar[data-cols="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .dashboard-sidebar .tab-btn {

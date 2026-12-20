@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_01" />
-  <link rel="stylesheet" href="./css/style_comment_admin.css?v=20261220_03" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_02" />
+  <link rel="stylesheet" href="./css/style_comment_admin.css?v=20261220_04" />
 
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-auth-compat.js"></script>
@@ -57,77 +57,10 @@
       </div>
     </header>
 
-    <main class="comment-main">
-      <!-- 상단 타이틀 및 새로고침 -->
-      <div class="comment-toolbar">
-        <div class="comment-toolbar-left">
-          <h1 class="comment-page-title">댓글 모더레이션 센터</h1>
-          <span class="comment-page-sub">전국 댓글 통합 피드, 신고 처리 및 작성자 제재</span>
-        </div>
-        <div class="comment-toolbar-right">
-          <span class="comment-updated-text num" id="commentUpdatedText">데이터 불러오는 중...</span>
-          <button type="button" class="btn-primary-sm" id="btnRefreshComments">
-            <i class="fa-solid fa-rotate"></i> 새로고침
-          </button>
-        </div>
-      </div>
-
-      <!-- 오류 알림 배너 -->
-      <div class="comment-alert-banner" id="commentAlertBanner" role="alert">
-        <span id="commentAlertText"></span>
-        <button type="button" class="ca-btn" id="btnDismissAlert">닫기</button>
-      </div>
-
-      <!-- 상단 KPI 요약 카드 4종 -->
-      <section class="comment-kpi-grid" aria-label="댓글 현황 요약">
-        <button type="button" class="ca-kpi-card" id="kpiCardTotal" data-kpi-action="all">
-          <div class="ca-kpi-label"><span>전체 댓글</span><i class="fa-regular fa-comments"></i></div>
-          <div class="ca-kpi-value num" id="kpiTotalCount">-</div>
-          <div class="ca-kpi-sub num" id="kpiTotalSub">원글 - / 대댓글 -</div>
-        </button>
-
-        <button type="button" class="ca-kpi-card" id="kpiCardToday" data-kpi-action="today">
-          <div class="ca-kpi-label"><span>최근 24시간 신규</span><i class="fa-solid fa-bolt"></i></div>
-          <div class="ca-kpi-value num" id="kpiTodayCount">-</div>
-          <div class="ca-kpi-sub" id="kpiTodaySub">오늘 올라온 글 바로 보기</div>
-        </button>
-
-        <button type="button" class="ca-kpi-card" id="kpiCardPending" data-kpi-action="accuse">
-          <div class="ca-kpi-label"><span>미처리 신고</span><i class="fa-solid fa-triangle-exclamation"></i></div>
-          <div class="ca-kpi-value num" id="kpiPendingCount">-</div>
-          <div class="ca-kpi-sub num" id="kpiPendingSub">전체 신고 -건</div>
-        </button>
-
-        <button type="button" class="ca-kpi-card" id="kpiCardHidden" data-kpi-action="hidden">
-          <div class="ca-kpi-label"><span>숨김 / 삭제 글</span><i class="fa-regular fa-eye-slash"></i></div>
-          <div class="ca-kpi-value num" id="kpiHiddenCount">-</div>
-          <div class="ca-kpi-sub" id="kpiHiddenSub">조치된 글 필터링</div>
-        </button>
-      </section>
-
-      <!-- 3개 메인 탭 -->
-      <div class="comment-tabs-bar" id="commentMainTabs" role="tablist">
-        <button type="button" class="ca-tab-btn active" data-tab="feed" role="tab" aria-selected="true">
-          <i class="fa-solid fa-stream"></i>
-          <span>최신 댓글 피드</span>
-          <span class="ca-tab-badge num" id="tabBadgeFeed">0</span>
-        </button>
-        <button type="button" class="ca-tab-btn" data-tab="accuse" role="tab" aria-selected="false">
-          <i class="fa-solid fa-flag"></i>
-          <span>신고 처리함</span>
-          <span class="ca-tab-badge num" id="tabBadgeAccuse">0</span>
-        </button>
-        <button type="button" class="ca-tab-btn" data-tab="regions" role="tab" aria-selected="false">
-          <i class="fa-solid fa-map-location-dot"></i>
-          <span>활성 지역별 보기</span>
-          <span class="ca-tab-badge num" id="tabBadgeRegions">0</span>
-        </button>
-      </div>
-
-      <!-- 탭별 필터 & 검색 바 -->
-      <section class="comment-filter-bar" id="commentFilterBar">
-        <div class="ca-chip-group" id="filterChipGroup"></div>
-        <div class="ca-filter-controls">
+    <!-- 상단 필터 & 갱신 바 (모니터링 대시보드 스타일) -->
+    <section class="subpage-filter-bar" aria-label="댓글 검색 및 새로고침">
+      <div class="subpage-filter-bar-inner">
+        <div class="ca-filter-controls ca-topbar-filters">
           <select class="ca-select" id="regionSelectFilter" aria-label="지역 필터">
             <option value="ALL">전체 지역</option>
           </select>
@@ -141,15 +74,84 @@
             <input type="search" class="ca-search-input" id="commentSearchInput" placeholder="본문, 단지명, 이메일, UID, 지역명 검색..." />
           </div>
         </div>
-      </section>
-
-      <div class="ca-result-meta" id="resultMetaBar">
-        <span id="resultCountText">불러오는 중...</span>
-        <button type="button" class="ca-btn" id="btnResetFilters" style="display: none;">필터 초기화</button>
+        <div class="status-meta comment-toolbar-right">
+          <span><span class="live-dot"></span><span class="comment-updated-text num" id="commentUpdatedText">데이터 불러오는 중...</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshComments">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
       </div>
+    </section>
 
-      <!-- 콘텐츠 렌더링 영역 -->
-      <section id="commentContentArea" class="ca-list" aria-live="polite"></section>
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="댓글 관리 메뉴">
+          <div class="tabs-bar" id="commentMainTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="feed" role="tab" aria-selected="true">
+              <i class="fa-solid fa-stream"></i>
+              <span>최신 댓글</span>
+              <span class="ca-tab-badge num" id="tabBadgeFeed">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="accuse" role="tab" aria-selected="false">
+              <i class="fa-solid fa-flag"></i>
+              <span>신고 처리</span>
+              <span class="ca-tab-badge num" id="tabBadgeAccuse">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="regions" role="tab" aria-selected="false">
+              <i class="fa-solid fa-map-location-dot"></i>
+              <span>활성 지역</span>
+              <span class="ca-tab-badge num" id="tabBadgeRegions">0</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="dashboard-content comment-content-stack">
+          <!-- 오류 알림 배너 -->
+          <div class="comment-alert-banner" id="commentAlertBanner" role="alert">
+            <span id="commentAlertText"></span>
+            <button type="button" class="ca-btn" id="btnDismissAlert">닫기</button>
+          </div>
+
+          <!-- 상단 KPI 요약 카드 4종 -->
+          <section class="comment-kpi-grid" aria-label="댓글 현황 요약">
+            <button type="button" class="ca-kpi-card" id="kpiCardTotal" data-kpi-action="all">
+              <div class="ca-kpi-label"><span>전체 댓글</span><i class="fa-regular fa-comments"></i></div>
+              <div class="ca-kpi-value num" id="kpiTotalCount">-</div>
+              <div class="ca-kpi-sub num" id="kpiTotalSub">원글 - / 대댓글 -</div>
+            </button>
+
+            <button type="button" class="ca-kpi-card" id="kpiCardToday" data-kpi-action="today">
+              <div class="ca-kpi-label"><span>최근 24시간 신규</span><i class="fa-solid fa-bolt"></i></div>
+              <div class="ca-kpi-value num" id="kpiTodayCount">-</div>
+              <div class="ca-kpi-sub" id="kpiTodaySub">오늘 올라온 글 바로 보기</div>
+            </button>
+
+            <button type="button" class="ca-kpi-card" id="kpiCardPending" data-kpi-action="accuse">
+              <div class="ca-kpi-label"><span>미처리 신고</span><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="ca-kpi-value num" id="kpiPendingCount">-</div>
+              <div class="ca-kpi-sub num" id="kpiPendingSub">전체 신고 -건</div>
+            </button>
+
+            <button type="button" class="ca-kpi-card" id="kpiCardHidden" data-kpi-action="hidden">
+              <div class="ca-kpi-label"><span>숨김 / 삭제 글</span><i class="fa-regular fa-eye-slash"></i></div>
+              <div class="ca-kpi-value num" id="kpiHiddenCount">-</div>
+              <div class="ca-kpi-sub" id="kpiHiddenSub">조치된 글 필터링</div>
+            </button>
+          </section>
+
+          <!-- 상태 필터 칩 바 -->
+          <section class="comment-filter-bar" id="commentFilterBar">
+            <div class="ca-chip-group" id="filterChipGroup"></div>
+            <div class="ca-result-meta" id="resultMetaBar">
+              <span id="resultCountText">불러오는 중...</span>
+              <button type="button" class="ca-btn" id="btnResetFilters" style="display: none;">필터 초기화</button>
+            </div>
+          </section>
+
+          <!-- 콘텐츠 렌더링 영역 -->
+          <section id="commentContentArea" class="ca-list" aria-live="polite"></section>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -168,7 +170,7 @@
   <!-- 토스트 알림 -->
   <div class="ca-toast" id="caToast" role="status" aria-live="polite"></div>
 
-  <script src="./js/comment_admin.js?v=20261220_03"></script>
+  <script src="./js/comment_admin.js?v=20261220_04"></script>
 </body>
 
 </html>

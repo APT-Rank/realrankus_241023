@@ -671,6 +671,40 @@
       });
     }
 
+    document.querySelectorAll("#growthViewTabs .tab-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var view = btn.getAttribute("data-gview") || "all";
+        document.querySelectorAll("#growthViewTabs .tab-btn").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        document.querySelectorAll(".growth-section[data-gsection]").forEach(function (sec) {
+          var key = sec.getAttribute("data-gsection");
+          sec.hidden = (view !== "all" && key !== view);
+        });
+        Object.keys(state.charts || {}).forEach(function (k) {
+          if (state.charts[k] && typeof state.charts[k].resize === "function") {
+            setTimeout(function () { state.charts[k].resize(); }, 30);
+          }
+        });
+      });
+    });
+
+    function syncFixedHeaderHeights() {
+      var topbar = document.querySelector(".topbar");
+      var sidebar = document.querySelector(".dashboard-sidebar");
+      if (topbar && topbar.offsetHeight) {
+        document.documentElement.style.setProperty("--topbar-height", topbar.offsetHeight + "px");
+      }
+      if (sidebar && sidebar.offsetHeight && window.innerWidth <= 1024) {
+        document.documentElement.style.setProperty("--mobile-sidebar-height", sidebar.offsetHeight + "px");
+      }
+    }
+    syncFixedHeaderHeights();
+    window.addEventListener("resize", syncFixedHeaderHeights);
+    window.addEventListener("orientationchange", function () {
+      setTimeout(syncFixedHeaderHeights, 120);
+    });
+
     document.querySelectorAll("#growthRangeGroup .preset-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelectorAll("#growthRangeGroup .preset-btn").forEach(function (b) { b.classList.remove("active"); });

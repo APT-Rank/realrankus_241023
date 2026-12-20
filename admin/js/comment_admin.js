@@ -1171,7 +1171,7 @@
     state.activeTab = tab;
     state.visibleLimit = PAGE_SIZE;
 
-    document.querySelectorAll("#commentMainTabs .ca-tab-btn").forEach(function (btn) {
+    document.querySelectorAll("#commentMainTabs .tab-btn, #commentMainTabs .ca-tab-btn").forEach(function (btn) {
       var active = btn.getAttribute("data-tab") === tab;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
@@ -1247,10 +1247,26 @@
       });
     });
 
-    document.querySelectorAll("#commentMainTabs .ca-tab-btn").forEach(function (btn) {
+    document.querySelectorAll("#commentMainTabs .tab-btn, #commentMainTabs .ca-tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         switchTab(btn.getAttribute("data-tab"));
       });
+    });
+
+    function syncFixedHeaderHeights() {
+      var topbar = document.querySelector(".topbar");
+      var sidebar = document.querySelector(".dashboard-sidebar");
+      if (topbar && topbar.offsetHeight) {
+        document.documentElement.style.setProperty("--topbar-height", topbar.offsetHeight + "px");
+      }
+      if (sidebar && sidebar.offsetHeight && window.innerWidth <= 1024) {
+        document.documentElement.style.setProperty("--mobile-sidebar-height", sidebar.offsetHeight + "px");
+      }
+    }
+    syncFixedHeaderHeights();
+    window.addEventListener("resize", syncFixedHeaderHeights);
+    window.addEventListener("orientationchange", function () {
+      setTimeout(syncFixedHeaderHeights, 120);
     });
 
     var chipGroup = document.getElementById("filterChipGroup");

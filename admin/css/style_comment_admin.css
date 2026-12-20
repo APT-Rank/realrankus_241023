@@ -5,13 +5,40 @@
   overflow-x: clip;
 }
 
-.comment-main {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 20px 18px 72px;
+.comment-content-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ca-topbar-filters {
+  justify-content: flex-start;
+  flex: 1 1 360px;
+}
+
+.dashboard-sidebar .tab-btn .ca-tab-badge {
+  margin-left: auto;
+}
+
+.dashboard-sidebar .tab-btn.active .ca-tab-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.dashboard-sidebar .tab-btn.active .ca-tab-badge.is-danger {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .dashboard-sidebar .tab-btn .ca-tab-badge {
+    margin-left: 2px;
+    min-width: 17px;
+    height: 16px;
+    font-size: 10px;
+    padding: 0 4px;
+  }
 }
 
 .comment-toolbar {

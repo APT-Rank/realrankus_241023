@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_01" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_02" />
 
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
@@ -26,41 +26,25 @@
   <script src="./js/admin_auth.js"></script>
 
   <style>
-    #growthApp {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: clip;
-    }
-    .growth-main {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 18px 20px 64px;
+    .growth-content-stack {
       display: flex;
       flex-direction: column;
       gap: 18px;
+      min-width: 0;
+    }
+    .growth-section[hidden] {
+      display: none !important;
+    }
+    .growth-range-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .growth-toolbar-right {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-    }
-    .growth-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 12px 16px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .growth-range-group {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 6px;
     }
     .growth-status-strip {
       display: flex;
@@ -214,14 +198,8 @@
       }
     }
     @media (max-width: 600px) {
-      .growth-main {
-        padding: 12px 10px 60px;
+      .growth-content-stack {
         gap: 14px;
-      }
-      .growth-toolbar {
-        padding: 10px 12px;
-        gap: 8px;
-        border-radius: 12px;
       }
       .growth-range-group {
         display: grid;
@@ -324,33 +302,46 @@
       </div>
     </header>
 
-    <main class="growth-main">
-      <!-- 기간 선택 & 새로고침 -->
-      <div class="growth-toolbar">
+    <!-- 상단 기간 필터 & 갱신 바 (모니터링 대시보드 스타일) -->
+    <section class="subpage-filter-bar" aria-label="기간 및 새로고침">
+      <div class="subpage-filter-bar-inner">
         <div class="growth-range-group" id="growthRangeGroup">
           <button type="button" class="preset-btn active" data-days="7">최근 7일</button>
           <button type="button" class="preset-btn" data-days="14">최근 14일</button>
           <button type="button" class="preset-btn" data-days="30">최근 30일</button>
           <button type="button" class="preset-btn" data-days="90">최근 90일</button>
         </div>
-        <div class="growth-toolbar-right">
-          <span id="growthUpdatedText" style="font-size:12px;color:#64748b;">데이터 불러오는 중...</span>
+        <div class="status-meta growth-toolbar-right">
+          <span><span class="live-dot"></span><span id="growthUpdatedText">데이터 불러오는 중...</span></span>
           <button type="button" class="btn-primary-sm" id="btnRefreshGrowth"><i class="fa-solid fa-rotate"></i> 새로고침</button>
         </div>
       </div>
+    </section>
 
-      <!-- 외부 API 연동 상태 바 -->
-      <div class="growth-status-strip" id="growthStatusStrip">
-        <span style="font-size:12px;font-weight:700;color:#475569;">데이터 소스:</span>
-        <span class="src-badge ok" id="badgeRtdb"><i class="fa-solid fa-bolt"></i> 실시간 RTDB</span>
-        <span class="src-badge unconfigured" id="badgePlay"><i class="fa-brands fa-android"></i> Google Play 확인 중</span>
-        <span class="src-badge unconfigured" id="badgeAsc"><i class="fa-brands fa-apple"></i> App Store 확인 중</span>
-        <span class="src-badge unconfigured" id="badgeGa4"><i class="fa-solid fa-chart-simple"></i> GA4 확인 중</span>
-        <button type="button" class="btn-secondary-sm" id="btnGuideInline" style="margin-left:auto;"><i class="fa-solid fa-circle-question"></i> GitHub Secrets 설정법</button>
-      </div>
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="앱 유입 분석 섹션">
+          <div class="tabs-bar" id="growthViewTabs" data-cols="4">
+            <button type="button" class="tab-btn active" data-gview="all"><i class="fa-solid fa-layer-group"></i><span>전체 보기</span></button>
+            <button type="button" class="tab-btn" data-gview="store"><i class="fa-solid fa-mobile-screen-button"></i><span>스토어 설치</span></button>
+            <button type="button" class="tab-btn" data-gview="traffic"><i class="fa-solid fa-arrow-right-to-bracket"></i><span>유입 / 이탈</span></button>
+            <button type="button" class="tab-btn" data-gview="member"><i class="fa-solid fa-user-check"></i><span>회원 순증감</span></button>
+          </div>
+        </aside>
 
-      <!-- 섹션 1: Android & iOS 앱 설치·삭제·활성 현황 -->
-      <section>
+        <div class="dashboard-content growth-content-stack">
+          <!-- 외부 API 연동 상태 바 -->
+          <div class="growth-status-strip" id="growthStatusStrip">
+            <span style="font-size:12px;font-weight:700;color:#475569;">데이터 소스:</span>
+            <span class="src-badge ok" id="badgeRtdb"><i class="fa-solid fa-bolt"></i> 실시간 RTDB</span>
+            <span class="src-badge unconfigured" id="badgePlay"><i class="fa-brands fa-android"></i> Google Play 확인 중</span>
+            <span class="src-badge unconfigured" id="badgeAsc"><i class="fa-brands fa-apple"></i> App Store 확인 중</span>
+            <span class="src-badge unconfigured" id="badgeGa4"><i class="fa-solid fa-chart-simple"></i> GA4 확인 중</span>
+            <button type="button" class="btn-secondary-sm" id="btnGuideInline" style="margin-left:auto;"><i class="fa-solid fa-circle-question"></i> GitHub Secrets 설정법</button>
+          </div>
+
+          <!-- 섹션 1: Android & iOS 앱 설치·삭제·활성 현황 -->
+          <section class="growth-section" data-gsection="store">
         <div class="growth-section-head">
           <div class="growth-section-title"><i class="fa-solid fa-mobile-screen-button" style="color:#E43B46;"></i> Android / iOS 앱 설치 · 삭제 · 활성 현황</div>
           <div class="growth-section-sub" id="storeSyncNote">스토어 API 연동 시 공식 설치/삭제 수치가 자동 반영됩니다.</div>
@@ -375,7 +366,7 @@
       </section>
 
       <!-- 섹션 2: 사용자 유입 · 이탈 · 리텐션 -->
-      <section>
+      <section class="growth-section" data-gsection="traffic">
         <div class="growth-section-head">
           <div class="growth-section-title"><i class="fa-solid fa-arrow-right-to-bracket" style="color:#2563eb;"></i> 사용자 유입 · 이탈률 · 리텐션</div>
           <div class="growth-section-sub" id="trafficSourceNote">GA4 연동 시 공식 지표 우선, 미연동 시 실시간 RTDB 트래커 지표 표시</div>
@@ -407,7 +398,7 @@
       </section>
 
       <!-- 섹션 3: 회원 가입 vs 탈퇴 순증감 & 휴면 위험 -->
-      <section>
+      <section class="growth-section" data-gsection="member">
         <div class="growth-section-head">
           <div class="growth-section-title"><i class="fa-solid fa-user-check" style="color:#059669;"></i> 회원 가입 · 탈퇴 순증감 및 휴면 현황</div>
           <div class="growth-section-sub">RTDB users_moved / users_withdrawn 실시간 집계</div>
@@ -421,6 +412,8 @@
           <div class="growth-chart-box" id="chartMemberFlow"></div>
         </div>
       </section>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -458,7 +451,7 @@
     </div>
   </div>
 
-  <script src="./js/growth_admin.js?v=20261220_01"></script>
+  <script src="./js/growth_admin.js?v=20261220_02"></script>
 </body>
 
 </html>
