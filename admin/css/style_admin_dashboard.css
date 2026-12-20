@@ -73,6 +73,22 @@ html, body {
   flex-wrap: wrap;
 }
 
+.subpage-filter-bar-inner > .status-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .subpage-filter-bar-inner > .status-meta {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+}
+
 .num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;

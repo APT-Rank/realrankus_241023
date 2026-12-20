@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_03" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_04" />
 
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
@@ -732,8 +732,10 @@
         </div>
         <div class="status-meta member-filter-bar-right">
           <span><span class="live-dot"></span><span id="lastLoadedText">대기 중</span></span>
-          <button type="button" class="btn-primary-sm" id="btnRefreshMembers"><i class="fa-solid fa-rotate"></i> 새로고침</button>
-          <button type="button" class="member-btn success" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+            <button type="button" class="member-btn success" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button type="button" class="btn-primary-sm" id="btnRefreshMembers"><i class="fa-solid fa-rotate"></i> 새로고침</button>
+          </div>
         </div>
       </div>
     </section>
