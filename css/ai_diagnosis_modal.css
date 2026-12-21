@@ -592,24 +592,83 @@
   margin-bottom: 4px;
 }
 
-.ai-diag-report table {
+.ai-diag-table-scroll {
   width: 100%;
-  border-collapse: collapse;
+  max-width: 100%;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: 420px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   margin: 10px 0 14px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.ai-diag-report table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
   font-size: 0.82rem;
   table-layout: auto;
 }
 
 .ai-diag-report th,
 .ai-diag-report td {
-  border: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
   padding: 8px 10px;
   text-align: left;
   vertical-align: top;
+  background: #ffffff;
 }
 
-.ai-diag-report th {
+.ai-diag-report th:last-child,
+.ai-diag-report td:last-child {
+  border-right: none;
+}
+
+.ai-diag-report tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ai-diag-report thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #0f172a;
   white-space: nowrap;
+  box-shadow: 0 1px 0 #cbd5e1;
+}
+
+.ai-diag-report th:first-child,
+.ai-diag-report td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #ffffff;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  box-shadow: 2px 0 5px rgba(15, 23, 42, 0.06);
+}
+
+.ai-diag-report thead th:first-child {
+  z-index: 4;
+  background: #f1f5f9;
+  box-shadow: 2px 1px 5px rgba(15, 23, 42, 0.08);
+}
+
+.ai-diag-report tbody tr:nth-child(even) td {
+  background: #f8fafc;
+}
+
+.ai-diag-report tbody tr:nth-child(even) td:first-child {
+  background: #f8fafc;
 }
 
 .ai-diag-report td {
@@ -1032,20 +1091,80 @@
   }
 }
 
+.ai-diag-btn-pdf {
+  min-width: 128px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(49, 46, 129, 0.24);
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.ai-diag-btn-pdf:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ai-diag-btn-pdf:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ai-diag-btn-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: ai-diag-spin 0.75s linear infinite;
+}
+
 @media (max-width: 640px) {
   .ai-diag-overlay {
     padding: 0;
     align-items: flex-end;
   }
   .ai-diag-dialog {
+    max-width: 100vw;
     max-height: 94vh;
     border-radius: 16px 16px 0 0;
+  }
+  .ai-diag-body,
+  .ai-diag-report,
+  .ai-diag-section {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .ai-diag-table-scroll {
+    max-height: 360px;
   }
   .ai-diag-grid {
     grid-template-columns: 1fr;
   }
   .ai-diag-ssot-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ai-diag-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ai-diag-footer button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
   }
 }
 
@@ -1280,15 +1399,27 @@
     page-break-after: avoid !important;
   }
 
+  .ai-diag-table-scroll {
+    overflow: visible !important;
+    max-height: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
   .ai-diag-report table {
     width: 100% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
+    border-collapse: collapse !important;
     table-layout: fixed !important;
     font-size: 0.72rem !important;
   }
 
   .ai-diag-report th,
   .ai-diag-report td {
+    position: static !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
     white-space: normal !important;
     word-break: break-word !important;
     overflow-wrap: anywhere !important;

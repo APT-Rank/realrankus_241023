@@ -468,7 +468,7 @@
           return /^:?-{2,}:?$/.test(c.trim());
         });
       });
-      var t = ["<table><thead><tr>"];
+      var t = ["<div class='ai-diag-table-scroll'><table><thead><tr>"];
       headerCells.forEach(function (c) {
         t.push("<th>" + inlineFormat(c.trim()) + "</th>");
       });
@@ -480,7 +480,7 @@
         });
         t.push("</tr>");
       });
-      t.push("</tbody></table>");
+      t.push("</tbody></table></div>");
       html.push(t.join(""));
       inTable = false;
       tableRows = [];
@@ -1097,7 +1097,8 @@
       "  <div id='aiDiagFooter' class='ai-diag-footer'>",
       "    <button type='button' class='ai-diag-btn-secondary' id='aiDiagStopBtn' style='display:none'>생성 중단</button>",
       "    <button type='button' class='ai-diag-btn-secondary' id='aiDiagEditBtn' disabled>조건 수정</button>",
-      "    <button type='button' class='ai-diag-btn-secondary' id='aiDiagPrintBtn' disabled>인쇄 / PDF 저장</button>",
+      "    <button type='button' class='ai-diag-btn-pdf' id='aiDiagPdfBtn' disabled>PDF 다운로드</button>",
+      "    <button type='button' class='ai-diag-btn-secondary' id='aiDiagPrintBtn' disabled>인쇄하기</button>",
       "  </div>",
       "</div>",
     ].join("");
@@ -1118,8 +1119,40 @@
     document.getElementById("aiDiagStopBtn").addEventListener("click", function () {
       if (state.abortCtrl) state.abortCtrl.abort();
     });
-    document.getElementById("aiDiagPrintBtn").addEventListener("click", function () {
-      // 1) 화면에서는 네이티브 DPR로 시인성 유지, 인쇄 직전에만 3배 고해상도로 스냅샷 후 즉시 원복
+    function buildStrategyExportFileName() {
+      var cItem = state.complex || {};
+      var addrTokens = String(cItem["법정동주소"] || "").trim().split(/\s+/).filter(Boolean);
+      var sigunguRaw =
+        addrTokens.length >= 3 && /구$/.test(addrTokens[2])
+          ? addrTokens.slice(0, 3).join("_")
+          : addrTokens.slice(0, 2).join("_") || "지역";
+      var complexRaw = cItem["아파트명"] || "단지";
+      var sideRaw = (state.mode === "buy" || state.action === "buy") ? "매수" : "매도";
+      var nowPrint = new Date();
+      var tsPrint =
+        nowPrint.getFullYear().toString() +
+        String(nowPrint.getMonth() + 1).padStart(2, "0") +
+        String(nowPrint.getDate()).padStart(2, "0") +
+        "_" +
+        String(nowPrint.getHours()).padStart(2, "0") +
+        String(nowPrint.getMinutes()).padStart(2, "0") +
+        String(nowPrint.getSeconds()).padStart(2, "0");
+      var sanitizeFilePart = function (s) {
+        return String(s || "").trim().replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, "_");
+      };
+      return (
+        sanitizeFilePart(sigunguRaw) +
+        "_" +
+        sanitizeFilePart(complexRaw) +
+        "_리얼랭커스_" +
+        sideRaw +
+        "전략리포트_" +
+        tsPrint
+      );
+    }
+
+    function prepareHighResPrintSnapshots() {
+      // 1) 화면에서는 네이티브 DPR로 시인성 유지, 인쇄/PDF 직전에만 3배 고해상도로 스냅샷 후 즉시 원복
       var chartPairs = [
         { id: "aiDiagScenarioChart", inst: state.scenarioChartInst },
         { id: "aiDiagCompChart", inst: state.compChartInst },
@@ -1154,7 +1187,7 @@
         }
       });
 
-      // 2) 3D 단지 조감도, 3D 평면도 WebGL 캔버스 스냅샷 (인쇄 시 우측 하단 쏠림 방지, 웹 화면과 100% 동일 중앙정렬)
+      // 2) 3D 단지 조감도, 3D 평면도 WebGL 캔버스 스냅샷 (인쇄/PDF 시 중앙정렬 100% 보존)
       ["aiDiagComplex3dWrap", "aiDiagFloorplan3dWrap"].forEach(function (wid) {
         var wrap = document.getElementById(wid);
         if (!wrap) return;
@@ -1183,37 +1216,285 @@
           }
         } catch (e) {}
       });
+    }
+
+    async function downloadStrategyReportPdf() {
+      var JsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null;
+      if (!JsPDFClass || typeof html2canvas !== "function") {
+        if (typeof toastMessage === "function") {
+          toastMessage("PDF 생성 라이브러리를 불러오지 못했습니다. 인쇄하기를 이용해 주십시오.", 3000);
+        }
+        return;
+      }
+
+      var pdfBtn = document.getElementById("aiDiagPdfBtn");
+      var origHtml = pdfBtn ? pdfBtn.innerHTML : "PDF 다운로드";
+      var setPdfPct = function (pct) {
+        if (!pdfBtn) return;
+        var p = Math.max(0, Math.min(100, Number(pct) || 0));
+        pdfBtn.disabled = true;
+        pdfBtn.innerHTML = "<span class='ai-diag-btn-spinner' aria-hidden='true'></span><span>PDF 생성중..." + p + "%</span>";
+      };
+
+      setPdfPct(5);
+      prepareHighResPrintSnapshots();
+
+      var dialogEl = document.querySelector("#aiDiagnosisModal .ai-diag-dialog");
+      if (!dialogEl) return;
+
+      var fileName = buildStrategyExportFileName() + ".pdf";
+      var hostDiv = null;
+
+      try {
+        // 캡처 전용 오프스크린 컨테이너 구성 (794px A4 폭 기준, 모바일에서도 데스크톱과 동일한 A4 레이아웃 출력)
+        hostDiv = document.createElement("div");
+        hostDiv.className = "ai-diag-pdf-capture-host";
+        hostDiv.style.cssText =
+          "position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;z-index:-1;pointer-events:none;font-family:\"Pretendard Variable\",\"Pretendard\",\"Noto Sans KR\",sans-serif;color:#0f172a;";
+        document.body.appendChild(hostDiv);
+
+        var makeBlockClone = function (srcEl) {
+          if (!srcEl || srcEl.style.display === "none") return null;
+          var clone = srcEl.cloneNode(true);
+          // 3D iframe은 스냅샷 img로 대체 (iframe은 html2canvas로 캡처 불가)
+          clone.querySelectorAll(".has-print-snapshot iframe").forEach(function (ifr) { ifr.remove(); });
+          clone.querySelectorAll(".ai-diag-print-3d-img").forEach(function (img) {
+            img.style.display = "block";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "cover";
+          });
+          // Chart canvas는 고해상도 스냅샷 img로 대체
+          clone.querySelectorAll(".ai-diag-print-chart-img").forEach(function (img) {
+            img.style.display = "block";
+            img.style.width = "100%";
+            img.style.height = "100%";
+            img.style.objectFit = "contain";
+            if (img.parentNode) {
+              var cv = img.parentNode.querySelector("canvas");
+              if (cv) cv.style.display = "none";
+            }
+          });
+          clone.querySelectorAll(".ai-diag-close, .ai-diag-3d-open").forEach(function (btn) { btn.remove(); });
+          clone.querySelectorAll(".ai-diag-table-scroll").forEach(function (tw) {
+            tw.style.overflow = "visible";
+            tw.style.maxHeight = "none";
+            tw.style.border = "none";
+          });
+          clone.querySelectorAll("th, td").forEach(function (cell) {
+            cell.style.position = "static";
+            cell.style.boxShadow = "none";
+            cell.style.whiteSpace = "normal";
+            cell.style.wordBreak = "break-word";
+          });
+          clone.querySelectorAll("table").forEach(function (tbl) {
+            tbl.style.width = "100%";
+            tbl.style.tableLayout = "fixed";
+            tbl.style.borderCollapse = "collapse";
+          });
+          return clone;
+        };
+
+        // 페이지 단위 블록 구성: [Page 1: 헤더+SSOT+시각자료] / [Page 2~: 리포트 각 섹션 + 출처] / [마지막: 용어안내/면책]
+        var blocks = [];
+        var page1Wrap = document.createElement("div");
+        page1Wrap.style.cssText = "width:794px;background:#ffffff;padding:8px 10px;box-sizing:border-box;";
+        var hClone = makeBlockClone(dialogEl.querySelector(".ai-diag-header"));
+        if (hClone) {
+          hClone.style.borderRadius = "10px";
+          hClone.style.marginBottom = "12px";
+          page1Wrap.appendChild(hClone);
+        }
+        var ssotClone = makeBlockClone(document.getElementById("aiDiagSsotBar"));
+        if (ssotClone) page1Wrap.appendChild(ssotClone);
+        var visClone = makeBlockClone(document.getElementById("aiDiagVisualSection"));
+        if (visClone) {
+          visClone.style.display = "block";
+          var vGrid = visClone.querySelector(".ai-diag-visual-grid");
+          if (vGrid) vGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+          page1Wrap.appendChild(visClone);
+        }
+        blocks.push({ el: page1Wrap, forceNewPage: false });
+
+        var reportEl = document.getElementById("aiDiagReport");
+        if (reportEl && reportEl.style.display !== "none") {
+          var sections = reportEl.querySelectorAll(":scope > .ai-diag-section");
+          if (sections.length > 0) {
+            sections.forEach(function (sec, sIdx) {
+              var secWrap = document.createElement("div");
+              secWrap.className = "ai-diag-report";
+              secWrap.style.cssText = "width:794px;background:#ffffff;border:none;padding:4px 10px;margin:0;box-sizing:border-box;";
+              var sc = makeBlockClone(sec);
+              if (sc) {
+                secWrap.appendChild(sc);
+                blocks.push({ el: secWrap, forceNewPage: sIdx === 0 });
+              }
+            });
+          } else {
+            var rClone = makeBlockClone(reportEl);
+            if (rClone) {
+              rClone.style.width = "794px";
+              rClone.style.border = "none";
+              blocks.push({ el: rClone, forceNewPage: true });
+            }
+          }
+        }
+
+        var srcEl = document.getElementById("aiDiagSources");
+        if (srcEl && srcEl.classList.contains("is-visible")) {
+          var srcWrap = document.createElement("div");
+          srcWrap.style.cssText = "width:794px;background:#ffffff;padding:6px 10px;box-sizing:border-box;";
+          var srClone = makeBlockClone(srcEl);
+          if (srClone) {
+            srClone.style.display = "block";
+            srcWrap.appendChild(srClone);
+            blocks.push({ el: srcWrap, forceNewPage: false });
+          }
+        }
+
+        var discEl = document.getElementById("aiDiagDisclaimerPage");
+        if (discEl && discEl.classList.contains("is-visible")) {
+          var discWrap = document.createElement("div");
+          discWrap.style.cssText = "width:794px;background:#ffffff;padding:8px 10px;box-sizing:border-box;";
+          var dcClone = makeBlockClone(discEl);
+          if (dcClone) {
+            dcClone.style.display = "block";
+            discWrap.appendChild(dcClone);
+            blocks.push({ el: discWrap, forceNewPage: true });
+          }
+        }
+
+        var pdf = new JsPDFClass({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+        var pageW = 210;
+        var pageH = 297;
+        var marginX = 10;
+        var marginTop = 16;
+        var marginBottom = 16;
+        var usableW = pageW - marginX * 2; // 190mm
+        var usableH = pageH - marginTop - marginBottom; // 265mm
+        var curY = marginTop;
+
+        for (var bIdx = 0; bIdx < blocks.length; bIdx++) {
+          var blk = blocks[bIdx];
+          hostDiv.innerHTML = "";
+          hostDiv.appendChild(blk.el);
+
+          var canvas = await html2canvas(blk.el, {
+            scale: 2.5,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: "#ffffff",
+            logging: false,
+            width: 794,
+          });
+
+          var renderW = usableW;
+          var renderH = (canvas.height * renderW) / canvas.width;
+
+          if (bIdx > 0 && (blk.forceNewPage || curY + renderH > marginTop + usableH)) {
+            pdf.addPage("a4", "portrait");
+            curY = marginTop;
+          }
+
+          // 단일 블록이 1페이지(usableH)보다 큰 경우 깔끔하게 축소 또는 슬라이스
+          if (renderH <= usableH) {
+            var imgData = canvas.toDataURL("image/jpeg", 0.96);
+            pdf.addImage(imgData, "JPEG", marginX, curY, renderW, renderH, undefined, "FAST");
+            curY += renderH + 2.5;
+          } else {
+            // 긴 섹션은 A4 높이 단위로 세로 분할
+            var pxPerMm = canvas.width / renderW;
+            var sliceMaxPx = Math.floor(usableH * pxPerMm);
+            var offsetPx = 0;
+            while (offsetPx < canvas.height) {
+              if (offsetPx > 0) {
+                pdf.addPage("a4", "portrait");
+                curY = marginTop;
+              }
+              var sliceH = Math.min(sliceMaxPx, canvas.height - offsetPx);
+              var sliceCanvas = document.createElement("canvas");
+              sliceCanvas.width = canvas.width;
+              sliceCanvas.height = sliceH;
+              var sCtx = sliceCanvas.getContext("2d");
+              sCtx.fillStyle = "#ffffff";
+              sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+              sCtx.drawImage(canvas, 0, offsetPx, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+              var sImg = sliceCanvas.toDataURL("image/jpeg", 0.96);
+              var sRenderH = sliceH / pxPerMm;
+              pdf.addImage(sImg, "JPEG", marginX, curY, renderW, sRenderH, undefined, "FAST");
+              curY += sRenderH + 2;
+              offsetPx += sliceH;
+            }
+          }
+
+          setPdfPct(Math.min(95, Math.round(((bIdx + 1) / blocks.length) * 90) + 5));
+        }
+
+        // 전 페이지 머릿글 / 바닥글 / 워터마크 적용
+        var totalPages = pdf.getNumberOfPages();
+        for (var p = 1; p <= totalPages; p++) {
+          pdf.setPage(p);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text("REALRANKUS STRATEGY REPORT", 10, 9);
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(148, 163, 184);
+          pdf.text("www.realrankus.com", 200, 9, { align: "right" });
+          pdf.setDrawColor(203, 213, 225);
+          pdf.setLineWidth(0.2);
+          pdf.line(10, 11.2, 200, 11.2);
+
+          pdf.setDrawColor(226, 232, 240);
+          pdf.setLineWidth(0.2);
+          pdf.line(10, 285.5, 200, 285.5);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(7);
+          pdf.setTextColor(148, 163, 184);
+          pdf.text("© REALRANKUS / Quantitative Strategy Analysis Report", 10, 290.5);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(71, 85, 105);
+          pdf.text(p + " / " + totalPages, 200, 290.5, { align: "right" });
+
+          if (typeof pdf.saveGraphicsState === "function" && typeof pdf.GState === "function") {
+            pdf.saveGraphicsState();
+            pdf.setGState(new pdf.GState({ opacity: 0.055 }));
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(54);
+            pdf.setTextColor(15, 23, 42);
+            pdf.text("REALRANKUS", 105, 165, { align: "center", angle: 32 });
+            pdf.restoreGraphicsState();
+          }
+        }
+
+        setPdfPct(100);
+        pdf.save(fileName);
+        if (typeof toastMessage === "function") {
+          toastMessage("전략 리포트 PDF 다운로드가 완료되었습니다.", 3000);
+        }
+      } catch (err) {
+        console.error("전략 리포트 PDF 생성 오류:", err);
+        if (typeof toastMessage === "function") {
+          toastMessage("PDF 생성 중 오류가 발생했습니다. 인쇄하기를 이용해 주십시오.", 3000);
+        }
+      } finally {
+        if (hostDiv && hostDiv.parentNode) hostDiv.parentNode.removeChild(hostDiv);
+        if (pdfBtn) {
+          pdfBtn.disabled = false;
+          pdfBtn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    document.getElementById("aiDiagPdfBtn").addEventListener("click", downloadStrategyReportPdf);
+
+    document.getElementById("aiDiagPrintBtn").addEventListener("click", function () {
+      prepareHighResPrintSnapshots();
 
       var origDocTitle = document.title;
       try {
-        var cItem = state.complex || {};
-        var addrTokens = String(cItem["법정동주소"] || "").trim().split(/\s+/).filter(Boolean);
-        var sigunguRaw =
-          addrTokens.length >= 3 && /구$/.test(addrTokens[2])
-            ? addrTokens.slice(0, 3).join("_")
-            : addrTokens.slice(0, 2).join("_") || "지역";
-        var complexRaw = cItem["아파트명"] || "단지";
-        var sideRaw = (state.mode === "buy" || state.action === "buy") ? "매수" : "매도";
-        var nowPrint = new Date();
-        var tsPrint =
-          nowPrint.getFullYear().toString() +
-          String(nowPrint.getMonth() + 1).padStart(2, "0") +
-          String(nowPrint.getDate()).padStart(2, "0") +
-          "_" +
-          String(nowPrint.getHours()).padStart(2, "0") +
-          String(nowPrint.getMinutes()).padStart(2, "0") +
-          String(nowPrint.getSeconds()).padStart(2, "0");
-        var sanitizeFilePart = function (s) {
-          return String(s || "").trim().replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, "_");
-        };
-        document.title =
-          sanitizeFilePart(sigunguRaw) +
-          "_" +
-          sanitizeFilePart(complexRaw) +
-          "_리얼랭커스_" +
-          sideRaw +
-          "전략리포트_" +
-          tsPrint;
+        document.title = buildStrategyExportFileName();
       } catch (e) {}
 
       var restoreTitle = function () {
@@ -1222,10 +1503,15 @@
       };
       window.addEventListener("afterprint", restoreTitle);
 
-      setTimeout(function () {
+      // 모바일 Safari 등 사용자 제스처 유지를 위해 동기 호출
+      try {
         window.print();
-        setTimeout(restoreTitle, 1500);
-      }, 80);
+      } catch (e) {
+        if (typeof toastMessage === "function") {
+          toastMessage("현재 브라우저에서는 인쇄를 지원하지 않습니다. PDF 다운로드를 이용해 주십시오.", 3000);
+        }
+      }
+      setTimeout(restoreTitle, 1500);
     });
   }
 
@@ -1771,6 +2057,7 @@
     document.getElementById("aiDiagResultWrap").classList.add("is-visible");
     document.getElementById("aiDiagFooter").classList.add("is-visible");
     document.getElementById("aiDiagEditBtn").disabled = true;
+    document.getElementById("aiDiagPdfBtn").disabled = true;
     document.getElementById("aiDiagPrintBtn").disabled = true;
     document.getElementById("aiDiagSsotBar").style.display = "none";
     document.getElementById("aiDiagVisualSection").style.display = "none";
@@ -1943,6 +2230,7 @@
       document.getElementById("aiDiagStatus").style.display = "none";
       document.getElementById("aiDiagStopBtn").style.display = "none";
       document.getElementById("aiDiagEditBtn").disabled = false;
+      document.getElementById("aiDiagPdfBtn").disabled = !state.rawMarkdown;
       document.getElementById("aiDiagPrintBtn").disabled = !state.rawMarkdown;
     } catch (err) {
       stopProgressTimer();
@@ -1951,6 +2239,7 @@
       document.getElementById("aiDiagStatus").style.display = "none";
       document.getElementById("aiDiagStopBtn").style.display = "none";
       document.getElementById("aiDiagEditBtn").disabled = false;
+      document.getElementById("aiDiagPdfBtn").disabled = !state.rawMarkdown;
       document.getElementById("aiDiagPrintBtn").disabled = !state.rawMarkdown;
       if (err && err.name === "AbortError") {
         showError("리포트 생성이 중단되었습니다.");
