@@ -1469,7 +1469,40 @@
         }
 
         setPdfPct(100);
-        pdf.save(fileName);
+        var savedViaBridge = false;
+        try {
+          var pdfDataUri = pdf.output("datauristring");
+          if (window.Android && typeof window.Android.downloadPdf === "function") {
+            window.Android.downloadPdf(pdfDataUri, fileName);
+            savedViaBridge = true;
+          } else if (
+            window.parent &&
+            window.parent !== window &&
+            window.parent.Android &&
+            typeof window.parent.Android.downloadPdf === "function"
+          ) {
+            window.parent.Android.downloadPdf(pdfDataUri, fileName);
+            savedViaBridge = true;
+          } else if (
+            window.webkit &&
+            window.webkit.messageHandlers &&
+            window.webkit.messageHandlers.Android &&
+            typeof window.webkit.messageHandlers.Android.postMessage === "function"
+          ) {
+            window.webkit.messageHandlers.Android.postMessage({
+              action: "downloadPdf",
+              base64Data: pdfDataUri,
+              filename: fileName,
+            });
+            savedViaBridge = true;
+          }
+        } catch (bridgeErr) {
+          console.warn("전략 리포트 네이티브 PDF 브릿지 호출 오류:", bridgeErr);
+        }
+
+        if (!savedViaBridge) {
+          pdf.save(fileName);
+        }
         if (typeof toastMessage === "function") {
           toastMessage("전략 리포트 PDF 다운로드가 완료되었습니다.", 3000);
         }

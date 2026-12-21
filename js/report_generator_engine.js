@@ -1723,8 +1723,13 @@
       }
     }
 
+    var isNativeWebView =
+      (typeof window.Android !== 'undefined' && window.Android && typeof window.Android.downloadPdf === 'function') ||
+      (window.parent && window.parent !== window && window.parent.Android && typeof window.parent.Android.downloadPdf === 'function') ||
+      (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.Android);
+
     var nativeDpr = window.devicePixelRatio || 1;
-    setAllUserChartsDpr(4);
+    setAllUserChartsDpr(isNativeWebView ? 2.5 : 4);
 
     try {
       var pdf = new JsPDFClass({
@@ -1816,7 +1821,7 @@
           targetEl.style.height = '1020px';
         }
 
-        var captureScale = item.type === 'apt' ? 4 : 3;
+        var captureScale = isNativeWebView ? 2.2 : (item.type === 'apt' ? 4 : 3);
         var canvas = await html2canvas(targetEl, {
           scale: captureScale,
           useCORS: true,
@@ -1854,8 +1859,8 @@
           targetEl.style.height = prevEodH;
         }
 
-        var usePng = item.type === 'apt';
-        var imgData = usePng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.98);
+        var usePng = !isNativeWebView && item.type === 'apt';
+        var imgData = usePng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', isNativeWebView ? 0.92 : 0.98);
         var imgFmt = usePng ? 'PNG' : 'JPEG';
 
         // [핵심] 모든 아파트 단지 페이지(type === 'apt')는 가로 크기(renderW)를 maxW(190mm)로 100% 동일하게 고정!
@@ -2044,7 +2049,40 @@
     try {
       var pdfDoc = await buildReportPdfPerPage(updatePdfBtnProgress);
       if (pdfDoc) {
-        pdfDoc.save(fileName);
+        var savedViaBridge = false;
+        try {
+          var pdfDataUri = pdfDoc.output('datauristring');
+          if (window.Android && typeof window.Android.downloadPdf === 'function') {
+            window.Android.downloadPdf(pdfDataUri, fileName);
+            savedViaBridge = true;
+          } else if (
+            window.parent &&
+            window.parent !== window &&
+            window.parent.Android &&
+            typeof window.parent.Android.downloadPdf === 'function'
+          ) {
+            window.parent.Android.downloadPdf(pdfDataUri, fileName);
+            savedViaBridge = true;
+          } else if (
+            window.webkit &&
+            window.webkit.messageHandlers &&
+            window.webkit.messageHandlers.Android &&
+            typeof window.webkit.messageHandlers.Android.postMessage === 'function'
+          ) {
+            window.webkit.messageHandlers.Android.postMessage({
+              action: 'downloadPdf',
+              base64Data: pdfDataUri,
+              filename: fileName,
+            });
+            savedViaBridge = true;
+          }
+        } catch (bridgeErr) {
+          console.warn('리얼리포트 네이티브 PDF 브릿지 호출 오류:', bridgeErr);
+        }
+
+        if (!savedViaBridge) {
+          pdfDoc.save(fileName);
+        }
         $btn.prop('disabled', false).html(origHtml);
         if (typeof toastMessage === 'function') {
           toastMessage('단지별 1페이지 PDF 파일 다운로드가 완료되었습니다.', 3000);
