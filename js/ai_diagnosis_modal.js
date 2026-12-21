@@ -1245,6 +1245,7 @@
       };
 
       setPdfPct(5);
+      await new Promise(function (resolve) { setTimeout(resolve, 40); });
       prepareHighResPrintSnapshots();
 
       var dialogEl = document.querySelector("#aiDiagnosisModal .ai-diag-dialog");
