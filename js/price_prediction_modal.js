@@ -33,6 +33,7 @@
     selectedAreaIdx: 0,
     activeTrade: "sales",      // "sales" | "jeonse" | "wolse"
     activeScenario: "current", // "current" | "optimistic" | "pessimistic"
+    showChartTooltip: false,   // 2026-12-21: 그래프 툴팁 표시 여부 (디폴트 OFF)
     isPreviewMode: false
   };
 
@@ -305,7 +306,13 @@
       "          <div class='predChartMetaRow'>",
       "            <div class='predChartTitleRow'>",
       "              <span id='predChartHeading' class='predChartHeading'>매매 시세 및 7년 시나리오 예측</span>",
-      "              <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' title='차트 확대/이동 초기화' data-html2canvas-ignore='true'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
+      "              <div class='predChartTitleActions' data-html2canvas-ignore='true'>",
+      "                <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' title='차트 확대/이동 초기화'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
+      "                <label class='predTooltipToggle' title='그래프 마우스오버/터치 툴팁 표시'>",
+      "                  <input type='checkbox' id='predTooltipToggleChk' />",
+      "                  <span>툴팁 표시</span>",
+      "                </label>",
+      "              </div>",
       "            </div>",
       "            <div class='predChartLegendWrap'>",
       "              <span class='predChartLegend'>",
@@ -385,6 +392,20 @@
         if (predModalChart && typeof predModalChart.resetZoom === "function") {
           predModalChart.resetZoom();
           zoomResetBtn.classList.remove("is-visible");
+        }
+      });
+    }
+    var tooltipToggleChk = document.getElementById("predTooltipToggleChk");
+    if (tooltipToggleChk) {
+      tooltipToggleChk.checked = !!predState.showChartTooltip;
+      tooltipToggleChk.addEventListener("change", function () {
+        predState.showChartTooltip = !!this.checked;
+        if (predModalChart && predModalChart.options && predModalChart.options.plugins && predModalChart.options.plugins.tooltip) {
+          predModalChart.options.plugins.tooltip.enabled = predState.showChartTooltip;
+          if (!predState.showChartTooltip && typeof predModalChart.setActiveElements === "function") {
+            predModalChart.setActiveElements([]);
+          }
+          predModalChart.update("none");
         }
       });
     }
@@ -2199,6 +2220,7 @@
             }
           },
           tooltip: {
+            enabled: !!predState.showChartTooltip,
             backgroundColor: "rgba(15, 23, 42, 0.92)",
             padding: 8,
             cornerRadius: 6,
