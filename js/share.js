@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-21: 1차/2차 Offcanvas 및 독립 리포트 보관함/뷰어 오버레이 브라우저 Back 키 History 스택 연동, 2차 Offcanvas 별명 타이틀(폴백 '내 정보')·네이버/카카오/Apple 로고 비율 조정·우측 하단 아이콘 로그아웃 링크 적용, Toastr 상단 중앙 통일
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add popstate Back-button stack, FocusTrap shield, and loginModal coordination / keep bottom navigation bar always visible on PC regardless of window height
  * - 2026-12-08: stabilize complex visit and like loading / streamline visit counter storage and reads
@@ -2084,23 +2088,23 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
 
   if (provider == "NAVER") {
     displayProvider = `
-    <div style='display:grid; align-content:center; justify-content:center; background:#03C75A; border-radius: 5px; margin-top: 5px'>
-    <img src='https://www.realrankus.com/image/naver_CI.png' height='15'></div>
-    <div style='margin-left: 5px; margin-top: 5px'>${tSafe('ui.profile.naver', '네이버')}</div>
+    <div style='display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; background:#03C75A; border-radius:5px;'>
+    <img src='https://www.realrankus.com/image/naver_CI.png' style='width:10px; height:10px; object-fit:contain; display:block;'></div>
+    <div style='margin-left: 4px;'>${tSafe('ui.profile.naver', '네이버')}</div>
     `
   }
   if (provider == "KAKAO") {
     displayProvider = `
-    <div style='display:grid; align-content:center; justify-content:center; background:#FEE500; border-radius: 50%; margin-top: 5px'>
-    <img src='https://www.realrankus.com/image/kakao_CI.png' height='15'></div>
-    <div style='margin-left: 5px; margin-top: 5px'>${tSafe('ui.profile.kakao', '카카오')}</div>
+    <div style='display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; background:#FEE500; border-radius:50%;'>
+    <img src='https://www.realrankus.com/image/kakao_CI.png' style='width:11px; height:11px; object-fit:contain; display:block;'></div>
+    <div style='margin-left: 4px;'>${tSafe('ui.profile.kakao', '카카오')}</div>
     `
   }
   if (provider == "APPLE") {
     displayProvider = `
-    <div style='display:grid; align-content:center; justify-content:center; background:#000000; border-radius: 5px; margin-top: 5px'>
-    <img src='https://www.realrankus.com/image/apple_CI.png' height='15'></div>
-    <div style='margin-left: 5px; margin-top: 5px'>Apple</div>
+    <div style='display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; background:#000000; border-radius:5px;'>
+    <img src='https://www.realrankus.com/image/apple_CI.png' style='width:12px; height:12px; object-fit:contain; display:block;'></div>
+    <div style='margin-left: 4px;'>Apple</div>
     `
   }
 
@@ -2226,14 +2230,19 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
           <div class="offcanvas_sub_menu_title" style='display:grid; grid-template-columns:24px 1fr; align-items:center;'>${displayProvider}</div>
         </div>
       </div>
-      <button type="button" id="offcanvasProfileLogoutBtn" class="offcanvasProfileLogoutBtn">
-        <i class="fa-solid fa-right-from-bracket"></i>
-        <span>${(typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'Log out' : '로그아웃'}</span>
-      </button>
+      <div class="offcanvasProfileLogoutWrap">
+        <a href="javascript:void(0)" id="offcanvasProfileLogoutBtn" class="offcanvasProfileLogoutBtn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>${(typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'Log out' : '로그아웃'}</span></a>
+      </div>
     </div>
     `
 
-  var profileTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
+  var fallbackTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
+  var rawNick = (userNickName != null && String(userNickName).trim() && String(userNickName).trim() !== 'undefined' && String(userNickName).trim() !== 'null')
+    ? String(userNickName).trim()
+    : '';
+  var profileTitleText = (rawNick || fallbackTitleText).replace(/[&<>"']/g, function (ch) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch;
+  });
   $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><span class='offcanvasBackBtn' aria-hidden='true'><i class='fa-solid fa-chevron-left'></i></span><span class='offcanvasBackText'>" + profileTitleText + "</span></span>")
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
   $("#offcanvasProfile > .offcanvas-header")

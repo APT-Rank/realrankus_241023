@@ -1,7 +1,7 @@
 /*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-20: 리얼리포트 2.0 요청 모달, 프로그레스 모달, 완료 리포트 뷰어 및 A4 출력 스타일 리디자인
- * - 2026-12-21: 매수/매도 전략 모달과 컬러 테마 및 Pretendard Variable 폰트 통일, 중앙 스피너 프로그레스 팝업 및 마지막장 면책고지 상단 고정 보정
+ * - 2026-12-21: 매수/매도 전략 모달과 컬러 테마 및 Pretendard Variable 폰트 통일, 중앙 스피너 프로그레스 팝업 및 마지막장 면책고지 상단 고정 보정 / 내 리포트 보관함(#myReportsModal) 및 리포트 뷰어(#reportViewerModal) 독립 오버레이 전환·페이드인/아웃·미니멀 리디자인·휴지통 삭제 확인 팝업 적용 / 표지 R로고 웹·모바일 비율 및 정중앙(translateX 2.6%) 보정
  */
 /*
  * RealRankus #requestReportModal 2026 리디자인
@@ -1759,7 +1759,7 @@ body:has(#myReportsModal.show) .modal-backdrop {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  transform: translateX(-3%);
+  transform: translateX(2.6%);
 }
 #user_cover_page_bottom {
   display: grid;

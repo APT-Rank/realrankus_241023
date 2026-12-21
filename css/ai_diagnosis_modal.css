@@ -1,7 +1,7 @@
 /*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-20: 매수/매도 전략 리포트 모달 스타일 및 A4 세로 인쇄/PDF 머릿글·바닥글·워터마크·3D/차트 고해상도 출력 레이아웃 구현
- * - 2026-12-21: Pretendard Variable 폰트 통일
+ * - 2026-12-21: Pretendard Variable 폰트 통일, 우측 상단 닫기 버튼 SVG 정중앙 정렬, 모달 오버레이 페이드인/아웃·슬라이드 모션 적용
  */
 /* RealRankus 매수/매도 전략 리포트 모달 (Admin Prototype) */
 
@@ -48,14 +48,20 @@
   z-index: 10060;
   background: rgba(15, 23, 42, 0.68);
   backdrop-filter: blur(4px);
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 
 .ai-diag-overlay.is-open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .ai-diag-dialog {
@@ -70,6 +76,14 @@
   overflow: hidden;
   font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
   color: #0f172a;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+}
+
+.ai-diag-overlay.is-open .ai-diag-dialog {
+  opacity: 1;
+  transform: none;
 }
 
 .ai-diag-dialog *,
@@ -135,12 +149,18 @@
   color: #ffffff;
   width: 34px;
   height: 34px;
+  padding: 0;
   border-radius: 50%;
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.15s ease;
+}
+.ai-diag-close svg {
+  display: block;
 }
 
 .ai-diag-close:hover {

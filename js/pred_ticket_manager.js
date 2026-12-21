@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-21: 1차 Offcanvas 상단 보유 티켓 바·안내 툴팁·[내 정보 보기] 버튼 추가 및 2차 전환 속도 통일, 2차 Offcanvas 반전 티켓 버튼·발행한 리포트(관리자 전용 카운트/열람, 일반 사용자 준비중)·즐겨찾기/알람 메뉴 추가
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / isolate admin dashboard in /admin and add all-services analytics tracker
  * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email

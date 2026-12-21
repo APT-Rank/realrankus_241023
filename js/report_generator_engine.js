@@ -1,7 +1,7 @@
 /*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-20: Cloudflare Worker(/api/real-report) + Private R2 GLI 2.0 가격예측 연동, R2 우선 시세 로드, 3단계 예산 매칭 필터, 지역별 균등 라운드 로빈 TOP 10 선정, PDF QR코드 URI 링크 삽입 및 전 페이지 머릿글/바닥글/워터마크 추가
- * - 2026-12-21: 상승장/하락장 용어 통일, 인쇄/PDF 전용 4x 고해상도(PNG) 캡처, Pretendard Variable 폰트 통일, QR 새창 열기, 표지 점선 제거 및 마지막장 이용안내/면책고지 보강
+ * - 2026-12-21: 상승장/하락장 용어 통일, 인쇄/PDF 전용 4x 고해상도(PNG) 캡처, Pretendard Variable 폰트 통일, QR 새창 열기, 표지 점선 제거 및 R로고 중앙 보정, 내 리포트 보관함/뷰어 독립 오버레이 및 Back History 연동, 무깜빡임 새로고침, 휴지통 삭제 확인 팝업, 매수/매도 전략 리포트 보관함 통합 열람/삭제 지원
  */
 /*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
@@ -2338,7 +2338,7 @@
           }
           #user_cover_page_img {
             display: block; width: 88%; height: 88%; object-fit: contain;
-            transform: translateX(-3%);
+            transform: translateX(2.6%);
           }
           #user_cover_page_bottom { display: grid; align-items: end; text-align: center; margin-bottom: 40px; }
           #user_print_area { padding: 10px 0; font-size: 13.8px; line-height: 1.58; width: 100%; box-sizing: border-box; }
@@ -2655,7 +2655,9 @@
 
   function hasValidTop10(rep) {
     var norm = normalizeArchivedReport(rep);
-    return !!(norm && Array.isArray(norm.top10) && norm.top10.length > 0);
+    if (!norm) return false;
+    if (norm.reportType === 'buy_sell_strategy' && norm.rawMarkdown) return true;
+    return !!(Array.isArray(norm.top10) && norm.top10.length > 0);
   }
 
   /**
@@ -2768,8 +2770,42 @@
       for (var i = 0; i < reportList.length; i++) {
         var rep = reportList[i];
         var key = String(rep._archiveKey || rep.dbKey || rep.orderId || ('report_' + i)).replace(/'/g, "\\'");
-        var cName = rep.customerName || '고객';
         var dStr = rep.todayStr || (rep.generatedAt ? rep.generatedAt.slice(0, 10) : '최근');
+        var isStrategy = rep.reportType === 'buy_sell_strategy';
+
+        if (isStrategy) {
+          var sTitle = (rep.complexName || '단지') + ' ' + (rep.actionLabel || '매수/매도') + ' 전략 리포트';
+          var sTarget = [rep.sigungu || rep.address || '-', rep.areaLabel || ''].filter(Boolean).join(' / ');
+          var sModeLabel = (rep.actionLabel || '매도') + ' 전략 분석';
+
+          html += `
+            <div class="my-report-card" id="my_report_card_${i}">
+              <div class="my-report-card-top">
+                <span class="my-report-date">${dStr} 발행</span>
+                <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')" aria-label="리포트 삭제" title="삭제">
+                  <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="my-report-title">${sTitle}</div>
+              <div class="my-report-summary">
+                <div class="my-report-meta-row">
+                  <span class="my-report-meta-label">대상 단지</span>
+                  <span class="my-report-meta-val"><strong>${sTarget}</strong></span>
+                </div>
+                <div class="my-report-meta-row">
+                  <span class="my-report-meta-label">전략 유형</span>
+                  <span class="my-report-meta-val"><strong>${sModeLabel}</strong></span>
+                </div>
+              </div>
+              <div class="my-report-actions">
+                <button type="button" class="my-report-btn-primary" onclick="viewArchivedReport('${key}')">리포트 열람</button>
+              </div>
+            </div>
+          `;
+          continue;
+        }
+
+        var cName = rep.customerName || '고객';
         var order = rep.orderData || {};
 
         var cashNum = Number(order.budget_cash) || 0;
@@ -2905,6 +2941,10 @@
     // 3. 찾았으면 보관함을 유지한 채 리포트 뷰어 즉시 열기
     if (hasValidTop10(targetReport)) {
       var normalized = normalizeArchivedReport(targetReport);
+      if (normalized && normalized.reportType === 'buy_sell_strategy' && typeof window.openArchivedAiDiagnosisReport === 'function') {
+        window.openArchivedAiDiagnosisReport(normalized);
+        return;
+      }
       window.openCompletedReportModal(normalized);
       return;
     }
@@ -2946,6 +2986,10 @@
     }
 
     if (fetchedData) {
+      if (fetchedData.reportType === 'buy_sell_strategy' && typeof window.openArchivedAiDiagnosisReport === 'function') {
+        window.openArchivedAiDiagnosisReport(fetchedData);
+        return;
+      }
       window.openCompletedReportModal(fetchedData);
     } else {
       alert('해당 리포트의 상세 데이터를 찾을 수 없습니다.');
@@ -3067,7 +3111,11 @@
     var rep = window._archivedReportsMap && (window._archivedReportsMap[reportKey] || window._archivedReportsMap[cleanKey]);
     var descEl = document.getElementById('myReportDeleteConfirmDesc');
     if (descEl) {
-      var cName = rep && rep.customerName ? rep.customerName + '님의 리포트' : '선택한 리포트';
+      var cName = rep
+        ? (rep.reportType === 'buy_sell_strategy'
+            ? (rep.complexName || '선택한 단지') + ' ' + (rep.actionLabel || '매수/매도') + ' 전략 리포트'
+            : (rep.customerName ? rep.customerName + '님의 리포트' : '선택한 리포트'))
+        : '선택한 리포트';
       descEl.textContent = cName + '가 내 보관함에서 영구 삭제됩니다.';
     }
     overlay.classList.add('is-open');

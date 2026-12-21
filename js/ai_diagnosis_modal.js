@@ -1,7 +1,7 @@
 /*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-20: 매수/매도 전략 리포트 모달(Admin Prototype) 신규 구현 (일반/재건축·입주권/분양권 분기, 3D 단지 조감도 정오 고정 및 3D 평면도 임베드, 가격예측·비교단지 차트, A4 인쇄/PDF 머릿글·바닥글·워터마크·용어안내/면책고지)
- * - 2026-12-21: 상승장/하락장 용어 통일, Pretendard Variable 폰트 통일, PDF 저장 파일명({시군구}_{단지명}_리얼랭커스_{매수/매도}전략리포트_YYYYMMDD_HHMMSS) 및 비관리자 미리보기 파라미터(?as_user=1) 지원
+ * - 2026-12-21: 상승장/하락장 용어 통일, Pretendard Variable 폰트 통일, PDF 저장 파일명({시군구}_{단지명}_리얼랭커스_{매수/매도}전략리포트_YYYYMMDD_HHMMSS) 및 비관리자 미리보기(?as_user=1) 지원 / 스트리밍 로딩 문구 깜빡임 제거 및 문구 정리, SVG 닫기 버튼 정중앙 정렬, 발행한 리포트 보관함 자동 저장·재열람(타이틀/대상단지 실거래가 보정) 연동
  */
 /*
  * RealRankus 매수/매도 전략 리포트 모달 (Admin Prototype)
@@ -32,6 +32,8 @@
     lastComps: [],
     lastBizSummary: null,
     lastPickedArea: null,
+    lastMeta: null,
+    lastSources: [],
     abortCtrl: null,
     rawMarkdown: "",
     bizCache: null,
@@ -51,21 +53,24 @@
   }
 
   function setLoadingProgress(pct, label, subText) {
-    state.progressPct = Math.max(0, Math.min(100, Math.round(pct)));
+    var nextPct = Math.max(0, Math.min(100, Math.round(pct)));
+    var pctChanged = state.progressPct !== nextPct || state.progressLabel !== label;
+    state.progressPct = nextPct;
+    state.progressLabel = label;
     var titleEl = document.getElementById("aiDiagLoadingTitle");
     var fillEl = document.getElementById("aiDiagLoadingFill");
     var subEl = document.getElementById("aiDiagLoadingSub");
     var statusTextEl = document.getElementById("aiDiagStatusText");
-    if (titleEl) {
+    if (titleEl && pctChanged) {
       titleEl.innerHTML = escapeHtml(label) + " <span class='pct'>" + state.progressPct + "%</span>";
     }
-    if (fillEl) {
+    if (fillEl && pctChanged) {
       fillEl.style.width = state.progressPct + "%";
     }
-    if (subEl && subText !== undefined) {
+    if (subEl && subText !== undefined && subEl.textContent !== subText) {
       subEl.textContent = subText;
     }
-    if (statusTextEl) {
+    if (statusTextEl && pctChanged) {
       statusTextEl.textContent = label + " " + state.progressPct + "%";
     }
   }
@@ -95,7 +100,7 @@
       } else if (cur < 88) {
         setLoadingProgress(cur + 2, "전략 분석 중입니다...", "적정 가격대, 시나리오별 손익, 실전 행동 전략을 도출 중입니다.");
       } else if (cur < 95) {
-        setLoadingProgress(cur + 1, "전략 분석 중입니다...", "컨설팅 리포트를 최종 정리하고 있습니다.");
+        setLoadingProgress(cur + 1, "전략 분석 중입니다...", "리포트를 최종 정리하고 있습니다.");
       }
     }, 450);
   }
@@ -943,7 +948,10 @@
     // 차트 B: 인근 비교단지 실거래가 비교 (우측 가격 라벨 표시)
     var compCanvas = document.getElementById("aiDiagCompChart");
     if (compCanvas && item) {
-      var targetEok = Number((Number(item["매매실거래가"] || 0) / 10000).toFixed(2));
+      var targetEok =
+        sc && Number(sc.latest_eok) > 0
+          ? Number(Number(sc.latest_eok).toFixed(2))
+          : Number((Number(item["매매실거래가"] || 0) / 10000).toFixed(2));
       var compItems = [
         {
           name: String(item["아파트명"] || "대상 단지").slice(0, 14) + " (대상)",
@@ -1042,7 +1050,7 @@
       "      <h2 class='ai-diag-title' id='aiDiagTitle'>매수/매도 전략</h2>",
       "      <div class='ai-diag-sub' id='aiDiagSub'></div>",
       "    </div>",
-      "    <button type='button' class='ai-diag-close' id='aiDiagCloseBtn' aria-label='닫기'>&times;</button>",
+      "    <button type='button' class='ai-diag-close' id='aiDiagCloseBtn' aria-label='닫기'><svg width='14' height='14' viewBox='0 0 16 16' fill='none' aria-hidden='true'><path d='M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg></button>",
       "  </div>",
       "  <div class='ai-diag-body'>",
       "    <div id='aiDiagError' class='ai-diag-error' style='display:none'></div>",
@@ -2136,6 +2144,8 @@
       discEl.classList.remove("is-visible");
     }
     state.lastPredUpdated = "";
+    state.lastMeta = null;
+    state.lastSources = [];
     document.getElementById("aiDiagStatus").style.display = "none";
     document.getElementById("aiDiagStopBtn").style.display = "inline-block";
 
@@ -2232,6 +2242,7 @@
 
             if (currentEvent === "meta") {
               state.lastPredUpdated = data.predUpdated || "";
+              state.lastMeta = data;
               renderSsotBar(data);
               renderVisualChartsAndScores(data, item, state.lastComps, state.lastBizSummary);
               if (state.progressPct < 45) {
@@ -2244,14 +2255,17 @@
                 );
               }
             } else if (currentEvent === "chunk" && data.text) {
+              // 실제 스트리밍 청크가 수신되기 시작하면 모의 타이머를 중지해 문구 깜빡임(교대 덮어쓰기) 방지
+              stopProgressTimer();
               state.rawMarkdown += data.text;
               var estPct = Math.min(99, Math.max(state.progressPct, Math.round(55 + (state.rawMarkdown.length / 2600) * 44)));
               setLoadingProgress(
                 estPct,
                 "전략 분석 중입니다...",
-                "컨설팅 리포트를 작성하고 있습니다. 완료되면 한 번에 표시됩니다."
+                "리포트를 작성하고 있습니다. 완료되면 한 번에 표시됩니다."
               );
             } else if (currentEvent === "sources" && Array.isArray(data.sources) && data.sources.length > 0) {
+              state.lastSources = data.sources;
               var sHtml = data.sources
                 .map(function (s, idx) {
                   return (
@@ -2289,6 +2303,7 @@
         rptDone.innerHTML = renderMarkdownToHtml(state.rawMarkdown);
         rptDone.style.display = "block";
         renderDisclaimerPage(item, state.lastPredUpdated);
+        saveAiDiagnosisToArchive(item, sigungu, pickedArea);
       }
       document.getElementById("aiDiagStatus").style.display = "none";
       document.getElementById("aiDiagStopBtn").style.display = "none";
@@ -2360,6 +2375,208 @@
     } else {
       setMode("sell", "sell");
     }
+    installFocusTrapBypass();
+    toggleBaseModalFocusTrap(false);
+    document.getElementById("aiDiagnosisModal").classList.add("is-open");
+  };
+
+  function saveAiDiagnosisToArchive(item, sigungu, pickedArea) {
+    if (!item || !state.rawMarkdown) return;
+    try {
+      var now = new Date();
+      var kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+      var todayStr = kst.toISOString().slice(0, 10);
+      var compactTs = kst.toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+      var actionLabel = state.action === "buy" ? "매수" : "매도";
+      var cleanCode = String(item["검색코드"] || "complex").replace(/[.#$\/\[\]\s]+/g, "_");
+      var archiveKey = "strategy_" + cleanCode + "_" + (state.action || "sell") + "_" + compactTs;
+
+      var uid = "";
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+        uid = firebase.auth().currentUser.uid;
+      }
+
+      var compactComplex = {
+        아파트명: item["아파트명"] || "",
+        매매타입: item["매매타입"] || "",
+        법정동주소: item["법정동주소"] || "",
+        도로명주소: item["도로명주소"] || "",
+        세대수: Number(item["세대수"] || 0),
+        준공년월: item["준공년월"] || "",
+        준공년차: item["준공년차"] || "",
+        "가치 총점": item["가치 총점"] || 0,
+        rank: Number(item["rank"] || 0),
+        주거총점: item["주거총점"] || 0,
+        인프라총점: item["인프라총점"] || 0,
+        학군총점: item["학군총점"] || 0,
+        교통총점: item["교통총점"] || 0,
+        검색코드: item["검색코드"] || "",
+        매매실거래가: Number(item["매매실거래가"] || 0),
+        X: item.X,
+        Y: item.Y,
+        sURL: item.sURL || "",
+      };
+
+      var archiveRecord = {
+        reportType: "buy_sell_strategy",
+        orderId: archiveKey,
+        dbKey: archiveKey,
+        uid: uid,
+        todayStr: todayStr,
+        generatedAt: now.toISOString(),
+        status: "Completed",
+        complexName: compactComplex["아파트명"],
+        sigungu: sigungu || extractSigunguFromAddress(compactComplex["법정동주소"]),
+        address: compactComplex["법정동주소"],
+        areaLabel: (pickedArea && pickedArea.label) || "",
+        action: state.action || "sell",
+        actionLabel: actionLabel,
+        mode: state.mode || "sell",
+        category: state.category || "general",
+        predUpdated: state.lastPredUpdated || "",
+        rawMarkdown: state.rawMarkdown,
+        meta: state.lastMeta || null,
+        sources: Array.isArray(state.lastSources) ? state.lastSources : [],
+        comps: Array.isArray(state.lastComps) ? state.lastComps : [],
+        bizSummary: state.lastBizSummary || null,
+        pickedArea: pickedArea || null,
+        complex: compactComplex,
+      };
+
+      // 1. LocalStorage 저장
+      try {
+        var rawList = localStorage.getItem("realrankus_my_reports");
+        var list = rawList ? JSON.parse(rawList) : [];
+        if (!Array.isArray(list)) list = [];
+        list = list.filter(function (r) {
+          return r && r.dbKey !== archiveKey && r.orderId !== archiveKey;
+        });
+        list.unshift(archiveRecord);
+        if (list.length > 20) list = list.slice(0, 20);
+        localStorage.setItem("realrankus_my_reports", JSON.stringify(list));
+      } catch (lsErr) {
+        console.warn("[ai_diagnosis] LocalStorage 보관함 저장 경고:", lsErr);
+      }
+
+      // 2. Firebase RTDB 저장 (requestReport_db + 기본 firebase.database)
+      if (uid) {
+        try {
+          if (typeof requestReport_db !== "undefined" && requestReport_db.database) {
+            requestReport_db.database().ref("user_reports/" + uid + "/" + archiveKey).set(archiveRecord);
+          }
+        } catch (dbErr1) {}
+        try {
+          if (typeof firebase !== "undefined" && firebase.database) {
+            firebase.database().ref("user_reports/" + uid + "/" + archiveKey).set(archiveRecord);
+          }
+        } catch (dbErr2) {}
+      }
+
+      // 3. Offcanvas 발행한 리포트 카운트 및 열린 보관함 동기화
+      if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
+        window.PredTicketManager.updateAllTicketBadges();
+      }
+      var myReportsEl = document.getElementById("myReportsModal");
+      if (myReportsEl && myReportsEl.classList.contains("is-open") && typeof window.loadMyReportsList === "function") {
+        window.loadMyReportsList(true);
+      }
+    } catch (err) {
+      console.warn("[ai_diagnosis] 보관함 저장 실패:", err);
+    }
+  }
+
+  window.openArchivedAiDiagnosisReport = function (record) {
+    if (!record || !record.rawMarkdown) return;
+    ensureModalDom();
+    showError("");
+
+    var item = record.complex || {
+      아파트명: record.complexName || "",
+      법정동주소: record.address || "",
+      세대수: 0,
+      "가치 총점": 0,
+    };
+
+    state.dataList = null;
+    state.index = -1;
+    state.complex = item;
+    state.category = record.category || "general";
+    state.mode = record.mode || record.action || "sell";
+    state.action = record.action || "sell";
+    state.lastPickedArea = record.pickedArea || null;
+    state.lastComps = Array.isArray(record.comps) ? record.comps : [];
+    state.lastBizSummary = record.bizSummary || null;
+    state.lastPredUpdated = record.predUpdated || "";
+    state.lastMeta = record.meta || null;
+    state.lastSources = Array.isArray(record.sources) ? record.sources : [];
+    state.rawMarkdown = record.rawMarkdown || "";
+
+    updateModalHeaderTitle();
+
+    var subRankBadge = resolveRankBadgeHtml(Number(item["가치 총점"] || 0));
+    var hhNum = Number(item["세대수"] || 0);
+    var hhText = hhNum > 0 ? hhNum.toLocaleString() : "-";
+    document.getElementById("aiDiagSub").innerHTML =
+      escapeHtml(item["법정동주소"] || record.sigungu || "") +
+      (subRankBadge ? " / 랭크 " + subRankBadge : "") +
+      " / " +
+      escapeHtml(hhText) +
+      "세대";
+
+    document.getElementById("aiDiagFormWrap").style.display = "none";
+    document.getElementById("aiDiagResultWrap").classList.add("is-visible");
+    document.getElementById("aiDiagFooter").classList.add("is-visible");
+    var loadCard = document.getElementById("aiDiagLoadingCard");
+    if (loadCard) loadCard.classList.remove("is-visible");
+    document.getElementById("aiDiagStatus").style.display = "none";
+    document.getElementById("aiDiagStopBtn").style.display = "none";
+    document.getElementById("aiDiagEditBtn").disabled = true;
+    document.getElementById("aiDiagPdfBtn").disabled = false;
+    document.getElementById("aiDiagPrintBtn").disabled = false;
+
+    mount3dViewers(item, state.lastPickedArea);
+
+    if (state.lastMeta) {
+      renderSsotBar(state.lastMeta);
+      renderVisualChartsAndScores(state.lastMeta, item, state.lastComps, state.lastBizSummary);
+    } else {
+      document.getElementById("aiDiagSsotBar").style.display = "none";
+      document.getElementById("aiDiagVisualSection").style.display = "none";
+    }
+
+    var rptEl = document.getElementById("aiDiagReport");
+    rptEl.innerHTML = renderMarkdownToHtml(state.rawMarkdown);
+    rptEl.style.display = "block";
+
+    var srcBox = document.getElementById("aiDiagSources");
+    if (state.lastSources.length > 0) {
+      var sHtml = state.lastSources
+        .map(function (s, idx) {
+          return (
+            "<a class='ai-diag-source-chip' href='" +
+            escapeHtml(s.uri) +
+            "' target='_blank' rel='noopener noreferrer'>[" +
+            (idx + 1) +
+            "] " +
+            escapeHtml(s.title) +
+            "</a>"
+          );
+        })
+        .join("");
+      srcBox.innerHTML =
+        "<div class='ai-diag-sources-title'>참고 기사 및 최신 웹 출처 (" +
+        state.lastSources.length +
+        "건)</div><div class='ai-diag-sources-list'>" +
+        sHtml +
+        "</div>";
+      srcBox.classList.add("is-visible");
+    } else {
+      srcBox.innerHTML = "";
+      srcBox.classList.remove("is-visible");
+    }
+
+    renderDisclaimerPage(item, state.lastPredUpdated);
+
     installFocusTrapBypass();
     toggleBaseModalFocusTrap(false);
     document.getElementById("aiDiagnosisModal").classList.add("is-open");

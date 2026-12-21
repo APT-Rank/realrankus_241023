@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
+ * - 2026-12-21: 1차/2차 Offcanvas 전환 속도 통일(0.28s), 흰 원 Back 버튼, 보유 티켓 바/툴팁/반전 티켓 버튼 및 하단 계정 정보/우측 하단 아이콘 로그아웃 링크 추가 / 전 서비스 공통 상단 중앙 반투명 커스텀 Toastr 스타일 적용
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-11-30 ~ 2026-12-06)]
  * - 2026-12-06: 전역 strong/b 태그 font-weight(600) 통일
  */
@@ -561,27 +565,30 @@ strong, b {
   line-height: 1.35;
   word-break: break-all;
 }
-#offcanvasProfile .offcanvasProfileLogoutBtn {
+#offcanvasProfile .offcanvasProfileLogoutWrap {
   margin-top: 12px;
-  width: 100%;
-  height: 38px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
-  font-size: 12.5px;
-  font-weight: 700;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+#offcanvasProfile .offcanvasProfileLogoutBtn {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: color 0.14s ease;
 }
 #offcanvasProfile .offcanvasProfileLogoutBtn:hover {
-  background: #fff1f2;
-  border-color: #fecdd3;
   color: #e43b46;
+  text-decoration: underline;
 }
 .offcanvas_info{
   display: grid;

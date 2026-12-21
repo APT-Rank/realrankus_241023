@@ -1,7 +1,7 @@
 /*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-20: 리얼리포트 2.0 4단계 위저드(기본정보·예산 / 위치·희망지역 / 우선순위 / 최종정보확인) 리디자인, 3단계 예산 매칭 기준, 1글자 실시간 카카오 장소 후보 드롭다운, 개편 행정구역(전남광주시·전북도) 및 1→4 동적 지역 추가/삭제 개선, 관리자 자동 생성 엔진 직결
- * - 2026-12-21: 토스트/안내 문구 격식체 통일, 일반 유저 배너 숨김(관리자 및 로컬 서버 전용 노출 + ?as_user=1 미리보기) 적용
+ * - 2026-12-21: 토스트/안내 문구 격식체 통일, 일반 유저 배너 숨김(관리자 및 로컬 서버 전용 노출 + ?as_user=1 미리보기) 및 관리자 로그인 후 리스트 배너(.report_banner) 3번째 카드(.listBox2) 뒤 위치 보정 적용
  */
 /*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
@@ -211,12 +211,32 @@ function reportBannerHtml(){
           $("#map_banner").show();
         }
       }
-      if (report_banner_html && $("#dataList .report_banner").length === 0) {
-        var $cards = $("#dataList").children(".listBox, .listBox_m, .card");
-        if ($cards.length >= 3) {
-          $cards.eq(2).after(report_banner_html);
-        } else if ($("#dataList").length) {
-          $("#dataList").prepend(report_banner_html);
+      var dataListEl = document.getElementById("dataList");
+      if (report_banner_html && dataListEl) {
+        var visibleCards = [];
+        var currentCards = dataListEl.querySelectorAll(".listBox2");
+        for (var v = 0; v < currentCards.length; v++) {
+          if (currentCards[v].style.display !== "none") {
+            visibleCards.push(currentCards[v]);
+          }
+        }
+        var existingBanner = dataListEl.querySelector(".report_banner");
+        if (visibleCards.length > 0) {
+          if (!existingBanner) {
+            var tempWrap = document.createElement("div");
+            tempWrap.innerHTML = report_banner_html.trim();
+            existingBanner = tempWrap.firstElementChild;
+          }
+          if (existingBanner) {
+            var blankListEl = document.getElementById("blankList");
+            if (visibleCards.length >= 3) {
+              visibleCards[2].insertAdjacentElement("afterend", existingBanner);
+            } else if (blankListEl && blankListEl.parentNode === dataListEl) {
+              dataListEl.insertBefore(existingBanner, blankListEl);
+            } else {
+              dataListEl.appendChild(existingBanner);
+            }
+          }
         }
       }
       $(".report_banner").show();
