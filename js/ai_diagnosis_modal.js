@@ -1152,7 +1152,7 @@
     }
 
     function prepareHighResPrintSnapshots() {
-      // 1) 화면에서는 네이티브 DPR로 시인성 유지, 인쇄/PDF 직전에만 3배 고해상도로 스냅샷 후 즉시 원복
+      // 1) 화면에서는 네이티브 DPR로 시인성 유지, 인쇄/PDF 캡처 직전에만 4배 고해상도 + 표준 A4 2열 비율(360x215)로 스냅샷 후 즉시 원복
       var chartPairs = [
         { id: "aiDiagScenarioChart", inst: state.scenarioChartInst },
         { id: "aiDiagCompChart", inst: state.compChartInst },
@@ -1161,12 +1161,18 @@
       chartPairs.forEach(function (pair) {
         var cv = document.getElementById(pair.id);
         if (!cv || !cv.parentNode) return;
-        var oldImg = cv.parentNode.querySelector(".ai-diag-print-chart-img");
+        var box = cv.parentNode;
+        var oldImg = box.querySelector(".ai-diag-print-chart-img");
         if (oldImg) oldImg.remove();
+        var prevBoxW = box.style.width;
+        var prevBoxH = box.style.height;
         try {
+          // 모바일 좁은 화면에서도 데스크톱 인쇄(A4 2열)와 동일한 가로/세로 비율로 차트 스냅샷 생성
+          box.style.width = "360px";
+          box.style.height = "215px";
           if (pair.inst) {
-            pair.inst.options.devicePixelRatio = 3;
-            pair.inst.resize();
+            pair.inst.options.devicePixelRatio = 4;
+            pair.inst.resize(336, 195);
             pair.inst.update("none");
           }
           var dataUrl = cv.toDataURL("image/png", 1.0);
@@ -1175,10 +1181,12 @@
             img.className = "ai-diag-print-chart-img";
             img.src = dataUrl;
             img.alt = "차트";
-            cv.parentNode.appendChild(img);
+            box.appendChild(img);
           }
         } catch (e) {
         } finally {
+          box.style.width = prevBoxW;
+          box.style.height = prevBoxH;
           if (pair.inst) {
             pair.inst.options.devicePixelRatio = nativeDpr;
             pair.inst.resize();
@@ -1264,13 +1272,13 @@
             img.style.height = "100%";
             img.style.objectFit = "cover";
           });
-          // Chart canvas는 고해상도 스냅샷 img로 대체
+          // Chart canvas는 고해상도 스냅샷 img로 대체 (원본 비율 유지: height:auto로 늘림 방지)
           clone.querySelectorAll(".ai-diag-print-chart-img").forEach(function (img) {
             img.style.display = "block";
             img.style.width = "100%";
-            img.style.height = "100%";
-            img.style.objectFit = "contain";
+            img.style.height = "auto";
             if (img.parentNode) {
+              img.parentNode.style.height = "auto";
               var cv = img.parentNode.querySelector("canvas");
               if (cv) cv.style.display = "none";
             }
@@ -1306,12 +1314,24 @@
           page1Wrap.appendChild(hClone);
         }
         var ssotClone = makeBlockClone(document.getElementById("aiDiagSsotBar"));
-        if (ssotClone) page1Wrap.appendChild(ssotClone);
+        if (ssotClone) {
+          var sGrid = ssotClone.querySelector(".ai-diag-ssot-grid");
+          if (sGrid) sGrid.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
+          page1Wrap.appendChild(ssotClone);
+        }
         var visClone = makeBlockClone(document.getElementById("aiDiagVisualSection"));
         if (visClone) {
           visClone.style.display = "block";
-          var vGrid = visClone.querySelector(".ai-diag-visual-grid");
-          if (vGrid) vGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+          // 모든 .ai-diag-visual-grid (3D 뷰 2열 + 그래프 2열 모두) 강제 좌우 2열 배치
+          visClone.querySelectorAll(".ai-diag-visual-grid").forEach(function (vGrid) {
+            vGrid.style.display = "grid";
+            vGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+            vGrid.style.gap = "10px";
+          });
+          visClone.querySelectorAll(".ai-diag-score-bars").forEach(function (sb) {
+            sb.style.display = "grid";
+            sb.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
+          });
           page1Wrap.appendChild(visClone);
         }
         blocks.push({ el: page1Wrap, forceNewPage: false });
@@ -1380,12 +1400,13 @@
           hostDiv.appendChild(blk.el);
 
           var canvas = await html2canvas(blk.el, {
-            scale: 2.5,
+            scale: 3,
             useCORS: true,
             allowTaint: false,
             backgroundColor: "#ffffff",
             logging: false,
             width: 794,
+            windowWidth: 1200,
           });
 
           var renderW = usableW;

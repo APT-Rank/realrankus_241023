@@ -1168,6 +1168,49 @@
   }
 }
 
+/* 오프스크린 PDF 캡처 시 모바일 미디어쿼리 무효화 (실제 PC A4 인쇄와 100% 동일 레이아웃 보장) */
+.ai-diag-pdf-capture-host .ai-diag-ssot-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-visual-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+  width: 100% !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-iframe-wrap {
+  height: 215px !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-print-3d-img {
+  display: block !important;
+  width: 100% !important;
+  height: 215px !important;
+  object-fit: cover !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-chart-box {
+  height: auto !important;
+  padding: 8px 10px !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-print-chart-img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+}
+
+.ai-diag-pdf-capture-host .ai-diag-score-bars {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px 12px !important;
+}
+
 .ai-diag-print-watermark {
   display: none;
 }
