@@ -310,9 +310,9 @@
       "                <span class='predLgItem'><span class='lgDot is-cur'></span>현재</span>",
       "                <span class='predLgItem'><span class='lgDot is-pes'></span>조정장</span>",
       "                <span class='predLegendSep'>|</span>",
-      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-width='2.2'/></svg>1~3년</span>",
-      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#475569' stroke-width='2.2' stroke-dasharray='5 3'/></svg>4~5년</span>",
-      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#64748b' stroke-opacity='0.48' stroke-width='2.2' stroke-dasharray='2.5 3'/></svg>6~7년</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-width='2.4'/></svg>1~3년</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-opacity='0.52' stroke-width='2.0'/></svg>4~5년</span>",
+      "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-opacity='0.24' stroke-width='1.7'/></svg>6~7년</span>",
       "              </span>",
       "              <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' style='display:none;' title='차트 확대/이동 초기화' data-html2canvas-ignore='true'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
       "            </div>",
@@ -1912,19 +1912,20 @@
     var curSeries = make7YearWaveBranch(curYrVals, 1.5, 0.0);
     var pesSeries = make7YearWaveBranch(pesYrVals, 2.7, -0.5);
 
-    var makeSegmentStyle = function (solidSteps, rgbStr) {
+    var makeSegmentStyle = function (solidSteps, rgbStr, baseWidth) {
+      var w = baseWidth || 2.0;
       return {
-        borderDash: function (ctx) {
-          var rel = ctx.p1DataIndex - baseAnchorIdx;
-          if (rel <= solidSteps) return [];
-          if (rel <= dashedUntilSteps) return [6, 4];
-          return [3, 4];
-        },
         borderColor: function (ctx) {
           var rel = ctx.p1DataIndex - baseAnchorIdx;
           if (rel <= solidSteps) return "rgba(" + rgbStr + ", 1)";
-          if (rel <= dashedUntilSteps) return "rgba(" + rgbStr + ", 0.84)";
-          return "rgba(" + rgbStr + ", 0.40)";
+          if (rel <= dashedUntilSteps) return "rgba(" + rgbStr + ", 0.52)";
+          return "rgba(" + rgbStr + ", 0.24)";
+        },
+        borderWidth: function (ctx) {
+          var rel = ctx.p1DataIndex - baseAnchorIdx;
+          if (rel <= solidSteps) return w;
+          if (rel <= dashedUntilSteps) return Math.max(1.5, w - 0.3);
+          return Math.max(1.3, w - 0.5);
         }
       };
     };
@@ -2048,8 +2049,8 @@
             label: "상승장 가정",
             data: optSeries,
             borderColor: "#e43b46",
-            segment: makeSegmentStyle(optSolidSteps, "228, 59, 70"),
-            borderWidth: 1.9,
+            segment: makeSegmentStyle(optSolidSteps, "228, 59, 70", 2.0),
+            borderWidth: 2.0,
             fill: false,
             tension: 0.42,
             clip: { left: 0, top: 8, right: 10, bottom: 8 },
@@ -2057,7 +2058,12 @@
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === optSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
             },
-            pointBackgroundColor: "#e43b46",
+            pointBackgroundColor: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              if (rel <= optSolidSteps) return "rgba(228, 59, 70, 1)";
+              if (rel <= dashedUntilSteps) return "rgba(228, 59, 70, 0.58)";
+              return "rgba(228, 59, 70, 0.32)";
+            },
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.4
           },
@@ -2065,8 +2071,8 @@
             label: "현재 적정가",
             data: curSeries,
             borderColor: "#0f172a",
-            segment: makeSegmentStyle(curSolidSteps, "15, 23, 42"),
-            borderWidth: 2.2,
+            segment: makeSegmentStyle(curSolidSteps, "15, 23, 42", 2.3),
+            borderWidth: 2.3,
             fill: false,
             tension: 0.42,
             clip: { left: 0, top: 8, right: 10, bottom: 8 },
@@ -2074,7 +2080,12 @@
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === curSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.8 : 0;
             },
-            pointBackgroundColor: "#0f172a",
+            pointBackgroundColor: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              if (rel <= curSolidSteps) return "rgba(15, 23, 42, 1)";
+              if (rel <= dashedUntilSteps) return "rgba(15, 23, 42, 0.58)";
+              return "rgba(15, 23, 42, 0.32)";
+            },
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.4
           },
@@ -2082,8 +2093,8 @@
             label: "조정장 가정",
             data: pesSeries,
             borderColor: "#2563eb",
-            segment: makeSegmentStyle(pesSolidSteps, "37, 99, 235"),
-            borderWidth: 1.9,
+            segment: makeSegmentStyle(pesSolidSteps, "37, 99, 235", 2.0),
+            borderWidth: 2.0,
             fill: false,
             tension: 0.42,
             clip: { left: 0, top: 8, right: 10, bottom: 8 },
@@ -2091,7 +2102,12 @@
               var rel = c.dataIndex - baseAnchorIdx;
               return (rel === pesSolidSteps || rel === dashedUntilSteps || c.dataIndex === branchEndIdx) ? 3.5 : 0;
             },
-            pointBackgroundColor: "#2563eb",
+            pointBackgroundColor: function (c) {
+              var rel = c.dataIndex - baseAnchorIdx;
+              if (rel <= pesSolidSteps) return "rgba(37, 99, 235, 1)";
+              if (rel <= dashedUntilSteps) return "rgba(37, 99, 235, 0.58)";
+              return "rgba(37, 99, 235, 0.32)";
+            },
             pointBorderColor: "#ffffff",
             pointBorderWidth: 1.4
           }
@@ -2540,7 +2556,7 @@
       "  <strong><i class='fa-solid fa-circle-info'></i> " + scLabelKo + "</strong>",
       "</div>",
       rationaleHtml,
-      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 향후 7년(실선: 1~3년 또는 도달시점 / 점선: 4~5년 통화량 회귀 / 연한 점선: 6~7년 장기 추세) 예상 시세 흐름입니다.</p>",
+      "<p class='predEvGuide'>※ 왼쪽 빨간 선은 실제 거래 가격이며, 오른쪽 3개 곡선은 향후 7년(단기 1~3년 진한 선 → 중기 4~5년 중간 선 → 장기 6~7년 연한 선) 예상 시세 흐름입니다. (좌우 확대·이동 가능)</p>",
       "<div class='predEvMetricsGrid'>",
       "  <div class='predEvMetric'><span>예상 도달 시점</span><strong>" + activeTargetDateKo + (activeAlreadyReached ? " (기 도달)" : (activeScKey === "current" && activeInterval ? " (" + activeInterval + ")" : "")) + "</strong></div>",
       "  <div class='predEvMetric'><span>입지/생활 점수 (GLI)</span><strong>" + (m.gli_score || "-") + "점 (1점당 " + (m.price_per_gli_point || "-") + "만/평)</strong></div>",
@@ -2550,7 +2566,7 @@
       "  <div class='predEvMetric'><span>소득 대비 집값 / 저평가</span><strong>PIR " + (m.biz_pir !== undefined ? m.biz_pir + "배" : "-") + ", " + divHint + "(" + divVal + "%)</strong></div>",
       "</div>",
       "<div class='predEvBadges'><span class='predEvR2'>" + fitBadgeText + "</span>" + bt12BadgeHtml + "</div>",
-      "<p class='predEvDisclaimer' style='margin:8px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 유의사항: 1~3년(실선)은 입지(GLI)·지역 수급(BIZ)·현재 금리 기반 추정이며, 4~5년(점선) 및 6~7년(연한 점선) 구간은 한국 총통화량(MoneyFlow) 장기 회귀 추세를 반영한 참고 시뮬레이션입니다. 예측 기간이 길어질수록 금리·정책·공급 변화에 따른 오차 범위가 커질 수 있으며, 모든 수치는 단순 참고용으로 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
+      "<p class='predEvDisclaimer' style='margin:8px 0 0;font-size:12px;line-height:1.5;color:#334155;font-weight:700;'><strong>※ 유의사항: 단기(1~3년, 진한 선)는 입지(GLI)·지역 수급(BIZ)·현재 금리 기반 추정이며, 중기(4~5년, 중간 선) 및 장기(6~7년, 연한 선) 구간은 한국 총통화량(MoneyFlow) 장기 회귀 추세를 반영한 참고 시뮬레이션입니다. 예측 기간이 길어질수록 금리·정책·공급 변화에 따른 오차 범위가 커질 수 있으며, 모든 수치는 단순 참고용으로 최종 매수/매도 및 투자 판단에 대한 책임은 이용자 본인에게 있습니다.</strong></p>"
     ].join("");
   }
 
