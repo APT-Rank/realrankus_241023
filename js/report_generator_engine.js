@@ -1787,7 +1787,12 @@
       (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.Android);
 
     var nativeDpr = window.devicePixelRatio || 1;
-    setAllUserChartsDpr(isNativeWebView ? 2.5 : 4);
+    var reportAreaEl = document.getElementById('user_report_area');
+    if (reportAreaEl) {
+      reportAreaEl.classList.add('rr-pdf-desktop-mode');
+    }
+    setAllUserChartsDpr(isNativeWebView ? 3 : 4);
+    await new Promise(function (resolve) { setTimeout(resolve, 60); });
 
     try {
       var pdf = new JsPDFClass({
@@ -1879,14 +1884,22 @@
           targetEl.style.height = '1020px';
         }
 
-        var captureScale = isNativeWebView ? 2.2 : (item.type === 'apt' ? 4 : 3);
+        var captureScale = isNativeWebView ? 2.4 : (item.type === 'apt' ? 4 : 3);
         var canvas = await html2canvas(targetEl, {
           scale: captureScale,
           useCORS: true,
           allowTaint: false,
           backgroundColor: '#ffffff',
           logging: false,
+          windowWidth: 1200,
           onclone: function (clonedDoc) {
+            var clonedArea = clonedDoc.getElementById('user_report_area');
+            if (clonedArea) {
+              clonedArea.classList.add('rr-pdf-desktop-mode');
+              clonedArea.style.width = '794px';
+              clonedArea.style.minWidth = '794px';
+              clonedArea.style.maxWidth = '794px';
+            }
             var clonedModal = clonedDoc.getElementById('reportViewerModal');
             if (clonedModal) {
               clonedModal.style.position = 'static';
@@ -2000,6 +2013,9 @@
 
       return pdf;
     } finally {
+      if (reportAreaEl) {
+        reportAreaEl.classList.remove('rr-pdf-desktop-mode');
+      }
       setAllUserChartsDpr(nativeDpr);
       if (viewerBody) viewerBody.scrollTop = prevScrollTop;
     }
@@ -2199,6 +2215,8 @@
     var canvasDataMap = {};
     var top10 = reportData.top10 || [];
     var prevNativeDpr = window.devicePixelRatio || 1;
+    var printAreaNode = document.getElementById('user_report_area');
+    if (printAreaNode) printAreaNode.classList.add('rr-pdf-desktop-mode');
     for (var i = 0; i < top10.length; i++) {
       var cidKey = 'user_complex_score_' + i;
       var chInst = userReportCharts[cidKey];
@@ -2223,6 +2241,7 @@
         } catch (e) {}
       }
     }
+    if (printAreaNode) printAreaNode.classList.remove('rr-pdf-desktop-mode');
 
     var printWin = window.open('', '_blank', 'width=900,height=1000');
     if (!printWin) {
