@@ -124,9 +124,12 @@ function change_menu(menu){
   }
 
   // 2026-10-23: [지연 로딩 방어 및 인라인 스피너] 백그라운드 수신 중 탭 전환 시 인라인 안내 표시 후 완료 시 안전하게 렌더링
-  if (menu_name !== "menu_select_price" && typeof loadAuxiliaryDataInBackground === 'function' && !auxDataLoaded) {
+  if (menu_name !== "menu_select_price" && typeof loadAuxiliaryDataInBackground === 'function' && (typeof auxDataLoaded === 'undefined' || !auxDataLoaded)) {
     $('#data_table').html("<div style='display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:260px; gap:12px; color:#475569;'><div class='spinner-border' role='status' style='width:2rem; height:2rem; color:#334155;'></div><div style='font-size:0.88rem; font-weight:600; color:#475569;'>지표 데이터를 불러오는 중입니다...</div></div>").css('opacity', 1);
-    loadAuxiliaryDataInBackground().then(runMenuAction);
+    Promise.resolve(loadAuxiliaryDataInBackground()).then(runMenuAction).catch(function (err) {
+      console.warn("[region_class] auxiliary data load failed:", err && err.message);
+      $('#data_table').html("<div style='display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:220px; gap:10px; color:#64748b; font-size:0.88rem;'>지표 데이터를 불러오지 못했습니다. 잠시 후 탭을 다시 선택해 주세요.</div>").css('opacity', 1);
+    });
   } else {
     runMenuAction();
   }

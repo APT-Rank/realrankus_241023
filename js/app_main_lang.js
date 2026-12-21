@@ -2690,7 +2690,9 @@ function updateTable(month, region) {
           searched_region = "";
         }
       }
-      complex_list_like_status();
+      if (typeof complex_list_like_status === "function") {
+        complex_list_like_status();
+      }
       var pendingShortPred = window.__pendingShortPred || null;
       if (pendingShortPred) {
         window.__pendingShortPred = null;
@@ -2989,13 +2991,15 @@ function showDetail(index, forceMapCenter) {
   realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name, aptName);
 
   //firebase database comment path
-  docRef = comment_db
-    .collection("realrankus_comment")
-    .doc(selectedSubRegion)
-    .collection("complex")
-    .doc(searchCode + "");
-  setWriteBox();
-  read_comment("top");
+  if (typeof comment_db !== "undefined" && comment_db) {
+    docRef = comment_db
+      .collection("realrankus_comment")
+      .doc(selectedSubRegion)
+      .collection("complex")
+      .doc(searchCode + "");
+  }
+  if (typeof setWriteBox === "function") setWriteBox();
+  if (typeof read_comment === "function") read_comment("top");
   //}
 
   var rent_info = aptData.data[index]["rent_info"];

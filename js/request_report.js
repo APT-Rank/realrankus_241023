@@ -1226,7 +1226,7 @@ function searchAndMove2(isLiveTyping) {
     url: "https://dapi.kakao.com/v2/local/search/keyword.json?size=10&query=" + encodeURIComponent(input_text),
     async: true,
     success: function (response) {
-      var docs = (response && response.documents) || [];
+      var docs = (response && Array.isArray(response.documents)) ? response.documents : [];
       if (docs.length === 0) {
         if (!isLiveTyping) renderReqSearchCandidates2([]);
         else hideReqSearchResults2();
@@ -1267,7 +1267,7 @@ function getAddressTextByKakao(map_x, map_y) {
       url: "https://dapi.kakao.com/v2/local/geo/coord2address.json?x=" + map_x + "&y=" + map_y,
       async: false,
       success: function (response) {
-        if (response && response.documents && response.documents.length > 0) {
+        if (response && Array.isArray(response.documents) && response.documents.length > 0) {
           var d = response.documents[0];
           resolved =
             (d.road_address && d.road_address.address_name) ||
@@ -1376,7 +1376,7 @@ function searchAndMove(isLiveTyping) {
       encodeURIComponent(input_text),
     async: true,
     success: function (response) {
-      var docs = (response && response.documents) || [];
+      var docs = (response && Array.isArray(response.documents)) ? response.documents : [];
       if (docs.length === 0) {
         if (!isLiveTyping) {
           renderReqSearchCandidates([]);

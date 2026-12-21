@@ -124,14 +124,18 @@ function showRearrangeBar(){
       type = "desc"       
     }
 
-    if(sortSelection != "sortDefault"){
+    if(sortSelection != "sortDefault" && typeof sortData !== "undefined" && sortData && Array.isArray(sortData.data)){
       data = sortData.data
     }
-    else{
+    else if(typeof aptData !== "undefined" && aptData && Array.isArray(aptData.data)){
       data = aptData.data
     }
-    
+    else{
+      return;
+    }
+
     var sortJSON = function(data, key, type) {
+      if (!Array.isArray(data)) return [];
       if (type == undefined) {
         type = "desc";
       }
@@ -145,8 +149,10 @@ function showRearrangeBar(){
         }
       });
     };
-    sortData.data = sortJSON(data, key, type)
-    aptSearch()       
+    if (typeof sortData !== "undefined" && sortData) {
+      sortData.data = sortJSON(data, key, type)
+    }
+    if (typeof aptSearch === "function") aptSearch()       
   }
 
   function rearrangeRegionList(e){
