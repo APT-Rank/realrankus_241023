@@ -2293,7 +2293,10 @@
             pan: {
               enabled: !isChartLocked,
               mode: "x",
-              threshold: 5,
+              threshold: 8,
+              onPanStart: function (c) {
+                return Boolean(c && c.chart && typeof c.chart.isZoomedOrPanned === "function" && c.chart.isZoomedOrPanned());
+              },
               onPanComplete: function (c) { syncPredZoomResetBtn(c.chart); }
             },
             zoom: {

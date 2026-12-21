@@ -2298,6 +2298,11 @@
     }
   }
 
+  /* 2026-12-21: 모바일 그래프 위아래 세로 스크롤(pan-y) 허용 — Hammer.js touch-action:none 덮어쓰기 방지 */
+  #predScenarioChart {
+    touch-action: pan-y !important;
+  }
+
   /* 2026-12-21: 7년 연도별 예측 스트립 및 차트 선 스타일 범례 + 좌우 줌 초기화 버튼 */
   .predChartMetaRow {
     flex-direction: column;
