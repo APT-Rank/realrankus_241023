@@ -1038,17 +1038,12 @@ function req_showMap(coord_y, coord_x){
     }
     return;
   }
-  dh = 300
-
-  //현재 브라우저 창 너비 구하기  
+  var dh = 300;
+  var mapElForW = document.getElementById("req_map");
   var window_width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
-  
-  if(isMobile){
-    dw = window_width - 60
-  }
-  else{
-    dw = dh * 7.2 / 3
-  }
+  var dw = (mapElForW && mapElForW.clientWidth > 0)
+    ? mapElForW.clientWidth
+    : (isMobile ? Math.max(240, window_width - 56) : Math.round(dh * 7.2 / 3));
   
   var req_detailMapOptions = {
       center: new naver.maps.LatLng(Number(coord_y), Number(coord_x)),
@@ -1113,7 +1108,9 @@ function req_showMap2(coord_y, coord_x) {
   if (!mapEl) return;
   var dh2 = 260;
   var window_width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
-  var dw2 = isMobile ? window_width - 60 : Math.max(400, mapEl.clientWidth || 720);
+  var dw2 = (mapEl && mapEl.clientWidth > 0)
+    ? mapEl.clientWidth
+    : (isMobile ? Math.max(240, window_width - 56) : 720);
 
   req_detailMap2 = new naver.maps.Map("req_map2", {
     center: new naver.maps.LatLng(Number(coord_y), Number(coord_x)),
@@ -2089,7 +2086,7 @@ function loadReportFinalConfirmModal(report_obj){
   `;
 
   $("#reqStep4ConfirmBody").html(confirm_html);
-  $("#req_btn_final_confirm").text(isAdminBeta ? "적정가 및 맞춤 리포트 만들기" : tSafe('ui.report.submit', '리포트 요청하기'));
+  $("#req_btn_final_confirm").text(isAdminBeta ? "맞춤 리포트 보기" : tSafe('ui.report.submit', '리포트 요청하기'));
 
   if(isMobile){
     $("#req_description_notice").css("font-size", "0.75em")

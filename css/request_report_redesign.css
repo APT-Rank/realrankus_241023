@@ -1162,6 +1162,17 @@
   #requestReportModal #req_step4,
   #requestReportModal .req-confirm-card {
     padding: 13px 12px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+  #requestReportModal #req_map,
+  #requestReportModal #req_map2,
+  #requestReportModal .req-search-wrap,
+  #requestReportModal .req-fav2-section {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   #requestReportModal .req-wizard-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -1169,9 +1180,11 @@
     margin-bottom: 10px !important;
   }
   #requestReportModal .req-wizard-step {
-    padding: 7px 6px !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 8px 10px !important;
     font-size: 0.76rem !important;
-    gap: 5px !important;
+    gap: 6px !important;
   }
   #requestReportModal .req_customer_input {
     grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -1231,24 +1244,31 @@
   #requestReportModalFooter .req-footer-right {
     order: 1 !important;
     width: 100% !important;
-    display: flex !important;
-    gap: 6px !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
   #requestReportModalFooter .req-footer-left {
     order: 2 !important;
     width: 100% !important;
-    display: flex !important;
-    gap: 6px !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  #requestReportModalFooter .req-footer-right #req_btn_prev_step[style*="display: none"] + #req_btn_next_step,
+  #requestReportModalFooter .req-footer-right #req_btn_prev_step[style*="display:none"] + #req_btn_next_step {
+    grid-column: 2 !important;
   }
   #requestReportModalFooter .req-footer-right button,
   #requestReportModalFooter .req-footer-left button {
-    flex: 1 1 0 !important;
+    width: 100% !important;
     min-width: 0 !important;
     padding: 0 8px !important;
-    font-size: 0.8rem !important;
+    font-size: 0.82rem !important;
     height: 38px !important;
     overflow: hidden;
     text-overflow: ellipsis;
+    box-sizing: border-box !important;
   }
 }
 
