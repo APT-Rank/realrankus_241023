@@ -549,23 +549,69 @@
           transScore * wTrans +
           (Number(comp['인프라총점']) || 0) * wInfra +
           (Number(comp['학군총점']) || 0) * wEdu;
+        comp.final_rank_score = comp.custom_value;
       }
-
-      // custom_value 내림차순 정렬
-      filteredByBudget.sort(function (a, b) {
-        return (b.custom_value || 0) - (a.custom_value || 0);
-      });
-
-      console.log(`[Step 3 Engine] 가중치 정렬 완료. 상위 후보군 추출`);
-
-      // =========================================================================
-      // [4단계: 25%] 자주 가는 위치까지의 이동 시간 분석
-      // =========================================================================
-      reportStep(25, '자주 가는 위치까지의 이동 시간 분석 중... (25%)', '출퇴근 및 주요 목적지까지의 경로와 소요 시간을 계산합니다.');
 
       var favX = Number(orderData.fav_point_x) || 127.0473774;
       var favY = Number(orderData.fav_point_y) || 37.51733193;
       var transMethod = orderData.trans_method === 'driving' ? 'driving' : 'public';
+
+      var fav2Enabled = !!orderData.fav_point2_enabled && Number(orderData.fav_point2_x) && Number(orderData.fav_point2_y);
+      var fav2X = fav2Enabled ? Number(orderData.fav_point2_x) : null;
+      var fav2Y = fav2Enabled ? Number(orderData.fav_point2_y) : null;
+      var transMethod2 = orderData.trans_method2 === 'driving' ? 'driving' : 'public';
+      var favBalance = String(orderData.fav_point_balance || 'balanced');
+
+      function estimateCommuteMinutes(cY, cX, targetY, targetX, method) {
+        var dKm = getDistanceKm(cY, cX, targetY, targetX);
+        if (method === 'driving') {
+          return Math.max(5, Math.round((dKm / 25) * 60));
+        }
+        return Math.max(8, Math.round(dKm * 2.5 + 8));
+      }
+
+      // 자주 가는 위치가 2곳인 경우: 균형 통근 점수(commute_score)와 입지 점수(custom_value)를 결합하여 정렬
+      if (fav2Enabled) {
+        var alpha = 0.22 + (Math.max(0, Math.min(100, Number(pTrans) || 0)) / 100) * 0.16; // 0.22 ~ 0.38
+        for (var f2 = 0; f2 < filteredByBudget.length; f2++) {
+          var cp = filteredByBudget[f2];
+          var t1 = estimateCommuteMinutes(Number(cp.Y), Number(cp.X), favY, favX, transMethod);
+          var t2 = estimateCommuteMinutes(Number(cp.Y), Number(cp.X), fav2Y, fav2X, transMethod2);
+          var maxT = Math.max(t1, t2);
+          var avgT = (t1 + t2) / 2;
+          var effT = 0.6 * maxT + 0.4 * avgT;
+          if (favBalance === 'loc1') {
+            effT = 0.4 * maxT + 0.6 * (0.7 * t1 + 0.3 * t2);
+          } else if (favBalance === 'loc2') {
+            effT = 0.4 * maxT + 0.6 * (0.3 * t1 + 0.7 * t2);
+          }
+          // 20분 이하 100점 -> 90분 이상 20점
+          var commuteScore = 100 - ((Math.max(20, Math.min(90, effT)) - 20) / 70) * 80;
+          if (maxT > 75) commuteScore -= Math.min(20, (maxT - 75) * 0.8);
+          if (Math.abs(t1 - t2) > 40) commuteScore -= 8;
+          commuteScore = Math.max(0, Math.min(100, commuteScore));
+          cp.commute_score = commuteScore;
+          cp.final_rank_score = (1 - alpha) * (cp.custom_value || 0) + alpha * commuteScore;
+        }
+      }
+
+      // final_rank_score 내림차순 정렬
+      filteredByBudget.sort(function (a, b) {
+        return (b.final_rank_score || b.custom_value || 0) - (a.final_rank_score || a.custom_value || 0);
+      });
+
+      console.log(`[Step 3 Engine] 가중치 정렬 완료. 상위 후보군 추출 (2거점 모드: ${fav2Enabled})`);
+
+      // =========================================================================
+      // [4단계: 25%] 자주 가는 위치까지의 이동 시간 분석
+      // =========================================================================
+      reportStep(
+        25,
+        '자주 가는 위치까지의 이동 시간 분석 중... (25%)',
+        fav2Enabled
+          ? '두 곳의 주요 목적지까지의 경로와 균형 소요 시간을 계산합니다.'
+          : '출퇴근 및 주요 목적지까지의 경로와 소요 시간을 계산합니다.'
+      );
 
       // 이동시간 계산 기준일: 다가오는 목요일 오전 07:50
       var today = new Date();
@@ -603,12 +649,19 @@
         if (!addedInRound) break;
       }
 
-      // 균등 선정된 10개 단지를 맞춤 점수 내림차순으로 정렬
+      // 균등 선정된 10개 단지를 최종 점수 내림차순으로 정렬
       balancedTop10.sort(function (a, b) {
-        return (b.custom_value || 0) - (a.custom_value || 0);
+        return (b.final_rank_score || b.custom_value || 0) - (a.final_rank_score || a.custom_value || 0);
       });
 
       var candidatePool = balancedTop10;
+
+      function formatDurationKor(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        if (h > 0) return (h + '시간 ' + (m > 0 ? m + '분' : '')).trim();
+        return (m > 0 ? m : 5) + '분';
+      }
 
       for (var cIdx = 0; cIdx < candidatePool.length; cIdx++) {
         var cItem = candidatePool[cIdx];
@@ -619,33 +672,26 @@
         if (transMethod === 'driving') {
           durationSec = await fetchKakaoDrivingDuration(cX, cY, favX, favY, depDateStr);
         }
-
-        // 카카오 API 응답이 없거나 대중교통인 경우 추정치 보정
         if (!durationSec) {
-          var distKm = getDistanceKm(cY, cX, favY, favX);
-          if (transMethod === 'driving') {
-            // 시내 주행 평균 25km/h 가정
-            durationSec = Math.round((distKm / 25) * 3600);
-          } else {
-            // 대중교통: 지하철/버스 환승 포함 직선거리 1km당 약 2.5분 + 도보 8분
-            var minEst = Math.round(distKm * 2.5 + 8);
-            durationSec = minEst * 60;
-          }
-        }
-
-        // 한국어 표현 환산
-        var durationHour = Math.floor(durationSec / 3600);
-        var durationMin = Math.floor((durationSec % 3600) / 60);
-        var timeKor = '';
-        if (durationHour > 0) {
-          timeKor = durationHour + '시간 ' + (durationMin > 0 ? durationMin + '분' : '');
-        } else {
-          timeKor = (durationMin > 0 ? durationMin : 5) + '분';
+          durationSec = estimateCommuteMinutes(cY, cX, favY, favX, transMethod) * 60;
         }
 
         cItem.moving_method = transMethod;
-        cItem.moving_time_kor = timeKor.trim();
+        cItem.moving_time_kor = formatDurationKor(durationSec);
         cItem.moving_time_val = durationSec;
+
+        if (fav2Enabled) {
+          var durationSec2 = null;
+          if (transMethod2 === 'driving') {
+            durationSec2 = await fetchKakaoDrivingDuration(cX, cY, fav2X, fav2Y, depDateStr);
+          }
+          if (!durationSec2) {
+            durationSec2 = estimateCommuteMinutes(cY, cX, fav2Y, fav2X, transMethod2) * 60;
+          }
+          cItem.moving_method2 = transMethod2;
+          cItem.moving_time2_kor = formatDurationKor(durationSec2);
+          cItem.moving_time2_val = durationSec2;
+        }
       }
 
       // 최종 상위 10개 단지 확정
@@ -779,6 +825,7 @@
             infra_score: Number(c['인프라총점'] || 0),
             edu_score: Number(c['학군총점'] || 0),
             moving_time_kor: c.moving_time_kor || '',
+            moving_time2_kor: c.moving_time2_kor || '',
             matched_areas: matchedAreas,
           };
         });
@@ -1292,6 +1339,16 @@
       var aiStrength = sanitizeNoMiddleDot(aiParts[2] || '');
       var aiWeakness = sanitizeNoMiddleDot(aiParts[3] || '');
 
+      var favAddr2 = orderData.fav_point2_address || '';
+      var hasFav2 = !!orderData.fav_point2_enabled && !!(c.moving_time2_kor || favAddr2);
+      var movingMethod2Kor = (c.moving_method2 || orderData.trans_method2) === 'driving' ? '자동차' : '대중교통';
+      var movingIcon2 = (c.moving_method2 || orderData.trans_method2) === 'driving' ? 'fa-car' : 'fa-bus';
+      var movingTime2Kor = c.moving_time2_kor || '';
+      var fav2InfoRowHtml = hasFav2
+        ? `<div><i class="fa-solid ${movingIcon2}"></i></div>
+            <div>${favAddr2 || '자주 가는 위치 2'}까지 <span class="reportFocus">${movingMethod2Kor}으로 약 ${movingTime2Kor} 소요 예상</span></div>`
+        : '';
+
       complexHtml += `
         <div class="report_apt">
           <div class="report_apt_name">${aptName} <span class="aptYear">(${aptYears}년차)</span></div>
@@ -1300,6 +1357,7 @@
             <div>RANK ${grade} / ${houseNum}세대 / ${aptAddr}</div>
             <div><i class="fa-solid ${movingIcon}"></i></div>
             <div>${favAddr}까지 <span class="reportFocus">${movingMethodKor}으로 약 ${movingTimeKor} 소요 예상</span></div>
+            ${fav2InfoRowHtml}
           </div>
           <div class="report_py_info ${pyMultiColClass}">
             ${pyListHtml}

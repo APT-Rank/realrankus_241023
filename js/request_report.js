@@ -31,16 +31,24 @@ var customer_name = ""
 
 var req_detailMap = ""
 var req_detailMarker = ""
+var req_detailMap2 = ""
+var req_detailMarker2 = ""
 
 var fav_point_x = 127.0473774
 var fav_point_y = 37.51733193
+var fav_point2_enabled = false
+var fav_point2_x = 127.1105633
+var fav_point2_y = 37.3947613
 
 var budget_cash = 0
 var budget_loan = 0
 
 var fav_point_address = ""
+var fav_point2_address = ""
 
 var movingMethod = 'public'
+var movingMethod2 = 'public'
+var fav_point_balance = 'balanced'
 
 var priority_living = 100
 var priority_trans = 100
@@ -428,6 +436,42 @@ function requestReportModal(){
               <div id="req_search_results" class="req-search-results" style="display:none;"></div>
             </div>
             <div id="req_map"></div>
+
+            <div id="req_add_fav2_wrap" class="req-add-fav2-wrap">
+              <button type="button" id="req_add_fav2_btn" class="req_add_region" onclick="toggleSecondFavLocation(true)">+ 자주 가는 위치 추가 (맞벌이 등 최대 2곳)</button>
+            </div>
+
+            <div id="req_fav2_section" class="req-fav2-section" style="display:none;">
+              <div class="req-fav2-header">
+                <span class="req-fav2-title">자주 가는 위치 2</span>
+                <button type="button" class="req-fav2-remove-btn" onclick="toggleSecondFavLocation(false)">위치 2 삭제</button>
+              </div>
+              <div id="req_movingMethod2" class="req-moving-method-grid">
+                <div><input type="radio" class="btn-check" name="btnTransport2" autocomplete="off" id="movingPublic2" onchange="changeMovingMethod2('public')" checked/><label class="btn btn-outline-danger" for="movingPublic2">${tPublic}</label></div>
+                <div><input type="radio" class="btn-check" name="btnTransport2" autocomplete="off" id="movingDriving2" onchange="changeMovingMethod2('driving')"/><label class="btn btn-outline-danger" for="movingDriving2">${tDriving}</label></div>
+              </div>
+              <div class="req-search-wrap req-search-wrap-2">
+                <div id="req_map_search2" class="req-map-search-row">
+                  <div class="req-search-field">
+                    <i class="fa-solid fa-magnifying-glass req-search-icon" aria-hidden="true"></i>
+                    <input type='text' id='req_input_search2' autocomplete="off" placeholder="예: 판교역, 여의도역, 광화문" onkeyup="searchFindKey2(event)">
+                    <button type="button" id="req_input_del_all2" class="req-search-clear-btn" aria-label="검색어 지우기" onclick="clearReqSearchInput2()"><i class="fa-solid fa-circle-xmark"></i></button>
+                  </div>
+                  <button type="button" id='req_run_search2' class="req-run-search-btn" onclick="searchAndMove2(false)">${tSearchMap}</button>
+                </div>
+                <div id="req_search_results2" class="req-search-results" style="display:none;"></div>
+              </div>
+              <div id="req_map2" class="req-map-box"></div>
+
+              <div class="req-fav-balance-box">
+                <div class="req-fav-balance-label">두 위치 간 통근 비중</div>
+                <div class="req-fav-balance-options">
+                  <label><input type="radio" name="favPointBalance" value="balanced" checked onchange="changeFavBalance(this.value)" /><span>균등 (50:50)</span></label>
+                  <label><input type="radio" name="favPointBalance" value="loc1" onchange="changeFavBalance(this.value)" /><span>위치 1 우선 (70:30)</span></label>
+                  <label><input type="radio" name="favPointBalance" value="loc2" onchange="changeFavBalance(this.value)" /><span>위치 2 우선 (30:70)</span></label>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div id="req_step3">
@@ -791,6 +835,11 @@ function goReqWizardStep(step) {
           var x = typeof fav_point_x !== "undefined" && fav_point_x ? fav_point_x : 126.978;
           req_showMap(y, x);
         }
+        if (fav_point2_enabled && typeof req_showMap2 === "function") {
+          var y2 = typeof fav_point2_y !== "undefined" && fav_point2_y ? fav_point2_y : 37.3947613;
+          var x2 = typeof fav_point2_x !== "undefined" && fav_point2_x ? fav_point2_x : 127.1105633;
+          req_showMap2(y2, x2);
+        }
       } catch (e) {}
     }, 80);
   }
@@ -1018,6 +1067,189 @@ function req_showMap(coord_y, coord_x){
     });
 }
 
+function toggleSecondFavLocation(enable) {
+  fav_point2_enabled = !!enable;
+  if (fav_point2_enabled) {
+    $("#req_add_fav2_wrap").hide();
+    $("#req_fav2_section").show();
+    setTimeout(function () {
+      try {
+        req_showMap2(fav_point2_y || 37.3947613, fav_point2_x || 127.1105633);
+      } catch (e) {}
+    }, 60);
+  } else {
+    $("#req_fav2_section").hide();
+    $("#req_add_fav2_wrap").show();
+    hideReqSearchResults2();
+  }
+}
+
+function changeMovingMethod2(type) {
+  movingMethod2 = type === "driving" ? "driving" : "public";
+}
+
+function changeFavBalance(val) {
+  fav_point_balance = val || "balanced";
+}
+
+function req_showMap2(coord_y, coord_x) {
+  if (typeof naver === "undefined" || !naver || !naver.maps || typeof naver.maps.LatLng !== "function") {
+    return;
+  }
+  var mapEl = document.getElementById("req_map2");
+  if (!mapEl) return;
+  var dh2 = 260;
+  var window_width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
+  var dw2 = isMobile ? window_width - 60 : Math.max(400, mapEl.clientWidth || 720);
+
+  req_detailMap2 = new naver.maps.Map("req_map2", {
+    center: new naver.maps.LatLng(Number(coord_y), Number(coord_x)),
+    size: new naver.maps.Size(dw2, dh2),
+    zoom: 16,
+    zoomControl: true,
+    draggable: true,
+    pinchZoom: true,
+    scrollWheel: true,
+    keyboardShortcuts: true,
+    tileTransition: true,
+  });
+  req_detailMarker2 = new naver.maps.Marker({
+    position: new naver.maps.LatLng(Number(coord_y), Number(coord_x)),
+    map: req_detailMap2,
+    title: "favMarker2",
+  });
+  naver.maps.Event.addListener(req_detailMap2, "click", function (e) {
+    req_detailMarker2.setPosition(e.coord);
+    fav_point2_x = e.coord.x;
+    fav_point2_y = e.coord.y;
+  });
+}
+
+var reqSearchDebounceTimer2 = null;
+var reqSearchCandidates2 = [];
+
+function hideReqSearchResults2() {
+  $("#req_search_results2").hide().empty();
+}
+
+function clearReqSearchInput2() {
+  $("#req_input_search2").val("").focus();
+  reqSearchCandidates2 = [];
+  hideReqSearchResults2();
+}
+
+function selectReqSearchCandidate2(idx) {
+  var doc = reqSearchCandidates2[idx];
+  if (!doc) return;
+  fav_point2_x = doc.x;
+  fav_point2_y = doc.y;
+  fav_point2_address = doc.road_address_name || doc.address_name || doc.place_name || "";
+  if (typeof naver !== "undefined" && naver && naver.maps && req_detailMap2 && req_detailMarker2) {
+    var nc = new naver.maps.LatLng(doc.y, doc.x);
+    req_detailMap2.setCenter(nc);
+    req_detailMarker2.setPosition(nc);
+  }
+  $("#req_input_search2").val(doc.place_name || fav_point2_address);
+  hideReqSearchResults2();
+}
+
+function renderReqSearchCandidates2(docs) {
+  reqSearchCandidates2 = Array.isArray(docs) ? docs : [];
+  var $box = $("#req_search_results2");
+  if (!$box.length) return;
+  if (!reqSearchCandidates2.length) {
+    $box
+      .html('<div class="req-search-empty">' + escapeReqHtml(tSafe('ui.report.no_search_result', '검색 결과가 없습니다.')) + '</div>')
+      .show();
+    return;
+  }
+  var html = reqSearchCandidates2
+    .map(function (doc, idx) {
+      var title = doc.place_name || doc.address_name || "";
+      var addr = doc.road_address_name || doc.address_name || "";
+      var cat = doc.category_group_name || "";
+      return (
+        '<button type="button" class="req-search-item" onclick="selectReqSearchCandidate2(' +
+        idx +
+        ')">' +
+        '<div class="req-search-item-top">' +
+        '<span class="req-search-item-name">' + escapeReqHtml(title) + "</span>" +
+        (cat ? '<span class="req-search-item-cat">' + escapeReqHtml(cat) + "</span>" : "") +
+        "</div>" +
+        (addr ? '<div class="req-search-item-addr">' + escapeReqHtml(addr) + "</div>" : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  $box.html(html).show();
+}
+
+function searchAndMove2(isLiveTyping) {
+  var input_text = ($("#req_input_search2").val() || "").trim();
+  if (!input_text) {
+    hideReqSearchResults2();
+    return;
+  }
+  $.ajax({
+    type: "GET",
+    headers: { Authorization: "KakaoAK a9beb4e1299d7fac7e38fdecb8f8038e" },
+    url: "https://dapi.kakao.com/v2/local/search/keyword.json?size=10&query=" + encodeURIComponent(input_text),
+    async: true,
+    success: function (response) {
+      var docs = (response && response.documents) || [];
+      if (docs.length === 0) {
+        if (!isLiveTyping) renderReqSearchCandidates2([]);
+        else hideReqSearchResults2();
+        return;
+      }
+      if (!isLiveTyping && docs.length === 1) {
+        reqSearchCandidates2 = docs;
+        selectReqSearchCandidate2(0);
+        return;
+      }
+      renderReqSearchCandidates2(docs);
+    },
+  });
+}
+
+function searchFindKey2(e) {
+  if (e.keyCode == 13) {
+    if (reqSearchDebounceTimer2) clearTimeout(reqSearchDebounceTimer2);
+    searchAndMove2(false);
+    return;
+  }
+  if (e.keyCode == 27) {
+    hideReqSearchResults2();
+    return;
+  }
+  if (reqSearchDebounceTimer2) clearTimeout(reqSearchDebounceTimer2);
+  reqSearchDebounceTimer2 = setTimeout(function () {
+    searchAndMove2(true);
+  }, 280);
+}
+
+function getAddressTextByKakao(map_x, map_y) {
+  var resolved = "";
+  try {
+    $.ajax({
+      type: "GET",
+      headers: { Authorization: "KakaoAK a9beb4e1299d7fac7e38fdecb8f8038e" },
+      url: "https://dapi.kakao.com/v2/local/geo/coord2address.json?x=" + map_x + "&y=" + map_y,
+      async: false,
+      success: function (response) {
+        if (response && response.documents && response.documents.length > 0) {
+          var d = response.documents[0];
+          resolved =
+            (d.road_address && d.road_address.address_name) ||
+            (d.address && d.address.address_name) ||
+            "";
+        }
+      },
+    });
+  } catch (e) {}
+  return resolved;
+}
+
 var reqSearchDebounceTimer = null;
 var reqSearchCandidates = [];
 
@@ -1197,6 +1429,7 @@ function searchFindKey(e){
 $(document).on("click", function (e) {
   if (!$(e.target).closest(".req-search-wrap").length) {
     hideReqSearchResults();
+    hideReqSearchResults2();
   }
 });
 
@@ -1292,6 +1525,10 @@ var report_obj = {}
 
 function resultConfirm(inlineStepMode){
   getAddress_by_kakao(fav_point_x, fav_point_y)
+  if (fav_point2_enabled) {
+    var addr2 = getAddressTextByKakao(fav_point2_x, fav_point2_y);
+    if (addr2) fav_point2_address = addr2;
+  }
 
   confirmed_name_val = $("#customer_name").val()
   confirmed_email_val = $("#customer_email").val()
@@ -1390,6 +1627,12 @@ function resultConfirm(inlineStepMode){
     budget_match_label: confirmed_budget_match_label,
 
     trans_method: confirmed_trans_method,
+    trans_method2: movingMethod2,
+    fav_point2_enabled: !!fav_point2_enabled,
+    fav_point2_x: fav_point2_enabled ? fav_point2_x : "",
+    fav_point2_y: fav_point2_enabled ? fav_point2_y : "",
+    fav_point2_address: fav_point2_enabled ? (fav_point2_address || "") : "",
+    fav_point_balance: fav_point_balance || "balanced",
 
     fav_point_x: confirmed_fav_point_x,
     fav_point_y: confirmed_fav_point_y,
@@ -1495,6 +1738,12 @@ function reportTempSave(){
     budget_cash: confirmed_budget_cash,
     budget_loan: confirmed_budget_loan,
     trans_method: confirmed_trans_method,
+    trans_method2: movingMethod2,
+    fav_point2_enabled: !!fav_point2_enabled,
+    fav_point2_x: fav_point2_x,
+    fav_point2_y: fav_point2_y,
+    fav_point2_address: fav_point2_enabled ? (getAddressTextByKakao(fav_point2_x, fav_point2_y) || fav_point2_address) : "",
+    fav_point_balance: fav_point_balance || "balanced",
     fav_point_x: confirmed_fav_point_x,
     fav_point_y: confirmed_fav_point_y,
     fav_point_address: confirmed_fav_point_address,
@@ -1559,6 +1808,20 @@ function reportTempLoad(){
   fav_point_address = temp_report_obj.fav_point_address
   req_detailMarker.setPosition(new naver.maps.LatLng(Number(fav_point_y), Number(fav_point_x)));
   req_detailMap.setCenter(new naver.maps.LatLng(Number(fav_point_y), Number(fav_point_x)));
+
+  if (temp_report_obj.fav_point2_enabled) {
+    fav_point2_x = temp_report_obj.fav_point2_x || 127.1105633;
+    fav_point2_y = temp_report_obj.fav_point2_y || 37.3947613;
+    fav_point2_address = temp_report_obj.fav_point2_address || "";
+    movingMethod2 = temp_report_obj.trans_method2 === "driving" ? "driving" : "public";
+    fav_point_balance = temp_report_obj.fav_point_balance || "balanced";
+    $("#movingPublic2").prop("checked", movingMethod2 !== "driving");
+    $("#movingDriving2").prop("checked", movingMethod2 === "driving");
+    $("input[name='favPointBalance'][value='" + fav_point_balance + "']").prop("checked", true);
+    toggleSecondFavLocation(true);
+  } else {
+    toggleSecondFavLocation(false);
+  }
 
   wanted_region_load = temp_report_obj.wanted_region || [];
   reqActiveRegionCount = Math.min(4, Math.max(1, wanted_region_load.length));
@@ -1777,8 +2040,24 @@ function loadReportFinalConfirmModal(report_obj){
     <div class="req-confirm-card">
       <div class="req_final_confirm_title">${tLocationTitle}</div>
       <div class="req_final_confirm_table">
-        <div>${tFavLocationLabel}</div>
-        <div class="req_final_confirm_value">` + customer_fav_point_address + `</div>
+        <div>${report_obj.fav_point2_enabled ? '자주 가는 위치 1' : tFavLocationLabel}</div>
+        <div class="req_final_confirm_value">` + customer_fav_point_address + ` (${report_obj.trans_method === 'driving' ? '자차' : '대중교통'})</div>
+        ${
+          report_obj.fav_point2_enabled
+            ? `<div>자주 가는 위치 2</div>
+               <div class="req_final_confirm_value">` +
+              (report_obj.fav_point2_address || '지정 위치 2') +
+              ` (${report_obj.trans_method2 === 'driving' ? '자차' : '대중교통'})</div>
+               <div>통근 비중</div>
+               <div class="req_final_confirm_value">` +
+              (report_obj.fav_point_balance === 'loc1'
+                ? '위치 1 우선 (70:30)'
+                : report_obj.fav_point_balance === 'loc2'
+                ? '위치 2 우선 (30:70)'
+                : '균등 (50:50)') +
+              `</div>`
+            : ''
+        }
 
         <div>${tWantedRegionLabel}</div>
         <div class="req_final_confirm_value">` + customer_wanted_region_str + `</div>
@@ -1898,6 +2177,12 @@ function submitReportRequest(){
       payment_status: "pending_payment",
 
       trans_method: report_obj.trans_method,
+      trans_method2: report_obj.trans_method2 || "public",
+      fav_point2_enabled: !!report_obj.fav_point2_enabled,
+      fav_point2_x: report_obj.fav_point2_x || "",
+      fav_point2_y: report_obj.fav_point2_y || "",
+      fav_point2_address: report_obj.fav_point2_address || "",
+      fav_point_balance: report_obj.fav_point_balance || "balanced",
 
       fav_point_x: report_obj.fav_point_x,
       fav_point_y: report_obj.fav_point_y,
