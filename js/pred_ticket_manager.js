@@ -559,7 +559,7 @@
     if (!profileEl) return;
     offcanvasProfileRefreshBound = true;
     profileEl.addEventListener("show.bs.offcanvas", function () {
-      if (isReportsMenuAvailable()) {
+      if (isUnlimitedUser()) {
         syncOffcanvasMyReportsCount(true);
       }
     });
