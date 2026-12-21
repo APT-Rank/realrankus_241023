@@ -2055,6 +2055,91 @@
       }
     };
 
+    // 2026-12-21: 확대/이동 시 현재 차트 우측 끝에 걸린 시점의 가격으로 실시간 텍스트 표시
+    var predRightEdgeLabelsPlugin = {
+      id: "predRightEdgeLabels",
+      afterDatasetsDraw: function (chart) {
+        var area = chart.chartArea;
+        var xScale = chart.scales && chart.scales.x;
+        var yScale = chart.scales && chart.scales.y;
+        if (!area || !xScale || !yScale) return;
+
+        var rawMax = Number(xScale.max);
+        if (!isFinite(rawMax)) return;
+        var maxIdxLimit = fullLabels.length - 1;
+        var clampedMax = Math.max(0, Math.min(maxIdxLimit, rawMax));
+        if (clampedMax < baseAnchorIdx) return;
+
+        var i0 = Math.floor(clampedMax);
+        var i1 = Math.min(maxIdxLimit, Math.ceil(clampedMax));
+        var frac = clampedMax - i0;
+        var nearIdx = Math.max(0, Math.min(maxIdxLimit, Math.round(clampedMax)));
+        var isFullRight = (nearIdx >= maxIdxLimit);
+        var edgeDateStr = isFullRight ? endYrLabel : (fullLabels[nearIdx] || endYrLabel);
+
+        var dsMeta = [
+          { idx: 1, color: "#e43b46" },
+          { idx: 2, color: "#0f172a" },
+          { idx: 3, color: "#2563eb" }
+        ];
+        var items = [];
+        for (var di = 0; di < dsMeta.length; di++) {
+          var dm = dsMeta[di];
+          var ds = chart.data.datasets[dm.idx];
+          if (!ds || !Array.isArray(ds.data)) continue;
+          var v0 = ds.data[i0];
+          var v1 = ds.data[i1];
+          var val = null;
+          if (v0 !== null && v0 !== undefined && isFinite(v0) && v1 !== null && v1 !== undefined && isFinite(v1)) {
+            val = v0 + (v1 - v0) * frac;
+          } else if (v0 !== null && v0 !== undefined && isFinite(v0)) {
+            val = v0;
+          } else if (v1 !== null && v1 !== undefined && isFinite(v1)) {
+            val = v1;
+          }
+          if (val === null || !isFinite(val)) continue;
+          var py = yScale.getPixelForValue(val);
+          if (!isFinite(py)) continue;
+          var text = predState.isLocked
+            ? ("?.?" + unitSuffix)
+            : ((trade === "wolse" ? Math.round(val) : Number(val).toFixed(1)) + unitSuffix + (edgeDateStr ? " (" + edgeDateStr + ")" : ""));
+          items.push({ y: py, color: dm.color, text: text });
+        }
+        if (!items.length) return;
+
+        // 위에서 아래로 정렬 후 최소 간격 충돌 방지
+        items.sort(function (a, b) { return a.y - b.y; });
+        var minGap = isMobChart ? 13 : 15;
+        for (var k = 1; k < items.length; k++) {
+          if (items[k].y - items[k - 1].y < minGap) {
+            items[k].y = items[k - 1].y + minGap;
+          }
+        }
+        var maxBottom = area.bottom - 4;
+        if (items[items.length - 1].y > maxBottom) {
+          var overflow = items[items.length - 1].y - maxBottom;
+          for (var k2 = 0; k2 < items.length; k2++) items[k2].y -= overflow;
+        }
+        var minTop = area.top + 8;
+        if (items[0].y < minTop) {
+          var underflow = minTop - items[0].y;
+          for (var k3 = 0; k3 < items.length; k3++) items[k3].y += underflow;
+        }
+
+        var c = chart.ctx;
+        c.save();
+        c.font = (isMobChart ? "700 9.5px " : "700 11.5px ") + "'Noto Sans KR', sans-serif";
+        c.textAlign = "left";
+        c.textBaseline = "middle";
+        var xPos = area.right + 7;
+        for (var m = 0; m < items.length; m++) {
+          c.fillStyle = items[m].color;
+          c.fillText(items[m].text, xPos, items[m].y);
+        }
+        c.restore();
+      }
+    };
+
     var predForecastBlurSyncPlugin = {
       id: "predForecastBlurSync",
       afterLayout: function (chart) {
@@ -2071,8 +2156,8 @@
       }
     };
     var pluginsList = typeof ChartDataLabels !== "undefined"
-      ? [predHorizonZonesPlugin, ChartDataLabels, predForecastBlurSyncPlugin]
-      : [predHorizonZonesPlugin, predForecastBlurSyncPlugin];
+      ? [predHorizonZonesPlugin, ChartDataLabels, predRightEdgeLabelsPlugin, predForecastBlurSyncPlugin]
+      : [predHorizonZonesPlugin, predRightEdgeLabelsPlugin, predForecastBlurSyncPlugin];
 
     predModalChart = new Chart(ctx, {
       type: "line",
@@ -2238,7 +2323,7 @@
           datalabels: {
             display: function (c) {
               if (c.datasetIndex >= 1) {
-                return c.dataIndex === branchEndIndices[c.datasetIndex];
+                return false;
               }
               // 2026-12-02: 과거 실거래 곡선(datasetIndex === 0) 픽셀 충돌 방지 기반 주요 지점 숫자 레이블 표시
               var chart = c.chart;
