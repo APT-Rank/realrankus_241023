@@ -120,6 +120,14 @@ if (typeof window.isRealRankusAdminUser !== 'function') {
     if (!user) return false;
     var uid = String(user.uid || '').trim();
     var email = String(user.email || '').trim().toLowerCase();
+    if (!email && Array.isArray(user.providerData)) {
+      for (var p = 0; p < user.providerData.length; p++) {
+        if (user.providerData[p] && user.providerData[p].email) {
+          email = String(user.providerData[p].email).trim().toLowerCase();
+          break;
+        }
+      }
+    }
     var allowedUids = ['HbfdqhikSZfwzW44MO7Mzng8Fsi2'];
     var allowedEmails = ['aptranking@gmail.com', 'anitooni@gmail.com', 'anitooni82@naver.com'];
     if (uid && allowedUids.indexOf(uid) !== -1) return true;
@@ -195,8 +203,13 @@ function reportBannerHtml(){
   function syncRealReportAdminVisibility() {
     var isAdmin = typeof window.isRealRankusAdminUser === "function" && window.isRealRankusAdminUser();
     if (isAdmin) {
+      if (!report_banner_html && typeof reportBannerHtml === "function") {
+        reportBannerHtml();
+      }
       if (!isMobile || (typeof mobile_mode !== "undefined" && mobile_mode === "map")) {
-        $("#map_banner").show();
+        if (typeof selectedSubRegion === "undefined" || (selectedSubRegion !== "1000000000_Korea" && !String(selectedSubRegion).endsWith("_Top300"))) {
+          $("#map_banner").show();
+        }
       }
       if (report_banner_html && $("#dataList .report_banner").length === 0) {
         var $cards = $("#dataList").children(".listBox, .listBox_m, .card");

@@ -152,6 +152,14 @@
     if (!user) return false;
     var uid = String(user.uid || "").trim();
     var email = String(user.email || "").trim().toLowerCase();
+    if (!email && Array.isArray(user.providerData)) {
+      for (var p = 0; p < user.providerData.length; p++) {
+        if (user.providerData[p] && user.providerData[p].email) {
+          email = String(user.providerData[p].email).trim().toLowerCase();
+          break;
+        }
+      }
+    }
     if (uid && ADMIN_ALLOWED_UIDS.indexOf(uid) !== -1) return true;
     if (email && ADMIN_ALLOWED_EMAILS.indexOf(email) !== -1) return true;
     return false;
