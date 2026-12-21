@@ -1516,10 +1516,40 @@ body:has(#myReportsModal.show) .modal-backdrop {
   transform: translateY(-1px);
 }
 
-/* [Step 4] 리포트 뷰어 모달 및 A4 리포트 전용 스타일 (기존 PDF 튜닝 100% 보존) */
+/* [Step 4] 리포트 뷰어 독립 오버레이 및 A4 리포트 전용 스타일 (기존 PDF 튜닝 100% 보존) */
+#reportViewerModal.report-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(15, 23, 42, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+#reportViewerModal.report-viewer-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 #reportViewerModal .modal-dialog {
   max-width: 900px;
   width: 95%;
+  max-height: 92vh;
+  margin: 0;
+  display: flex;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+}
+#reportViewerModal.report-viewer-overlay.is-open .modal-dialog {
+  opacity: 1;
+  transform: none;
 }
 
 .rr-viewer-modal-header {
@@ -1647,6 +1677,10 @@ body:has(#myReportsModal.show) .modal-backdrop {
   background: #ffffff;
 }
 #reportViewerModal .modal-content {
+  width: 100%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
   border-radius: 16px !important;
   border: none !important;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35) !important;
@@ -1654,6 +1688,8 @@ body:has(#myReportsModal.show) .modal-backdrop {
 }
 
 #reportViewerBody {
+  flex: 1 1 auto;
+  overflow-y: auto;
   background: #f1f5f9 !important;
 }
 
@@ -1814,14 +1850,19 @@ body:has(#myReportsModal.show) .modal-backdrop {
   align-items: center;
 }
 @media (max-width: 768px) {
+  #reportViewerModal.report-viewer-overlay {
+    padding: 0 !important;
+  }
   #reportViewerModal .modal-dialog {
     margin: 0 !important;
     width: 100% !important;
     max-width: 100vw !important;
+    max-height: 100dvh !important;
     height: 100dvh !important;
   }
   #reportViewerModal .modal-content {
     height: 100dvh !important;
+    max-height: 100dvh !important;
     border-radius: 0 !important;
   }
   .rr-viewer-modal-header {
@@ -2082,12 +2123,64 @@ body:has(#myReportsModal.show) .modal-backdrop {
   margin-bottom: 18px;
 }
 
-/* [Step 5] 내 리포트 보관함 */
+/* [Step 5] 내 리포트 보관함 (Bootstrap Modal과 분리된 독립 오버레이) */
+#myReportsModal.my-reports-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+#myReportsModal.my-reports-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+#myReportsModal.my-reports-overlay .modal-dialog {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  margin: 0;
+  display: flex;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+}
+#myReportsModal.my-reports-overlay.is-open .modal-dialog {
+  opacity: 1;
+  transform: none;
+}
 #myReportsModal .modal-content {
+  width: 100%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
   border-radius: 14px;
   border: none;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24);
   overflow: hidden;
+  background: #ffffff;
+}
+#myReportsModal .modal-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+/* 보관함 위에 리포트 뷰어/신청 모달이 뜰 때 z-index 계층 보장 */
+body:has(#myReportsModal.is-open) .modal-backdrop {
+  z-index: 1070 !important;
+}
+body:has(#myReportsModal.is-open) #reportViewerModal,
+body:has(#myReportsModal.is-open) #requestReportModal,
+body:has(#myReportsModal.is-open) #reportProgressModal {
+  z-index: 1080 !important;
 }
 #myReportsModal .modal-header {
   background: #0f172a;

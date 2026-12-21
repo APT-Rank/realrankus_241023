@@ -749,7 +749,160 @@ $(document).on('hide.bs.modal', '#appDownloadModal', function () {
   restoreBackdropLayer();
 });
 
+// 2026-12-21: 1차(#offcanvasRight) / 2차(#offcanvasProfile) Offcanvas 브라우저 History(Back 키) 연동 관리
+var offcanvasHistoryStack = [];
+var isHandlingOffcanvasPopstate = false;
+var ignoreOffcanvasPopstateCount = 0;
+var offcanvasHistoryBound = false;
+
+function getOffcanvasInstanceSafe(id) {
+  var el = document.getElementById(id);
+  if (!el || typeof bootstrap === "undefined" || !bootstrap.Offcanvas) return null;
+  return bootstrap.Offcanvas.getOrCreateInstance(el);
+}
+
+function isOffcanvasOpen(id) {
+  var el = document.getElementById(id);
+  return !!(el && el.classList.contains("show"));
+}
+
+function handleOffcanvasPopState(event) {
+  if (ignoreOffcanvasPopstateCount > 0) {
+    ignoreOffcanvasPopstateCount--;
+    return true;
+  }
+
+  var targetId = (event && event.state && event.state.offcanvas) ? event.state.offcanvas : null;
+  var rightOpen = isOffcanvasOpen("offcanvasRight");
+  var profileOpen = isOffcanvasOpen("offcanvasProfile");
+  var hasVisibleModal = $(".modal.show").length > 0;
+
+  // 1) 독립 리포트 열람 오버레이(#reportViewerModal)가 열려있으면 최우선으로 닫고 하위 보관함/Offcanvas 유지
+  var reportViewerEl = document.getElementById("reportViewerModal");
+  var reportViewerOpen = !!(reportViewerEl && reportViewerEl.classList.contains("is-open"));
+  if (reportViewerOpen && !(event && event.state && event.state.reportViewerOverlay)) {
+    if (typeof window.closeReportViewerModalSafe === "function") {
+      window.closeReportViewerModalSafe(true);
+    } else {
+      reportViewerEl.classList.remove("is-open");
+      reportViewerEl.setAttribute("aria-hidden", "true");
+    }
+    return true;
+  }
+
+  // 2) Offcanvas 위에 Bootstrap 모달 또는 독립 보관함 오버레이(#myReportsModal)가 떠있는 상태에서 Back 시 상위 레이어만 먼저 닫고 Offcanvas 유지
+  var myReportsEl = document.getElementById("myReportsModal");
+  var myReportsOpen = !!(myReportsEl && myReportsEl.classList.contains("is-open"));
+
+  if (hasVisibleModal) {
+    if (myReportsOpen && event && event.state && event.state.myReportsOverlay) {
+      return false;
+    }
+    if ((profileOpen && targetId === "offcanvasProfile") || (rightOpen && targetId === "offcanvasRight")) {
+      return false;
+    }
+    if (!targetId && (profileOpen || rightOpen)) {
+      return false;
+    }
+  }
+
+  if (myReportsOpen && !(event && event.state && event.state.myReportsOverlay)) {
+    if (typeof window.closeMyReportsModalSafe === "function") {
+      window.closeMyReportsModalSafe(true);
+    } else {
+      myReportsEl.classList.remove("is-open");
+      myReportsEl.setAttribute("aria-hidden", "true");
+    }
+    return true;
+  }
+
+  if (!rightOpen && !profileOpen && !targetId) {
+    return false;
+  }
+
+  isHandlingOffcanvasPopstate = true;
+  try {
+    if (targetId === "offcanvasRight") {
+      offcanvasHistoryStack = ["offcanvasRight"];
+      if (profileOpen) {
+        var pInst = getOffcanvasInstanceSafe("offcanvasProfile");
+        if (pInst) pInst.hide();
+      }
+      if (!rightOpen) {
+        var rInst = getOffcanvasInstanceSafe("offcanvasRight");
+        if (rInst) rInst.show();
+      }
+    } else if (targetId === "offcanvasProfile") {
+      offcanvasHistoryStack = ["offcanvasRight", "offcanvasProfile"];
+      if (rightOpen) {
+        var rInst2 = getOffcanvasInstanceSafe("offcanvasRight");
+        if (rInst2) rInst2.hide();
+      }
+      if (!profileOpen) {
+        var pInst2 = getOffcanvasInstanceSafe("offcanvasProfile");
+        if (pInst2) pInst2.show();
+      }
+    } else {
+      offcanvasHistoryStack = [];
+      if (profileOpen) {
+        var pInst3 = getOffcanvasInstanceSafe("offcanvasProfile");
+        if (pInst3) pInst3.hide();
+      }
+      if (rightOpen) {
+        var rInst3 = getOffcanvasInstanceSafe("offcanvasRight");
+        if (rInst3) rInst3.hide();
+      }
+    }
+  } finally {
+    setTimeout(function () {
+      isHandlingOffcanvasPopstate = false;
+    }, 0);
+  }
+  return true;
+}
+
+function initOffcanvasHistory() {
+  if (offcanvasHistoryBound) return;
+  offcanvasHistoryBound = true;
+
+  $("#offcanvasRight, #offcanvasProfile").on("show.bs.offcanvas", function () {
+    if (isHandlingOffcanvasPopstate) return;
+    var id = this.id;
+    var topId = offcanvasHistoryStack.length ? offcanvasHistoryStack[offcanvasHistoryStack.length - 1] : null;
+    if (topId === id) return;
+    offcanvasHistoryStack.push(id);
+    if (!history.state || history.state.offcanvas !== id) {
+      history.pushState({ offcanvas: id }, "", "#" + id);
+    }
+  });
+
+  $("#offcanvasRight, #offcanvasProfile").on("hide.bs.offcanvas", function () {
+    if (isHandlingOffcanvasPopstate) return;
+    var closingId = this.id;
+    setTimeout(function () {
+      if (isHandlingOffcanvasPopstate) return;
+      var topId = offcanvasHistoryStack.length ? offcanvasHistoryStack[offcanvasHistoryStack.length - 1] : null;
+      // 1차 -> 2차 전환 등으로 다른 Offcanvas가 이미 열렸으면 history 되감기 생략
+      if (topId !== closingId) return;
+      var depth = offcanvasHistoryStack.length;
+      offcanvasHistoryStack = [];
+      if (depth > 0 && history.state && history.state.offcanvas) {
+        ignoreOffcanvasPopstateCount++;
+        if (depth === 1) {
+          history.back();
+        } else {
+          history.go(-depth);
+        }
+      }
+    }, 0);
+  });
+}
+
 window.addEventListener('popstate', (event) => {
+  // 2026-12-21: 1차/2차 Offcanvas가 열려있거나 Offcanvas history 상태 이동 시 우선 처리
+  if (handleOffcanvasPopState(event)) {
+    return;
+  }
   // 2026-12-07: 독립 랭커스톡 모달(.rrTalkOverlay)이 열려있으면 최상위 Talk 모달만 닫고 하위 baseModal 등은 그대로 보존
   if (typeof handleTalkModalPopState === 'function' && handleTalkModalPopState(event)) {
     return;
@@ -785,14 +938,18 @@ window.addEventListener('popstate', (event) => {
 
   const modalId = modalStack.pop();
   if (modalId) {
-    $(`#${modalId}`).modal('hide');
+    invokeBootstrapModalSafely(modalId, 'hide');
     return;
   }
 
   // modalStack이 비어있더라도 화면에 열려있는 모달이 있다면 닫기
   const $visibleModal = $('.modal.show');
   if ($visibleModal.length > 0) {
-    $visibleModal.modal('hide');
+    $visibleModal.each(function () {
+      if (this.id) {
+        invokeBootstrapModalSafely(this.id, 'hide');
+      }
+    });
     return;
   }
 });
@@ -1034,7 +1191,7 @@ function CopyToClipboard(copied_text, msg_pop) {
     progressBar: false,
     showMethod: 'fadeIn',
     closeMethod: 'fadeOut',
-    positionClass: "toast-bottom-center",
+    positionClass: "toast-top-center",
     timeOut: 1000
   };
   output = msg_pop
@@ -1060,15 +1217,11 @@ function toastMessageNotice(msg_pop, delayTime) {
     progressBar: false,
     showMethod: 'fadeIn',
     closeMethod: 'fadeOut',
-    positionClass: "toast-bottom-center",
+    positionClass: "toast-top-center",
     timeOut: delayTime
   };
   output = msg_pop
-  toastr.info(output).css({
-      "width": "100%",
-      "max-width": "400px",
-      "bottom": "50px"
-  })
+  toastr.info(output);
 }
 
 function CopyToClipboard2(copied_text, msg_pop) {
@@ -1080,7 +1233,7 @@ function CopyToClipboard2(copied_text, msg_pop) {
       progressBar: false,
       showMethod: 'fadeIn',
       closeMethod: 'fadeOut',
-      positionClass: "toast-bottom-center",
+      positionClass: "toast-top-center",
       timeOut: 1000
     };
     output = msg_pop
@@ -1544,16 +1697,7 @@ function setOffcanvasMenu() {
     $('.offcanvas-body').css({ 'padding': '5px' }) //offcanvas    
   }
 
-  $("div.offcanvas").on("show.bs.offcanvas", function () {
-    var offcanvas = this;
-    var hash = offcanvas.id;
-    window.location.hash = hash;
-    window.onhashchange = function () {
-      if (!location.hash) {
-        $(offcanvas).offcanvas("hide");
-      }
-    };
-  });
+  initOffcanvasHistory();
 
   var mainAptrankLink = (typeof getMainAptrankURL === 'function') ? getMainAptrankURL() : "https://www.realrankus.com";
 
@@ -2092,7 +2236,30 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
   var profileTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
   $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><span class='offcanvasBackBtn' aria-hidden='true'><i class='fa-solid fa-chevron-left'></i></span><span class='offcanvasBackText'>" + profileTitleText + "</span></span>")
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
-  $("#offcanvasProfile > .offcanvas-header").attr({ "data-bs-toggle": "offcanvas", "data-bs-target": "#offcanvasRight", "aria-controls": "offcanvasRight" })
+  $("#offcanvasProfile > .offcanvas-header")
+    .removeAttr("data-bs-toggle data-bs-target aria-controls")
+    .off("click.offcanvasProfileNav")
+    .on("click.offcanvasProfileNav", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var profileInst = getOffcanvasInstanceSafe("offcanvasProfile");
+      if ($(e.target).closest(".fa-xmark, .btn-close").length) {
+        if (profileInst) profileInst.hide();
+        return;
+      }
+      if (
+        offcanvasHistoryStack.length >= 2 &&
+        offcanvasHistoryStack[offcanvasHistoryStack.length - 1] === "offcanvasProfile" &&
+        history.state &&
+        history.state.offcanvas === "offcanvasProfile"
+      ) {
+        history.back();
+        return;
+      }
+      if (profileInst) profileInst.hide();
+      var rightInst = getOffcanvasInstanceSafe("offcanvasRight");
+      if (rightInst) rightInst.show();
+    });
   $("#offcanvasProfileLogoutBtn").off("click").on("click", function (e) {
     e.preventDefault();
     e.stopPropagation();

@@ -87,7 +87,7 @@
 
   function syncReportFloatingBadgeVisibility() {
     var progressOpen = $('#reportProgressModal').hasClass('show');
-    var viewerOpen = $('#reportViewerModal').hasClass('show');
+    var viewerOpen = $('#reportViewerModal').hasClass('is-open') || $('#reportViewerModal').hasClass('show');
     if (progressOpen || viewerOpen) {
       $('#reportFloatingProgress').hide();
       return;
@@ -1464,8 +1464,28 @@
     }
   }
 
+  var reportViewerOverlayBound = false;
+
+  window.closeReportViewerModalSafe = function (fromPopState) {
+    var viewerEl = document.getElementById('reportViewerModal');
+    if (!viewerEl) return;
+    var wasOpen = viewerEl.classList.contains('is-open');
+    viewerEl.classList.remove('is-open');
+    viewerEl.setAttribute('aria-hidden', 'true');
+    syncReportFloatingBadgeVisibility();
+
+    if (wasOpen && !fromPopState && history.state && history.state.reportViewerOverlay) {
+      if (typeof ignoreOffcanvasPopstateCount !== 'undefined') {
+        ignoreOffcanvasPopstateCount++;
+      }
+      try {
+        history.back();
+      } catch (e) {}
+    }
+  };
+
   /**
-   * [핵심] 완성된 리포트 열람 모달 오픈 (Step 4)
+   * [핵심] 완성된 리포트 열람 독립 오버레이 오픈 (Step 4)
    */
   window.openCompletedReportModal = function (customReportData) {
     var reportData =
@@ -1486,34 +1506,55 @@
 
     // 진행 모달 닫기
     window.closeReportProgressModal();
+    $('#reportFloatingProgress').hide();
 
     // 리포트 DOM 렌더링
     renderReportIntoViewer(reportData);
 
-    // 리포트 뷰어 모달 열기
+    var viewerEl = document.getElementById('reportViewerModal');
+    if (!viewerEl) return;
+
+    if (!reportViewerOverlayBound) {
+      reportViewerOverlayBound = true;
+      viewerEl.addEventListener('click', function (ev) {
+        if (ev.target === viewerEl) {
+          window.closeReportViewerModalSafe(false);
+        }
+      });
+      document.addEventListener(
+        'keydown',
+        function (ev) {
+          if (ev.key === 'Escape' && viewerEl.classList.contains('is-open')) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            window.closeReportViewerModalSafe(false);
+          }
+        },
+        true
+      );
+    }
+
+    var alreadyOpen = viewerEl.classList.contains('is-open');
+    viewerEl.classList.add('is-open');
+    viewerEl.setAttribute('aria-hidden', 'false');
+
+    var viewerBody = document.getElementById('reportViewerBody');
+    if (viewerBody) viewerBody.scrollTop = 0;
+
+    if (!alreadyOpen && (!history.state || !history.state.reportViewerOverlay)) {
+      try {
+        history.pushState({ reportViewerOverlay: true }, '', '#reportViewerModal');
+      } catch (e) {}
+    }
+
+    // 오버레이가 화면에 그려진 뒤 네이버 미니맵과 Chart.js 렌더링
     setTimeout(function () {
-      var viewerEl = document.getElementById('reportViewerModal');
-      if (viewerEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-        var viewerInst = bootstrap.Modal.getOrCreateInstance
-          ? bootstrap.Modal.getOrCreateInstance(viewerEl)
-          : bootstrap.Modal.getInstance(viewerEl) || new bootstrap.Modal(viewerEl);
-        viewerInst.show();
-      } else {
-        $('#reportViewerModal').modal('show');
-      }
+      initReportMapsAndCharts(reportData);
 
-      $('.modal-backdrop').css({ width: '100%' });
-
-      // 모달이 화면에 완전히 그려진 뒤 네이버 미니맵과 Chart.js 렌더링
+      // 미니맵 타일 및 차트 렌더링이 안정화된 뒤 백그라운드 Storage 업로드 실행
       setTimeout(function () {
-        $('.modal-backdrop').css({ width: '100%' });
-        initReportMapsAndCharts(reportData);
-
-        // 미니맵 타일 및 차트 렌더링이 안정화된 뒤 백그라운드 Storage 업로드 실행
-        setTimeout(function () {
-          uploadReportPDFToStorage(reportData);
-        }, 900);
-      }, 350);
+        uploadReportPDFToStorage(reportData);
+      }, 900);
     }, 220);
   };
 
@@ -2560,6 +2601,58 @@
   // [Step 5] 내 리포트 보관함 (My Report Archive) 연동 및 관리 함수
   // ===========================================================================
 
+  window._archivedReportsMap = window._archivedReportsMap || {};
+
+  function hideModalSafe(modalId) {
+    var el = document.getElementById(modalId);
+    if (!el) return;
+    try {
+      if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+        var inst = bootstrap.Modal.getInstance(el) || bootstrap.Modal.getOrCreateInstance(el);
+        if (inst) {
+          inst.hide();
+          return;
+        }
+      }
+    } catch (e) {}
+    try {
+      $('#' + modalId).modal('hide');
+    } catch (e2) {}
+  }
+
+  var myReportsOverlayBound = false;
+
+  window.closeMyReportsModalSafe = function (fromPopState) {
+    var modalEl = document.getElementById('myReportsModal');
+    if (!modalEl) return;
+    var wasOpen = modalEl.classList.contains('is-open');
+    modalEl.classList.remove('is-open');
+    modalEl.setAttribute('aria-hidden', 'true');
+
+    if (wasOpen && !fromPopState && history.state && history.state.myReportsOverlay) {
+      if (typeof ignoreOffcanvasPopstateCount !== 'undefined') {
+        ignoreOffcanvasPopstateCount++;
+      }
+      try {
+        history.back();
+      } catch (e) {}
+    }
+  };
+
+  function normalizeArchivedReport(rep) {
+    if (!rep || typeof rep !== 'object') return null;
+    var data = rep.reportArchive && typeof rep.reportArchive === 'object' ? rep.reportArchive : rep;
+    if (data.top10 && !Array.isArray(data.top10) && typeof data.top10 === 'object') {
+      data = Object.assign({}, data, { top10: Object.values(data.top10) });
+    }
+    return data;
+  }
+
+  function hasValidTop10(rep) {
+    var norm = normalizeArchivedReport(rep);
+    return !!(norm && Array.isArray(norm.top10) && norm.top10.length > 0);
+  }
+
   /**
    * 보관함에서 저장된 모든 리포트 목록 로드 (LocalStorage 및 Firebase RTDB 병합)
    */
@@ -2567,191 +2660,248 @@
     var $container = $('#myReportsListContainer');
     if ($container.length === 0) return;
 
-    $container.html(`
-      <div class="text-center py-5">
-        <div class="spinner-border text-danger" role="status"></div>
-        <div class="mt-2 text-muted" style="font-size: 13px;">내 리포트 보관함을 불러오는 중입니다...</div>
-      </div>
-    `);
+    var hasExistingContent = $container.children('.my-report-card, .my-report-empty').length > 0;
+    var $refreshBtn = $('#myReportsModal .my-report-refresh-btn');
 
-    var reportsMap = {};
-
-    // 1. LocalStorage에서 로드
-    try {
-      var localRaw = localStorage.getItem('realrankus_my_reports');
-      if (localRaw) {
-        var localList = JSON.parse(localRaw);
-        if (Array.isArray(localList)) {
-          localList.forEach(function (item) {
-            var k = item.dbKey || item.orderId;
-            if (k) reportsMap[k] = item;
-          });
-        }
+    if (hasExistingContent) {
+      if ($refreshBtn.length) {
+        $refreshBtn.prop('disabled', true).text('새로고침 중...');
       }
-    } catch (e) {
-      console.warn('LocalStorage 리포트 목록 로드 오류:', e);
+    } else {
+      $container.html(`
+        <div class="text-center py-5">
+          <div class="spinner-border text-danger" role="status"></div>
+          <div class="mt-2 text-muted" style="font-size: 13px;">내 리포트 보관함을 불러오는 중입니다...</div>
+        </div>
+      `);
     }
 
-    // 2. Firebase Auth 로그인 사용자일 경우 RTDB의 user_reports/{uid} 에서 추가 로드
-    var uid = '';
-    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
-      uid = firebase.auth().currentUser.uid;
-    }
+    try {
+      var reportsMap = {};
 
-    if (uid) {
+      // 1. LocalStorage에서 로드
       try {
-        var rtdbRef = null;
-        if (typeof requestReport_db !== 'undefined' && requestReport_db.database) {
-          rtdbRef = requestReport_db.database().ref('user_reports/' + uid);
-        } else if (typeof firebase !== 'undefined' && firebase.database) {
-          rtdbRef = firebase.database().ref('user_reports/' + uid);
-        }
-
-        if (rtdbRef) {
-          var snap = await rtdbRef.once('value');
-          if (snap.exists() && snap.val()) {
-            var dbReports = snap.val();
-            Object.keys(dbReports).forEach(function (k) {
-              var r = dbReports[k];
-              if (r) {
-                // RTDB 데이터를 우선하거나 병합
-                reportsMap[k] = Object.assign({}, reportsMap[k] || {}, r);
+        var localRaw = localStorage.getItem('realrankus_my_reports');
+        if (localRaw) {
+          var localList = JSON.parse(localRaw);
+          if (Array.isArray(localList)) {
+            localList.forEach(function (item) {
+              var k = item.dbKey || item.orderId;
+              if (k) {
+                var cleanK = String(k).replace(/^\/+/, '');
+                reportsMap[cleanK] = Object.assign({}, item, { _archiveKey: cleanK });
               }
             });
           }
         }
-      } catch (dbErr) {
-        console.warn('RTDB 내 리포트 목록 동기화 오류:', dbErr);
+      } catch (e) {
+        console.warn('LocalStorage 리포트 목록 로드 오류:', e);
       }
-    }
 
-    var reportList = Object.values(reportsMap);
+      // 2. Firebase Auth 로그인 사용자일 경우 RTDB의 user_reports/{uid} 에서 추가 로드
+      var uid = '';
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        uid = firebase.auth().currentUser.uid;
+      }
 
-    // 최신 생성순 정렬
-    reportList.sort(function (a, b) {
-      var timeA = new Date(a.generatedAt || a.todayStr || 0).getTime();
-      var timeB = new Date(b.generatedAt || b.todayStr || 0).getTime();
-      return timeB - timeA;
-    });
+      if (uid) {
+        var rtdbRefs = [];
+        if (typeof requestReport_db !== 'undefined' && requestReport_db.database) {
+          rtdbRefs.push(requestReport_db.database().ref('user_reports/' + uid));
+        }
+        if (typeof firebase !== 'undefined' && firebase.database) {
+          rtdbRefs.push(firebase.database().ref('user_reports/' + uid));
+        }
 
-    $('#myReportsCountBadge').text(reportList.length + '개');
-    var $offReportCnt = $('#offcanvasMyReportsCount');
-    if ($offReportCnt.length) {
-      $offReportCnt.text(reportList.length + '개').toggleClass('is-has-items', reportList.length > 0);
-    }
+        for (var rIdx = 0; rIdx < rtdbRefs.length; rIdx++) {
+          try {
+            var snap = await rtdbRefs[rIdx].once('value');
+            if (snap.exists() && snap.val()) {
+              var dbReports = snap.val();
+              Object.keys(dbReports).forEach(function (k) {
+                var r = dbReports[k];
+                if (r && typeof r === 'object') {
+                  var cleanK = String(k).replace(/^\/+/, '');
+                  reportsMap[cleanK] = Object.assign({}, reportsMap[cleanK] || {}, r, { _archiveKey: cleanK });
+                }
+              });
+            }
+          } catch (dbErr) {
+            console.warn('RTDB 내 리포트 목록 동기화 오류:', dbErr);
+          }
+        }
+      }
 
-    if (reportList.length === 0) {
-      $container.html(`
-        <div class="my-report-empty">
-          <div class="my-report-empty-title">보관된 리포트가 없습니다</div>
-          <p class="my-report-empty-desc">소득과 가용 예산에 맞춘 1:1 맞춤형 부동산 리포트를 발행해 보세요.</p>
-          <button type="button" class="my-report-btn-primary" onclick="$('#myReportsModal').modal('hide'); openReportRequestModal();">새 리포트 발행하기</button>
-        </div>
-      `);
-      return;
-    }
+      window._archivedReportsMap = reportsMap;
+      var reportList = Object.values(reportsMap);
 
-    var html = '';
-    for (var i = 0; i < reportList.length; i++) {
-      var rep = reportList[i];
-      var key = rep.dbKey || rep.orderId || ('report_' + i);
-      var cName = rep.customerName || '고객';
-      var dStr = rep.todayStr || (rep.generatedAt ? rep.generatedAt.slice(0, 10) : '최근');
-      var order = rep.orderData || {};
+      // 최신 생성순 정렬
+      reportList.sort(function (a, b) {
+        var timeA = new Date(a.generatedAt || a.todayStr || 0).getTime();
+        var timeB = new Date(b.generatedAt || b.todayStr || 0).getTime();
+        return timeB - timeA;
+      });
 
-      var cashNum = Number(order.budget_cash) || 0;
-      var loanNum = Number(order.budget_loan) || 0;
-      var totalStr = formatKoreanCurrency(cashNum + loanNum);
-      var regList = order.wanted_region_str || ['서울'];
-      var regSummary = regList.join(', ');
+      $('#myReportsCountBadge').text(reportList.length + '개');
+      var $offReportCnt = $('#offcanvasMyReportsCount');
+      if ($offReportCnt.length) {
+        $offReportCnt.text(reportList.length + '개').toggleClass('is-has-items', reportList.length > 0);
+      }
 
-      var pdfDownloadBtn = '';
-      if (rep.pdfUrl) {
-        pdfDownloadBtn = `
-          <a href="${rep.pdfUrl}" target="_blank" download class="my-report-btn-secondary">PDF 다운로드</a>
+      if (reportList.length === 0) {
+        $container.html(`
+          <div class="my-report-empty">
+            <div class="my-report-empty-title">보관된 리포트가 없습니다</div>
+            <p class="my-report-empty-desc">소득과 가용 예산에 맞춘 1:1 맞춤형 부동산 리포트를 발행해 보세요.</p>
+            <button type="button" class="my-report-btn-primary" onclick="closeMyReportsModalSafe(); openReportRequestModal();">새 리포트 발행하기</button>
+          </div>
+        `);
+        return;
+      }
+
+      var html = '';
+      for (var i = 0; i < reportList.length; i++) {
+        var rep = reportList[i];
+        var key = String(rep._archiveKey || rep.dbKey || rep.orderId || ('report_' + i)).replace(/'/g, "\\'");
+        var cName = rep.customerName || '고객';
+        var dStr = rep.todayStr || (rep.generatedAt ? rep.generatedAt.slice(0, 10) : '최근');
+        var order = rep.orderData || {};
+
+        var cashNum = Number(order.budget_cash) || 0;
+        var loanNum = Number(order.budget_loan) || 0;
+        var totalStr = formatKoreanCurrency(cashNum + loanNum);
+        var regList = order.wanted_region_str || ['서울'];
+        var regSummary = Array.isArray(regList) ? regList.join(', ') : String(regList || '서울');
+
+        var pdfDownloadBtn = '';
+        if (rep.pdfUrl) {
+          pdfDownloadBtn = `
+            <a href="${rep.pdfUrl}" target="_blank" download class="my-report-btn-secondary">PDF 다운로드</a>
+          `;
+        }
+
+        html += `
+          <div class="my-report-card" id="my_report_card_${i}">
+            <div class="my-report-card-top">
+              <span class="my-report-date">${dStr} 발행</span>
+              <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')">삭제</button>
+            </div>
+            <div class="my-report-title">${cName}님을 위한 맞춤형 추천 보고서</div>
+            <div class="my-report-summary">
+              <div class="my-report-meta-row">
+                <span class="my-report-meta-label">가용 예산</span>
+                <span class="my-report-meta-val"><strong>${totalStr}원</strong> <span class="my-report-meta-sub">(현금 ${formatKoreanCurrency(cashNum)}원 + 대출 ${formatKoreanCurrency(loanNum)}원)</span></span>
+              </div>
+              <div class="my-report-meta-row">
+                <span class="my-report-meta-label">희망 지역</span>
+                <span class="my-report-meta-val"><strong>${regSummary}</strong></span>
+              </div>
+            </div>
+            <div class="my-report-actions">
+              <button type="button" class="my-report-btn-primary" onclick="viewArchivedReport('${key}')">리포트 열람</button>
+              ${pdfDownloadBtn}
+            </div>
+          </div>
         `;
       }
 
-      html += `
-        <div class="my-report-card" id="my_report_card_${i}">
-          <div class="my-report-card-top">
-            <span class="my-report-date">${dStr} 발행</span>
-            <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')">삭제</button>
-          </div>
-          <div class="my-report-title">${cName}님을 위한 맞춤형 추천 보고서</div>
-          <div class="my-report-summary">
-            <div class="my-report-meta-row">
-              <span class="my-report-meta-label">가용 예산</span>
-              <span class="my-report-meta-val"><strong>${totalStr}원</strong> <span class="my-report-meta-sub">(현금 ${formatKoreanCurrency(cashNum)}원 + 대출 ${formatKoreanCurrency(loanNum)}원)</span></span>
-            </div>
-            <div class="my-report-meta-row">
-              <span class="my-report-meta-label">희망 지역</span>
-              <span class="my-report-meta-val"><strong>${regSummary}</strong></span>
-            </div>
-          </div>
-          <div class="my-report-actions">
-            <button type="button" class="my-report-btn-primary" onclick="viewArchivedReport('${key}')">리포트 열람</button>
-            ${pdfDownloadBtn}
-          </div>
-        </div>
-      `;
+      $container.html(html);
+    } finally {
+      if ($refreshBtn.length) {
+        $refreshBtn.prop('disabled', false).text('새로고침');
+      }
     }
-
-    $container.html(html);
   };
 
   /**
-   * 보관함 모달 오픈 함수
+   * 보관함 오버레이 오픈 함수 (Offcanvas 및 리포트 뷰어와 독립적으로 중첩 유지)
    */
   window.openMyReportsModal = function () {
     var modalEl = document.getElementById('myReportsModal');
     if (!modalEl) return;
 
-    if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-      var modalInst = bootstrap.Modal.getOrCreateInstance
-        ? bootstrap.Modal.getOrCreateInstance(modalEl)
-        : bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-      modalInst.show();
-    } else {
-      $('#myReportsModal').modal('show');
+    if (!myReportsOverlayBound) {
+      myReportsOverlayBound = true;
+      modalEl.addEventListener('click', function (ev) {
+        if (ev.target === modalEl) {
+          window.closeMyReportsModalSafe(false);
+        }
+      });
+      document.addEventListener(
+        'keydown',
+        function (ev) {
+          var viewerOpen = $('#reportViewerModal').hasClass('is-open');
+          if (ev.key === 'Escape' && modalEl.classList.contains('is-open') && !viewerOpen && $('.modal.show').length === 0) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            window.closeMyReportsModalSafe(false);
+          }
+        },
+        true
+      );
     }
 
-    $('.modal-backdrop').css({ width: '100%' });
+    var alreadyOpen = modalEl.classList.contains('is-open');
+    modalEl.classList.add('is-open');
+    modalEl.setAttribute('aria-hidden', 'false');
+
+    if (!alreadyOpen && (!history.state || !history.state.myReportsOverlay)) {
+      try {
+        history.pushState({ myReportsOverlay: true }, '', '#myReportsModal');
+      } catch (e) {}
+    }
+
     window.loadMyReportsList();
   };
 
   /**
    * 보관된 특정 리포트 열람 (ID로 조회 후 모달 렌더링)
    */
-  window.viewArchivedReport = function (reportKey) {
+  window.viewArchivedReport = async function (reportKey) {
     if (!reportKey) return;
 
-    var cleanKey = reportKey.startsWith('/') ? reportKey.substring(1) : reportKey;
+    var cleanKey = String(reportKey).replace(/^\/+/, '');
     var targetReport = null;
 
-    // 1. LocalStorage 검색
-    try {
-      var localRaw = localStorage.getItem('realrankus_my_reports');
-      if (localRaw) {
-        var localList = JSON.parse(localRaw);
-        if (Array.isArray(localList)) {
-          targetReport = localList.find(function (r) {
-            return r.dbKey === cleanKey || r.orderId === cleanKey;
-          });
+    // 1. 메모리 캐시(loadMyReportsList 결과)에서 우선 검색
+    if (window._archivedReportsMap) {
+      targetReport = window._archivedReportsMap[reportKey] || window._archivedReportsMap[cleanKey] || null;
+      if (!targetReport) {
+        var cachedValues = Object.values(window._archivedReportsMap);
+        for (var ci = 0; ci < cachedValues.length; ci++) {
+          var item = cachedValues[ci];
+          if (item && (String(item.dbKey || '').replace(/^\/+/, '') === cleanKey || String(item.orderId || '') === cleanKey)) {
+            targetReport = item;
+            break;
+          }
         }
       }
-    } catch (e) {}
+    }
 
-    // 2. 만약 찾았으면 즉시 열기
-    if (targetReport && Array.isArray(targetReport.top10) && targetReport.top10.length > 0) {
-      $('#myReportsModal').modal('hide');
-      setTimeout(function () {
-        window.openCompletedReportModal(targetReport);
-      }, 300);
+    // 2. LocalStorage 검색
+    if (!hasValidTop10(targetReport)) {
+      try {
+        var localRaw = localStorage.getItem('realrankus_my_reports');
+        if (localRaw) {
+          var localList = JSON.parse(localRaw);
+          if (Array.isArray(localList)) {
+            var foundLocal = localList.find(function (r) {
+              return String(r.dbKey || '').replace(/^\/+/, '') === cleanKey || String(r.orderId || '') === cleanKey;
+            });
+            if (foundLocal) targetReport = foundLocal;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 3. 찾았으면 보관함을 유지한 채 리포트 뷰어 즉시 열기
+    if (hasValidTop10(targetReport)) {
+      var normalized = normalizeArchivedReport(targetReport);
+      window.openCompletedReportModal(normalized);
       return;
     }
 
-    // 3. 없으면 RTDB에서 단건 조회 후 열기
+    // 4. 없으면 RTDB(requestReport_db 우선, 기본 firebase.database 폴백)에서 단건 조회 후 열기
     if (typeof toastMessage === 'function') {
       toastMessage('클라우드에서 리포트 상세 데이터를 불러오는 중입니다...', 2500);
     }
@@ -2761,32 +2911,36 @@
       uid = firebase.auth().currentUser.uid;
     }
 
-    var rtdbPromise = null;
-    if (uid && typeof firebase !== 'undefined' && firebase.database) {
-      rtdbPromise = firebase.database().ref('user_reports/' + uid + '/' + cleanKey).once('value');
-    } else if (typeof firebase !== 'undefined' && firebase.database) {
-      rtdbPromise = firebase.database().ref(cleanKey).once('value');
+    var candidates = [];
+    if (typeof requestReport_db !== 'undefined' && requestReport_db.database) {
+      if (uid) candidates.push(requestReport_db.database().ref('user_reports/' + uid + '/' + cleanKey));
+      candidates.push(requestReport_db.database().ref(cleanKey));
+    }
+    if (typeof firebase !== 'undefined' && firebase.database) {
+      if (uid) candidates.push(firebase.database().ref('user_reports/' + uid + '/' + cleanKey));
+      candidates.push(firebase.database().ref(cleanKey));
     }
 
-    if (rtdbPromise) {
-      rtdbPromise
-        .then(function (snap) {
-          if (snap.exists() && snap.val()) {
-            var data = snap.val().reportArchive || snap.val();
-            $('#myReportsModal').modal('hide');
-            setTimeout(function () {
-              window.openCompletedReportModal(data);
-            }, 300);
-          } else {
-            alert('해당 리포트의 상세 데이터를 찾을 수 없습니다.');
+    var fetchedData = null;
+    for (var idx = 0; idx < candidates.length; idx++) {
+      try {
+        var snap = await candidates[idx].once('value');
+        if (snap.exists() && snap.val()) {
+          var norm = normalizeArchivedReport(snap.val());
+          if (norm) {
+            fetchedData = norm;
+            if (hasValidTop10(norm)) break;
           }
-        })
-        .catch(function (err) {
-          console.error('리포트 조회 실패:', err);
-          alert('리포트를 불러오는 중 오류가 발생했습니다.');
-        });
+        }
+      } catch (err) {
+        console.warn('리포트 단건 조회 시도 실패:', err);
+      }
+    }
+
+    if (fetchedData) {
+      window.openCompletedReportModal(fetchedData);
     } else {
-      alert('저장된 리포트 데이터를 불러올 수 없습니다.');
+      alert('해당 리포트의 상세 데이터를 찾을 수 없습니다.');
     }
   };
 
@@ -2797,7 +2951,12 @@
     if (!reportKey) return;
     if (!confirm('이 리포트를 내 보관함에서 삭제하시겠습니까?')) return;
 
-    var cleanKey = reportKey.startsWith('/') ? reportKey.substring(1) : reportKey;
+    var cleanKey = String(reportKey).replace(/^\/+/, '');
+
+    if (window._archivedReportsMap) {
+      delete window._archivedReportsMap[reportKey];
+      delete window._archivedReportsMap[cleanKey];
+    }
 
     // 1. LocalStorage 삭제
     try {
@@ -2806,26 +2965,35 @@
         var localList = JSON.parse(localRaw);
         if (Array.isArray(localList)) {
           localList = localList.filter(function (r) {
-            return r.dbKey !== cleanKey && r.orderId !== cleanKey;
+            return String(r.dbKey || '').replace(/^\/+/, '') !== cleanKey && String(r.orderId || '') !== cleanKey;
           });
           localStorage.setItem('realrankus_my_reports', JSON.stringify(localList));
         }
       }
     } catch (e) {}
 
-    // 2. RTDB 삭제
+    // 2. RTDB 삭제 (requestReport_db + 기본 firebase.database 모두 반영)
     var uid = '';
     if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
       uid = firebase.auth().currentUser.uid;
     }
-    if (uid && typeof firebase !== 'undefined' && firebase.database) {
-      firebase.database().ref('user_reports/' + uid + '/' + cleanKey).remove();
+    if (uid) {
+      if (typeof requestReport_db !== 'undefined' && requestReport_db.database) {
+        try {
+          requestReport_db.database().ref('user_reports/' + uid + '/' + cleanKey).remove();
+        } catch (e1) {}
+      }
+      if (typeof firebase !== 'undefined' && firebase.database) {
+        try {
+          firebase.database().ref('user_reports/' + uid + '/' + cleanKey).remove();
+        } catch (e2) {}
+      }
     }
 
     if (typeof toastMessage === 'function') {
       toastMessage('리포트가 보관함에서 삭제되었습니다.', 2000);
     }
-    window.loadMyReportsList();
+    window.loadMyReportsList(true);
   };
 })(window, jQuery);
 

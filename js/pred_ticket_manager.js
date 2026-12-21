@@ -404,13 +404,7 @@
           if (rightEl && profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
             var rightInst = bootstrap.Offcanvas.getInstance(rightEl);
             if (rightInst && rightEl.classList.contains("show")) {
-              var onHidden = function () {
-                rightEl.removeEventListener("hidden.bs.offcanvas", onHidden);
-                bootstrap.Offcanvas.getOrCreateInstance(profileEl).show();
-              };
-              rightEl.addEventListener("hidden.bs.offcanvas", onHidden);
               rightInst.hide();
-              return;
             }
             bootstrap.Offcanvas.getOrCreateInstance(profileEl).show();
           } else {
@@ -479,36 +473,24 @@
     }
 
     var en = isEnLang();
-    var countHtml = st.unlimited
-      ? "<strong>&infin;</strong> <span>" + (en ? "Unlimited" : "무제한") + "</span>"
-      : "<strong>" + st.total + "</strong> <span>/ " + st.totalMax + (en ? " tickets" : "장") + "</span>";
-    var timerHtml = (!st.unlimited && st.nextRefillInMs > 0)
-      ? "<div class='optTimer'><i class='fa-regular fa-clock'></i> " + (en ? "Next +1 in " : "다음 무료 충전까지 ") + "<strong>" + formatRemainDuration(st.nextRefillInMs) + "</strong></div>"
-      : "";
-    var detailRowHtml = st.unlimited
-      ? ""
-      : [
-          "<div class='optChipRow'>",
-          "  <span class='optChip'>" + (en ? "Base" : "기본") + " <strong>" + st.baseCount + "/" + st.baseMax + "</strong></span>",
-          "  <span class='optChip'>" + (en ? "Bonus" : "적립") + " <strong>" + st.bonusCount + (en ? "" : "장") + "</strong></span>",
-          "  <span class='optChip" + (st.hasTalkRewardToday ? " is-done" : "") + "'>" + (en ? "Talk" : "랭커스톡") + " <strong>" + (st.hasTalkRewardToday ? (en ? "Done" : "적립완료") : "+3") + "</strong></span>",
-          "  <span class='optChip'>" + (en ? "Share" : "공유") + " <strong>" + st.dailyRewardTimes + "/" + st.dailyRewardMax + "</strong></span>",
-          "</div>"
-        ].join("");
+    var canUseReports = isUnlimitedUser();
+    var ticketBadgeText = st.unlimited
+      ? (en ? "Unlimited" : "무제한")
+      : (st.total + " / " + st.totalMax + (en ? "" : "장"));
+    var ticketBadgeClass = "optMenuBadge" + (st.unlimited || st.total > 0 ? " is-has-items" : " is-empty");
+    var reportsBadgeHtml = canUseReports
+      ? "<span id='offcanvasMyReportsCount' class='optMenuBadge" + (cachedMyReportsCount > 0 ? " is-has-items" : "") + "'>" + (cachedMyReportsCount !== null ? (en ? cachedMyReportsCount : cachedMyReportsCount + "개") : "-") + "</span>"
+      : "<span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>";
 
     var html = [
-      "<div class='offcanvasProfileTicketCard" + (!st.unlimited && st.total <= 0 ? " is-empty" : "") + "'>",
-      "  <div class='optHeader'>",
-      "    <span class='optTitle'><i class='fa-solid fa-ticket'></i> " + (en ? "My Forecast Tickets" : "보유 가격예측 티켓") + "</span>",
-      "    <span class='optCount'>" + countHtml + "</span>",
-      "  </div>",
-      detailRowHtml,
-      timerHtml,
-      "</div>",
       "<div id='offcanvasProfileMyMenu' class='offcanvasProfileMyMenu'>",
+      "  <button type='button' id='offcanvasMyTickets' class='optMenuBtn optMenuBtn--ticket" + (!st.unlimited && st.total <= 0 ? " is-empty" : "") + "' data-menu='tickets'>",
+      "    <span class='optMenuLeft'><i class='fa-solid fa-ticket'></i><span>" + (en ? "My Forecast Tickets" : "보유 가격예측 티켓") + "</span></span>",
+      "    <span id='offcanvasMyTicketsCount' class='" + ticketBadgeClass + "'>" + ticketBadgeText + "</span>",
+      "  </button>",
       "  <button type='button' id='offcanvasMyReports' class='optMenuBtn' data-menu='reports'>",
       "    <span class='optMenuLeft'><i class='fa-solid fa-file-lines'></i><span>" + (en ? "Issued Reports" : "발행한 리포트") + "</span></span>",
-      "    <span id='offcanvasMyReportsCount' class='optMenuBadge" + (cachedMyReportsCount > 0 ? " is-has-items" : "") + "'>" + (cachedMyReportsCount !== null ? (en ? cachedMyReportsCount : cachedMyReportsCount + "개") : "-") + "</span>",
+      "    " + reportsBadgeHtml,
       "  </button>",
       "  <button type='button' id='offcanvasMyFavorites' class='optMenuBtn' data-menu='favorites'>",
       "    <span class='optMenuLeft'><i class='fa-regular fa-star'></i><span>" + (en ? "Favorite Complexes" : "즐겨찾기 단지") + "</span></span>",
@@ -529,6 +511,7 @@
     }
     sec.innerHTML = html;
 
+    var ticketsBtn = document.getElementById("offcanvasMyTickets");
     var reportsBtn = document.getElementById("offcanvasMyReports");
     var favBtn = document.getElementById("offcanvasMyFavorites");
     var alertBtn = document.getElementById("offcanvasMyAlerts");
@@ -537,15 +520,19 @@
         toastr.info(label + " 기능은 곧 오픈 예정입니다.");
       }
     };
+    if (ticketsBtn) {
+      ticketsBtn.onclick = function () {
+        notifySoon(en ? "Ticket Purchase" : "가격예측 티켓 구매");
+      };
+    }
     if (reportsBtn) {
       reportsBtn.onclick = function () {
-        var profileEl = document.getElementById("offcanvasProfile");
-        if (profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
-          var inst = bootstrap.Offcanvas.getInstance(profileEl);
-          if (inst) inst.hide();
+        if (!canUseReports) {
+          notifySoon(en ? "Issued Reports" : "발행한 리포트");
+          return;
         }
         if (typeof window.openMyReportsModal === "function" && document.getElementById("myReportsModal")) {
-          setTimeout(function () { window.openMyReportsModal(); }, 180);
+          window.openMyReportsModal();
         } else if (typeof toastr !== "undefined") {
           toastr.info(en ? "Open issued reports from the main page." : "메인 화면에서 발행한 리포트 보관함을 확인하실 수 있습니다.");
         }
@@ -554,7 +541,9 @@
     if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
     if (alertBtn) alertBtn.onclick = function () { notifySoon(en ? "Alert Settings" : "알람 설정"); };
 
-    syncOffcanvasMyReportsCount();
+    if (canUseReports) {
+      syncOffcanvasMyReportsCount();
+    }
   }
 
   // 2026-12-21: 발행한 리포트 개수 조회 (LocalStorage + Firebase RTDB user_reports/{uid} 병합)
