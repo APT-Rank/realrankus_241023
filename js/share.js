@@ -1758,6 +1758,9 @@ function setOffcanvasMenu() {
     $(".offcanvas-body").append(offcanvas_info_html)
   }
   setupOffcanvas(currentMenu)
+  if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
+    window.PredTicketManager.updateAllTicketBadges();
+  }
 }
 
 /**
@@ -2080,7 +2083,8 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
       </div>
     `
 
-  $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html(tSafe('ui.profile.title', '사용자정보'))
+  var profileTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
+  $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><i class='fa-solid fa-arrow-left'></i><span>" + profileTitleText + "</span></span>")
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
   $("#offcanvasProfile > .offcanvas-header").attr({ "data-bs-toggle": "offcanvas", "data-bs-target": "#offcanvasRight", "aria-controls": "offcanvasRight" })
   if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {

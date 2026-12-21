@@ -326,10 +326,10 @@
     } catch (e) {}
   }
 
-  // 2026-12-21: 로그인한 사용자의 Offcanvas 이름 아래쪽에 잔여티켓/보유티켓 표시 + 티켓 아이콘 클릭 툴팁 안내
+  // 2026-12-21: 로그인한 사용자의 1차 Offcanvas 본문 최상단(아파트분석 메뉴 위)에 잔여티켓 + 내 정보 보기 버튼 표시
   function renderOffcanvasTicketRow(st) {
-    var header = document.querySelector("#offcanvasRight > .offcanvas-header");
-    if (!header) return;
+    var body = document.querySelector("#offcanvasRight > .offcanvas-body");
+    if (!body) return;
     var row = document.getElementById("offcanvasTicketRow");
     var isVisible = !!(st && (st.loggedIn || st.unlimited));
     if (!isVisible) {
@@ -372,7 +372,7 @@
         "  </div>",
         "</div>"
       ].join("");
-      header.appendChild(row);
+      body.insertBefore(row, body.firstChild);
 
       var iconBtn = document.getElementById("offcanvasTicketIconBtn");
       var profileBtn = document.getElementById("offcanvasProfileBtn");
