@@ -2643,12 +2643,9 @@
     if (reportList.length === 0) {
       $container.html(`
         <div class="my-report-empty">
-          <i class="fa-regular fa-folder-open d-block"></i>
-          <h5 class="fw-bold text-dark mb-2">보관된 리포트가 없습니다</h5>
-          <p class="mb-4" style="font-size: 13.5px;">나의 소득과 가용 예산에 맞춘 1:1 맞춤형 부동산 리포트를 지금 바로 발행해 보세요.</p>
-          <button class="btn btn-danger fw-bold px-4" onclick="$('#myReportsModal').modal('hide'); openReportRequestModal();">
-            <i class="fa-solid fa-plus me-1"></i>새 리포트 발행하기
-          </button>
+          <div class="my-report-empty-title">보관된 리포트가 없습니다</div>
+          <p class="my-report-empty-desc">소득과 가용 예산에 맞춘 1:1 맞춤형 부동산 리포트를 발행해 보세요.</p>
+          <button type="button" class="my-report-btn-primary" onclick="$('#myReportsModal').modal('hide'); openReportRequestModal();">새 리포트 발행하기</button>
         </div>
       `);
       return;
@@ -2668,54 +2665,33 @@
       var regList = order.wanted_region_str || ['서울'];
       var regSummary = regList.join(', ');
 
-      var topNames = rep.top10Names || [];
-      if (topNames.length === 0 && Array.isArray(rep.top10)) {
-        topNames = rep.top10.map(function (t) { return t['아파트명']; });
-      }
-
-      var tagsHtml = '';
-      for (var tIdx = 0; tIdx < Math.min(topNames.length, 5); tIdx++) {
-        tagsHtml += `<span class="my-report-top10-tag">${tIdx + 1}. ${topNames[tIdx]}</span>`;
-      }
-      if (topNames.length > 5) {
-        tagsHtml += `<span class="my-report-top10-tag">+${topNames.length - 5}곳 더보기</span>`;
-      }
-
       var pdfDownloadBtn = '';
       if (rep.pdfUrl) {
         pdfDownloadBtn = `
-          <a href="${rep.pdfUrl}" target="_blank" download class="btn btn-sm btn-outline-danger">
-            <i class="fa-solid fa-cloud-arrow-down me-1"></i>클라우드 PDF
-          </a>
+          <a href="${rep.pdfUrl}" target="_blank" download class="my-report-btn-secondary">PDF 다운로드</a>
         `;
       }
 
       html += `
         <div class="my-report-card" id="my_report_card_${i}">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="my-report-badge-date"><i class="fa-regular fa-calendar-check me-1"></i>${dStr} 발행</span>
-            <span class="badge bg-success bg-opacity-10 text-success fw-bold" style="font-size: 11px;"><i class="fa-solid fa-circle-check me-1"></i>분석 완료</span>
+          <div class="my-report-card-top">
+            <span class="my-report-date">${dStr} 발행</span>
+            <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')">삭제</button>
           </div>
           <div class="my-report-title">${cName}님을 위한 맞춤형 추천 보고서</div>
           <div class="my-report-summary">
-            <div><i class="fa-solid fa-coins text-warning me-1"></i>가용 예산: <strong>${totalStr}원</strong> (현금 ${formatKoreanCurrency(cashNum)}원 + 대출 ${formatKoreanCurrency(loanNum)}원)</div>
-            <div><i class="fa-solid fa-location-dot text-danger me-1"></i>희망 지역: <strong>${regSummary}</strong></div>
-          </div>
-          <div class="mt-2 mb-2">
-            ${tagsHtml}
-          </div>
-          <div class="my-report-actions justify-content-between align-items-center">
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-danger fw-bold px-3" onclick="viewArchivedReport('${key}')">
-                <i class="fa-solid fa-book-open me-1"></i>리포트 열람
-              </button>
-              ${pdfDownloadBtn}
+            <div class="my-report-meta-row">
+              <span class="my-report-meta-label">가용 예산</span>
+              <span class="my-report-meta-val"><strong>${totalStr}원</strong> <span class="my-report-meta-sub">(현금 ${formatKoreanCurrency(cashNum)}원 + 대출 ${formatKoreanCurrency(loanNum)}원)</span></span>
             </div>
-            <div>
-              <button class="btn btn-sm btn-outline-secondary border-0 text-muted" onclick="deleteArchivedReport('${key}')" title="보관함에서 삭제">
-                <i class="fa-regular fa-trash-can"></i>
-              </button>
+            <div class="my-report-meta-row">
+              <span class="my-report-meta-label">희망 지역</span>
+              <span class="my-report-meta-val"><strong>${regSummary}</strong></span>
             </div>
+          </div>
+          <div class="my-report-actions">
+            <button type="button" class="my-report-btn-primary" onclick="viewArchivedReport('${key}')">리포트 열람</button>
+            ${pdfDownloadBtn}
           </div>
         </div>
       `;

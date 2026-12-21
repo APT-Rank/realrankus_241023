@@ -399,8 +399,19 @@
         profileBtn.addEventListener("click", function (ev) {
           ev.stopPropagation();
           setTooltipOpen(false);
+          var rightEl = document.getElementById("offcanvasRight");
           var profileEl = document.getElementById("offcanvasProfile");
-          if (profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
+          if (rightEl && profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
+            var rightInst = bootstrap.Offcanvas.getInstance(rightEl);
+            if (rightInst && rightEl.classList.contains("show")) {
+              var onHidden = function () {
+                rightEl.removeEventListener("hidden.bs.offcanvas", onHidden);
+                bootstrap.Offcanvas.getOrCreateInstance(profileEl).show();
+              };
+              rightEl.addEventListener("hidden.bs.offcanvas", onHidden);
+              rightInst.hide();
+              return;
+            }
             bootstrap.Offcanvas.getOrCreateInstance(profileEl).show();
           } else {
             var lbl = document.querySelector("#offcanvasRight > .offcanvas-header > #offcanvasRightLabel");

@@ -2090,7 +2090,7 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
     `
 
   var profileTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
-  $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><i class='fa-solid fa-arrow-left'></i><span>" + profileTitleText + "</span></span>")
+  $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><span class='offcanvasBackBtn' aria-hidden='true'><i class='fa-solid fa-chevron-left'></i></span><span class='offcanvasBackText'>" + profileTitleText + "</span></span>")
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
   $("#offcanvasProfile > .offcanvas-header").attr({ "data-bs-toggle": "offcanvas", "data-bs-target": "#offcanvasRight", "aria-controls": "offcanvasRight" })
   $("#offcanvasProfileLogoutBtn").off("click").on("click", function (e) {
