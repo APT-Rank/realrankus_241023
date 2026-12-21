@@ -2784,7 +2784,9 @@
           <div class="my-report-card" id="my_report_card_${i}">
             <div class="my-report-card-top">
               <span class="my-report-date">${dStr} 발행</span>
-              <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')">삭제</button>
+              <button type="button" class="my-report-btn-delete" onclick="deleteArchivedReport('${key}')" aria-label="리포트 삭제" title="삭제">
+                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+              </button>
             </div>
             <div class="my-report-title">${cName}님을 위한 맞춤형 추천 보고서</div>
             <div class="my-report-summary">
@@ -2831,7 +2833,8 @@
         'keydown',
         function (ev) {
           var viewerOpen = $('#reportViewerModal').hasClass('is-open');
-          if (ev.key === 'Escape' && modalEl.classList.contains('is-open') && !viewerOpen && $('.modal.show').length === 0) {
+          var deleteConfirmOpen = $('#myReportDeleteConfirmOverlay').hasClass('is-open');
+          if (ev.key === 'Escape' && modalEl.classList.contains('is-open') && !viewerOpen && !deleteConfirmOpen && $('.modal.show').length === 0) {
             ev.stopPropagation();
             ev.preventDefault();
             window.closeMyReportsModalSafe(false);
@@ -2944,13 +2947,64 @@
     }
   };
 
-  /**
-   * 보관된 특정 리포트 삭제
-   */
-  window.deleteArchivedReport = function (reportKey) {
-    if (!reportKey) return;
-    if (!confirm('이 리포트를 내 보관함에서 삭제하시겠습니까?')) return;
+  var pendingDeleteReportKey = null;
 
+  function ensureDeleteConfirmModal() {
+    var overlay = document.getElementById('myReportDeleteConfirmOverlay');
+    if (overlay) return overlay;
+
+    overlay = document.createElement('div');
+    overlay.id = 'myReportDeleteConfirmOverlay';
+    overlay.className = 'my-report-confirm-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = [
+      '<div class="my-report-confirm-card">',
+      '  <div class="my-report-confirm-title">리포트를 삭제할까요?</div>',
+      '  <div class="my-report-confirm-desc" id="myReportDeleteConfirmDesc">삭제된 리포트는 내 보관함에서 제거되며 복구할 수 없습니다.</div>',
+      '  <div class="my-report-confirm-actions">',
+      '    <button type="button" class="my-report-confirm-btn my-report-confirm-btn--cancel" id="myReportDeleteCancelBtn">취소</button>',
+      '    <button type="button" class="my-report-confirm-btn my-report-confirm-btn--danger" id="myReportDeleteOkBtn">삭제</button>',
+      '  </div>',
+      '</div>',
+    ].join('');
+    document.body.appendChild(overlay);
+
+    var closeConfirm = function () {
+      pendingDeleteReportKey = null;
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    overlay.addEventListener('click', function (ev) {
+      if (ev.target === overlay) closeConfirm();
+    });
+    document.getElementById('myReportDeleteCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('myReportDeleteOkBtn').addEventListener('click', function () {
+      var keyToDelete = pendingDeleteReportKey;
+      closeConfirm();
+      if (keyToDelete) {
+        executeDeleteArchivedReport(keyToDelete);
+      }
+    });
+    document.addEventListener(
+      'keydown',
+      function (ev) {
+        if (ev.key === 'Escape' && overlay.classList.contains('is-open')) {
+          ev.stopPropagation();
+          ev.preventDefault();
+          closeConfirm();
+        }
+      },
+      true
+    );
+
+    return overlay;
+  }
+
+  function executeDeleteArchivedReport(reportKey) {
+    if (!reportKey) return;
     var cleanKey = String(reportKey).replace(/^\/+/, '');
 
     if (window._archivedReportsMap) {
@@ -2994,6 +3048,25 @@
       toastMessage('리포트가 보관함에서 삭제되었습니다.', 2000);
     }
     window.loadMyReportsList(true);
+  }
+
+  /**
+   * 보관된 특정 리포트 삭제 (커스텀 확인 팝업 표시)
+   */
+  window.deleteArchivedReport = function (reportKey) {
+    if (!reportKey) return;
+    pendingDeleteReportKey = reportKey;
+
+    var overlay = ensureDeleteConfirmModal();
+    var cleanKey = String(reportKey).replace(/^\/+/, '');
+    var rep = window._archivedReportsMap && (window._archivedReportsMap[reportKey] || window._archivedReportsMap[cleanKey]);
+    var descEl = document.getElementById('myReportDeleteConfirmDesc');
+    if (descEl) {
+      var cName = rep && rep.customerName ? rep.customerName + '님의 리포트' : '선택한 리포트';
+      descEl.textContent = cName + '가 내 보관함에서 영구 삭제됩니다.';
+    }
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
   };
 })(window, jQuery);
 
