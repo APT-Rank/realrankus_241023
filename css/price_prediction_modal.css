@@ -2299,12 +2299,26 @@
   }
 
   /* 2026-12-21: 7년 연도별 예측 스트립 및 차트 선 스타일 범례 + 좌우 줌 초기화 버튼 */
+  .predChartMetaRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .predChartTitleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+  }
+
   .predChartLegendWrap {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 
   .predChartLegend {
@@ -2336,6 +2350,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
     border: 1px solid #cbd5e1;
     background: #f8fafc;
     color: #334155;
@@ -2345,7 +2360,16 @@
     border-radius: 999px;
     cursor: pointer;
     line-height: 1.4;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .predChartZoomResetBtn.is-visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .predChartZoomResetBtn:hover {

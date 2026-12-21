@@ -303,7 +303,10 @@
       "        </div>",
       "        <div class='predChartCard'>",
       "          <div class='predChartMetaRow'>",
-      "            <span id='predChartHeading' class='predChartHeading'>매매 시세 및 7년 시나리오 예측</span>",
+      "            <div class='predChartTitleRow'>",
+      "              <span id='predChartHeading' class='predChartHeading'>매매 시세 및 7년 시나리오 예측</span>",
+      "              <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' title='차트 확대/이동 초기화' data-html2canvas-ignore='true'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
+      "            </div>",
       "            <div class='predChartLegendWrap'>",
       "              <span class='predChartLegend'>",
       "                <span class='predLgItem'><span class='lgDot is-opt'></span>상승장</span>",
@@ -314,7 +317,6 @@
       "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-opacity='0.52' stroke-width='2.0'/></svg>4~5년</span>",
       "                <span class='predLgItem'><svg class='predLineSvg' width='18' height='8' viewBox='0 0 18 8' aria-hidden='true'><line x1='0' y1='4' x2='18' y2='4' stroke='#1e293b' stroke-opacity='0.24' stroke-width='1.7'/></svg>6~7년</span>",
       "              </span>",
-      "              <button type='button' id='predChartZoomResetBtn' class='predChartZoomResetBtn' style='display:none;' title='차트 확대/이동 초기화' data-html2canvas-ignore='true'><i class='fa-solid fa-rotate-left'></i> 초기화</button>",
       "            </div>",
       "          </div>",
       "          <div class='predChartCanvasWrap'>",
@@ -382,9 +384,48 @@
       zoomResetBtn.addEventListener("click", function () {
         if (predModalChart && typeof predModalChart.resetZoom === "function") {
           predModalChart.resetZoom();
-          zoomResetBtn.style.display = "none";
+          zoomResetBtn.classList.remove("is-visible");
         }
       });
+    }
+    // 2026-12-21: 모바일 두 손가락 핀치 줌 속도 감쇠(천천히 부드럽게 확대/축소)
+    var chartCanvasEl = document.getElementById("predScenarioChart");
+    if (chartCanvasEl && !chartCanvasEl.dataset.smoothPinchBound) {
+      chartCanvasEl.dataset.smoothPinchBound = "1";
+      var pinchPrevDist = 0;
+      var getTouchDist = function (touches) {
+        var dx = touches[0].clientX - touches[1].clientX;
+        var dy = touches[0].clientY - touches[1].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+      };
+      chartCanvasEl.addEventListener("touchstart", function (ev) {
+        if (!predState.isLocked && ev.touches && ev.touches.length === 2) {
+          pinchPrevDist = getTouchDist(ev.touches);
+        } else {
+          pinchPrevDist = 0;
+        }
+      }, { passive: true });
+      chartCanvasEl.addEventListener("touchmove", function (ev) {
+        if (predState.isLocked || !predModalChart || typeof predModalChart.zoom !== "function") return;
+        if (!ev.touches || ev.touches.length !== 2) return;
+        ev.preventDefault();
+        var curDist = getTouchDist(ev.touches);
+        if (pinchPrevDist > 10 && curDist > 10) {
+          var rawRatio = curDist / pinchPrevDist;
+          // 변화량의 28%만 반영 + 1프레임당 ±6% 상한으로 천천히 확대
+          var dampedRatio = Math.max(0.94, Math.min(1.06, 1 + (rawRatio - 1) * 0.28));
+          if (Math.abs(dampedRatio - 1) > 0.002) {
+            predModalChart.zoom(dampedRatio, "none");
+            if (zoomResetBtn && typeof predModalChart.isZoomedOrPanned === "function") {
+              zoomResetBtn.classList.toggle("is-visible", predModalChart.isZoomedOrPanned());
+            }
+          }
+        }
+        pinchPrevDist = curDist;
+      }, { passive: false });
+      chartCanvasEl.addEventListener("touchend", function () {
+        pinchPrevDist = 0;
+      }, { passive: true });
     }
     var captureBtn = document.getElementById("predCaptureFab");
     if (captureBtn) {
@@ -1936,11 +1977,11 @@
     var span = Math.max(0.5, maxY - minY);
 
     var zoomResetBtnEl = document.getElementById("predChartZoomResetBtn");
-    if (zoomResetBtnEl) zoomResetBtnEl.style.display = "none";
+    if (zoomResetBtnEl) zoomResetBtnEl.classList.remove("is-visible");
     var syncPredZoomResetBtn = function (chart) {
       if (!zoomResetBtnEl) return;
       var isZ = Boolean(chart && typeof chart.isZoomedOrPanned === "function" && chart.isZoomedOrPanned());
-      zoomResetBtnEl.style.display = isZ ? "inline-flex" : "none";
+      zoomResetBtnEl.classList.toggle("is-visible", isZ);
     };
 
     var ctx = canvas.getContext("2d");
@@ -2150,8 +2191,8 @@
               onPanComplete: function (c) { syncPredZoomResetBtn(c.chart); }
             },
             zoom: {
-              wheel: { enabled: !isChartLocked, speed: 0.12 },
-              pinch: { enabled: !isChartLocked },
+              wheel: { enabled: !isChartLocked, speed: 0.08 },
+              pinch: { enabled: false },
               drag: { enabled: false },
               mode: "x",
               onZoomComplete: function (c) { syncPredZoomResetBtn(c.chart); }
