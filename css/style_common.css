@@ -23,6 +23,296 @@ strong, b {
   border-bottom: 1px solid #ccc;  
   box-shadow: rgba(50, 50, 93, 0.25) 0px 6px 12px -2px, rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;
 }
+/* 2026-12-21: Offcanvas 로그인 사용자 이름 하단 보유 티켓 표시 및 안내 툴팁 */
+#offcanvasRight > .offcanvas-header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.offcanvasTicketRow {
+  position: relative;
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 12.5px;
+  color: #334155;
+}
+.offcanvasTicketIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #334155;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #fde047;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.offcanvasTicketIconBtn:hover {
+  filter: brightness(1.1);
+}
+.offcanvasTicketIconBtn:active {
+  transform: scale(0.93);
+}
+.offcanvasTicketRow.is-empty .offcanvasTicketIconBtn {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+  box-shadow: none;
+}
+.offcanvasTicketMeta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.offcanvasTicketCount {
+  font-weight: 600;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.offcanvasTicketCount strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+.offcanvasTicketRow.is-empty .offcanvasTicketCount strong {
+  color: #e43b46;
+}
+.offcanvasTicketTimer {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.offcanvasProfileBtn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+.offcanvasProfileBtn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+.offcanvasProfileBtn:active {
+  transform: scale(0.96);
+}
+.offcanvasTicketTooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1090;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  text-align: left;
+}
+.offcanvasTicketTooltip.is-open {
+  display: block;
+}
+.offcanvasTicketTooltipHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.offcanvasTicketTooltipHead i.fa-ticket {
+  color: #fde047;
+  margin-right: 4px;
+}
+.offcanvasTicketTooltipClose {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 13px;
+  padding: 0 2px;
+  cursor: pointer;
+  line-height: 1;
+}
+.offcanvasTicketTooltipClose:hover {
+  color: #ffffff;
+}
+.offcanvasTicketTooltipBody {
+  padding: 10px 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #334155;
+  word-break: keep-all;
+}
+.offcanvasTicketTooltipBody .ottSectionTitle {
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  font-size: 12px;
+}
+.offcanvasTicketTooltipBody .ottSectionTitle:not(:first-child) {
+  margin-top: 8px;
+}
+.offcanvasTicketTooltipBody ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.offcanvasTicketTooltipBody li {
+  margin-bottom: 2px;
+}
+/* 2026-12-21: 2차 Offcanvas(#offcanvasProfile) 상단 티켓 카드 및 즐겨찾기/알람설정 영역 */
+.offcanvasProfileTicketSection {
+  padding: 12px 14px 4px;
+}
+.offcanvasProfileTicketCard {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 13px 14px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+}
+.offcanvasProfileTicketCard.is-empty {
+  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+}
+.offcanvasProfileTicketCard .optHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.offcanvasProfileTicketCard .optTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.offcanvasProfileTicketCard .optTitle i {
+  color: #fde047;
+}
+.offcanvasProfileTicketCard .optCount {
+  font-variant-numeric: tabular-nums;
+}
+.offcanvasProfileTicketCard .optCount strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.offcanvasProfileTicketCard .optCount span {
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.offcanvasProfileTicketCard .optChipRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.offcanvasProfileTicketCard .optChip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.offcanvasProfileTicketCard .optChip strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+.offcanvasProfileTicketCard .optChip.is-done strong {
+  color: #86efac;
+}
+.offcanvasProfileTicketCard .optTimer {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11.5px;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.offcanvasProfileTicketCard .optTimer strong {
+  color: #fde047;
+}
+.offcanvasProfileMyMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.offcanvasProfileMyMenu .optMenuBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.offcanvasProfileMyMenu .optMenuBtn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.offcanvasProfileMyMenu .optMenuLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.offcanvasProfileMyMenu .optMenuLeft i {
+  color: #475569;
+  font-size: 14px;
+  width: 16px;
+  text-align: center;
+}
+.offcanvasProfileMyMenu .optMenuBadge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  background: #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
 .offcanvas_info{
   display: grid;
   grid-template-columns: 1fr;

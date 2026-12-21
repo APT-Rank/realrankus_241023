@@ -2083,6 +2083,9 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
   $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html(tSafe('ui.profile.title', '사용자정보'))
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
   $("#offcanvasProfile > .offcanvas-header").attr({ "data-bs-toggle": "offcanvas", "data-bs-target": "#offcanvasRight", "aria-controls": "offcanvasRight" })
+  if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
+    window.PredTicketManager.updateAllTicketBadges();
+  }
 }
 
 function numberFormat(x) {

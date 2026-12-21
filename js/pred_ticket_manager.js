@@ -29,6 +29,8 @@
   var activeListener = null;
   var cachedTicket = null;
   var prevTotalCount = null;
+  var suppressNextShareToast = false;
+  var offcanvasTooltipBound = false;
   var tickTimer = null;
   var freeShareGrant = null; // { searchCode, areaKey, shareId } - 공유 링크 진입 비로그인 무료 1건 허용
 
@@ -316,8 +318,209 @@
     }
 
     try {
+      renderOffcanvasTicketRow(st);
+    } catch (e) {}
+
+    try {
       window.dispatchEvent(new CustomEvent("predTicketUpdated", { detail: st }));
     } catch (e) {}
+  }
+
+  // 2026-12-21: 로그인한 사용자의 Offcanvas 이름 아래쪽에 잔여티켓/보유티켓 표시 + 티켓 아이콘 클릭 툴팁 안내
+  function renderOffcanvasTicketRow(st) {
+    var header = document.querySelector("#offcanvasRight > .offcanvas-header");
+    if (!header) return;
+    var row = document.getElementById("offcanvasTicketRow");
+    var isVisible = !!(st && (st.loggedIn || st.unlimited));
+    if (!isVisible) {
+      if (row) row.style.display = "none";
+      return;
+    }
+
+    var en = isEnLang();
+    if (!row) {
+      row = document.createElement("div");
+      row.id = "offcanvasTicketRow";
+      row.className = "offcanvasTicketRow";
+      row.innerHTML = [
+        "<button type='button' id='offcanvasTicketIconBtn' class='offcanvasTicketIconBtn' aria-expanded='false' aria-controls='offcanvasTicketTooltip'>",
+        "  <i class='fa-solid fa-ticket'></i>",
+        "</button>",
+        "<div class='offcanvasTicketMeta'>",
+        "  <span id='offcanvasTicketCount' class='offcanvasTicketCount'></span>",
+        "  <span id='offcanvasTicketTimer' class='offcanvasTicketTimer'></span>",
+        "</div>",
+        "<button type='button' id='offcanvasProfileBtn' class='offcanvasProfileBtn' style='display:none;'>" + (en ? "My Info" : "내 정보 보기") + "</button>",
+        "<div id='offcanvasTicketTooltip' class='offcanvasTicketTooltip' role='tooltip'>",
+        "  <div class='offcanvasTicketTooltipHead'>",
+        "    <span><i class='fa-solid fa-ticket'></i> " + (en ? "Forecast Ticket Guide" : "가격예측 티켓 안내") + "</span>",
+        "    <button type='button' class='offcanvasTicketTooltipClose' aria-label='닫기'><i class='fa-solid fa-xmark'></i></button>",
+        "  </div>",
+        "  <div class='offcanvasTicketTooltipBody'>",
+        "    <div class='ottSectionTitle'>" + (en ? "Where to use" : "사용처") + "</div>",
+        "    <ul>",
+        "      <li>" + (en ? "Apartment price forecast analysis (1 ticket per floor-plan type)" : "아파트 가격예측 상세 분석 (평형별 1회 차감)") + "</li>",
+        "      <li>" + (en ? "Unlocked types stay free until the next monthly data update" : "한 번 확인한 평형은 다음 월간 업데이트 전까지 무료 재열람") + "</li>",
+        "    </ul>",
+        "    <div class='ottSectionTitle'>" + (en ? "How to recharge" : "충전 방법") + "</div>",
+        "    <ul>",
+        "      <li>" + (en ? "3 base tickets, auto +1 every 8 hours (up to 3)" : "기본 3장 제공, 8시간마다 +1장 자동 충전 (최대 3장)") + "</li>",
+        "      <li>" + (en ? "Post RankusTalk (20+ chars): +3 tickets (1/day)" : "단지 랭커스톡 작성(20자 이상): +3장 지급 (1일 1회)") + "</li>",
+        "      <li>" + (en ? "Share forecast link/card & friend visits: +3 tickets (up to 3/day)" : "가격예측 카톡/링크 공유 후 지인 접속 시: +3장 지급 (1일 최대 3명)") + "</li>",
+        "      <li>" + (en ? "Max holding limit: 6 tickets (earned tickets never expire)" : "최대 보유 한도: 6장 (적립 티켓 소멸 없음)") + "</li>",
+        "    </ul>",
+        "  </div>",
+        "</div>"
+      ].join("");
+      header.appendChild(row);
+
+      var iconBtn = document.getElementById("offcanvasTicketIconBtn");
+      var profileBtn = document.getElementById("offcanvasProfileBtn");
+      var tooltip = document.getElementById("offcanvasTicketTooltip");
+      var closeBtn = tooltip ? tooltip.querySelector(".offcanvasTicketTooltipClose") : null;
+      var setTooltipOpen = function (open) {
+        if (!tooltip || !iconBtn) return;
+        tooltip.classList.toggle("is-open", !!open);
+        iconBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      row.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+      });
+      if (iconBtn) {
+        iconBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var nextOpen = tooltip ? !tooltip.classList.contains("is-open") : false;
+          setTooltipOpen(nextOpen);
+        });
+      }
+      if (profileBtn) {
+        profileBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          setTooltipOpen(false);
+          var profileEl = document.getElementById("offcanvasProfile");
+          if (profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
+            bootstrap.Offcanvas.getOrCreateInstance(profileEl).show();
+          } else {
+            var lbl = document.querySelector("#offcanvasRight > .offcanvas-header > #offcanvasRightLabel");
+            if (lbl) lbl.click();
+          }
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          setTooltipOpen(false);
+        });
+      }
+      if (!offcanvasTooltipBound) {
+        offcanvasTooltipBound = true;
+        document.addEventListener("click", function (ev) {
+          var tt = document.getElementById("offcanvasTicketTooltip");
+          var rw = document.getElementById("offcanvasTicketRow");
+          if (tt && tt.classList.contains("is-open") && rw && !rw.contains(ev.target)) {
+            tt.classList.remove("is-open");
+            var ib = document.getElementById("offcanvasTicketIconBtn");
+            if (ib) ib.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+    }
+
+    row.style.display = "flex";
+    row.classList.toggle("is-empty", !st.unlimited && st.total <= 0);
+    row.classList.toggle("is-bonus", !st.unlimited && st.total > BASE_MAX);
+
+    var countEl = document.getElementById("offcanvasTicketCount");
+    var timerEl = document.getElementById("offcanvasTicketTimer");
+    var profileBtnEl = document.getElementById("offcanvasProfileBtn");
+    if (profileBtnEl) {
+      profileBtnEl.style.display = document.getElementById("offcanvasProfile") ? "inline-flex" : "none";
+    }
+    if (countEl) {
+      if (st.unlimited) {
+        countEl.innerHTML = en ? "Tickets <strong>&infin;</strong>" : "잔여 티켓 <strong>&infin;</strong>";
+      } else {
+        countEl.innerHTML = (en ? "Tickets " : "잔여 티켓 ") + "<strong>" + st.total + "</strong> / " + st.totalMax;
+      }
+    }
+    if (timerEl) {
+      if (!st.unlimited && st.nextRefillInMs > 0) {
+        timerEl.textContent = formatRemainCompact(st.nextRefillInMs) + (en ? " +1" : " 후 +1");
+        timerEl.style.display = "inline-flex";
+      } else {
+        timerEl.style.display = "none";
+      }
+    }
+
+    renderOffcanvasProfileTicketSection(st);
+  }
+
+  // 2026-12-21: 2차 Offcanvas(#offcanvasProfile) 상단에 티켓 현황 카드 및 즐겨찾기/알람설정 메뉴 영역 렌더링
+  function renderOffcanvasProfileTicketSection(st) {
+    var body = document.querySelector("#offcanvasProfile > .offcanvas-body");
+    if (!body) return;
+    var sec = document.getElementById("offcanvasProfileTicketSection");
+    if (!st || (!st.loggedIn && !st.unlimited)) {
+      if (sec) sec.remove();
+      return;
+    }
+
+    var en = isEnLang();
+    var countHtml = st.unlimited
+      ? "<strong>&infin;</strong> <span>" + (en ? "Unlimited" : "무제한") + "</span>"
+      : "<strong>" + st.total + "</strong> <span>/ " + st.totalMax + (en ? " tickets" : "장") + "</span>";
+    var timerHtml = (!st.unlimited && st.nextRefillInMs > 0)
+      ? "<div class='optTimer'><i class='fa-regular fa-clock'></i> " + (en ? "Next +1 in " : "다음 무료 충전까지 ") + "<strong>" + formatRemainDuration(st.nextRefillInMs) + "</strong></div>"
+      : "";
+    var detailRowHtml = st.unlimited
+      ? ""
+      : [
+          "<div class='optChipRow'>",
+          "  <span class='optChip'>" + (en ? "Base" : "기본") + " <strong>" + st.baseCount + "/" + st.baseMax + "</strong></span>",
+          "  <span class='optChip'>" + (en ? "Bonus" : "적립") + " <strong>" + st.bonusCount + (en ? "" : "장") + "</strong></span>",
+          "  <span class='optChip" + (st.hasTalkRewardToday ? " is-done" : "") + "'>" + (en ? "Talk" : "랭커스톡") + " <strong>" + (st.hasTalkRewardToday ? (en ? "Done" : "적립완료") : "+3") + "</strong></span>",
+          "  <span class='optChip'>" + (en ? "Share" : "공유") + " <strong>" + st.dailyRewardTimes + "/" + st.dailyRewardMax + "</strong></span>",
+          "</div>"
+        ].join("");
+
+    var html = [
+      "<div class='offcanvasProfileTicketCard" + (!st.unlimited && st.total <= 0 ? " is-empty" : "") + "'>",
+      "  <div class='optHeader'>",
+      "    <span class='optTitle'><i class='fa-solid fa-ticket'></i> " + (en ? "My Forecast Tickets" : "보유 가격예측 티켓") + "</span>",
+      "    <span class='optCount'>" + countHtml + "</span>",
+      "  </div>",
+      detailRowHtml,
+      timerHtml,
+      "</div>",
+      "<div id='offcanvasProfileMyMenu' class='offcanvasProfileMyMenu'>",
+      "  <button type='button' id='offcanvasMyFavorites' class='optMenuBtn' data-menu='favorites'>",
+      "    <span class='optMenuLeft'><i class='fa-regular fa-star'></i><span>" + (en ? "Favorite Complexes" : "즐겨찾기 단지") + "</span></span>",
+      "    <span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>",
+      "  </button>",
+      "  <button type='button' id='offcanvasMyAlerts' class='optMenuBtn' data-menu='alerts'>",
+      "    <span class='optMenuLeft'><i class='fa-regular fa-bell'></i><span>" + (en ? "Alert Settings" : "알람 설정") + "</span></span>",
+      "    <span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>",
+      "  </button>",
+      "</div>"
+    ].join("");
+
+    if (!sec) {
+      sec = document.createElement("div");
+      sec.id = "offcanvasProfileTicketSection";
+      sec.className = "offcanvasProfileTicketSection";
+      body.insertBefore(sec, body.firstChild);
+    }
+    sec.innerHTML = html;
+
+    var favBtn = document.getElementById("offcanvasMyFavorites");
+    var alertBtn = document.getElementById("offcanvasMyAlerts");
+    var notifySoon = function (label) {
+      if (typeof toastr !== "undefined") {
+        toastr.info(label + " 기능은 곧 오픈 예정입니다.");
+      }
+    };
+    if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
+    if (alertBtn) alertBtn.onclick = function () { notifySoon(en ? "Alert Settings" : "알람 설정"); };
   }
 
   function detachListener() {
@@ -357,16 +560,28 @@
       var val = snap.val();
       var now = getServerNow();
       var prevBonus = cachedTicket && typeof cachedTicket.bonusCount === "number" ? cachedTicket.bonusCount : 0;
+      var unseenShareAdded = val && typeof val.unseenShareAdded === "number" ? Math.max(0, Math.floor(val.unseenShareAdded)) : 0;
       cachedTicket = computeRefilledState(val, now);
       var newTotal = Math.min(TOTAL_MAX, cachedTicket.baseCount + cachedTicket.bonusCount);
 
-      // 실시간 공유 리워드 입금 감지 (페이지 새로고침 없이 즉시 알림 + 잠금 해제)
-      if (prevTotalCount !== null && cachedTicket.bonusCount > prevBonus) {
-        if (typeof toastr !== "undefined") {
+      // 2026-12-21: 랭커스톡 지급 시 공유 토스트 중복 차단 + 실제 증가분(+N회) 및 미접속 중 충전분 알림
+      var bonusDelta = cachedTicket.bonusCount - prevBonus;
+      var shouldNotifyShare = !suppressNextShareToast && (
+        unseenShareAdded > 0 || (prevTotalCount !== null && bonusDelta > 0)
+      );
+      if (suppressNextShareToast && bonusDelta > 0) {
+        suppressNextShareToast = false;
+      }
+      if (shouldNotifyShare) {
+        var notifyAdded = unseenShareAdded > 0 ? unseenShareAdded : bonusDelta;
+        if (unseenShareAdded > 0 && activeRef) {
+          activeRef.child("unseenShareAdded").set(0).catch(function () {});
+        }
+        if (notifyAdded > 0 && typeof toastr !== "undefined") {
           toastr.success(
             isEnLang()
-              ? "A friend opened your shared card! +3 forecast tickets added."
-              : "지인이 공유 카드를 확인했습니다! 가격예측 조회권 +3회가 충전되었습니다."
+              ? "A friend opened your shared link! +" + notifyAdded + " forecast ticket(s) added. (" + newTotal + "/" + TOTAL_MAX + ")"
+              : "지인이 공유 링크를 확인했습니다! 가격예측 조회권 +" + notifyAdded + "회가 지급되었습니다. (보유 " + newTotal + "회)"
           );
         }
         if (typeof window.onPredTicketRecharged === "function") {
@@ -481,6 +696,7 @@
     var ref = firebase.database().ref("users_moved/" + uid + "/pred_ticket");
     var txOutcome = { granted: false, reason: "already_claimed_today", added: 0 };
 
+    suppressNextShareToast = true;
     return ref.transaction(function (current) {
       var st = computeRefilledState(current, now);
       if (st.talkRewardDate === kst.dash) {
@@ -500,6 +716,7 @@
       txOutcome = { granted: true, reason: "granted", added: added };
       return st;
     }).then(function (res) {
+      suppressNextShareToast = false;
       if (res && res.snapshot) {
         cachedTicket = computeRefilledState(res.snapshot.val(), now);
         prevTotalCount = Math.min(TOTAL_MAX, cachedTicket.baseCount + cachedTicket.bonusCount);
@@ -515,6 +732,7 @@
         status: getStatus(),
       };
     }).catch(function (err) {
+      suppressNextShareToast = false;
       console.warn("[PredTicketManager] grantRankusTalkReward tx failed:", err);
       return { granted: false, reason: "db_error", added: 0, status: getStatus() };
     });
@@ -676,9 +894,15 @@
           if (st.dailyRewardTimes >= DAILY_REWARD_MAX_TIMES) {
             return st;
           }
+          var prevB = st.bonusCount;
           st.dailyRewardTimes += 1;
           var room = Math.max(0, TOTAL_MAX - st.baseCount);
           st.bonusCount = Math.min(room, st.bonusCount + SHARE_REWARD);
+          var actualAdded = Math.max(0, st.bonusCount - prevB);
+          if (actualAdded > 0) {
+            var prevUnseen = curr && typeof curr.unseenShareAdded === "number" ? Math.max(0, Math.floor(curr.unseenShareAdded)) : 0;
+            st.unseenShareAdded = prevUnseen + actualAdded;
+          }
           return st;
         }).then(function () {
           return { claimed: true, shareRecord: rec };
