@@ -88,7 +88,7 @@
   function syncReportFloatingBadgeVisibility() {
     var progressOpen = $('#reportProgressModal').hasClass('show');
     var viewerOpen = $('#reportViewerModal').hasClass('is-open') || $('#reportViewerModal').hasClass('show');
-    if (progressOpen || viewerOpen) {
+    if (progressOpen || viewerOpen || (window.reportEngineState && window.reportEngineState.floatingDismissed)) {
       $('#reportFloatingProgress').hide();
       return;
     }
@@ -97,6 +97,43 @@
     } else {
       $('#reportFloatingProgress').hide();
     }
+  }
+
+  window.dismissFloatingReportBadge = function (ev) {
+    if (ev) {
+      ev.stopPropagation();
+      ev.preventDefault();
+    }
+    if (window.reportEngineState) {
+      window.reportEngineState.floatingDismissed = true;
+    }
+    $('#reportFloatingProgress').hide();
+  };
+
+  function formatSavedAtTimestamp(rawTs, fallbackDateStr) {
+    var d = null;
+    if (rawTs) {
+      if (typeof rawTs === 'string' && /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(rawTs.trim())) {
+        return rawTs.trim();
+      }
+      var parsed = new Date(rawTs);
+      if (!isNaN(parsed.getTime())) {
+        d = parsed;
+      }
+    }
+    if (!d) {
+      if (fallbackDateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(fallbackDateStr).trim())) {
+        return String(fallbackDateStr).trim() + ' 00:00:00';
+      }
+      d = new Date();
+    }
+    var yyyy = d.getFullYear();
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mi = String(d.getMinutes()).padStart(2, '0');
+    var ss = String(d.getSeconds()).padStart(2, '0');
+    return yyyy + '-' + mm + '-' + dd + ' ' + hh + ':' + mi + ':' + ss;
   }
 
   /**
@@ -118,6 +155,7 @@
     // 2. 상단 플로팅 뱃지 텍스트 업데이트 (진행 모달이 떠 있는 동안은 미표시)
     $('#rfpSpinner').show();
     $('#rfpCheck').hide();
+    $('#rfpCloseBtn').hide();
     $('#rfpText').text('리포트 생성 중... ' + percent + '%');
 
     // 100% 완료 상태 처리
@@ -132,6 +170,7 @@
 
       $('#rfpSpinner').hide();
       $('#rfpCheck').show();
+      $('#rfpCloseBtn').show();
       $('#rfpText').text('리포트 완성! 확인하기');
       $('#reportFloatingProgress').addClass('report-floating-badge-complete');
     }
@@ -367,6 +406,8 @@
     window.reportEngineState.isRunning = true;
     window.reportEngineState.currentDbKey = dbKey;
     window.reportEngineState.error = null;
+    window.reportEngineState.floatingDismissed = false;
+    $('#rfpCloseBtn').hide();
 
     // 모달 초기 상태 리셋 & 오픈
     $('#rpmMainSpinner').show();
@@ -1508,6 +1549,23 @@
     window.closeReportProgressModal();
     $('#reportFloatingProgress').hide();
 
+    // 보관함에서 기존 저장 리포트를 열었을 때는 저장 시각 표시, 신규 생성 시에는 자동 저장 진행 문구 표시
+    if (reportData._isArchivedView) {
+      var savedTsText = formatSavedAtTimestamp(
+        reportData.generatedAt || reportData.savedAt || (reportData.orderData && reportData.orderData.requestDateStr),
+        reportData.todayStr
+      );
+      $('#reportStorageStatusBadge')
+        .removeClass('badge bg-secondary bg-success')
+        .addClass('rr-storage-status-text')
+        .text(savedTsText + '에 저장된 리포트');
+    } else {
+      $('#reportStorageStatusBadge')
+        .removeClass('badge bg-secondary bg-success')
+        .addClass('rr-storage-status-text')
+        .text('보관함 자동 저장 중...');
+    }
+
     // 리포트 DOM 렌더링
     renderReportIntoViewer(reportData);
 
@@ -1551,10 +1609,12 @@
     setTimeout(function () {
       initReportMapsAndCharts(reportData);
 
-      // 미니맵 타일 및 차트 렌더링이 안정화된 뒤 백그라운드 Storage 업로드 실행
-      setTimeout(function () {
-        uploadReportPDFToStorage(reportData);
-      }, 900);
+      // 미니맵 타일 및 차트 렌더링이 안정화된 뒤 백그라운드 Storage 업로드 실행 (기존 보관 리포트 재열람 시 생략)
+      if (!reportData._isArchivedView) {
+        setTimeout(function () {
+          uploadReportPDFToStorage(reportData);
+        }, 900);
+      }
     }, 220);
   };
 
@@ -2945,6 +3005,7 @@
         window.openArchivedAiDiagnosisReport(normalized);
         return;
       }
+      normalized._isArchivedView = true;
       window.openCompletedReportModal(normalized);
       return;
     }
@@ -2990,6 +3051,7 @@
         window.openArchivedAiDiagnosisReport(fetchedData);
         return;
       }
+      fetchedData._isArchivedView = true;
       window.openCompletedReportModal(fetchedData);
     } else {
       alert('해당 리포트의 상세 데이터를 찾을 수 없습니다.');

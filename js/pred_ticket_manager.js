@@ -545,13 +545,29 @@
     if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
     if (alertBtn) alertBtn.onclick = function () { notifySoon(en ? "Alert Settings" : "알람 설정"); };
 
+    bindOffcanvasProfileRefresh();
     if (canUseReports) {
       syncOffcanvasMyReportsCount();
     }
   }
 
+  // 2026-12-21: 내정보 Offcanvas(#offcanvasProfile)가 열릴 때마다 발행한 리포트 개수 리프레시
+  var offcanvasProfileRefreshBound = false;
+  function bindOffcanvasProfileRefresh() {
+    if (offcanvasProfileRefreshBound) return;
+    var profileEl = document.getElementById("offcanvasProfile");
+    if (!profileEl) return;
+    offcanvasProfileRefreshBound = true;
+    profileEl.addEventListener("show.bs.offcanvas", function () {
+      if (isReportsMenuAvailable()) {
+        syncOffcanvasMyReportsCount(true);
+      }
+    });
+  }
+
   // 2026-12-21: 발행한 리포트 개수 조회 (LocalStorage + Firebase RTDB user_reports/{uid} 병합)
   function syncOffcanvasMyReportsCount(forceRefresh) {
+    bindOffcanvasProfileRefresh();
     var badgeEl = document.getElementById("offcanvasMyReportsCount");
     var uid = getCurrentUid();
     var en = isEnLang();
