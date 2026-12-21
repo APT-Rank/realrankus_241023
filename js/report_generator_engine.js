@@ -1174,7 +1174,7 @@
 
     // 2. 표지 (Cover Page)
     var coverTopHtml = `<div><span style="color:#0b1279">${customerName}</span>님을 위한 <br> 리얼랭커스 추천 보고서</div>`;
-    var coverMiddleHtml = `<div id="user_cover_page_CI"><img src="./apt-rank.png" width="140px" id="user_cover_page_img" crossorigin="anonymous" onerror="this.src='https://www.realrankus.com/apt-rank.png'"></div>`;
+    var coverMiddleHtml = `<div id="user_cover_page_CI"><img src="./apt-rank.png" id="user_cover_page_img" crossorigin="anonymous" onerror="this.src='https://www.realrankus.com/apt-rank.png'"></div>`;
     var coverBottomHtml = `<div><span style="font-size: 1.4em">${todayStr}</span><br><span style="font-weight:700; font-size: 1.9em">리얼랭커스</span></div>`;
 
     $('#user_cover_page_top').html(coverTopHtml);
@@ -2334,6 +2334,11 @@
             width: 145px; height: 145px; border-radius: 15px;
             background: linear-gradient(50deg, rgba(212,20,90,1) 3%, rgba(237,28,36,1) 70%, rgba(237,28,36,1) 100%);
             display: flex; align-items: center; justify-content: center;
+            overflow: hidden; box-sizing: border-box;
+          }
+          #user_cover_page_img {
+            display: block; width: 88%; height: 88%; object-fit: contain;
+            transform: translateX(-3%);
           }
           #user_cover_page_bottom { display: grid; align-items: end; text-align: center; margin-bottom: 40px; }
           #user_print_area { padding: 10px 0; font-size: 13.8px; line-height: 1.58; width: 100%; box-sizing: border-box; }
