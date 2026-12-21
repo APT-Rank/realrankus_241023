@@ -2152,6 +2152,48 @@ function rrWithTimeout(promise, label, timeoutMs) {
   });
 }
 
+function rrRetryWithBackoff(fn, options) {
+  var opts = options || {};
+  var retries = typeof opts.retries === "number" ? opts.retries : 2;
+  var timeoutMs = opts.timeoutMs || 7000;
+  var baseDelayMs = opts.baseDelayMs || 700;
+  var label = opts.label || "request";
+  var isCurrent = typeof opts.isCurrent === "function" ? opts.isCurrent : function () { return true; };
+
+  function attempt(n) {
+    if (!isCurrent()) {
+      return Promise.reject(new Error(label + " cancelled"));
+    }
+    return rrWithTimeout(fn(), label, timeoutMs).catch(function (err) {
+      if (!isCurrent() || n >= retries) {
+        throw err;
+      }
+      var waitMs = baseDelayMs * Math.pow(2, n);
+      return new Promise(function (resolve) { setTimeout(resolve, waitMs); })
+        .then(function () { return attempt(n + 1); });
+    });
+  }
+  return attempt(0);
+}
+
+function rrBuildRetryBar(message, onRetry, opts) {
+  var o = opts || {};
+  var btnLabel = o.btnLabel || (window.LANG === "en" ? "Retry" : "다시 시도");
+  var $wrap = $("<div></div>").addClass(o.compact ? "rr-retry-bar is-compact" : "rr-retry-bar");
+  var $msg = $("<span class='rr-retry-msg'></span>")
+    .append($("<i class='fa-solid fa-circle-exclamation' aria-hidden='true'></i>"))
+    .append($("<span></span>").text(message));
+  var $btn = $("<button type='button' class='rr-retry-btn'></button>")
+    .append($("<i class='fa-solid fa-rotate-right' aria-hidden='true'></i>"))
+    .append($("<span></span>").text(btnLabel))
+    .on("click", function (event) {
+      event.stopPropagation();
+      if (typeof onRetry === "function") onRetry(event);
+    });
+  $wrap.append($msg, $btn);
+  return $wrap;
+}
+
 function rrRecentVisitQuery(visitKey) {
   var cutoff = String(days_ago_num).padStart(8, "0");
   var startDate = cutoff.slice(0, 4) + "-" + cutoff.slice(4, 6) + "-" + cutoff.slice(6, 8);
@@ -2180,7 +2222,10 @@ function rrLoadComplexVisit(complex) {
     function current() {
       return node.isConnected && node.rrVisitRequest === request;
     }
-    rrWithTimeout(rrRecentVisitQuery("complex_" + code).get(), "visit")
+    rrRetryWithBackoff(
+      function () { return rrRecentVisitQuery("complex_" + code).get(); },
+      { label: "visit", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+    )
       .then(function (snapshot) {
         if (!current()) return;
         var count = rrRecentVisitCount(snapshot);
@@ -2202,9 +2247,10 @@ function rrLoadComplexVisit(complex) {
       .catch(function (error) {
         console.error("Visit count load failed:", error);
         if (!current()) return;
-        $(node).empty().append($("<button type='button'></button>")
-          .text(window.LANG === "en" ? "Visits unavailable - retry" : "방문 정보를 불러오지 못했어요 · 다시 시도")
-          .on("click", function () { rrLoadComplexVisit(code); }));
+        var msg = window.LANG === "en" ? "Visits unavailable" : "방문 정보를 불러오지 못했어요";
+        $(node).empty().append(
+          rrBuildRetryBar(msg, function () { rrLoadComplexVisit(code); }, { compact: true })
+        );
       });
   });
 }

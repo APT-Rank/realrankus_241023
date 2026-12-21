@@ -833,7 +833,16 @@ function setComplexLike(complexCode, aptName) {
 		return request === _rrComplexLikeRequest && region === selectedSubRegion && $card.length && $card[0].isConnected;
 	}
 
-	rrWithTimeout(totalRef.get(), "like totals")
+	var runLikeQuery = typeof rrRetryWithBackoff === "function"
+		? function () {
+			return rrRetryWithBackoff(
+				function () { return totalRef.get(); },
+				{ label: "like totals", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+			);
+		}
+		: function () { return rrWithTimeout(totalRef.get(), "like totals"); };
+
+	runLikeQuery()
 		.then(function (snapshot) {
 			if (!current()) return null;
 			if (snapshot.exists()) return snapshot.val();
@@ -855,7 +864,13 @@ function setComplexLike(complexCode, aptName) {
 				$("#complex_like_num_" + entry[0] + "_" + complexCode).text(count);
 				$("#complex_like_" + entry[0] + "_" + complexCode).css({ color: count > 0 ? "#E43B46" : "#999" });
 			});
-			return userRef ? rrWithTimeout(userRef.get(), "user likes") : null;
+			if (!userRef) return null;
+			return typeof rrRetryWithBackoff === "function"
+				? rrRetryWithBackoff(
+					function () { return userRef.get(); },
+					{ label: "user likes", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+				)
+				: rrWithTimeout(userRef.get(), "user likes");
 		})
 		.then(function (userSnapshot) {
 			if (!current()) return;
@@ -874,11 +889,11 @@ function setComplexLike(complexCode, aptName) {
 			["living", "trans", "infra", "edu"].forEach(function (category) {
 				$("#complex_like_num_" + category + "_" + complexCode).text("-");
 			});
-			$card.find(".complex_like").after($("<div class='rr-like-error'></div>").append(
-				$("<button type='button'></button>")
-					.text(window.LANG === "en" ? "Likes unavailable - retry" : "좋아요를 불러오지 못했어요 · 다시 시도")
-					.on("click", function () { setComplexLike(complexCode, aptName); })
-			));
+			var msg = window.LANG === "en" ? "Likes unavailable" : "좋아요를 불러오지 못했어요";
+			var $retryNode = typeof rrBuildRetryBar === "function"
+				? rrBuildRetryBar(msg, function () { setComplexLike(complexCode, aptName); })
+				: $("<button type='button' class='rr-retry-btn'></button>").text(msg).on("click", function () { setComplexLike(complexCode, aptName); });
+			$card.find(".complex_like").after($("<div class='rr-like-error'></div>").append($retryNode));
 		});
 }
 
@@ -1406,7 +1421,21 @@ function read_comment(scroll_pos) {
 		return request === _rrCommentRequest && requestedRef === docRef;
 	}
 
-	rrWithTimeout(retryOnce(() => requestedRef.get()), "comments")
+	$("#comment_popTitle").html(
+		"<div><i class='fa-regular fa-comment'></i>&nbsp;&nbsp;" +
+		(window.LANG === "en" ? "RankusTalk" : "우리 단지 랭커스톡") +
+		"</div>"
+	);
+	$("#comment_sample").html("<div class='spinner-border spinner-border-sm' role='status'></div>");
+
+	var runCommentQuery = typeof rrRetryWithBackoff === "function"
+		? rrRetryWithBackoff(
+			function () { return requestedRef.get(); },
+			{ label: "comments", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+		)
+		: rrWithTimeout(retryOnce(function () { return requestedRef.get(); }), "comments");
+
+	runCommentQuery
 		.then(function (comment_list) {
 			if (!current()) return;
 			var rawEntries = comment_list.exists && comment_list.data() ? Object.entries(comment_list.data()) : [];
@@ -1468,15 +1497,19 @@ function read_comment(scroll_pos) {
 			console.error("Comments load failed:", error);
 			if (!current()) return;
 			clearInterval(window.commentSampleInterval);
-			$("#comment_sample").text(window.LANG === "en" ? "Comments unavailable" : "랭커스톡을 불러오지 못했어요");
-			$("#comment_popTitle").empty().append(
-				$("<button type='button'></button>")
-					.text(window.LANG === "en" ? "Comments unavailable - retry" : "랭커스톡을 불러오지 못했어요 · 다시 시도")
-					.on("click", function (event) {
-						event.stopPropagation();
-						read_comment("top");
-					})
+			$("#comment_popTitle").html(
+				"<div><i class='fa-regular fa-comment'></i>&nbsp;&nbsp;" +
+				(window.LANG === "en" ? "RankusTalk" : "우리 단지 랭커스톡") +
+				"</div>"
 			);
+			var msg = window.LANG === "en" ? "Comments unavailable" : "랭커스톡을 불러오지 못했어요";
+			var $retryNode = typeof rrBuildRetryBar === "function"
+				? rrBuildRetryBar(msg, function () { read_comment("top"); })
+				: $("<button type='button' class='rr-retry-btn'></button>").text(msg).on("click", function (event) {
+					event.stopPropagation();
+					read_comment("top");
+				});
+			$("#comment_sample").empty().append($retryNode);
 		});
 
 	$("#commentWrapper").show();
