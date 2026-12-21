@@ -129,68 +129,80 @@
     }
   }
 
+  function setGrowthLoading(isLoading) {
+    var skel = document.getElementById("growthSkeleton");
+    var content = document.getElementById("growthContent");
+    if (skel) skel.hidden = !isLoading;
+    if (content) content.setAttribute("aria-busy", String(!!isLoading));
+  }
+
   async function loadAllData() {
+    setGrowthLoading(true);
     var updEl = document.getElementById("growthUpdatedText");
     if (updEl) updEl.textContent = "데이터 불러오는 중...";
 
-    var db = firebase.database();
-    var dateKeys = getKstDateKeys(state.days);
+    try {
+      var db = firebase.database();
+      var dateKeys = getKstDateKeys(state.days);
 
-    var r2Promise = fetchR2GrowthJson();
-    var dailyPromises = dateKeys.map(function (d) {
-      return db
-        .ref("AdminMetrics/daily/" + d)
+      var r2Promise = fetchR2GrowthJson();
+      var dailyPromises = dateKeys.map(function (d) {
+        return db
+          .ref("AdminMetrics/daily/" + d)
+          .once("value")
+          .then(function (snap) {
+            return [d, snap.val() || {}];
+          })
+          .catch(function () {
+            return [d, {}];
+          });
+      });
+      var usersPromise = db
+        .ref("users_moved")
         .once("value")
-        .then(function (snap) {
-          return [d, snap.val() || {}];
+        .then(function (s) {
+          return s.val() || {};
         })
         .catch(function () {
-          return [d, {}];
+          return {};
         });
-    });
-    var usersPromise = db
-      .ref("users_moved")
-      .once("value")
-      .then(function (s) {
-        return s.val() || {};
-      })
-      .catch(function () {
-        return {};
-      });
-    var withdrawnPromise = db
-      .ref("users_withdrawn")
-      .once("value")
-      .then(function (s) {
-        return s.val() || {};
-      })
-      .catch(function () {
-        return {};
-      });
+      var withdrawnPromise = db
+        .ref("users_withdrawn")
+        .once("value")
+        .then(function (s) {
+          return s.val() || {};
+        })
+        .catch(function () {
+          return {};
+        });
 
-    var results = await Promise.all([r2Promise, Promise.all(dailyPromises), usersPromise, withdrawnPromise]);
-    state.r2Data = results[0];
-    state.rtdbDaily = {};
-    results[1].forEach(function (pair) {
-      state.rtdbDaily[pair[0]] = pair[1];
-    });
-    state.usersMoved = results[2];
-    state.usersWithdrawn = results[3];
+      var results = await Promise.all([r2Promise, Promise.all(dailyPromises), usersPromise, withdrawnPromise]);
+      state.r2Data = results[0];
+      state.rtdbDaily = {};
+      results[1].forEach(function (pair) {
+        state.rtdbDaily[pair[0]] = pair[1];
+      });
+      state.usersMoved = results[2];
+      state.usersWithdrawn = results[3];
 
-    if (updEl) {
-      var r2Time = state.r2Data && state.r2Data.updated_at ? " · 배치 " + state.r2Data.updated_at : " · 배치 미실행";
-      var now = new Date();
-      updEl.textContent =
-        "조회 완료 (" +
-        state.days +
-        "일간 · " +
-        String(now.getHours()).padStart(2, "0") +
-        ":" +
-        String(now.getMinutes()).padStart(2, "0") +
-        r2Time +
-        ")";
+      if (updEl) {
+        var r2Time = state.r2Data && state.r2Data.updated_at ? " / 배치 " + state.r2Data.updated_at : " / 배치 미실행";
+        var now = new Date();
+        updEl.textContent =
+          "조회 완료 (" +
+          state.days +
+          "일간 / " +
+          String(now.getHours()).padStart(2, "0") +
+          ":" +
+          String(now.getMinutes()).padStart(2, "0") +
+          r2Time +
+          ")";
+      }
+
+      renderAll(dateKeys);
+    } finally {
+      setGrowthLoading(false);
     }
-
-    renderAll(dateKeys);
   }
 
   function renderStatusBadges() {

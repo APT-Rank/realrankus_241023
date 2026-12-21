@@ -229,7 +229,15 @@
       ` — 대시보드 상단 <strong>보안 규칙</strong>에서 <code>users_moved</code> 및 <code>users_withdrawn</code> 규칙을 확인해 주세요.`;
   }
 
+  function setMemberLoading(isLoading) {
+    const skel = document.getElementById("memberSkeleton");
+    const content = document.getElementById("memberContent");
+    if (skel) skel.hidden = !isLoading;
+    if (content) content.setAttribute("aria-busy", String(!!isLoading));
+  }
+
   function loadAllMembers() {
+    setMemberLoading(true);
     document.getElementById("lastLoadedText").textContent = "불러오는 중...";
     const errors = [];
 
@@ -255,6 +263,8 @@
       renderKpis();
       applyFilterAndRender();
       document.getElementById("lastLoadedText").textContent = "갱신: " + fmtDateTime(Date.now());
+    }).finally(() => {
+      setMemberLoading(false);
     });
   }
 

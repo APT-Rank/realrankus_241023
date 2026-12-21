@@ -236,9 +236,17 @@
       });
   }
 
+  function setCommentLoading(isLoading) {
+    var skel = document.getElementById("commentSkeleton");
+    var content = document.getElementById("commentContent");
+    if (skel) skel.hidden = !isLoading;
+    if (content) content.setAttribute("aria-busy", String(!!isLoading));
+  }
+
   function loadAllData() {
     if (state.loading) return;
     state.loading = true;
+    setCommentLoading(true);
     hideAlert();
 
     var refreshBtn = document.getElementById("btnRefreshComments");
@@ -459,6 +467,7 @@
       })
       .finally(function () {
         state.loading = false;
+        setCommentLoading(false);
         if (refreshBtn) refreshBtn.disabled = false;
       });
   }

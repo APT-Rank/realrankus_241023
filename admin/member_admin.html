@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261220_07" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261221_01" />
 
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
@@ -761,7 +761,26 @@
           </div>
         </aside>
 
-        <div class="dashboard-content member-content-stack">
+        <div class="dashboard-content member-content-stack" id="memberContent" aria-busy="true">
+          <div class="dashboard-skeleton" id="memberSkeleton" role="status" aria-live="polite">
+            <div class="skeleton-message">회원 데이터를 불러오는 중입니다...</div>
+            <div class="skeleton-kpis cols-3" aria-hidden="true">
+              <div class="skeleton-card"><span></span><span></span></div>
+              <div class="skeleton-card"><span></span><span></span></div>
+              <div class="skeleton-card"><span></span><span></span></div>
+              <div class="skeleton-card"><span></span><span></span></div>
+              <div class="skeleton-card"><span></span><span></span></div>
+              <div class="skeleton-card"><span></span><span></span></div>
+            </div>
+            <div class="skeleton-table" aria-hidden="true">
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+              <div class="skeleton-row"><span></span><span></span><span></span></div>
+            </div>
+          </div>
           <!-- 권한/읽기 오류 알림 배너 -->
           <div id="readErrorBanner" class="member-alert-banner"></div>
 
@@ -882,7 +901,7 @@
   <!-- 토스트 알림 -->
   <div class="member-toast" id="memberToast"></div>
 
-  <script src="./js/member_admin.js?v=20261220_04"></script>
+  <script src="./js/member_admin.js?v=20261221_01"></script>
 </body>
 
 </html>
