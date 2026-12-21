@@ -920,8 +920,8 @@
       list.map(function (r) {
         return (
           '<button type="button" class="ca-region-card" data-action="filter-region" data-region-id="' + escapeHtml(r.regionId) + '">' +
-            '<div class="ca-region-name">' + escapeHtml(r.regionName) + "</div>" +
-            '<div class="ca-region-id">' + escapeHtml(r.regionId) + "</div>" +
+            '<div class="ca-region-name" title="' + escapeHtml(r.regionName) + '">' + escapeHtml(r.regionName) + "</div>" +
+            '<div class="ca-region-id" title="' + escapeHtml(r.regionId) + '">' + escapeHtml(r.regionId) + "</div>" +
             '<div class="ca-region-counts">' +
               '<span class="ca-region-total num">댓글 ' + r.totalCount.toLocaleString() + "건</span>" +
               (r.todayCount > 0 ? '<span class="ca-region-today num">+' + r.todayCount + " 오늘</span>" : "") +

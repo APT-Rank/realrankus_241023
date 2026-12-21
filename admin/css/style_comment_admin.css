@@ -677,6 +677,8 @@
   gap: 8px;
   text-align: left;
   font-family: inherit;
+  min-width: 0;
+  overflow: hidden;
   transition: transform 0.13s ease, border-color 0.13s ease;
 }
 
@@ -689,12 +691,20 @@
   font-size: 14.5px;
   font-weight: 800;
   color: var(--text-primary);
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ca-region-id {
   font-size: 11px;
   color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ca-region-counts {
