@@ -176,6 +176,12 @@ html, body {
   letter-spacing: -0.02em;
   color: #ffffff;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
 }
 
 .brand-sub {
