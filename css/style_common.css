@@ -25,12 +25,25 @@ strong, b {
 }
 /* 2026-12-21: Offcanvas 로그인 사용자 이름 하단 보유 티켓 표시 및 안내 툴팁 */
 #offcanvasRight > .offcanvas-header {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
   row-gap: 8px;
+}
+#offcanvasRight > .offcanvas-header > #offcanvasRightLabel {
+  flex: 1 1 0;
+  min-width: 0;
+  word-break: keep-all;
+}
+#offcanvasRight > .offcanvas-header > .btn-close {
+  flex-shrink: 0;
 }
 .offcanvasTicketRow {
   position: relative;
   flex: 0 0 100%;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 7px;
