@@ -31,6 +31,8 @@
   var prevTotalCount = null;
   var suppressNextShareToast = false;
   var offcanvasTooltipBound = false;
+  var cachedMyReportsCount = null;
+  var cachedMyReportsUid = "";
   var tickTimer = null;
   var freeShareGrant = null; // { searchCode, areaKey, shareId } - 공유 링크 진입 비로그인 무료 1건 허용
 
@@ -493,6 +495,10 @@
       timerHtml,
       "</div>",
       "<div id='offcanvasProfileMyMenu' class='offcanvasProfileMyMenu'>",
+      "  <button type='button' id='offcanvasMyReports' class='optMenuBtn' data-menu='reports'>",
+      "    <span class='optMenuLeft'><i class='fa-solid fa-file-lines'></i><span>" + (en ? "Issued Reports" : "발행한 리포트") + "</span></span>",
+      "    <span id='offcanvasMyReportsCount' class='optMenuBadge" + (cachedMyReportsCount > 0 ? " is-has-items" : "") + "'>" + (cachedMyReportsCount !== null ? (en ? cachedMyReportsCount : cachedMyReportsCount + "개") : "-") + "</span>",
+      "  </button>",
       "  <button type='button' id='offcanvasMyFavorites' class='optMenuBtn' data-menu='favorites'>",
       "    <span class='optMenuLeft'><i class='fa-regular fa-star'></i><span>" + (en ? "Favorite Complexes" : "즐겨찾기 단지") + "</span></span>",
       "    <span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>",
@@ -512,6 +518,7 @@
     }
     sec.innerHTML = html;
 
+    var reportsBtn = document.getElementById("offcanvasMyReports");
     var favBtn = document.getElementById("offcanvasMyFavorites");
     var alertBtn = document.getElementById("offcanvasMyAlerts");
     var notifySoon = function (label) {
@@ -519,8 +526,83 @@
         toastr.info(label + " 기능은 곧 오픈 예정입니다.");
       }
     };
+    if (reportsBtn) {
+      reportsBtn.onclick = function () {
+        var profileEl = document.getElementById("offcanvasProfile");
+        if (profileEl && typeof bootstrap !== "undefined" && bootstrap.Offcanvas) {
+          var inst = bootstrap.Offcanvas.getInstance(profileEl);
+          if (inst) inst.hide();
+        }
+        if (typeof window.openMyReportsModal === "function" && document.getElementById("myReportsModal")) {
+          setTimeout(function () { window.openMyReportsModal(); }, 180);
+        } else if (typeof toastr !== "undefined") {
+          toastr.info(en ? "Open issued reports from the main page." : "메인 화면에서 발행한 리포트 보관함을 확인하실 수 있습니다.");
+        }
+      };
+    }
     if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
     if (alertBtn) alertBtn.onclick = function () { notifySoon(en ? "Alert Settings" : "알람 설정"); };
+
+    syncOffcanvasMyReportsCount();
+  }
+
+  // 2026-12-21: 발행한 리포트 개수 조회 (LocalStorage + Firebase RTDB user_reports/{uid} 병합)
+  function syncOffcanvasMyReportsCount(forceRefresh) {
+    var badgeEl = document.getElementById("offcanvasMyReportsCount");
+    var uid = getCurrentUid();
+    var en = isEnLang();
+    var applyCount = function (cnt) {
+      cachedMyReportsCount = cnt;
+      var el = document.getElementById("offcanvasMyReportsCount");
+      if (!el) return;
+      el.textContent = en ? String(cnt) : (cnt + "개");
+      el.classList.toggle("is-has-items", cnt > 0);
+    };
+
+    var map = Object.create(null);
+    try {
+      var localRaw = localStorage.getItem("realrankus_my_reports");
+      if (localRaw) {
+        var localList = JSON.parse(localRaw);
+        if (Array.isArray(localList)) {
+          for (var i = 0; i < localList.length; i++) {
+            var k = localList[i] && (localList[i].dbKey || localList[i].orderId);
+            if (k) map[k] = true;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (cachedMyReportsCount === null || forceRefresh) {
+      applyCount(Object.keys(map).length);
+    }
+
+    if (!uid) return;
+    if (!forceRefresh && cachedMyReportsUid === uid && cachedMyReportsCount !== null) {
+      applyCount(cachedMyReportsCount);
+      return;
+    }
+    cachedMyReportsUid = uid;
+
+    var rtdbRef = null;
+    try {
+      if (typeof requestReport_db !== "undefined" && requestReport_db.database) {
+        rtdbRef = requestReport_db.database().ref("user_reports/" + uid);
+      } else if (typeof firebase !== "undefined" && firebase.database) {
+        rtdbRef = firebase.database().ref("user_reports/" + uid);
+      }
+    } catch (e) {}
+
+    if (!rtdbRef) return;
+    rtdbRef.once("value").then(function (snap) {
+      if (snap && snap.exists() && snap.val()) {
+        var dbObj = snap.val();
+        Object.keys(dbObj).forEach(function (k) {
+          if (dbObj[k]) map[k] = true;
+        });
+      }
+      applyCount(Object.keys(map).length);
+    }).catch(function () {});
   }
 
   function detachListener() {

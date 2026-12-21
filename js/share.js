@@ -1961,7 +1961,8 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
   }
 
   offcanvas_html += `
-  <div id="offcanvas_menu">  
+  <div id="offcanvas_menu" class="offcanvasProfileBottom">
+    <div class="offcanvasProfileSectionTitle">${(typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'Account Info' : '계정 정보'}</div>
   `
 
   var displayName = ""
@@ -2078,15 +2079,36 @@ function setOffcanvasProfile(userID, userName, userEmail, userAge, userBirthday,
       <div class='offcanvas_info'>        
         <div class="offcanvas_sub_menu">
           <div class="offcanvas_sub_menu_description">${tSafe('ui.profile.provider', '로그인 제공')}</div>
-          <div class="offcanvas_sub_menu_title" style='display:grid; grid-template-columns:30px 1fr'>${displayProvider}</div>
+          <div class="offcanvas_sub_menu_title" style='display:grid; grid-template-columns:24px 1fr; align-items:center;'>${displayProvider}</div>
         </div>
       </div>
+      <button type="button" id="offcanvasProfileLogoutBtn" class="offcanvasProfileLogoutBtn">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>${(typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'Log out' : '로그아웃'}</span>
+      </button>
+    </div>
     `
 
   var profileTitleText = (typeof window.LANG !== 'undefined' && window.LANG === 'en') ? 'My Info' : '내 정보';
   $("#offcanvasProfile > .offcanvas-header > #offcanvasRightLabel").html("<span class='offcanvasBackTitle'><i class='fa-solid fa-arrow-left'></i><span>" + profileTitleText + "</span></span>")
   $("#offcanvasProfile > .offcanvas-body").html(offcanvas_html)
   $("#offcanvasProfile > .offcanvas-header").attr({ "data-bs-toggle": "offcanvas", "data-bs-target": "#offcanvasRight", "aria-controls": "offcanvasRight" })
+  $("#offcanvasProfileLogoutBtn").off("click").on("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      if (provider === "NAVER" && typeof naverLogin !== "undefined" && naverLogin && typeof naverLogin.logout === "function") {
+        naverLogin.logout();
+      } else if (provider === "KAKAO" && typeof kakaoLogout === "function") {
+        kakaoLogout();
+      }
+    } catch (err) {
+      console.warn("[profile logout] provider logout skipped:", err);
+    }
+    if (typeof setLogoutStatus === "function") {
+      setLogoutStatus(true);
+    }
+  });
   if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
     window.PredTicketManager.updateAllTicketBadges();
   }

@@ -2635,6 +2635,10 @@
     });
 
     $('#myReportsCountBadge').text(reportList.length + '개');
+    var $offReportCnt = $('#offcanvasMyReportsCount');
+    if ($offReportCnt.length) {
+      $offReportCnt.text(reportList.length + '개').toggleClass('is-has-items', reportList.length > 0);
+    }
 
     if (reportList.length === 0) {
       $container.html(`
