@@ -210,20 +210,30 @@ function getItemWithExpireTime(keyName) {
  * @param {string} provider - 소셜 로그인 제공자
  */
 function writeUserData(userID, name, email, age, birthday, birthyear, gender, mobile, nickname, provider) {
-	user_email = email;
+	function _isBlankVal(v) {
+		var s = String(v == null ? "" : v).trim().toLowerCase();
+		return !s || s === "-" || s === "null" || s === "undefined" || s === "none";
+	}
+	var safeEmail = String(email || "").trim();
+	var emailPrefix = safeEmail.indexOf("@") > 0 ? safeEmail.split("@")[0] : "";
+	var safeName = !_isBlankVal(name) ? String(name).trim() : (emailPrefix || "회원");
+	var safeNickname = !_isBlankVal(nickname) ? String(nickname).trim() : safeName;
+	var safeProvider = String(provider || "").trim().toUpperCase() || "NAVER";
+
+	user_email = safeEmail;
 	user_password = userID;
 
-	// DB 프로필 구조 세팅
+	// DB 프로필 구조 세팅 (닉네임/이름 공란·'-'·'null' 자동 보정)
 	user_profile_obj = {
-		user_name: name,
-		user_nick_name: nickname,
-		email: email,
-		age: age,
-		birthday: birthday,
-		birthyear: birthyear,
-		gender: gender,
-		mobile: mobile,
-		provider: provider,
+		user_name: safeName,
+		user_nick_name: safeNickname,
+		email: safeEmail,
+		age: age || "",
+		birthday: birthday || "",
+		birthyear: birthyear || "",
+		gender: gender || "",
+		mobile: mobile || "",
+		provider: safeProvider,
 		provider_uid: userID
 	};
 	// 기본 권한/차단/제한 등의 유저 상태 테이블 설정
@@ -238,20 +248,47 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 		accusing: ""
 	};
 
-	// 1단계: 기존 계정이 있는 경우 로그인 처리 시도
+	// 0단계: Apple OAuth 등 이미 Firebase Auth에 로그인된 계정은 signInWithEmailAndPassword를 거치지 않고 즉시 RTDB 프로필 저장
+	var curAuthUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+	if (curAuthUser && (safeProvider === "APPLE" || curAuthUser.uid === String(userID))) {
+		fb_uid = curAuthUser.uid;
+		temp_uid = curAuthUser.uid;
+		temp_email = curAuthUser.email || safeEmail || "";
+		if (!user_profile_obj.email && temp_email) {
+			user_profile_obj.email = temp_email;
+		}
+		window.localStorage.setItem("profile", JSON.stringify(user_profile_obj));
+
+		var oauthUserRef = firebase.database().ref('users_moved/' + fb_uid);
+		return oauthUserRef.child('status').get().then((stSnap) => {
+			var patch = { profile: user_profile_obj };
+			if (!stSnap.exists()) {
+				patch.status = user_status_obj;
+				if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('signup', safeProvider);
+			} else {
+				if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('login', safeProvider);
+			}
+			return oauthUserRef.update(patch);
+		}).catch(() => oauthUserRef.update({ profile: user_profile_obj })).finally(() => {
+			var redirect = setLogoutDest(pageName);
+			window.location.replace(redirect);
+		});
+	}
+
+	// 1단계: 기존 계정이 있는 경우 로그인 처리 시도 (Naver/Kakao)
 	firebase.auth().signInWithEmailAndPassword(user_email, user_password.toString())
 		.then((userCredential) => {
 			var user = userCredential.user;
 			fb_uid = user.uid;
 			temp_uid = user.uid;
-			temp_email = user.email || email || "";
+			temp_email = user.email || safeEmail || "";
 
 			// 2026-12-07: 기존 회원 재로그인 시 pred_ticket/status를 덮어쓰지 않도록 .set() 대신 .update() 사용 + 저장 완료 후 리다이렉트
 			const userObjString = JSON.stringify(user_profile_obj);
 			window.localStorage.setItem("profile", userObjString);
 
 			var userRef = firebase.database().ref('users_moved/' + fb_uid);
-			if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('login', provider);
+			if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('login', safeProvider);
 			return userRef.child('status').get().then((stSnap) => {
 				var patch = { profile: user_profile_obj };
 				if (!stSnap.exists()) {
@@ -272,13 +309,13 @@ function writeUserData(userID, name, email, age, birthday, birthyear, gender, mo
 					var user = userCredential.user;
 					fb_uid = user.uid;
 					temp_uid = user.uid;
-					temp_email = user.email || email || "";
+					temp_email = user.email || safeEmail || "";
 
 					const userObjString = JSON.stringify(user_profile_obj);
 					window.localStorage.setItem("profile", userObjString);
 
 					// 신규 노드 생성 및 저장 완료 후 리다이렉트
-					if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('signup', provider);
+					if (window.RRAnalytics) window.RRAnalytics.trackUserEvent('signup', safeProvider);
 					return firebase.database().ref('users_moved/' + fb_uid).update({
 						profile: user_profile_obj,
 						status: user_status_obj
