@@ -139,6 +139,18 @@ const SERVICE_CONFIG = {
     fallbackThumb: "/newsinfo/thumbnail_newsinfo.png",
     shortPrefix: "/n/",
   },
+  gli: {
+    originPath: "/index.html",
+    enOriginPath: "/en/index.html",
+    baseHref: "/",
+    enBaseHref: "/en/",
+    windowVar: "__SHARED_GLI__",
+    defaultTitle: "리얼랭커스 동별 저평가 아파트 찾기",
+    defaultDesc: "동별 아파트의 가치 대비 가격과 저평가 단지를 한눈에 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/g/",
+    enShortPrefix: "/en/g/",
+  },
 };
 
 function isMobileBrowserUA(ua) {
@@ -405,7 +417,7 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme|news)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme|news|gli)\/([a-zA-Z0-9]{5,12})\.jpg$/);
     if (request.method === "GET" && hubImgMatch) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
@@ -493,6 +505,11 @@ export default {
     const newsPage = url.pathname.match(/^\/n\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && newsPage) {
       return handleShortPage(request, env, "news", newsPage[1], false);
+    }
+
+    const gliPage = url.pathname.match(/^(\/en)?\/g\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && gliPage) {
+      return handleShortPage(request, env, "gli", gliPage[2], gliPage[1] === "/en");
     }
 
     // 3-b) 실거래가(/price?cpx=...) 동적 지역명 OG 타이틀 치환

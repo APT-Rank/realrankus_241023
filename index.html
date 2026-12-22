@@ -157,7 +157,7 @@
   <script defer src="./js/search.js?v=20261218_08" type="text/javascript"></script>
   <script defer src="./js/unfied_search.js?v=20261218_06" type="text/javascript"></script>
   <script defer src="./js/rearrange.js?v=20261218_06" type="text/javascript"></script>
-  <script defer src="./js/share.js?v=20261222_01" type="text/javascript"></script>
+  <script defer src="./js/share.js?v=20261223_01" type="text/javascript"></script>
   <script defer src="./js/request_report.js?v=20261221_04" type="text/javascript"></script>
   <script defer src="./js/report_generator_engine.js?v=20261221_14" type="text/javascript"></script>
   <script defer src="./js/weight_cal.js" type="text/javascript"></script>
@@ -172,7 +172,7 @@
   <script defer src="./js/distance.js?v=20260902" type="text/javascript"></script>
 
   <link href="./css/style_common.css?v=20261221_14" rel="stylesheet" />
-  <link href="./css/style.css?v=20261222_01" rel="stylesheet" />
+  <link href="./css/style.css?v=20261223_21" rel="stylesheet" />
   <link href="./css/price_prediction_modal.css?v=20261221_09" rel="stylesheet" />
   <link href="./css/ai_diagnosis_modal.css?v=20261222_01" rel="stylesheet" />
   <link href="./css/request_report_redesign.css?v=20261221_12" rel="stylesheet" />
@@ -614,29 +614,69 @@
   <!--화면 중앙 상단 고정 영역에 "그래프 보기" 버튼-->
   <div id="graphButtonContainer"
     style="position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 900">
-    <button id="graphButton" class="btn" onClick="showGraphChart()">동별 고·저평가 아파트 분석</button>
+    <button id="graphButton" class="btn" onClick="showGraphChart()">동별 저평가 아파트 찾기</button>
   </div>
 
   <!-- Graph Modal -->
   <div class="modal fade" id="graphModal" tabindex="-1" aria-labelledby="graphModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
       <div class="modal-content bg-dark">
-        <div class="modal-header border-0">
-          <h5 class="modal-title text-white" id="graphModalLabel">동별 고·저평가 아파트 분석</h5>
+        <div class="modal-header border-0 position-relative">
+          <div class="d-flex align-items-center flex-nowrap gap-2">
+            <h5 class="modal-title text-white mb-0" id="graphModalLabel">동별 저평가 아파트 찾기</h5>
+            <button type="button" class="gli-help-btn" id="gliHelpBtn" title="그래프 읽는 법" aria-label="그래프 읽는 법" aria-expanded="false" aria-controls="gliHelpTooltip">
+              <i class="fa-regular fa-circle-question"></i><span>그래프 읽는 법</span>
+            </button>
+          </div>
           <div class="ms-auto d-flex align-items-center">
-            <button type="button" class="btn btn-outline-light btn-sm me-2" id="gliDownloadBtn" title="이미지 다운로드">
-              <i class="fa-solid fa-download"></i>
+            <button type="button" class="btn btn-outline-light btn-sm me-2 rr-share-btn" id="gliShareBtn" title="공유하기" aria-label="공유하기">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm me-2" id="gliDownloadBtn" title="이미지 저장" aria-label="이미지 저장">
+              <i class="fa-solid fa-camera"></i>
             </button>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
+          <div id="gliHelpTooltip" class="gli-help-tooltip" role="tooltip" aria-hidden="true">
+            <div class="gli-help-tooltip-header">
+              <span class="gli-help-tooltip-title"><i class="fa-regular fa-circle-question me-1"></i>그래프 읽는 법</span>
+              <button type="button" class="gli-help-tooltip-close" id="gliHelpCloseBtn" aria-label="설명 닫기">&times;</button>
+            </div>
+            <div class="gli-help-tooltip-body">
+              <div class="gli-help-section">
+                <div class="gli-help-sec-title">1. 축의 의미</div>
+                <p><strong>가로축 (입지/가치 점수)</strong>: 오른쪽으로 갈수록 입지와 주거 가치가 높은 단지입니다.</p>
+                <p><strong>세로축 (단지 평균 평단가)</strong>: 위로 갈수록 평당 가격이 높은 단지입니다.</p>
+              </div>
+              <div class="gli-help-section">
+                <div class="gli-help-sec-title">2. 배경 구간 (가격 수준)</div>
+                <p><span class="gli-help-dot is-red"></span><strong>고평가 영역</strong>: 입지 가치 대비 가격이 높게 형성된 구간</p>
+                <p><span class="gli-help-dot is-grey"></span><strong>안정적 영역</strong>: 가치와 가격이 균형을 이루는 적정가 구간</p>
+                <p><span class="gli-help-dot is-blue"></span><strong>저평가 영역</strong>: 입지 가치 대비 가격이 낮아 가성비가 좋은 구간</p>
+              </div>
+              <div class="gli-help-section">
+                <div class="gli-help-sec-title">3. 기준선과 설명력(%)</div>
+                <p><span class="gli-help-dash is-grey"></span><strong>입지가치 기준선</strong>: 입지/가치 점수만으로 추정한 평균 가격선</p>
+                <p><span class="gli-help-dash is-red"></span><strong>건물가치 반영 기준선</strong>: 준공 연식 등 건물 가치까지 보정한 기준선</p>
+                <p class="gli-help-note">설명력(%)이 높을수록 기준선이 실제 시세를 정밀하게 설명한다는 뜻이며, 기준선 아래에 위치한 단지일수록 저평가 가능성이 높습니다.</p>
+              </div>
+              <div class="gli-help-section">
+                <div class="gli-help-sec-title">4. 점 색상 및 조작 팁</div>
+                <p>점 색상은 준공 연차(신축 5년 미만, 준신축 5~10년, 구축 10~25년, 노후 25년 이상)를 나타냅니다.</p>
+                <p class="gli-help-note">단지를 선택하면 평단가, 연차, 세대수를 볼 수 있으며, 마우스 휠이나 두 손가락으로 확대/이동할 수 있습니다.</p>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="modal-body bg-dark">
+          <div id="gliTop3Bar" class="gli-top3-bar" style="display: none;" data-html2canvas-ignore="true"></div>
           <div id="chartWrapper" class="bg-white p-3" style="position: relative;">
             <h5 id="gliChartTitle" class="text-center font-weight-bold" style="color: #000; font-size: 1.25rem;"></h5>
             <div id="gliChartContainer" style="position: relative; width: 100%; height: 650px;">
               <!-- Canvas and custom legend/watermark overlay will be rendered here -->
             </div>
           </div>
+          <div id="gliSelectedActionBar" class="gli-selected-action-bar" data-html2canvas-ignore="true"></div>
           <div id="dongSelectionMenu" class="mt-3 text-center">
             <!-- Grid of outline buttons will be rendered here -->
           </div>
@@ -903,14 +943,14 @@
   <script type="text/javascript" defer src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=kgh4ynr4a1"></script>
   <script defer src="./js/con_counter_js.js?v=20261213_01"></script>
   <script defer src="./js/share_hub_client.js?v=20261222_03"></script>
-  <script defer src="./js/analytics_tracker.js?v=20261218_01"></script>
+  <script defer src="./js/analytics_tracker.js?v=20261223_01"></script>
   <script defer src="./js/apple.js?v=20261218_01" type="text/javascript"></script>
   <script defer src="./js/login_260522.js?v=20261218_01" type="text/javascript"></script>
   <script defer src="./js/board.js?v=20261221_01" type="text/javascript"></script>
   <script defer src="./js/complex_compare.js?v=20261216_01" type="text/javascript"></script>
 
   <script src="./js/i18n.js?v=20260604"></script>
-  <script defer src="./js/gli_chart_renderer.js?v=20260614"></script>
+  <script defer src="./js/gli_chart_renderer.js?v=20261223_21"></script>
   <!-- 2026-11-08: #complex_visit_info 방문자 집계 복원 및 #baseModal 단지 입지분석 이미지 캡처 기능 반영 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
   <script defer src="./js/complex_detail_sections.js?v=20261209_1"></script>
   <script defer src="./js/radar_modal_view.js?v=20261222_01"></script>
@@ -920,7 +960,7 @@
   <script defer src="./js/app_update_prompt.js?v=20261222_03"></script>
   <script defer src="./js/price_prediction_modal.js?v=20261221_09"></script>
   <script defer src="./js/ai_diagnosis_modal.js?v=20261222_02" type="text/javascript"></script>
-  <script defer src="./js/app_main_lang.js?v=20261222_01"></script>
+  <script defer src="./js/app_main_lang.js?v=20261223_11"></script>
 </body>
 
 </html>

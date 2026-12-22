@@ -75,34 +75,36 @@
                         margin-right: 8px;
                     }
                     .gli-legend-circle {
-                        width: 10px;
-                        height: 10px;
+                        width: 11px;
+                        height: 11px;
                         border-radius: 50%;
-                        margin-right: 4px;
+                        margin-right: 5px;
                         margin-left: 4px;
-                        margin-top: 2px;
-                        border: 1.5px solid #1e272e;
+                        margin-top: 1px;
+                        border: 1.5px solid #ffffff;
+                        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.18);
                     }
                     .gli-chart-watermark {
                         position: absolute;
-                        bottom: 60px;
-                        right: 40px;
+                        bottom: 77px;
+                        right: 23px;
                         text-align: right;
-                        z-index: 10;
+                        z-index: 1;
                         pointer-events: none;
                         display: flex;
                         flex-direction: column;
                         align-items: flex-end;
+                        opacity: 0.85;
                     }
                     .gli-watermark-logo {
-                        height: 40px;
+                        height: 33px;
                         margin-bottom: 2px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                     }
                     .gli-watermark-text {
-                        font-size: 0.85em;
+                        font-size: 9.5px;
                         color: #777;
-                        line-height: 1.2;
+                        line-height: 1.15;
                     }
                     .gli-chart-legend-mobile {
                         display: flex;
@@ -143,15 +145,63 @@
                             margin-left: 0px;
                         }
                         .gli-chart-watermark {
-                            bottom: 20px;
-                            right: 8px;
+                            bottom: 53px;
+                            right: 20px;
+                            left: auto;
+                            align-items: flex-end;
+                            text-align: right;
                         }
                         .gli-watermark-logo {
-                            height: 20px;
+                            height: 24px;
                         }
                         .gli-watermark-text {
-                            font-size: 0.5em;
+                            font-size: 8px;
                         }
+                    }
+                    .gli-og-force-desktop {
+                        font-size: 16px !important;
+                        line-height: 1.4 !important;
+                        -webkit-text-size-adjust: 100% !important;
+                        text-size-adjust: 100% !important;
+                    }
+                    .gli-og-force-desktop .gli-chart-legend {
+                        font-size: 11px !important;
+                        line-height: 15px !important;
+                        padding: 6px 10px !important;
+                        gap: 6px 12px !important;
+                        justify-content: center !important;
+                    }
+                    .gli-og-force-desktop .gli-legend-color-box {
+                        width: 16px !important;
+                        height: 10px !important;
+                        margin-right: 4px !important;
+                        margin-top: 2px !important;
+                    }
+                    .gli-og-force-desktop .gli-legend-line {
+                        width: 16px !important;
+                        margin-right: 8px !important;
+                    }
+                    .gli-og-force-desktop .gli-legend-circle {
+                        width: 10px !important;
+                        height: 10px !important;
+                        margin-right: 4px !important;
+                        margin-left: 4px !important;
+                        margin-top: 2px !important;
+                    }
+                    .gli-og-force-desktop .gli-chart-watermark {
+                        bottom: 77px !important;
+                        right: 23px !important;
+                        left: auto !important;
+                        align-items: flex-end !important;
+                        text-align: right !important;
+                        opacity: 0.78 !important;
+                    }
+                    .gli-og-force-desktop .gli-watermark-logo {
+                        height: 33px !important;
+                    }
+                    .gli-og-force-desktop .gli-watermark-text {
+                        font-size: 9.5px !important;
+                        line-height: 11px !important;
                     }
                 `;
                 document.head.appendChild(style);
@@ -160,23 +210,35 @@
             // 기존 차트나 캔버스가 존재하면 제거 (중복 렌더링 방지)
             container.innerHTML = '';
 
-            // 모바일 감지
-            const isMobileView = window.innerWidth < 800;
+            // 모바일 감지 (forceDesktop 옵션 시 PC 웹 레이아웃 강제)
+            const isMobileView = options.forceDesktop ? false : (window.innerWidth < 800);
 
             // absolute 레이아웃을 위한 래퍼 생성
+            const hasFixedSize = !!(options.fixedWidth && options.fixedHeight);
             const wrapper = document.createElement('div');
             wrapper.style.position = 'relative';
-            wrapper.style.width = '100%';
-            if (isMobileView) {
-                wrapper.style.height = 'calc(100% - 90px)';
+            wrapper.style.width = hasFixedSize ? (options.fixedWidth + 'px') : '100%';
+            if (hasFixedSize) {
+                wrapper.style.height = options.fixedHeight + 'px';
+            } else if (isMobileView) {
+                wrapper.style.height = 'calc(100% - 76px)';
             } else {
-                wrapper.style.height = 'calc(100% - 60px)'; // 웹/데스크톱도 하단 범례 공간 확보
+                wrapper.style.height = 'calc(100% - 82px)'; // 범례 + 연차 필터 2단 영역 공간 확보
             }
             container.appendChild(wrapper);
 
             const canvas = document.createElement('canvas');
-            canvas.style.width = '100%';
-            canvas.style.height = '100%';
+            canvas.style.position = 'relative';
+            canvas.style.zIndex = '2';
+            if (hasFixedSize) {
+                canvas.width = options.fixedWidth;
+                canvas.height = options.fixedHeight;
+                canvas.style.width = options.fixedWidth + 'px';
+                canvas.style.height = options.fixedHeight + 'px';
+            } else {
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            }
             wrapper.appendChild(canvas);
 
             const ctx = canvas.getContext('2d');
@@ -190,12 +252,44 @@
             const xMinLimit = gliMin - gliPadding;
             const xMaxLimit = gliMax + gliPadding;
 
-            // 입주년차별 색상 정의
+            // 입주년차별 색상 정의 (1안 화이트 링 모던 도트 + 3안 파스텔 컬러 캡슐 칩)
             const ageStyles = {
-                "신축 (5년미만)": { color: "#ff0000", label: isEn ? "New (Under 5yr)" : "신축 (5년 미만)" },
-                "준신축 (5~10년)": { color: "#ff9900", label: isEn ? "Semi-New (5~10yr)" : "준신축 (5~10년)" },
-                "구축 (10~25년)": { color: "#0066cc", label: isEn ? "Established (10~25yr)" : "구축 (10~25년)" },
-                "노후 (25년이상)": { color: "#808080", label: isEn ? "Old (Over 25yr)" : "노후 (25년 이상)" }
+                "신축 (5년미만)": {
+                    color: "#ef4444",
+                    chipBg: "#fef2f2",
+                    chipBorder: "#ef4444",
+                    chipText: "#b91c1c",
+                    chipDot: "#ef4444",
+                    label: isEn ? "New (Under 5yr)" : "신축 (5년 미만)",
+                    shortLabel: isEn ? "New" : "신축"
+                },
+                "준신축 (5~10년)": {
+                    color: "#f59e0b",
+                    chipBg: "#fffbeb",
+                    chipBorder: "#f59e0b",
+                    chipText: "#b45309",
+                    chipDot: "#f59e0b",
+                    label: isEn ? "Semi-New (5~10yr)" : "준신축 (5~10년)",
+                    shortLabel: isEn ? "5~10yr" : "준신축"
+                },
+                "구축 (10~25년)": {
+                    color: "#2563eb",
+                    chipBg: "#eff6ff",
+                    chipBorder: "#2563eb",
+                    chipText: "#1d4ed8",
+                    chipDot: "#2563eb",
+                    label: isEn ? "Established (10~25yr)" : "구축 (10~25년)",
+                    shortLabel: isEn ? "10~25yr" : "구축"
+                },
+                "노후 (25년이상)": {
+                    color: "#64748b",
+                    chipBg: "#f1f5f9",
+                    chipBorder: "#64748b",
+                    chipText: "#334155",
+                    chipDot: "#64748b",
+                    label: isEn ? "Old (Over 25yr)" : "노후 (25년 이상)",
+                    shortLabel: isEn ? "25yr+" : "노후"
+                }
             };
 
             // 차트 Y축 범위 계산용 데이터 추출 (배경 채우기 및 축 제한용)
@@ -206,17 +300,53 @@
             const yMaxLimit = dataMax * 1.2;
 
             // 배경 영역을 그리기 위한 가상의 연장선 데이터 계산 (X축 한계 범위까지 직선 연장)
-            function extendLine(lineData) {
-                if (!lineData || lineData.length < 2) return [];
+            function getLineParams(lineData) {
+                if (!lineData || lineData.length < 2) return null;
                 const p1 = lineData[0];
                 const p2 = lineData[1];
-                const slope = (p2.price - p1.price) / (p2.gli - p1.gli);
+                const dx = p2.gli - p1.gli;
+                if (!dx) return { slope: 0, intercept: p1.price };
+                const slope = (p2.price - p1.price) / dx;
                 const intercept = p1.price - slope * p1.gli;
+                return { slope, intercept };
+            }
 
+            function evalLine(params, gli) {
+                if (!params) return null;
+                return params.slope * gli + params.intercept;
+            }
+
+            function extendLine(lineData) {
+                const params = getLineParams(lineData);
+                if (!params) return [];
                 return [
-                    { x: xMinLimit, y: slope * xMinLimit + intercept },
-                    { x: xMaxLimit, y: slope * xMaxLimit + intercept }
+                    { x: xMinLimit, y: evalLine(params, xMinLimit) },
+                    { x: xMaxLimit, y: evalLine(params, xMaxLimit) }
                 ];
+            }
+
+            const correctedParams = getLineParams(cb.corrected_trendline) || getLineParams(cb.simple_trendline);
+            const upperParams = getLineParams(cb.stable_zone_upper);
+            const lowerParams = getLineParams(cb.stable_zone_lower);
+
+            function computePointValuation(p) {
+                const fairPrice = evalLine(correctedParams, p.gli_score);
+                const upperPrice = evalLine(upperParams, p.gli_score);
+                const lowerPrice = evalLine(lowerParams, p.gli_score);
+                let gapPct = null;
+                if (fairPrice && fairPrice > 0) {
+                    gapPct = ((p.price_per_pyung - fairPrice) / fairPrice) * 100;
+                }
+                let zoneKey = 'stable';
+                if (lowerPrice !== null && p.price_per_pyung < lowerPrice) {
+                    zoneKey = 'undervalued';
+                } else if (upperPrice !== null && p.price_per_pyung > upperPrice) {
+                    zoneKey = 'overvalued';
+                } else if (gapPct !== null) {
+                    if (gapPct <= -3) zoneKey = 'undervalued';
+                    else if (gapPct >= 3) zoneKey = 'overvalued';
+                }
+                return { fairPrice, gapPct, zoneKey };
             }
 
             const extendedUpper = extendLine(cb.stable_zone_upper);
@@ -229,27 +359,40 @@
             ];
 
             // 입주년차별로 산점도 데이터 분류
+            const enrichedPoints = [];
             const scatterDatasets = Object.keys(ageStyles).map(key => {
                 const points = dongData.scatter_points
                     .filter(p => p.age_category === key)
-                    .map(p => ({
-                        x: p.gli_score,
-                        y: p.price_per_pyung,
-                        name: p.complex_name,
-                        age: p.construction_age,
-                        households: p.household_count,
-                        category: key
-                    }));
+                    .map(p => {
+                        const val = computePointValuation(p);
+                        const pt = {
+                            x: p.gli_score,
+                            y: p.price_per_pyung,
+                            name: p.complex_name,
+                            age: p.construction_age,
+                            households: p.household_count,
+                            category: key,
+                            fairPrice: val.fairPrice,
+                            gapPct: val.gapPct,
+                            zoneKey: val.zoneKey
+                        };
+                        enrichedPoints.push(pt);
+                        return pt;
+                    });
 
                 return {
                     label: ageStyles[key].label,
+                    ageKey: key,
                     type: 'scatter',
                     data: points,
                     backgroundColor: ageStyles[key].color,
-                    borderColor: '#1e272e',
-                    borderWidth: isMobileView ? 1 : 1.5,
-                    pointRadius: isMobileView ? 6 : 8,
-                    pointHoverRadius: isMobileView ? 10 : 10,
+                    borderColor: '#ffffff',
+                    borderWidth: isMobileView ? 1.8 : 2.2,
+                    pointRadius: isMobileView ? 6.5 : 8.5,
+                    pointHoverRadius: isMobileView ? 9.5 : 11,
+                    pointHitRadius: isMobileView ? 14 : 15,
+                    pointHoverBorderColor: '#ffffff',
+                    pointHoverBorderWidth: 2.5,
                     order: 1,
                     clip: true, // 확대/축소 시 차트 영역 밖의 점 클리핑
                     // 이 데이터셋에만 데이터레이블을 활성화하여 아파트 단지명을 위에 표기
@@ -271,12 +414,67 @@
                 };
             }).filter(ds => ds.data.length > 0); // 데이터가 존재하는 년차군만 범례에 표시
 
+            // 2026-12-23: 단지 점을 전체 랜덤 시간차로 등장시키기 위한 Fisher-Yates 셔플 인덱스 부여 (총 500ms)
+            const shuffledForAnim = enrichedPoints.slice();
+            for (let si = shuffledForAnim.length - 1; si > 0; si--) {
+                const sj = Math.floor(Math.random() * (si + 1));
+                const tmp = shuffledForAnim[si];
+                shuffledForAnim[si] = shuffledForAnim[sj];
+                shuffledForAnim[sj] = tmp;
+            }
+            shuffledForAnim.forEach((pt, idx) => { pt._animIdx = idx; });
+            const totalScatterCount = shuffledForAnim.length;
+
+            let initialPopAnimated = false;
+            if (!options.noAnimation) {
+                scatterDatasets.forEach(ds => {
+                    ds.animations = {
+                        x: {
+                            duration: function (ctx) {
+                                return ctx.mode === 'resetZoomFast' ? 400 : 0;
+                            }
+                        },
+                        y: {
+                            duration: function (ctx) {
+                                return ctx.mode === 'resetZoomFast' ? 400 : 0;
+                            }
+                        },
+                        radius: {
+                            from: function (ctx) {
+                                if (initialPopAnimated || ctx.type !== 'data' || ctx.mode !== 'default') return undefined;
+                                return 0;
+                            },
+                            duration: function (ctx) {
+                                if (initialPopAnimated || ctx.type !== 'data' || ctx.mode !== 'default') return 0;
+                                return 200;
+                            },
+                            easing: 'easeOutBack',
+                            delay: function (ctx) {
+                                if (initialPopAnimated || ctx.type !== 'data' || ctx.mode !== 'default') return 0;
+                                const denom = Math.max(1, totalScatterCount - 1);
+                                const animIdx = (ctx.raw && typeof ctx.raw._animIdx === 'number') ? ctx.raw._animIdx : ctx.dataIndex;
+                                return Math.round((animIdx / denom) * 300);
+                            }
+                        }
+                    };
+                });
+                setTimeout(function () { initialPopAnimated = true; }, 560);
+            }
+
             // 다국어 번역 레이블 정의
             const labelOvervalued = isEn ? 'Overvalued Zone' : '고평가 영역';
             const labelStable = isEn ? 'Stable Zone' : '안정적 영역';
             const labelUndervalued = isEn ? 'Undervalued Zone' : '저평가 영역';
-            const labelSimpleTrend = isEn ? 'GLI Trendline' : 'GLI 가치추세선';
-            const labelCorrectedTrend = isEn ? 'Building Value Corrected Trendline' : '건물가치보정추세선';
+            const labelSimpleTrend = isEn ? 'Location Value Baseline' : '입지가치 기준선';
+            const labelCorrectedTrend = isEn ? 'Building-Adjusted Baseline' : '건물가치 반영 기준선';
+            const r2Simple = Math.round(Math.pow(metrics.r_simple || 0, 2) * 100);
+            const r2Multi = Math.round(Math.pow(metrics.r_multi || 0, 2) * 100);
+            const simpleTrendFullLabel = isEn
+                ? `${labelSimpleTrend} (R² ${r2Simple}%)`
+                : `${labelSimpleTrend} (설명력 ${r2Simple}%)`;
+            const correctedTrendFullLabel = isEn
+                ? `${labelCorrectedTrend} (R² ${r2Multi}%)`
+                : `${labelCorrectedTrend} (설명력 ${r2Multi}%)`;
 
             // 전체 데이터셋 목록 구성
             const datasets = [
@@ -316,9 +514,9 @@
                     backgroundColor: 'rgba(195, 216, 255, 0.4)',
                     order: 12
                 },
-                // 4) GLI 단순 추세선
+                // 4) 입지가치 기준선
                 {
-                    label: `${labelSimpleTrend} (r = ${metrics.r_simple.toFixed(2)})`,
+                    label: simpleTrendFullLabel,
                     type: 'line',
                     data: extendedSimple,
                     borderColor: '#888888',
@@ -328,9 +526,9 @@
                     fill: false,
                     order: 7
                 },
-                // 5) 건물가치 보정 추세선
+                // 5) 건물가치 반영 기준선
                 {
-                    label: `${labelCorrectedTrend} (r = ${metrics.r_multi.toFixed(2)})`,
+                    label: correctedTrendFullLabel,
                     type: 'line',
                     data: extendedCorrected,
                     borderColor: '#d63031',
@@ -344,27 +542,104 @@
                 ...scatterDatasets
             ];
 
-            const xAxisTitle = isEn ? 'Value Score (GLI)' : '가치총점 (GLI)';
+            const xAxisTitle = isEn ? 'Location & Value Score' : '입지/가치 점수';
             const yAxisTitle = isEn ? 'Average Price per Pyung' : '단지 평균 평단가';
 
+            // 차트 내부 영역 직관 라벨 플러그인 (좌상단 고평가 / 우하단 저평가)
+            const zoneCornerLabelPlugin = {
+                id: 'gliZoneCornerLabels',
+                afterDraw: function (chart) {
+                    const area = chart.chartArea;
+                    if (!area) return;
+                    const c = chart.ctx;
+                    c.save();
+                    c.font = (isMobileView ? '700 10px ' : '700 12px ') + '"Pretendard Variable","Pretendard","Noto Sans KR",sans-serif';
+                    c.textBaseline = 'top';
+                    c.textAlign = 'left';
+                    c.fillStyle = 'rgba(185, 28, 28, 0.45)';
+                    c.fillText(isEn ? '▲ Overvalued' : '▲ 고평가', area.left + 10, area.top + 8);
+
+                    c.textBaseline = 'bottom';
+                    c.textAlign = 'right';
+                    c.fillStyle = 'rgba(29, 78, 216, 0.48)';
+                    c.fillText(isEn ? '▼ Undervalued' : '▼ 저평가', area.right - 10, area.bottom - 8);
+                    c.restore();
+                }
+            };
+
+            // 1안 화이트 링 모던 도트 은은한 드롭섀도우 플러그인
+            const scatterDotShadowPlugin = {
+                id: 'gliScatterDotShadow',
+                beforeDatasetDraw: function (chart, args) {
+                    const ds = chart.data.datasets[args.index];
+                    if (ds && ds.type === 'scatter') {
+                        const c = chart.ctx;
+                        c.save();
+                        c.shadowColor = 'rgba(15, 23, 42, 0.24)';
+                        c.shadowBlur = 4;
+                        c.shadowOffsetX = 0;
+                        c.shadowOffsetY = 1.5;
+                    }
+                },
+                afterDatasetDraw: function (chart, args) {
+                    const ds = chart.data.datasets[args.index];
+                    if (ds && ds.type === 'scatter') {
+                        chart.ctx.restore();
+                    }
+                }
+            };
+
             // 차트 객체 초기화 및 렌더링
-            const chartPlugins = [];
+            const chartPlugins = [zoneCornerLabelPlugin, scatterDotShadowPlugin];
             if (typeof ChartDataLabels !== 'undefined') {
                 chartPlugins.push(ChartDataLabels);
             }
             if (typeof ChartZoom !== 'undefined') {
                 chartPlugins.push(ChartZoom);
             }
-            new window.Chart(ctx, {
+
+            let resetZoomBtn = null;
+            function updateResetZoomBtnVisibility(chart) {
+                if (!resetZoomBtn || !chart) return;
+                let isZoomed = false;
+                try {
+                    if (typeof chart.isZoomedOrPanned === 'function') {
+                        isZoomed = chart.isZoomedOrPanned();
+                    } else if (typeof chart.getZoomLevel === 'function') {
+                        isZoomed = chart.getZoomLevel() > 1.01;
+                    }
+                } catch (_) {}
+                resetZoomBtn.style.display = isZoomed ? 'inline-flex' : 'none';
+            }
+
+            const chartInstance = new window.Chart(ctx, {
                 plugins: chartPlugins,
                 data: {
                     datasets: datasets
                 },
                 options: {
-                    responsive: true,
+                    responsive: !hasFixedSize,
                     maintainAspectRatio: false,
+                    devicePixelRatio: options.devicePixelRatio || undefined,
                     animation: {
-                        duration: 800
+                        duration: 0
+                    },
+                    transitions: {
+                        resetZoomFast: {
+                            animation: {
+                                duration: 400
+                            }
+                        }
+                    },
+                    onClick: function (evt, elements, chart) {
+                        if (!elements || elements.length === 0) return;
+                        const first = elements[0];
+                        const ds = chart.data.datasets[first.datasetIndex];
+                        if (!ds || ds.type !== 'scatter') return;
+                        const raw = ds.data[first.index];
+                        if (raw && typeof options.onSelectComplex === 'function') {
+                            options.onSelectComplex(raw);
+                        }
                     },
                     scales: {
                         x: {
@@ -451,15 +726,29 @@
                                 label: function (context) {
                                     const raw = context.raw;
                                     if (raw && raw.name) {
-                                        //raw.y의 소수점 제거하여 천 단위 구분 쉼표 추가 후 'k/py' 또는 '만원/평' 단위로 표시
-                                        py_price = Math.round(raw.y).toLocaleString() + (isEn ? 'k/py' : '만원/평');
-                                        return [
-                                            isEn ? ` ${raw.name}` : ` ${raw.name}`,
-                                            ` ${py_price}`,
-                                            //isEn ? ` Score (GLI): ${raw.x.toFixed(2)} pts` : ` 입지점수(GLI): ${raw.x.toFixed(2)}점`,
+                                        const py_price = Math.round(raw.y).toLocaleString() + (isEn ? 'k/py' : '만원/평');
+                                        const linesOut = [
+                                            ` ${raw.name}`,
+                                            ` ${py_price}`
+                                        ];
+                                        if (typeof raw.gapPct === 'number' && isFinite(raw.gapPct)) {
+                                            const sign = raw.gapPct > 0 ? '+' : '';
+                                            const zoneLabel = raw.zoneKey === 'undervalued'
+                                                ? (isEn ? 'Undervalued' : '저평가')
+                                                : (raw.zoneKey === 'overvalued'
+                                                    ? (isEn ? 'Overvalued' : '고평가')
+                                                    : (isEn ? 'Fair' : '적정'));
+                                            linesOut.push(
+                                                isEn
+                                                    ? ` vs. Fair: ${sign}${raw.gapPct.toFixed(1)}% (${zoneLabel})`
+                                                    : ` 적정가 대비 ${sign}${raw.gapPct.toFixed(1)}% (${zoneLabel})`
+                                            );
+                                        }
+                                        linesOut.push(
                                             isEn ? ` Built ${raw.age} yrs` : ` ${raw.age}년차`,
                                             isEn ? ` ${raw.households.toLocaleString()} units` : ` ${raw.households.toLocaleString()}세대`
-                                        ];
+                                        );
+                                        return linesOut;
                                     }
                                     return null; // 영역 경계선의 툴팁은 숨김
                                 }
@@ -470,11 +759,17 @@
                             zoom: {
                                 wheel: { enabled: true },
                                 pinch: { enabled: true },
-                                mode: 'xy'
+                                mode: 'xy',
+                                onZoomComplete: function ({ chart }) {
+                                    updateResetZoomBtnVisibility(chart);
+                                }
                             },
                             pan: {
                                 enabled: true,
-                                mode: 'xy'
+                                mode: 'xy',
+                                onPanComplete: function ({ chart }) {
+                                    updateResetZoomBtnVisibility(chart);
+                                }
                             },
                             limits: {
                                 x: { min: xMinLimit, max: xMaxLimit },
@@ -484,6 +779,26 @@
                     }
                 }
             });
+
+            // 줌 초기화 버튼 (인터랙티브 모드 전용, 캡처 제외 - 그래프 우측 상단 배치)
+            if (!options.forceDesktop) {
+                const resetHost = container.closest('#chartWrapper') || wrapper;
+                const oldResetBtn = resetHost.querySelector('.gli-zoom-reset-btn');
+                if (oldResetBtn && oldResetBtn.parentNode) oldResetBtn.parentNode.removeChild(oldResetBtn);
+                resetZoomBtn = document.createElement('button');
+                resetZoomBtn.type = 'button';
+                resetZoomBtn.className = 'gli-zoom-reset-btn';
+                resetZoomBtn.setAttribute('data-html2canvas-ignore', 'true');
+                resetZoomBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>' + (isEn ? 'Reset' : '초기화') + '</span>';
+                resetZoomBtn.style.display = 'none';
+                resetZoomBtn.addEventListener('click', function () {
+                    if (typeof chartInstance.resetZoom === 'function') {
+                        chartInstance.resetZoom('resetZoomFast');
+                    }
+                    resetZoomBtn.style.display = 'none';
+                });
+                resetHost.appendChild(resetZoomBtn);
+            }
 
             // 1. 프리미엄 커스텀 HTML 레전드 렌더링
             const legendDiv = document.createElement('div');
@@ -500,39 +815,108 @@
                 item.className = 'gli-legend-item';
                 item.innerHTML = `<div class="gli-legend-color-box" style="background-color: ${z.color}; border: 1px solid rgba(0,0,0,0.15);"></div><span>${z.label}</span>`;
                 legendDiv.appendChild(item);
-                //모바일인 경우 영역과 추세선 사이에 줄바꿈 추가, 그렇지 않으면 줄바꿈 없이 한 줄로 표시
-                if (isMobileView) {
-                    const br = document.createElement('br');
-                    legendDiv.appendChild(br); // 영역과 추세선 사이에 줄바꿈 추가
-                }
             });
 
-            // 추세선 목록
+            // 기준선 목록
             const lines = [
-                { color: '#888888', label: `${labelSimpleTrend} (r = ${metrics.r_simple.toFixed(2)})` },
-                { color: '#d63031', label: `${labelCorrectedTrend} (r = ${metrics.r_multi.toFixed(2)})` }
+                { color: '#888888', label: simpleTrendFullLabel },
+                { color: '#d63031', label: correctedTrendFullLabel }
             ];
             lines.forEach(l => {
                 const item = document.createElement('div');
                 item.className = 'gli-legend-item';
                 item.innerHTML = `<div class="gli-legend-line" style="border-top-color: ${l.color};"></div><span>${l.label}</span>`;
                 legendDiv.appendChild(item);
-                if (isMobileView) {
-                    const br = document.createElement('br');
-                    legendDiv.appendChild(br); // 추세선과 준공 년차 사이에 줄바꿈 추가
-                }
             });
 
-            // 준공 년차 목록
+            // 준공 년차 목록 (인터랙티브 모드에서는 별도 구분된 연차 필터 버튼 그룹으로 렌더링)
+            const legendToggleMap = {};
+            let ageTargetContainer = legendDiv;
+            if (!options.forceDesktop) {
+                const filterGroup = document.createElement('div');
+                filterGroup.className = 'gli-age-filter-group';
+                legendDiv.appendChild(filterGroup);
+                ageTargetContainer = filterGroup;
+            }
+
             Object.keys(ageStyles).forEach(key => {
                 const style = ageStyles[key];
-                const item = document.createElement('div');
+                const dsIndex = datasets.findIndex(ds => ds.ageKey === key);
+                const item = document.createElement(options.forceDesktop ? 'div' : 'button');
+                if (!options.forceDesktop) {
+                    item.type = 'button';
+                }
                 item.className = 'gli-legend-item';
-                item.innerHTML = `<div class="gli-legend-circle" style="background-color: ${style.color};"></div><span>${style.label}</span>`;
-                legendDiv.appendChild(item);
+                if (!options.forceDesktop && dsIndex !== -1) {
+                    item.classList.add('gli-legend-toggle');
+                    item.setAttribute('aria-pressed', 'true');
+                    item.title = isEn ? 'Click to toggle filter' : '클릭하여 표시/숨김';
+                    const toggleFn = function () {
+                        const visible = chartInstance.isDatasetVisible(dsIndex);
+                        chartInstance.setDatasetVisibility(dsIndex, !visible);
+                        chartInstance.update('none');
+                        item.classList.toggle('is-dimmed', visible);
+                        item.setAttribute('aria-pressed', visible ? 'false' : 'true');
+                    };
+                    item.addEventListener('click', toggleFn);
+                    legendToggleMap[key] = { dsIndex: dsIndex, itemEl: item };
+                } else if (!options.forceDesktop && dsIndex === -1) {
+                    item.classList.add('gli-legend-toggle', 'is-empty');
+                    item.disabled = true;
+                }
+                if (!options.forceDesktop) {
+                    item.style.setProperty('--gli-chip-bg', style.chipBg);
+                    item.style.setProperty('--gli-chip-border', style.chipBorder);
+                    item.style.setProperty('--gli-chip-text', style.chipText);
+                }
+                const dotColor = (!options.forceDesktop && style.chipDot) ? style.chipDot : style.color;
+                const displayLabel = (isMobileView && !options.forceDesktop && style.shortLabel) ? style.shortLabel : style.label;
+                item.innerHTML = `<div class="gli-legend-circle" style="background-color: ${dotColor};"></div><span>${displayLabel}</span>`;
+                ageTargetContainer.appendChild(item);
             });
 
             container.appendChild(legendDiv);
+
+            // 특정 단지를 차트에서 강조하고 툴팁을 여는 헬퍼
+            function highlightComplexByName(complexName) {
+                if (!complexName) return null;
+                for (let di = 0; di < datasets.length; di++) {
+                    const ds = datasets[di];
+                    if (ds.type !== 'scatter' || !Array.isArray(ds.data)) continue;
+                    const pi = ds.data.findIndex(pt => pt.name === complexName);
+                    if (pi !== -1) {
+                        // 숨겨져 있던 연차군이면 자동으로 다시 표시
+                        if (!chartInstance.isDatasetVisible(di)) {
+                            chartInstance.setDatasetVisibility(di, true);
+                            if (ds.ageKey && legendToggleMap[ds.ageKey]) {
+                                legendToggleMap[ds.ageKey].itemEl.classList.remove('is-dimmed');
+                            }
+                        }
+                        if (typeof chartInstance.isZoomedOrPanned === 'function' && chartInstance.isZoomedOrPanned()) {
+                            try { chartInstance.resetZoom('resetZoomFast'); } catch (_) {}
+                            if (resetZoomBtn) resetZoomBtn.style.display = 'none';
+                        }
+                        const active = [{ datasetIndex: di, index: pi }];
+                        chartInstance.setActiveElements(active);
+                        if (chartInstance.tooltip && typeof chartInstance.tooltip.setActiveElements === 'function') {
+                            chartInstance.tooltip.setActiveElements(active, { x: 0, y: 0 });
+                        }
+                        chartInstance.update('none');
+                        const pt = ds.data[pi];
+                        if (typeof options.onSelectComplex === 'function') {
+                            options.onSelectComplex(pt);
+                        }
+                        return pt;
+                    }
+                }
+                return null;
+            }
+
+            // 저평가 TOP 3 계산 (gapPct 오름차순)
+            const topUndervalued = enrichedPoints
+                .filter(pt => typeof pt.gapPct === 'number' && isFinite(pt.gapPct))
+                .sort((a, b) => a.gapPct - b.gapPct)
+                .slice(0, 3);
 
             // 2. 워터마크 렌더링
             const watermarkDiv = document.createElement('div');
@@ -552,6 +936,13 @@
                 <div class="gli-watermark-text">${formattedDate}</div>
             `;
             wrapper.appendChild(watermarkDiv);
+
+            if (typeof options.onRendered === 'function') {
+                options.onRendered(chartInstance, {
+                    topUndervalued: topUndervalued,
+                    highlightComplex: highlightComplexByName
+                });
+            }
         });
     };
 
@@ -631,6 +1022,204 @@
                 alert('이미지 다운로드에 실패했습니다.');
             });
         }, 150);
+    };
+
+    /**
+     * 1200x630 OG 썸네일(JPEG Blob)을 생성하여 반환합니다.
+     * - options.dongData가 전달되면 모바일/웹 환경과 무관하게 PC 웹 규격(1120px 와이드) 오프스크린 컨테이너에
+     *   동일하게 렌더링한 뒤 캡처하여 모바일에서도 웹과 100% 동일한 썸네일을 생성합니다.
+     * - R2 업로드 제한(650KB) 이하로 자동 품질 조정
+     * @param {string} wrapperId - 폴백 캡처 래퍼 요소 ID (기본: 'chartWrapper')
+     * @param {object} [options] - { dongData, titleText, isEn }
+     * @returns {Promise<Blob|null>}
+     */
+    GLIChartRenderer.captureShareThumbnailBlob = function (wrapperId, options) {
+        options = options || {};
+        return new Promise(function (resolve) {
+            if (typeof html2canvas === 'undefined') {
+                resolve(null);
+                return;
+            }
+
+            function encodeOgBlob(ogCanvas, qualities, idx) {
+                if (idx >= qualities.length) {
+                    resolve(null);
+                    return;
+                }
+                ogCanvas.toBlob(function (blob) {
+                    if (!blob) {
+                        resolve(null);
+                        return;
+                    }
+                    if (blob.size <= 600 * 1024 || idx === qualities.length - 1) {
+                        resolve(blob);
+                    } else {
+                        encodeOgBlob(ogCanvas, qualities, idx + 1);
+                    }
+                }, 'image/jpeg', qualities[idx]);
+            }
+
+            function compositeToOg(capturedCanvas) {
+                const W = 1200;
+                const H = 630;
+                const pad = 12;
+                const ogCanvas = document.createElement('canvas');
+                ogCanvas.width = W;
+                ogCanvas.height = H;
+                const ctx = ogCanvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = '#E43B46';
+                ctx.fillRect(0, 0, W, 5);
+
+                const availW = W - pad * 2;
+                const availH = H - pad * 2 - 5;
+                const srcW = capturedCanvas.width || 1;
+                const srcH = capturedCanvas.height || 1;
+                const ratio = Math.min(availW / srcW, availH / srcH);
+                const drawW = Math.round(srcW * ratio);
+                const drawH = Math.round(srcH * ratio);
+                const dx = Math.round((W - drawW) / 2);
+                const dy = Math.round(5 + pad + (availH - drawH) / 2);
+
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(capturedCanvas, dx, dy, drawW, drawH);
+
+                encodeOgBlob(ogCanvas, [0.88, 0.80, 0.72, 0.62], 0);
+            }
+
+            // 1) PC 웹 규격 통일 오프스크린 렌더링 경로 (모바일/PC 100% 픽셀 동일 썸네일 보장)
+            if (options.dongData) {
+                const tempHost = document.createElement('div');
+                tempHost.className = 'gli-og-force-desktop';
+                tempHost.style.cssText =
+                    'position:absolute;left:-99999px;top:0;width:1120px;background:#ffffff;' +
+                    'padding:14px 18px 10px;box-sizing:border-box;z-index:-1;pointer-events:none;' +
+                    'font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%;text-size-adjust:100%;' +
+                    'font-family:"Pretendard Variable","Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;';
+
+                const titleEl = document.createElement('h5');
+                titleEl.textContent = options.titleText || (document.getElementById('gliChartTitle') ? document.getElementById('gliChartTitle').textContent : '');
+                titleEl.style.cssText = 'text-align:center;font-weight:700;color:#000000;font-size:20px;line-height:26px;margin:0 0 8px 0;';
+                tempHost.appendChild(titleEl);
+
+                const tempChartId = 'gliOgTempContainer_' + Date.now();
+                const tempChartDiv = document.createElement('div');
+                tempChartDiv.id = tempChartId;
+                tempChartDiv.style.cssText = 'position:relative;width:1084px;';
+                tempHost.appendChild(tempChartDiv);
+
+                document.body.appendChild(tempHost);
+
+                let tempChartInstance = null;
+                function cleanupOffscreen() {
+                    try {
+                        if (tempChartInstance && typeof tempChartInstance.destroy === 'function') {
+                            tempChartInstance.destroy();
+                        }
+                    } catch (_) {}
+                    try {
+                        if (tempHost.parentNode) tempHost.parentNode.removeChild(tempHost);
+                    } catch (_) {}
+                }
+
+                GLIChartRenderer.render(tempChartId, options.dongData, {
+                    isEn: !!options.isEn,
+                    forceDesktop: true,
+                    noAnimation: true,
+                    fixedWidth: 1084,
+                    fixedHeight: 472,
+                    devicePixelRatio: 2,
+                    onRendered: function (chartInst) {
+                        tempChartInstance = chartInst;
+                        const imgEl = tempHost.querySelector('img');
+                        const waitImg = (imgEl && !imgEl.complete)
+                            ? new Promise(function (imgDone) {
+                                var settled = false;
+                                var done = function () { if (!settled) { settled = true; imgDone(); } };
+                                imgEl.addEventListener('load', done, { once: true });
+                                imgEl.addEventListener('error', done, { once: true });
+                                setTimeout(done, 600);
+                            })
+                            : Promise.resolve();
+
+                        waitImg.then(function () {
+                            setTimeout(function () {
+                                html2canvas(tempHost, {
+                                    useCORS: true,
+                                    allowTaint: true,
+                                    backgroundColor: '#ffffff',
+                                    scale: 1.5,
+                                    width: 1120,
+                                    scrollX: 0,
+                                    scrollY: 0,
+                                    windowWidth: 1440,
+                                    windowHeight: 900
+                                }).then(function (capturedCanvas) {
+                                    cleanupOffscreen();
+                                    compositeToOg(capturedCanvas);
+                                }).catch(function (err) {
+                                    cleanupOffscreen();
+                                    console.error('[GLI] 오프스크린 썸네일 생성 실패:', err);
+                                    resolve(null);
+                                });
+                            }, 120);
+                        });
+                    }
+                });
+                return;
+            }
+
+            // 2) 폴백: 기존 #chartWrapper 직접 캡처
+            const wrapper = document.getElementById(wrapperId || 'chartWrapper');
+            if (!wrapper) {
+                resolve(null);
+                return;
+            }
+
+            const targetWidth = 1200;
+            const currentWidth = wrapper.offsetWidth || 360;
+            const dynamicScale = Math.min(3.5, Math.max(1.8, targetWidth / currentWidth));
+
+            const gliChartContainer = wrapper.querySelector('#gliChartContainer');
+            const chartCanvas = gliChartContainer ? gliChartContainer.querySelector('canvas') : null;
+            const chart = (chartCanvas && window.Chart && typeof window.Chart.getChart === 'function')
+                ? window.Chart.getChart(chartCanvas)
+                : null;
+            const originalDPR = chart ? (chart.options.devicePixelRatio || window.devicePixelRatio || 1) : 1;
+
+            if (chart) {
+                chart.options.devicePixelRatio = Math.max(window.devicePixelRatio || 1, 2);
+                chart.resize();
+                chart.update('none');
+            }
+
+            function restoreChart() {
+                if (chart) {
+                    chart.options.devicePixelRatio = originalDPR;
+                    chart.resize();
+                    chart.update('none');
+                }
+            }
+
+            setTimeout(function () {
+                html2canvas(wrapper, {
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    scale: dynamicScale
+                }).then(function (capturedCanvas) {
+                    restoreChart();
+                    compositeToOg(capturedCanvas);
+                }).catch(function (err) {
+                    restoreChart();
+                    console.error('[GLI] 썸네일 생성 실패:', err);
+                    resolve(null);
+                });
+            }, 120);
+        });
     };
 
     // 전역 변수로 노출

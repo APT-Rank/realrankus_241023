@@ -309,7 +309,7 @@
           var ownHost = (window.location && window.location.hostname || "").toLowerCase();
           var isExternalRef = refHost && refHost !== ownHost && refHost.indexOf("realrankus.com") === -1;
 
-          if (window.__SHARED_COMPARE__ || window.__SHARED_REALPLANNER__ || window.__SHARED_RADAR__ || window.__SHARED_FLY3D__ || window.__SHARED_PRED__ || window.__SHARED_FLOORPLAN__ || window.__SHARED_BIZ__ || window.__SHARED_CITYCLASS__ || window.__SHARED_THEME__ || window.__SHARED_NEWS__) {
+          if (window.__SHARED_COMPARE__ || window.__SHARED_REALPLANNER__ || window.__SHARED_RADAR__ || window.__SHARED_FLY3D__ || window.__SHARED_PRED__ || window.__SHARED_FLOORPLAN__ || window.__SHARED_BIZ__ || window.__SHARED_CITYCLASS__ || window.__SHARED_THEME__ || window.__SHARED_NEWS__ || window.__SHARED_GLI__) {
             acqChannel = "share_link";
           } else if (utmSrc.indexOf("kakao") >= 0 || refHost.indexOf("kakao") >= 0 || envKey === "inapp_kakao") {
             acqChannel = "kakao";
@@ -380,6 +380,7 @@
           sharedType = window.__SHARED_CITYCLASS__.type || (window.__SHARED_CITYCLASS__.mode === "treemap" ? "treemap" : (window.__SHARED_CITYCLASS__.mode === "summary" ? "classsummary" : "cityclass"));
           sharedId = window.__SHARED_CITYCLASS__.id || "1";
         }
+        else if (window.__SHARED_GLI__) { sharedType = "gli"; sharedId = window.__SHARED_GLI__.id || "1"; }
         if (sharedType) {
           var svKey = "rr_sv_" + sharedType + "_" + sharedId;
           if (!sessionStorage.getItem(svKey)) {

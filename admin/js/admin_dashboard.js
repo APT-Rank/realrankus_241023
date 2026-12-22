@@ -154,6 +154,7 @@
     cityclass_short: "CityClass 급지지도 공유",
     treemap_short: "CityClass 시총MAP 공유",
     classsummary_short: "CityClass 급지요약 공유",
+    gli_short: "고/저평가 분석 공유",
     talk_kakao: "단지톡 카카오 공유",
     talk_copy: "단지톡 링크 복사",
     kakao: "카카오톡 공유",
@@ -2124,6 +2125,7 @@
       { key: "cityclass", label: "CityClass", channels: ["cityclass_short"], visitKey: "cityclass" },
       { key: "treemap", label: "시총MAP", channels: ["treemap_short"], visitKey: "treemap" },
       { key: "classsummary", label: "급지요약", channels: ["classsummary_short"], visitKey: "classsummary" },
+      { key: "gli", label: "고/저평가 분석", channels: ["gli_short"], visitKey: "gli" },
     ];
     const svcSharesTotal = VIRAL_SERVICE_DEFS.reduce((acc, def) => {
       const sc = def.channels.reduce((s, ch) => s + (Number(cur.shareChannelTotals[ch]) || 0), 0);

@@ -406,14 +406,38 @@ $(document).ready(function () {
 
   if (urlParams.has("reg")) {
     selectedRegion = urlParams.get("reg");
+  } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.reg) {
+    selectedRegion = String(window.__SHARED_GLI__.reg);
   } else if (lastRegion != null) {
     selectedRegion = lastRegion;
   }
 
   if (urlParams.has("sub")) {
     selectedSubRegion = urlParams.get("sub");
+  } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.sub) {
+    selectedSubRegion = String(window.__SHARED_GLI__.sub);
   } else if (lastSubRegion != null) {
     selectedSubRegion = lastSubRegion;
+  }
+
+  // 2026-12-23: 동별 고/저평가 아파트 분석 단축 공유 링크(/g/{id} -> window.__SHARED_GLI__) 또는 ?gliDong= 딥링크 예약
+  if (!window._sharedGliHandled) {
+    var spGli = (window.__SHARED_GLI__ && (window.__SHARED_GLI__.sub || window.__SHARED_GLI__.dong)) ? window.__SHARED_GLI__ : null;
+    if (!spGli && urlParams.has("gliDong")) {
+      spGli = {
+        reg: urlParams.get("reg") || selectedRegion,
+        sub: urlParams.get("sub") || selectedSubRegion,
+        dong: urlParams.get("gliDong") || ""
+      };
+    }
+    if (spGli) {
+      window._sharedGliHandled = true;
+      window.__pendingShortGli = {
+        reg: String(spGli.reg || selectedRegion || ""),
+        sub: String(spGli.sub || selectedSubRegion || ""),
+        dong: String(spGli.dong || "")
+      };
+    }
   }
 
   if (urlParams.has("mon")) {
@@ -2697,6 +2721,10 @@ function updateTable(month, region) {
       if (pendingShortPred) {
         window.__pendingShortPred = null;
       }
+      var pendingShortGli = window.__pendingShortGli || null;
+      if (pendingShortGli) {
+        window.__pendingShortGli = null;
+      }
       if (!openedDetailFromMarker && !pendingShortPred) {
         $("#pageLoadingBack").remove();
       }
@@ -2704,6 +2732,13 @@ function updateTable(month, region) {
       notifyNativeAppReady();
       if (typeof window.rrScheduleAdjacentRegionPrefetch === "function") {
         window.rrScheduleAdjacentRegionPrefetch(month, region);
+      }
+
+      // 2026-12-23: 동별 고/저평가 아파트 분석 단축 공유 링크 진입 시 해당 동 차트 모달 자동 표시
+      if (pendingShortGli && typeof showGraphChart === "function") {
+        setTimeout(function () {
+          showGraphChart(pendingShortGli.dong || "");
+        }, 120);
       }
 
       // 2026-12-14: 메인 지도/목록 초기화가 모두 끝난 뒤, 예약된 가격예측 공유 모달 표시 (로딩 화면 유지 후 자연스럽게 전환)
@@ -6965,7 +7000,47 @@ function showGraphCarousel() {
 /**
  * @description 현재 설정된 지역의 분석 통계 그래프 데이터를 가져와 Chart.js와 GLIChartRenderer를 사용해 동별 시장 진단을 모달 팝업으로 렌더링합니다.
  */
-function showGraphChart() {
+function findGliComplexIndexInSortData(complexName, dongName, households) {
+  if (!complexName || typeof sortData === "undefined" || !sortData || !Array.isArray(sortData.data)) return -1;
+  var rows = sortData.data;
+  var targetName = String(complexName).trim();
+  var targetNorm = targetName.replace(/\s+/g, "").toLowerCase();
+  var targetDong = String(dongName || "").trim();
+  var targetUnits = Number(households) || 0;
+
+  var bestIdx = -1;
+  var bestScore = -1;
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r) continue;
+    var rName = String(r["아파트명"] || "").trim();
+    var rNameEn = String(r["APT_Name_EN"] || "").trim();
+    var rNorm = rName.replace(/\s+/g, "").toLowerCase();
+    var nameMatch = 0;
+    if (rName === targetName || (rNameEn && rNameEn === targetName)) {
+      nameMatch = 3;
+    } else if (rNorm === targetNorm) {
+      nameMatch = 2;
+    } else if (rNorm && targetNorm && (rNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(rNorm) !== -1)) {
+      nameMatch = 1;
+    }
+    if (!nameMatch) continue;
+
+    var lawAddr = String(r["법정동주소"] || "");
+    var dongMatch = (targetDong && lawAddr.indexOf(targetDong) !== -1) ? 2 : 0;
+    var rUnits = Number(r["세대수"]) || 0;
+    var unitBonus = (targetUnits > 0 && rUnits > 0 && Math.abs(rUnits - targetUnits) <= 20) ? 1 : 0;
+    var score = nameMatch * 10 + dongMatch * 3 + unitBonus;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestScore >= 20 ? bestIdx : -1;
+}
+
+function showGraphChart(initialDong) {
   const jsonUrl = pathPrefix + "regional_graph/" + selectedSubRegion + "_graph.json";
 
   $.getJSON(jsonUrl, function (data) {
@@ -6980,24 +7055,177 @@ function showGraphChart() {
       return;
     }
 
-    let activeDong = dongs[0];
+    let activeDong = (initialDong && dongs.indexOf(initialDong) !== -1) ? initialDong : dongs[0];
+
+    function resetSelectedActionBar() {
+      var $bar = $("#gliSelectedActionBar");
+      if (!$bar.length) return;
+      $("#gliTop3Bar .gli-top3-chip").removeClass("is-active");
+      $bar.html(
+        '<div class="gli-action-placeholder">' +
+          '<span>' + (isEn ? 'Select a complex on the chart to view its details.' : '그래프에서 단지를 선택하면 상세 정보를 바로 확인할 수 있습니다.') + '</span>' +
+        '</div>'
+      ).show();
+    }
+
+    function escapeGliHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showSelectedActionBar(pt) {
+      var $bar = $("#gliSelectedActionBar");
+      if (!$bar.length || !pt || !pt.name) return;
+
+      // 저평가 TOP 3 칩 포커스 동기화 (TOP 3 외 다른 단지 선택 시 포커스 해제)
+      $("#gliTop3Bar .gli-top3-chip").each(function () {
+        var isMatch = ($(this).attr("data-complex-name") === pt.name);
+        $(this).toggleClass("is-active", isMatch);
+      });
+
+      var priceText = Math.round(pt.y).toLocaleString() + (isEn ? "k/py" : "만원/평");
+      var metaParts = [];
+      if (pt.age !== undefined && pt.age !== null && pt.age !== "") {
+        metaParts.push(isEn ? (pt.age + "yr") : (pt.age + "년차"));
+      }
+      if (pt.households !== undefined && pt.households !== null && Number(pt.households) > 0) {
+        metaParts.push(Number(pt.households).toLocaleString() + (isEn ? " units" : "세대"));
+      }
+      var metaHtml = metaParts.length
+        ? '<span class="gli-action-meta">' + escapeGliHtml(metaParts.join(" / ")) + '</span>'
+        : "";
+
+      var badgeHtml = "";
+      if (typeof pt.gapPct === "number" && isFinite(pt.gapPct)) {
+        var sign = pt.gapPct > 0 ? "+" : "";
+        var cls = pt.zoneKey === "undervalued" ? "is-under" : (pt.zoneKey === "overvalued" ? "is-over" : "is-fair");
+        var lbl = pt.zoneKey === "undervalued"
+          ? (isEn ? "Undervalued" : "저평가")
+          : (pt.zoneKey === "overvalued" ? (isEn ? "Overvalued" : "고평가") : (isEn ? "Fair" : "적정"));
+        badgeHtml = '<span class="gli-action-badge ' + cls + '">' + sign + pt.gapPct.toFixed(1) + '% ' + lbl + '</span>';
+      }
+
+      var matchedIdx = findGliComplexIndexInSortData(pt.name, activeDong, pt.households);
+      var detailBtnHtml = matchedIdx >= 0
+        ? '<button type="button" class="gli-action-detail-btn" id="gliGoDetailBtn">' +
+            '<span class="gli-detail-label-pc">' + (isEn ? 'View Details' : '단지 상세보기') + ' <i class="fa-solid fa-arrow-right"></i></span>' +
+            '<span class="gli-detail-label-mobile">' + (isEn ? 'Details' : '단지 보기') + '</span>' +
+          '</button>'
+        : '<span class="gli-action-unavailable">' + (isEn ? 'Not in current list' : '현재 목록 미포함') + '</span>';
+
+      $bar.html(
+        '<div class="gli-action-info">' +
+          '<div class="gli-action-main-row">' +
+            '<strong class="gli-action-name">' + escapeGliHtml(pt.name) + '</strong>' +
+            badgeHtml +
+          '</div>' +
+          '<div class="gli-action-sub-row">' +
+            '<span class="gli-action-price">' + escapeGliHtml(priceText) + '</span>' +
+            (metaHtml ? '<span class="gli-action-sep">/</span>' + metaHtml : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="gli-action-controls">' +
+          detailBtnHtml +
+        '</div>'
+      ).show();
+
+      if (matchedIdx >= 0) {
+        $("#gliGoDetailBtn").off("click").on("click", function () {
+          var returnDong = activeDong;
+          window.__returnToGliModal = { dong: returnDong };
+          $("#graphModal").one("hidden.bs.modal.gliToDetail", function () {
+            if (typeof showDetail === "function") {
+              showDetail(matchedIdx, true);
+              $("#baseModal").off("hidden.bs.modal.gliReturn").one("hidden.bs.modal.gliReturn", function () {
+                if (window.__returnToGliModal && window.__returnToGliModal.dong) {
+                  var backDong = window.__returnToGliModal.dong;
+                  window.__returnToGliModal = null;
+                  setTimeout(function () {
+                    showGraphChart(backDong);
+                  }, 120);
+                }
+              });
+            }
+          });
+          $("#graphModal").modal("hide");
+        });
+      }
+    }
+
+    function renderTop3Bar(topList, highlightFn) {
+      var $topBar = $("#gliTop3Bar");
+      if (!$topBar.length) return;
+      $topBar.empty();
+      if (!Array.isArray(topList) || topList.length === 0) {
+        $topBar.hide();
+        return;
+      }
+
+      var hasUnder = topList.some(function (p) { return p.gapPct < 0; });
+      var line1 = hasUnder ? (isEn ? "Top" : "저평가") : (isEn ? "Best" : "가성비");
+      var line2 = hasUnder ? (isEn ? "Value" : "TOP3") : (isEn ? "Value" : "상위");
+
+      var $label = $(
+        '<span class="gli-top3-label">' +
+          '<i class="fa-solid fa-fire-flame-curved gli-top3-icon"></i>' +
+          '<span class="gli-top3-text-wrap">' +
+            '<span class="gli-top3-line1">' + line1 + '</span>' +
+            '<span class="gli-top3-line2">' + line2 + '</span>' +
+          '</span>' +
+        '</span>'
+      );
+      $topBar.append($label);
+
+      var $chips = $('<div class="gli-top3-chips"></div>');
+      topList.forEach(function (pt, i) {
+        var sign = pt.gapPct > 0 ? "+" : "";
+        var gapText = sign + pt.gapPct.toFixed(1) + "%";
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "gli-top3-chip" + (pt.gapPct < 0 ? " is-under" : "");
+        chip.setAttribute("data-complex-name", pt.name);
+        chip.innerHTML =
+          '<span class="gli-top3-rank">' + (i + 1) + '</span>' +
+          '<span class="gli-top3-name">' + escapeGliHtml(pt.name) + '</span>' +
+          '<span class="gli-top3-gap">' + gapText + '</span>';
+        chip.addEventListener("click", function () {
+          if (typeof highlightFn === "function") {
+            highlightFn(pt.name);
+          }
+        });
+        $chips.append(chip);
+      });
+      $topBar.append($chips).show();
+    }
 
     function renderDongChart(dongName) {
       activeDong = dongName;
       const dongData = data.dongs[dongName];
+      resetSelectedActionBar();
 
       console.log(`Rendering chart for ${dongName}:`, dongData); // 디버깅 로그
 
       // 제목 설정
       const titleText = isEn
-        ? `'${dongName}' RealRankus GLI-Based Market Diagnosis`
-        : `'${dongName}' 리얼랭커스 GLI 기반 시장 진단`;
+        ? `${dongName} Apartment Valuation Diagnosis`
+        : `${dongName} 아파트 고/저평가 진단`;
       $("#gliChartTitle").text(titleText);
 
       // 그래프 렌더링
       GLIChartRenderer.render("gliChartContainer", dongData, {
         isEn: isEn,
-        pathPrefix: pathPrefix
+        pathPrefix: pathPrefix,
+        onSelectComplex: function (pt) {
+          showSelectedActionBar(pt);
+        },
+        onRendered: function (_chart, meta) {
+          if (meta) {
+            renderTop3Bar(meta.topUndervalued, meta.highlightComplex);
+          }
+        }
       });
 
       // 버튼 활성화 스타일 업데이트
@@ -7046,12 +7274,124 @@ function showGraphChart() {
       });
     });
 
+    // 2026-12-23: 타이틀 우측 (?) 그래프 설명 툴팁 토글 바인딩
+    function closeGliHelpTooltip() {
+      $("#gliHelpTooltip").removeClass("is-open").attr("aria-hidden", "true");
+      $("#gliHelpBtn").attr("aria-expanded", "false");
+    }
+    closeGliHelpTooltip();
+
+    $("#gliHelpBtn").off("click.gliHelp").on("click.gliHelp", function (e) {
+      e.stopPropagation();
+      var $tip = $("#gliHelpTooltip");
+      var willOpen = !$tip.hasClass("is-open");
+      if (willOpen) {
+        $tip.addClass("is-open").attr("aria-hidden", "false");
+        $(this).attr("aria-expanded", "true");
+      } else {
+        closeGliHelpTooltip();
+      }
+    });
+
+    $("#gliHelpCloseBtn").off("click.gliHelp").on("click.gliHelp", function (e) {
+      e.stopPropagation();
+      closeGliHelpTooltip();
+    });
+
+    $("#gliHelpTooltip").off("click.gliHelp").on("click.gliHelp", function (e) {
+      e.stopPropagation();
+    });
+
+    $(document).off("click.gliHelp").on("click.gliHelp", function () {
+      closeGliHelpTooltip();
+    });
+
+    // 2026-12-23: 동별 고/저평가 아파트 분석 공유하기 (OG 썸네일 생성 + 단축 URL 발급 + 공용 공유 모달 표시)
+    $("#gliShareBtn").off("click").on("click", async function () {
+      var $btn = $(this);
+      if ($btn.prop("disabled")) return;
+      var originalHtml = $btn.html();
+      $btn.prop("disabled", true).html('<div class="spinner-border spinner-border-sm text-white" role="status"></div>');
+      try {
+        var sidoText = ($("#sido option:selected").text() || "").trim();
+        var gunguText = ($("#gungu option:selected").text() || "").trim();
+        var regionLabel = [sidoText, gunguText].filter(Boolean).join(" ");
+        var shareTitle = isEn
+          ? activeDong + (gunguText ? " (" + gunguText + ")" : "") + " Apartment Valuation Diagnosis"
+          : (gunguText ? gunguText + " " : "") + activeDong + " 아파트 고/저평가 진단";
+        var shareDesc = isEn
+          ? "Compare apartment value vs. price and find undervalued complexes in " + activeDong + (regionLabel ? ", " + regionLabel : "") + " - RealRankus"
+          : (regionLabel ? regionLabel + " " : "") + activeDong + " 아파트의 가치 대비 가격과 저평가 단지를 한눈에 확인하세요 - 리얼랭커스";
+        var fallbackBase = isEn ? "https://www.realrankus.com/en/" : "https://www.realrankus.com/";
+        var fallbackUrl = fallbackBase
+          + "?reg=" + encodeURIComponent(selectedRegion || "")
+          + "&sub=" + encodeURIComponent(selectedSubRegion || "")
+          + "&gliDong=" + encodeURIComponent(activeDong || "");
+
+        var thumbBlob = (window.GLIChartRenderer && typeof window.GLIChartRenderer.captureShareThumbnailBlob === "function")
+          ? await window.GLIChartRenderer.captureShareThumbnailBlob("chartWrapper", {
+              dongData: data.dongs[activeDong],
+              titleText: $("#gliChartTitle").text(),
+              isEn: isEn
+            })
+          : null;
+
+        var uploaded = (window.RRShareHub && typeof window.RRShareHub.upload === "function")
+          ? await window.RRShareHub.upload({
+              type: "gli",
+              title: shareTitle,
+              description: shareDesc,
+              lang: isEn ? "en" : "ko",
+              payload: {
+                reg: selectedRegion || "",
+                sub: selectedSubRegion || "",
+                dong: activeDong || "",
+                sidoName: sidoText,
+                gunguName: gunguText
+              },
+              imageBlob: thumbBlob,
+              fallbackUrl: fallbackUrl
+            })
+          : { ok: false, shareUrl: fallbackUrl, imageUrl: "" };
+
+        if (window.RRShareHub) {
+          if (typeof window.RRShareHub.track === "function") {
+            window.RRShareHub.track("gli_short");
+          }
+          if (typeof window.RRShareHub.openSheet === "function") {
+            await window.RRShareHub.openSheet({
+              title: shareTitle,
+              text: shareDesc,
+              url: uploaded.shareUrl,
+              imageUrl: uploaded.imageUrl,
+              headerTitle: isEn ? "Share Valuation Analysis" : "동별 저평가 아파트 찾기 공유"
+            });
+          }
+        } else if (typeof share === "function") {
+          share(shareTitle, shareDesc, uploaded.shareUrl);
+        }
+      } catch (err) {
+        console.error("[GLI] 공유 처리 실패:", err);
+        alert(isEn ? "Failed to create share link." : "공유 링크 생성 중 오류가 발생했습니다.");
+      } finally {
+        $btn.prop("disabled", false).html(originalHtml);
+      }
+    });
+
     // 3. 모달이 닫힐 때 자원 및 이벤트 해제
     $("#graphModal").off("hidden.bs.modal").on("hidden.bs.modal", function () {
       $("#gliChartContainer").empty();
       $("#gliChartTitle").empty();
+      $("#gliTop3Bar").hide().empty();
+      $("#gliSelectedActionBar").empty();
       $("#dongSelectionMenu").empty();
       $("#gliDownloadBtn").off("click");
+      $("#gliShareBtn").off("click");
+      $("#gliHelpBtn").off("click.gliHelp");
+      $("#gliHelpCloseBtn").off("click.gliHelp");
+      $("#gliHelpTooltip").off("click.gliHelp").removeClass("is-open").attr("aria-hidden", "true");
+      $("#gliHelpBtn").attr("aria-expanded", "false");
+      $(document).off("click.gliHelp");
       $("#baseModal").css({ "z-index": "1055" });
       $(".modal-backdrop").css({ "z-index": "1000", width: "600px" });
     });

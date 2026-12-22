@@ -63,7 +63,7 @@ const executeShare = async (pswp) => {
             await navigator.share({
                 files: [file],
                 title: '리얼랭커스 GLI 기반 시장 진단',
-                text: region_name + ' 고·저평가 아파트 분석 결과를 공유합니다.'
+                text: region_name + ' 고/저평가 아파트 분석 결과를 공유합니다.'
             });
         } else {
             await navigator.share({ url: imgUrl });
