@@ -82,7 +82,8 @@
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search_theme.js" type="text/javascript"></script>
   <script src="../js/rearrange_theme.js" type="text/javascript"></script>
-  <script src="../js/share.js?v=20261103_1" type="text/javascript"></script>
+  <script src="../js/share.js?v=20261222_01" type="text/javascript"></script>
+  <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
   <script src="../js/map_control_theme.js" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
@@ -535,7 +536,7 @@
       }
     }
     else{
-      shareHtml = "<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"      
+      shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only' style='font-size:1.5em;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"      
     }
     $('#themeShare').html(shareHtml)
 
@@ -2164,7 +2165,7 @@ function markerOnMap(aptData){
       }
 
       if(checkMobile() == "ios"){
-        footerHtml += "<div class='toShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"
+        footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,0.06);padding:0;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
       }
       else{
         footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"        
@@ -2186,8 +2187,9 @@ function markerOnMap(aptData){
       else{
         footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"
       }      
-      footerHtml += "<div class='toShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>"
+      footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,0.06);padding:0;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     }
+    footerHtml += "</div>"
 
     //shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme + "&complex=" + index
     shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme

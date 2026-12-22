@@ -88,7 +88,8 @@
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search.js" type="text/javascript"></script>
   <script src="../js/rearrange.js" type="text/javascript"></script>
-  <script src="../js/share.js?v=20261010_1" type="text/javascript"></script>
+  <script src="../js/share.js?v=20261222_01" type="text/javascript"></script>
+  <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
 
   <link href="./style_summary.css" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
@@ -108,8 +109,8 @@
   <div id="container">
     <div id="centerBox">
       <div id="titleBar" style="background-color:#0f8b51">
-        <div><button type='button' class='toShare' onClick='allShareWithComment()'
-            style='background:rgba(0, 0, 0, 0); color:white'><i class="fa-solid fa-share-from-square"></i></button>
+        <div><button type='button' class='toShare' title='공유하기' onClick='allShareWithComment()'
+            style='background:rgba(0, 0, 0, 0); color:white'><i class="fa-solid fa-share-nodes"></i></button>
         </div>
         <div><button type='button' class='toShare' onClick='shareToCafe()'
             style='background:rgba(0, 0, 0, 0); color:white'><i class="fa-solid fa-mug-hot"></i></button></div>
@@ -501,19 +502,19 @@
       }
 
       titleBalanced = "<div class='summaryTitle'><div>균형잡힌</div>"
-      titleBalanced += "<div style='width: 100%'><button type='button' id='balance' class='toShare' onClick='summaryShare(balanced)' style='background:rgba(0, 0, 0, 0)'><i class='fa-solid fa-arrow-up-right-from-square'></i></button></div>"
+      titleBalanced += "<div style='width: 100%'><button type='button' id='balance' class='toShare rr-share-btn' title='공유하기' onClick='summaryShare(balanced)' style='background:rgba(0, 0, 0, 0)'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
 
       titleLiving = "<div class='summaryTitle'><div>주거우선</div>"
-      titleLiving += "<div style='width: 100%'><button type='button' id='live' class='toShare' onClick='summaryShare(living)' style='background:rgba(0, 0, 0, 0)'><i class='fa-solid fa-arrow-up-right-from-square'></i></button></div>"
+      titleLiving += "<div style='width: 100%'><button type='button' id='live' class='toShare rr-share-btn' title='공유하기' onClick='summaryShare(living)' style='background:rgba(0, 0, 0, 0)'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
 
       titleTransport = "<div class='summaryTitle'><div>교통우선</div>"
-      titleTransport += "<div style='width: 100%'><button type='button' id='trans' class='toShare' onClick='summaryShare(transport)' style='background:rgba(0, 0, 0, 0)'><i class='fa-solid fa-arrow-up-right-from-square'></i></button></div>"
+      titleTransport += "<div style='width: 100%'><button type='button' id='trans' class='toShare rr-share-btn' title='공유하기' onClick='summaryShare(transport)' style='background:rgba(0, 0, 0, 0)'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
 
       titleInfra = "<div class='summaryTitle'><div>인프라우선</div>"
-      titleInfra += "<div style='width: 100%'><button type='button' id='infra' class='toShare' onClick='summaryShare(infra)' style='background:rgba(0, 0, 0, 0)'><i class='fa-solid fa-arrow-up-right-from-square'></i></button></div>"
+      titleInfra += "<div style='width: 100%'><button type='button' id='infra' class='toShare rr-share-btn' title='공유하기' onClick='summaryShare(infra)' style='background:rgba(0, 0, 0, 0)'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
 
       titleEdu = "<div class='summaryTitle'><div>교육우선</div>"
-      titleEdu += "<div style='width: 100%'><button type='button' id='edu' class='toShare' onClick='summaryShare(education)' style='background:rgba(0, 0, 0, 0)'><i class='fa-solid fa-arrow-up-right-from-square'></i></button></div>"
+      titleEdu += "<div style='width: 100%'><button type='button' id='edu' class='toShare rr-share-btn' title='공유하기' onClick='summaryShare(education)' style='background:rgba(0, 0, 0, 0)'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
 
       $('#dataList').append(titleBalanced);
       $('#dataList').append(returnList(balanced));
@@ -592,19 +593,7 @@
     //shareURL = "https://www.realrankus.com" + "?reg=" + list[0]['region_code'] +"&sub=" + selectedSubRegion + "&mon=" + selectedMonth
     shareURL = list[0]["shorten_url"]
 
-    if (navigator.share) {
-      navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareURL
-      }).then(() => {
-        console.log('Thanks for sharing!');
-      })
-        .catch(console.error);
-    } else {
-      // fallback
-      shareDialog.classList.add('is-open');
-    }
+    share(shareTitle, shareText, shareURL);
   }
 
   function allShareWithComment() {
@@ -742,19 +731,7 @@
     //shareURL = balanced[0]["shorten_url"]
     shareURL = "https://www.realrankus.com"
 
-    if (navigator.share) {
-      navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareURL
-      }).then(() => {
-        console.log('Thanks for sharing!');
-      })
-        .catch(console.error);
-    } else {
-      // fallback
-      shareDialog.classList.add('is-open');
-    }
+    share(shareTitle, shareText, shareURL);
   }
 
   function allShare() {
@@ -860,19 +837,7 @@
     //shareURL = "https://www.realrankus.com" + "?reg=" + balanced[0]["region_code"] +"&sub=" + selectedSubRegion + "&mon=" + selectedMonth
     shareURL = balanced[0]["shorten_url"]
 
-    if (navigator.share) {
-      navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareURL
-      }).then(() => {
-        console.log('Thanks for sharing!');
-      })
-        .catch(console.error);
-    } else {
-      // fallback
-      shareDialog.classList.add('is-open');
-    }
+    share(shareTitle, shareText, shareURL);
   }
 
   function shareToCafe() {
@@ -1355,19 +1320,7 @@
     //shareURL = balanced[0]["shorten_url"]
     shareURL = "https://www.realrankus.com"
 
-    if (navigator.share) {
-      navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareURL
-      }).then(() => {
-        console.log('Thanks for sharing!');
-      })
-        .catch(console.error);
-    } else {
-      // fallback
-      shareDialog.classList.add('is-open');
-    }
+    share(shareTitle, shareText, shareURL);
   }
 
   function shareToTwitter() {
@@ -1408,19 +1361,7 @@
     //shareURL = "https://www.realrankus.com" + "?reg=" + balanced[0]["region_code"] +"&sub=" + selectedSubRegion + "&mon=" + selectedMonth
     shareURL = balanced[0]["shorten_url"]
 
-    if (navigator.share) {
-      navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareURL
-      }).then(() => {
-        console.log('Thanks for sharing!');
-      })
-        .catch(console.error);
-    } else {
-      // fallback
-      shareDialog.classList.add('is-open');
-    }
+    share(shareTitle, shareText, shareURL);
   }
 
   function returnList(list) {

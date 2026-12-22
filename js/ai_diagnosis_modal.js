@@ -1813,6 +1813,128 @@
       btn.classList.toggle("is-active", isMatch);
     });
 
+  var MEMO_PRESETS = {
+    sell: {
+      tags: [
+        "올수리",
+        "부분수리",
+        "시스템에어컨",
+        "보일러/배관교체",
+        "남향/남동향/남서향",
+        "로열층/시원한 뷰",
+        "로열동(역/학교 인접)",
+        "확장형",
+        "즉시 입주 가능",
+        "갈아타기 예정",
+        "급매 고려 중",
+      ],
+      questions: [
+        "수리비 대비 호가 프리미엄을 어느 정도 반영해야 할까요?",
+        "지금 매도 vs 6개월~1년 보유 후 매도 중 어느 쪽이 유리할까요?",
+      ],
+    },
+    buy: {
+      tags: [
+        "올수리 매물",
+        "수리 필요(기본형)",
+        "남향/남동향/남서향",
+        "로열층/시원한 뷰",
+        "급매물",
+        "전세 승계(갭투자)",
+        "실거주(즉시 입주)",
+        "주담대 활용",
+      ],
+      questions: [
+        "현재 호가에서 현실적으로 얼마까지 네고를 시도해 볼 수 있을까요?",
+        "수리 비용을 감안하면 기본형과 올수리 매물 중 무엇이 유리할까요?",
+        "지금 매수하는 것과 하락장 대기 중 어떤 선택이 나을까요?",
+      ],
+    },
+    reconstruction: {
+      tags: [
+        "대지지분 우위",
+        "조합원 입주권",
+        "분담금 부담 우려",
+        "이주비 대출 활용",
+        "안전진단/사업시행 단계",
+        "남향/남동향/남서향",
+        "로열동/로열층",
+      ],
+      questions: [
+        "예상 분담금과 인근 신축 시세 대비 현재 거래 메리트가 충분한가요?",
+        "지금 거래하는 것과 다음 사업 단계까지 대기하는 것 중 무엇이 유리할까요?",
+      ],
+    },
+    presale: {
+      tags: [
+        "중도금 무이자",
+        "발코니 확장 포함",
+        "남향/남동향/남서향",
+        "로열동/로열층",
+        "실거주 의무 있음",
+        "입주장 전세 예정",
+      ],
+      questions: [
+        "프리미엄과 단기 양도세를 감안했을 때 지금 매도 vs 입주 후 보유 중 무엇이 유리할까요?",
+        "현재 호가 대비 입주장 시세 방어 여력이 충분한가요?",
+      ],
+    },
+  };
+
+  function buildMemoPresetBlockHtml(mode) {
+    var cfg = MEMO_PRESETS[mode] || MEMO_PRESETS.sell;
+    var tagButtons = cfg.tags
+      .map(function (label) {
+        return (
+          "<button type='button' class='ai-diag-preset-chip' data-tag='" +
+          escapeHtml(label) +
+          "'>" +
+          escapeHtml(label) +
+          "</button>"
+        );
+      })
+      .join("");
+    var qButtons = cfg.questions
+      .map(function (q) {
+        return (
+          "<button type='button' class='ai-diag-question-chip' data-question='" +
+          escapeHtml(q) +
+          "'>+ " +
+          escapeHtml(q) +
+          "</button>"
+        );
+      })
+      .join("");
+    return [
+      "<div class='ai-diag-preset-wrap'>",
+      "  <div class='ai-diag-preset-tags'>" + tagButtons + "</div>",
+      "  <div class='ai-diag-preset-questions'>" + qButtons + "</div>",
+      "</div>",
+    ].join("");
+  }
+
+  function bindMemoPresetEvents(container) {
+    if (!container) return;
+    container.querySelectorAll(".ai-diag-preset-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        btn.classList.toggle("is-selected");
+      });
+    });
+    container.querySelectorAll(".ai-diag-question-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var q = btn.getAttribute("data-question") || "";
+        var memoEl = document.getElementById("aiInMemo");
+        if (!memoEl || !q) return;
+        var cur = String(memoEl.value || "").trim();
+        if (cur.indexOf(q) === -1) {
+          memoEl.value = cur ? cur + "\n" + q : q;
+        }
+        btn.classList.add("is-used");
+        memoEl.focus();
+      });
+    });
+  }
+
     var container = document.getElementById("aiDiagModeFields");
     if (mode === "sell") {
       container.innerHTML = [
@@ -1846,7 +1968,8 @@
         "    <label class='ai-diag-check'><input id='aiInWebSearch' type='checkbox' /> 최신 지역 호재, 뉴스 웹 검색 포함</label>",
         "  </div>",
         "  <div class='ai-diag-field is-full'>",
-        "    <label for='aiInMemo'><span>추가 조건 / 질문 <span class='hint'>(선택: 층수, 향, 수리 상태 등)</span></span></label>",
+        "    <label for='aiInMemo'><span>추가 조건 / 질문</span></label>",
+        buildMemoPresetBlockHtml("sell"),
         "    <textarea id='aiInMemo' rows='2' placeholder='예: 중층 남향, 기본 상태 또는 올수리'></textarea>",
         "  </div>",
         "</div>",
@@ -1870,7 +1993,8 @@
         "    <label class='ai-diag-check'><input id='aiInWebSearch' type='checkbox' /> 최신 지역 호재, 뉴스 웹 검색 포함</label>",
         "  </div>",
         "  <div class='ai-diag-field is-full'>",
-        "    <label for='aiInMemo'><span>추가 조건 / 질문 <span class='hint'>(선택: 가용 현금, 대출 계획, 비교 후보 등)</span></span></label>",
+        "    <label for='aiInMemo'><span>추가 조건 / 질문</span></label>",
+        buildMemoPresetBlockHtml("buy"),
         "    <textarea id='aiInMemo' rows='2' placeholder='예: 현금 2억 보유, 주담대 3억 예정. 지금 사도 안전마진이 있는지?'></textarea>",
         "  </div>",
         "</div>",
@@ -1902,7 +2026,8 @@
         "    <label class='ai-diag-check'><input id='aiInWebSearch' type='checkbox' checked /> 최신 전매, 입주, 분양권 시세 웹 검색 포함</label>",
         "  </div>",
         "  <div class='ai-diag-field is-full'>",
-        "    <label for='aiInMemo'><span>추가 조건 / 질문 <span class='hint'>(선택: 동/호수, 입주예정일, 전매제한, 보유기간 등)</span></span></label>",
+        "    <label for='aiInMemo'><span>추가 조건 / 질문</span></label>",
+        buildMemoPresetBlockHtml("presale"),
         "    <textarea id='aiInMemo' rows='2' placeholder='예: 로열층 남향, 2027년 11월 입주 예정. 지금 매도 vs 입주 후 매도 중 유리한 선택은?'></textarea>",
         "  </div>",
         "</div>",
@@ -1941,7 +2066,8 @@
         "    <label class='ai-diag-check'><input id='aiInWebSearch' type='checkbox' checked /> 정비사업 최신 공정(시공사, 철거, 착공) 웹 검색 포함</label>",
         "  </div>",
         "  <div class='ai-diag-field is-full'>",
-        "    <label for='aiInMemo'><span>추가 조건 / 질문 <span class='hint'>(선택: 배정 평형, 이주비, 매도/매수 시급성 등)</span></span></label>",
+        "    <label for='aiInMemo'><span>추가 조건 / 질문</span></label>",
+        buildMemoPresetBlockHtml("reconstruction"),
         "    <textarea id='aiInMemo' rows='2' placeholder='예: 신축 84타입 배정 예정, 현재 얼마에 거래하면 적정할지?'></textarea>",
         "  </div>",
         "</div>",
@@ -1969,6 +2095,7 @@
     }
 
     bindMoneyPreviewInputs(container);
+    bindMemoPresetEvents(container);
     updateLiveCalc();
   }
 
@@ -2075,10 +2202,21 @@
     var pickedArea = state.areas[areaIdx] || state.areas[0] || { areaIdx: 0, label: "", exclM2: 0 };
     state.lastPickedArea = pickedArea;
 
+    var selectedPresetTags = [];
+    document.querySelectorAll("#aiDiagModeFields .ai-diag-preset-chip.is-selected").forEach(function (chip) {
+      var tagVal = chip.getAttribute("data-tag");
+      if (tagVal) selectedPresetTags.push(tagVal);
+    });
+    var rawMemoText = String(document.getElementById("aiInMemo")?.value || "").trim();
+    var combinedMemo = selectedPresetTags.length
+      ? "[선택된 매물/조건 특성: " + selectedPresetTags.join(", ") + "]" + (rawMemoText ? "\n" + rawMemoText : "")
+      : rawMemoText;
+
     var userInputs = {
       action: state.action,
       useWebSearch: Boolean(document.getElementById("aiInWebSearch")?.checked),
-      memo: String(document.getElementById("aiInMemo")?.value || "").trim(),
+      selectedTags: selectedPresetTags,
+      memo: combinedMemo,
     };
 
     if (state.mode === "sell") {

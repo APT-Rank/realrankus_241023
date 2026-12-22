@@ -2688,13 +2688,12 @@
   }
 
   /* 2026-12-15: CityClass 메인(플랫 글래스) 및 시총MAP/급지요약 우측하단 플로팅 버튼 그룹 */
-  .cc-header-share-slot,
   .cc-header-share-slot-m {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    padding-right: 4px;
+    justify-content: center;
+    padding-right: 0;
   }
   .cc-share-btn {
     position: relative;
@@ -2716,16 +2715,53 @@
     overflow: hidden;
     flex-shrink: 0;
     z-index: 620;
-    transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  }
+  .cc-header-share-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4px;
   }
   .cc-share-btn-m {
     position: absolute;
     right: 4px;
     top: 50%;
     transform: translateY(-50%);
-    width: 30px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0;
+    border-radius: 16px;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    font-size: 19px;
+    color: #ffffff;
+    line-height: 1;
+  }
+  .cc-share-btn-m:hover {
+    background: transparent;
+    border-color: transparent;
+    opacity: 0.85;
+  }
+  .cc-share-btn-m .btn_icon_wrap {
+    font-size: 1em;
+    line-height: 1;
+  }
+  .cc-share-btn-m.is-sharing {
+    width: 178px !important;
     height: 30px;
+    padding: 0 12px;
     border-radius: 15px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    font-size: 13px;
   }
   .cc-share-btn:hover {
     background: rgba(255, 255, 255, 0.26);
@@ -2802,7 +2838,9 @@
   }
   .cc-modal-fab-group .cc-fab-share-btn.is-sharing {
     width: 194px !important;
-    background: rgba(15, 23, 42, 0.88) !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
   .cc-share-btn .btn_icon_wrap {
     display: flex;

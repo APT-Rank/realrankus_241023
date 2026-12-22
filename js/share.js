@@ -903,6 +903,10 @@ function initOffcanvasHistory() {
 }
 
 window.addEventListener('popstate', (event) => {
+  // 2026-12-22: 공용 공유 팝업(#rr-universal-share-sheet)이 열려있으면 최우선으로 닫고 하위 모달/Offcanvas 유지
+  if (typeof handleShareSheetPopState === 'function' && handleShareSheetPopState(event)) {
+    return;
+  }
   // 2026-12-21: 1차/2차 Offcanvas가 열려있거나 Offcanvas history 상태 이동 시 우선 처리
   if (handleOffcanvasPopState(event)) {
     return;
@@ -1057,10 +1061,19 @@ function share_dict(share_dict) {
   this_url = share_dict['url']
   this_text_all = share_dict['all_content']
 
-  if (navigator.share) {
+  if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+    window.RRShareHub.openSheet({
+      title: this_title,
+      text: this_text_all || this_text,
+      url: this_url
+    });
+    return;
+  }
+
+  if (isMobile && navigator.share) {
     if (window.RRAnalytics) window.RRAnalytics.trackShare("native_share");
     navigator.share({
-      title: this_titl,
+      title: this_title,
       text: this_text_all,
       url: this_url
     }).then(() => {
@@ -1075,9 +1088,18 @@ function share_dict(share_dict) {
 }
 
 function share(shareTitle, shareText, shareURL) {
-  shareText = shareText.replaceAll('<br>', '\n')
+  shareText = String(shareText || "").replaceAll('<br>', '\n')
 
-  if (navigator.share) {
+  if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+    window.RRShareHub.openSheet({
+      title: shareTitle,
+      text: shareText,
+      url: shareURL
+    });
+    return;
+  }
+
+  if (isMobile && navigator.share) {
     if (window.RRAnalytics) window.RRAnalytics.trackShare("native_share");
     navigator.share({
       title: shareTitle,

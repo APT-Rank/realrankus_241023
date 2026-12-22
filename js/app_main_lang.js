@@ -5151,7 +5151,9 @@ function showRegionDetail(index) {
   //else{
   // 2026-11-07: 지역 상세 모달에서는 기존 3열 하단 레이아웃을 #footer 내부로 범위 한정
   $("#footer > .modal-footer").css({
-    "grid-template-columns": "1fr 0.15fr 0.15fr",
+    "grid-template-columns": "1fr auto auto",
+    "gap": "8px",
+    "align-items": "center",
     "text-align": "center",
   });
   //}

@@ -45,6 +45,20 @@
     ctx.closePath();
   }
 
+  function waitNextPaint() {
+    return new Promise(function (resolve) {
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            setTimeout(resolve, 45);
+          });
+        });
+      } else {
+        setTimeout(resolve, 50);
+      }
+    });
+  }
+
   function startPillProgress(btnEl) {
     if (!btnEl) return { set: function () {}, stop: function () {} };
     var pctEl = btnEl.querySelector(".cc-share-pct");
@@ -372,6 +386,7 @@
 
     var btn = btnEl || document.getElementById("ccShareBtn") || document.getElementById("ccShareBtn_m");
     var prog = startPillProgress(btn);
+    await waitNextPaint();
 
     try {
       var themeKey = (typeof global.menuSelection === "string" && global.menuSelection) ? global.menuSelection : "menu_select_price";
@@ -452,6 +467,7 @@
 
     var btn = btnEl || document.getElementById("btnShareTreemap");
     var prog = startPillProgress(btn);
+    await waitNextPaint();
 
     try {
       var info = getTreemapScopeInfo();
@@ -628,6 +644,7 @@
 
     var btn = btnEl || document.getElementById("btnShareSummary");
     var prog = startPillProgress(btn);
+    await waitNextPaint();
 
     try {
       var info = getSummaryScopeInfo();

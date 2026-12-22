@@ -637,7 +637,7 @@ function getRegionInfoContent(index, themeOverride) {
 
   var share2Html = (ua.indexOf("inApp") > -1)
     ? "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-    : "<div class='tShare' onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div>";
+    : "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
 
   var share3Html = "<div class='tShare' title='모달 이미지 저장' onClick='downloadRegionModalImage(this, " + index + ", event)'><i class='fa-solid fa-camera'></i></div>";
 
@@ -1577,6 +1577,12 @@ function pushModalHistoryState(stateId) {
 // 2026-10-23: share.js의 전역 popstate 리스너($('.modal.show').modal('hide'))보다 먼저 실행되도록
 // 최상위(Top-level) Capture 단계(true)에서 등록하고 stopImmediatePropagation()으로 하위 모달 동시 닫힘 방지
 window.addEventListener('popstate', function(event) {
+  // 2026-12-22: 공용 공유 팝업(#rr-universal-share-sheet)이 열려있거나 닫히는 중이면 최우선 소비하여 하위 모달(#costModal/#summaryModal) 보존
+  if (typeof window.handleShareSheetPopState === 'function' && window.handleShareSheetPopState(event)) {
+    event.stopImmediatePropagation();
+    return;
+  }
+
   event.stopImmediatePropagation();
 
   if (suppressHistoryBackCount > 0) {

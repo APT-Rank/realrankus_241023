@@ -1076,7 +1076,17 @@
       }
     }
 
-    // Kakao SDK 미초기화 시 폴백: OS 공유 또는 클립보드 복사
+    // Kakao SDK 미초기화 시 폴백: 공용 공유 시트(PC 커스텀 모달 / 모바일 OS 공유창) 우선
+    if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+      window.RRShareHub.openSheet({
+        title: title,
+        text: desc,
+        url: shareUrl,
+        imageUrl: finalImg,
+        en: en
+      });
+      return true;
+    }
     if (navigator.share) {
       navigator.share({ title: title, text: desc, url: shareUrl }).catch(function () {});
       return true;

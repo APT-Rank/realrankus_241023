@@ -86,14 +86,14 @@
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search_theme.js" type="text/javascript"></script>
   <script src="../js/rearrange_theme.js" type="text/javascript"></script>
-  <script src="../js/share.js?v=20261103_1" type="text/javascript" charset='utf-8'></script>
-  <script src="../js/share_hub_client.js?v=20261215_01"></script>
+  <script src="../js/share.js?v=20261222_01" type="text/javascript" charset='utf-8'></script>
+  <script src="../js/share_hub_client.js?v=20261222_03"></script>
   <script src="../js/distance.js" type="text/javascript"></script>
   <script src="../js/ad_aptrank_news.js?v=20261218_05" type="text/javascript"></script>
   <script src="../js/i18n.js?v=20260607"></script>
 
   <link href="../css/style_common.css?v=20261221_12" rel="stylesheet"/>
-  <link href="../css/style_news.css" rel="stylesheet"/>
+  <link href="../css/style_news.css?v=20261222_01" rel="stylesheet"/>
 </head>
 <style>
   html {
@@ -107,6 +107,57 @@
   #titleBar_theme {
     z-index: 100 !important;
     box-shadow: none !important;
+  }
+  #themeShare {
+    position: relative;
+    z-index: 20;
+  }
+  #themeShare .tShare {
+    position: relative;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    height: 50px;
+  }
+  #btnNewsOgShare[data-sharing="1"] > svg,
+  #btnNewsOgShare[data-sharing="1"] > i {
+    opacity: 0;
+  }
+  .rrNewsSharePill {
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    transform: translateY(-50%);
+    height: 36px;
+    width: 36px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+    overflow: hidden;
+    white-space: nowrap;
+    z-index: 9999;
+    pointer-events: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+  }
+  .rrNewsSharePill.is-expanded {
+    width: 196px;
+  }
+  .rrNewsSharePill .spinner-border {
+    width: 14px;
+    height: 14px;
+    border-width: 2px;
+    flex-shrink: 0;
   }
   #themeDataList {
     padding-top: 110px !important;
@@ -1012,7 +1063,7 @@
       history.replaceState('', document.title, window.location.pathname);
     })    
 
-    shareHtml = "<div class='tShare' id='btnNewsOgShare' onClick='shareNewsWithOg()' title='동적 OG 이미지 공유'><i class='fa-solid fa-share-nodes'></i></div>"
+    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only' id='btnNewsOgShare' style='font-size:1em;color:#ffffff;' onClick='shareNewsWithOg()' title='동적 OG 이미지 공유'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     $('#themeShare').html(shareHtml)
 
     shareHtml2 = "<div class='tShare' onClick='copyCurrentNewsText()' title='헤드라인 텍스트 복사'><i class='fa-regular fa-copy'></i></div>"
@@ -1596,14 +1647,61 @@
     });
   }
 
+  function startNewsSharePillLoading(btnEl) {
+    if (!btnEl) return { finish: function (cb) { if (cb) cb(); } };
+    if (btnEl.getAttribute("data-sharing") === "1") return null;
+    btnEl.setAttribute("data-sharing", "1");
+    var pill = document.createElement("div");
+    pill.className = "rrNewsSharePill";
+    pill.innerHTML =
+      "<div class='spinner-border spinner-border-sm' role='status'></div>" +
+      "<span>썸네일 생성 중 (<span class='rrNewsSharePillPct'>10%</span>)</span>";
+    btnEl.appendChild(pill);
+    void pill.offsetWidth;
+    pill.classList.add("is-expanded");
+
+    var pct = 10;
+    var pctEl = pill.querySelector(".rrNewsSharePillPct");
+    var timer = setInterval(function () {
+      if (pct < 88) {
+        pct += Math.max(2, Math.round((88 - pct) * 0.16));
+        if (pctEl) pctEl.textContent = pct + "%";
+      }
+    }, 150);
+
+    return {
+      finish: function (cb) {
+        clearInterval(timer);
+        if (pctEl) pctEl.textContent = "100%";
+        setTimeout(function () {
+          pill.classList.remove("is-expanded");
+          setTimeout(function () {
+            if (pill.parentNode) pill.parentNode.removeChild(pill);
+            btnEl.removeAttribute("data-sharing");
+            if (typeof cb === "function") cb();
+          }, 220);
+        }, 180);
+      }
+    };
+  }
+
   var isNewsSharing = false;
   async function shareNewsWithOg() {
     if (isNewsSharing) return;
+    var btnEl = document.getElementById("btnNewsOgShare");
+    var loader = startNewsSharePillLoading(btnEl);
+    if (!loader) return;
     isNewsSharing = true;
-    var $btn = $("#btnNewsOgShare");
-    var origHtml = $btn.html();
-    $btn.html("<i class='fa-solid fa-spinner fa-spin'></i>");
 
+    await new Promise(function (resolve) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          setTimeout(resolve, 40);
+        });
+      });
+    });
+
+    var sharePayload = null;
     try {
       var catLabel = NEWS_CAT_LABELS[newsState.category] || "#전체";
       var list = (newsState.filtered && newsState.filtered.length) ? newsState.filtered : newsState.items;
@@ -1628,20 +1726,23 @@
         window.RRShareHub.track("news_short");
       }
 
-      if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
-        window.RRShareHub.openSheet({
-          title: ogTitle,
-          text: ogDesc,
-          url: uploadRes.shareUrl || fallbackUrl,
-          imageUrl: uploadRes.imageUrl || "https://www.realrankus.com/newsinfo/thumbnail_newsinfo.png",
-          headerTitle: "뉴스 브리핑 공유"
-        });
-      } else {
-        CopyToClipboard(uploadRes.shareUrl || fallbackUrl, "공유 링크가 복사되었습니다.");
-      }
+      sharePayload = {
+        title: ogTitle,
+        text: ogDesc,
+        url: uploadRes.shareUrl || fallbackUrl,
+        imageUrl: uploadRes.imageUrl || "https://www.realrankus.com/newsinfo/thumbnail_newsinfo.png",
+        headerTitle: "뉴스 브리핑 공유"
+      };
     } finally {
-      $btn.html(origHtml);
-      isNewsSharing = false;
+      loader.finish(function () {
+        isNewsSharing = false;
+        if (!sharePayload) return;
+        if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+          window.RRShareHub.openSheet(sharePayload);
+        } else {
+          CopyToClipboard(sharePayload.url, "공유 링크가 복사되었습니다.");
+        }
+      });
     }
   }
 
