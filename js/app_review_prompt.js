@@ -188,6 +188,12 @@
         "    <button type='button' class='rr-review-star-btn' data-star='5' aria-label='5 stars'><i class='fa-solid fa-star'></i></button>",
         "  </div>",
         "  <div class='rr-review-star-label' id='rrReviewStarLabel'></div>",
+        "  <div class='rr-review-feedback-box' id='rrReviewFeedbackBox'>",
+        "    <p class='rr-review-feedback-hint'>" + (en
+          ? "Tell us what felt disappointing and we'll improve it quickly."
+          : "불편하거나 아쉬웠던 점을 적어주시면 운영팀이 직접 확인해 개선하겠습니다.") + "</p>",
+        "    <textarea id='rrReviewFeedbackText' class='rr-review-textarea' placeholder='" + (en ? "Write your feedback..." : "개선 아이디어나 불편했던 점을 자유롭게 적어주세요.") + "'></textarea>",
+        "  </div>",
         "  <div class='rr-review-actions'>",
         "    <button type='button' class='rr-review-btn rr-review-btn--primary' data-action='next' disabled>" + (en ? "Select a Rating" : "별점을 선택해 주세요") + "</button>",
         "    <button type='button' class='rr-review-btn rr-review-btn--ghost' data-action='later'>" + (en ? "Maybe Later" : "나중에 하기") + "</button>",
@@ -197,6 +203,8 @@
 
       var starBtns = backdrop.querySelectorAll(".rr-review-star-btn");
       var labelEl = backdrop.querySelector("#rrReviewStarLabel");
+      var feedbackBox = backdrop.querySelector("#rrReviewFeedbackBox");
+      var feedbackInput = backdrop.querySelector("#rrReviewFeedbackText");
       var nextBtn = backdrop.querySelector("[data-action='next']");
 
       function updateStars(val) {
@@ -206,13 +214,23 @@
           btn.classList.toggle("is-active", s <= val);
         });
         if (labelEl) labelEl.textContent = ratingLabels[val] || "";
+
+        var isLowRating = val >= 1 && val <= 3;
+        if (feedbackBox) {
+          feedbackBox.classList.toggle("is-expanded", isLowRating);
+        }
         if (nextBtn) {
           nextBtn.disabled = val <= 0;
           if (val >= 4) {
             nextBtn.textContent = en ? "Submit Rating on Store" : "스토어에 별점 남기기";
-          } else if (val >= 1) {
-            nextBtn.textContent = en ? "Share Feedback" : "개선 의견 남기기";
+          } else if (isLowRating) {
+            nextBtn.textContent = en ? "Send Feedback" : "의견 보내기";
           }
+        }
+        if (isLowRating && feedbackInput) {
+          setTimeout(function () {
+            try { feedbackInput.focus(); } catch (_) {}
+          }, 260);
         }
       }
 
@@ -241,55 +259,25 @@
           closeModal(backdrop, false);
           triggerNativeOrStoreReview();
         } else {
-          renderFeedbackView(selectedRating);
-        }
-      };
-    }
-
-    function renderFeedbackView(chosenRating) {
-      backdrop.innerHTML = [
-        "<div class='rr-review-card'>",
-        "  <button type='button' class='rr-review-close' aria-label='Close'>&times;</button>",
-        "  <h3 class='rr-review-title'>" + (en ? "Tell us how to improve" : "불편하거나 아쉬운 점을 알려주세요") + "</h3>",
-        "  <p class='rr-review-desc'>" + (en
-          ? "Every comment is reviewed directly by the Realrankus team."
-          : "남겨주신 의견은 운영팀이 직접 확인하여 빠르게 개선하겠습니다.") + "</p>",
-        "  <div class='rr-review-feedback-box'>",
-        "    <textarea id='rrReviewFeedbackText' class='rr-review-textarea' placeholder='" + (en ? "Write your feedback..." : "개선 아이디어나 불편했던 점을 자유롭게 적어주세요.") + "'></textarea>",
-        "  </div>",
-        "  <div class='rr-review-actions'>",
-        "    <button type='button' class='rr-review-btn rr-review-btn--primary' data-action='submit-feedback'>" + (en ? "Send Feedback" : "의견 보내기") + "</button>",
-        "    <button type='button' class='rr-review-btn rr-review-btn--ghost' data-action='cancel-feedback'>" + (en ? "Close" : "닫기") + "</button>",
-        "  </div>",
-        "</div>"
-      ].join("");
-
-      var dismissFeedback = function () {
-        var cur = loadState();
-        cur.lastDismissedAt = Date.now();
-        saveState(cur);
-        closeModal(backdrop, false);
-      };
-      backdrop.querySelector(".rr-review-close").onclick = dismissFeedback;
-      backdrop.querySelector("[data-action='cancel-feedback']").onclick = dismissFeedback;
-      backdrop.querySelector("[data-action='submit-feedback']").onclick = function () {
-        var textEl = document.getElementById("rrReviewFeedbackText");
-        var msg = textEl ? textEl.value.trim() : "";
-        if (!msg) {
-          if (typeof toastr !== "undefined") {
-            toastr.warning(en ? "Please enter your feedback." : "의견을 입력해 주세요.");
+          var msg = feedbackInput ? feedbackInput.value.trim() : "";
+          if (!msg) {
+            if (typeof toastr !== "undefined") {
+              toastr.warning(en ? "Please enter your feedback." : "개선 의견을 입력해 주세요.");
+            }
+            if (feedbackInput) feedbackInput.focus();
+            return;
           }
-          return;
+          nextBtn.disabled = true;
+          var curLow = loadState();
+          curLow.done = true;
+          saveState(curLow);
+          saveFeedbackToFirestore(msg, selectedRating).finally(function () {
+            closeModal(backdrop, false);
+            if (typeof toastr !== "undefined") {
+              toastr.success(en ? "Thank you for your feedback!" : "소중한 의견 감사합니다. 빠르게 개선하겠습니다!");
+            }
+          });
         }
-        var cur = loadState();
-        cur.done = true;
-        saveState(cur);
-        saveFeedbackToFirestore(msg, chosenRating).finally(function () {
-          closeModal(backdrop, false);
-          if (typeof toastr !== "undefined") {
-            toastr.success(en ? "Thank you for your feedback!" : "소중한 의견 감사합니다. 빠르게 개선하겠습니다!");
-          }
-        });
       };
     }
 
