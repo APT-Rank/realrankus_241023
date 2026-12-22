@@ -81,6 +81,26 @@
     </header>
 
     <main class="push-wrap">
+      <div class="dashboard-content" id="pushContent" aria-busy="true" style="display: grid; gap: 18px;">
+        <div class="dashboard-skeleton" id="pushSkeleton" role="status" aria-live="polite">
+          <div class="skeleton-message">푸시 알림 및 앱 버전 설정을 불러오는 중입니다...</div>
+          <div class="skeleton-kpis cols-3" aria-hidden="true">
+            <div class="skeleton-card"><span></span><span></span></div>
+            <div class="skeleton-card"><span></span><span></span></div>
+            <div class="skeleton-card"><span></span><span></span></div>
+          </div>
+          <div class="skeleton-panels" aria-hidden="true">
+            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+          </div>
+          <div class="skeleton-table" aria-hidden="true">
+            <div class="skeleton-row"><span></span><span></span><span></span></div>
+            <div class="skeleton-row"><span></span><span></span><span></span></div>
+            <div class="skeleton-row"><span></span><span></span><span></span></div>
+            <div class="skeleton-row"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+
       <section class="push-kpi-grid">
         <div class="push-kpi-card">
           <div class="push-kpi-label">등록된 앱 토큰 (전체)</div>
@@ -197,11 +217,33 @@
           </table>
         </div>
       </section>
+      </div>
     </main>
   </div>
 
   <script>
     (function () {
+      var firebaseConfig = {
+        apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+        authDomain: "aptrank-cc61b.firebaseapp.com",
+        databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+        projectId: "aptrank-cc61b",
+        storageBucket: "aptrank-cc61b.appspot.com",
+        messagingSenderId: "987401326011",
+        appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
+        measurementId: "G-LSBHV7N1ND"
+      };
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+
+      function setPushLoading(isLoading) {
+        var skel = document.getElementById('pushSkeleton');
+        var content = document.getElementById('pushContent');
+        if (skel) skel.hidden = !isLoading;
+        if (content) content.setAttribute('aria-busy', String(!!isLoading));
+      }
+
       firebase.auth().onAuthStateChanged(function (user) {
         if (!user || !isAllowedAdminUser(user)) {
           window.location.replace('./index.html');
@@ -210,14 +252,19 @@
         document.getElementById('authGate').style.display = 'none';
         document.getElementById('dashboardApp').style.display = 'block';
         document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
-        loadTokenStats();
-        loadPushLogs();
-        loadVersionConfig();
+        setPushLoading(true);
+        Promise.all([
+          loadTokenStats(),
+          loadPushLogs(),
+          loadVersionConfig()
+        ]).finally(function () {
+          setPushLoading(false);
+        });
       });
 
       function loadVersionConfig() {
         var defaultMsg = '최신 버전으로 업데이트하고 더 편리하게 이용해 보세요.';
-        firebase.firestore().collection('app_config').doc('version').get().then(function (doc) {
+        return firebase.firestore().collection('app_config').doc('version').get().then(function (doc) {
           var d = (doc.exists && doc.data()) || {};
           var andCfg = d.android || {};
           var iosCfg = d.ios || {};
@@ -275,7 +322,7 @@
       });
 
       function loadTokenStats() {
-        firebase.firestore().collection('fcm_tokens').get().then(function (snap) {
+        return firebase.firestore().collection('fcm_tokens').get().then(function (snap) {
           var total = 0, android = 0, ios = 0;
           snap.forEach(function (doc) {
             var d = doc.data() || {};
@@ -287,11 +334,16 @@
           document.getElementById('kpiTotalTokens').textContent = total.toLocaleString();
           document.getElementById('kpiAndroidTokens').textContent = android.toLocaleString();
           document.getElementById('kpiIosTokens').textContent = ios.toLocaleString();
-        }).catch(function () {});
+        }).catch(function (err) {
+          console.warn('[push_admin] fcm_tokens load failed:', err);
+          document.getElementById('kpiTotalTokens').textContent = '0';
+          document.getElementById('kpiAndroidTokens').textContent = '0';
+          document.getElementById('kpiIosTokens').textContent = '0';
+        });
       }
 
       function loadPushLogs() {
-        firebase.firestore().collection('push_logs').orderBy('createdAt', 'desc').limit(20).get().then(function (snap) {
+        return firebase.firestore().collection('push_logs').orderBy('createdAt', 'desc').limit(20).get().then(function (snap) {
           var tbody = document.getElementById('pushLogBody');
           if (snap.empty) {
             tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
@@ -312,7 +364,13 @@
             );
           });
           tbody.innerHTML = rows.join('');
-        }).catch(function () {});
+        }).catch(function (err) {
+          console.warn('[push_admin] push_logs load failed:', err);
+          var tbody = document.getElementById('pushLogBody');
+          if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" style="color:#e11d48;">발송 이력을 불러오지 못했습니다. (' + (err && err.message ? err.message : '권한/네트워크 오류') + ')</td></tr>';
+          }
+        });
       }
 
       document.getElementById('btnSendPush').addEventListener('click', function () {
