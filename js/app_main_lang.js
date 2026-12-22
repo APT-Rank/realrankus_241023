@@ -7056,6 +7056,7 @@ function showGraphChart(initialDong) {
     }
 
     let activeDong = (initialDong && dongs.indexOf(initialDong) !== -1) ? initialDong : dongs[0];
+    let activeTopUndervalued = [];
 
     function resetSelectedActionBar() {
       var $bar = $("#gliSelectedActionBar");
@@ -7223,7 +7224,8 @@ function showGraphChart(initialDong) {
         },
         onRendered: function (_chart, meta) {
           if (meta) {
-            renderTop3Bar(meta.topUndervalued, meta.highlightComplex);
+            activeTopUndervalued = Array.isArray(meta.topUndervalued) ? meta.topUndervalued : [];
+            renderTop3Bar(activeTopUndervalued, meta.highlightComplex);
           }
         }
       });
@@ -7267,10 +7269,13 @@ function showGraphChart(initialDong) {
       var dateStr = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
       var timeStr = pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
       var filename = isEn
-        ? 'GLI_Analysis_' + activeDong + '_' + dateStr + '_' + timeStr + '.png'
-        : 'GLI_분석_' + activeDong + '_' + dateStr + '_' + timeStr + '.png';
+        ? 'RealRankus_Valuation_' + activeDong + '_' + dateStr + '_' + timeStr + '.png'
+        : '리얼랭커스_고저평가진단_' + activeDong + '_' + dateStr + '_' + timeStr + '.png';
       GLIChartRenderer.downloadChartImage('chartWrapper', filename, function () {
         $btn.prop("disabled", false).html(originalHtml);
+      }, {
+        topUndervalued: activeTopUndervalued,
+        isEn: isEn
       });
     });
 

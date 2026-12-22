@@ -950,9 +950,13 @@
      * chartWrapper 영역을 html2canvas로 캡처하여 PNG 이미지로 다운로드합니다.
      * @param {string} wrapperId - 캡처할 래퍼 요소의 ID (기본: 'chartWrapper')
      * @param {string} filename - 다운로드 파일명
+     * @param {function} [onComplete] - 완료 콜백
+     * @param {object} [options] - { topUndervalued, isEn }
      */
     // 2026-10-23: onComplete 콜백 추가 (다운로드 완료 시 호출)
-    GLIChartRenderer.downloadChartImage = function (wrapperId, filename, onComplete) {
+    // 2026-12-23: 카메라 캡처 이미지에 저평가 TOP3 요약 바 포함 지원
+    GLIChartRenderer.downloadChartImage = function (wrapperId, filename, onComplete, options) {
+        options = options || {};
         const wrapper = document.getElementById(wrapperId || 'chartWrapper');
         if (!wrapper) {
             console.error('캡처할 래퍼를 찾을 수 없습니다.');
@@ -961,6 +965,63 @@
         if (typeof html2canvas === 'undefined') {
             alert('이미지 캡처 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
             return;
+        }
+
+        // 캡처 전용 저평가 TOP3 라이트 바 임시 삽입 (흰색 차트 배경에 자연스럽게 조화)
+        let tempTop3Strip = null;
+        if (Array.isArray(options.topUndervalued) && options.topUndervalued.length > 0) {
+            const isEnOpt = !!options.isEn;
+            const hasUnder = options.topUndervalued.some(p => typeof p.gapPct === 'number' && p.gapPct < 0);
+            const stripLabel = hasUnder
+                ? (isEnOpt ? 'Top Undervalued' : '저평가 TOP3')
+                : (isEnOpt ? 'Best Value' : '가성비 상위');
+
+            tempTop3Strip = document.createElement('div');
+            tempTop3Strip.className = 'gli-capture-top3-strip';
+            tempTop3Strip.style.cssText =
+                'display:block;text-align:center;margin:2px 0 8px 0;padding:4px 8px;' +
+                'font-size:11.5px;line-height:1.5;color:#0f172a;box-sizing:border-box;';
+
+            const lblEl = document.createElement('span');
+            lblEl.textContent = '[' + stripLabel + '] ';
+            lblEl.style.cssText = 'font-weight:800;color:#1d4ed8;margin-right:4px;';
+            tempTop3Strip.appendChild(lblEl);
+
+            options.topUndervalued.forEach(function (pt, idx) {
+                if (idx > 0) {
+                    const sep = document.createElement('span');
+                    sep.textContent = '  |  ';
+                    sep.style.cssText = 'color:#cbd5e1;font-weight:400;';
+                    tempTop3Strip.appendChild(sep);
+                }
+                const sign = pt.gapPct > 0 ? '+' : '';
+                const gapTxt = (typeof pt.gapPct === 'number' && isFinite(pt.gapPct))
+                    ? (' ' + sign + pt.gapPct.toFixed(1) + '%')
+                    : '';
+
+                const itemSpan = document.createElement('span');
+                itemSpan.style.cssText = 'white-space:nowrap;';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = (idx + 1) + '. ' + (pt.name || '');
+                nameSpan.style.cssText = 'font-weight:700;color:#1e293b;';
+                itemSpan.appendChild(nameSpan);
+
+                if (gapTxt) {
+                    const gapSpan = document.createElement('span');
+                    gapSpan.textContent = gapTxt;
+                    gapSpan.style.cssText = 'font-weight:800;color:#2563eb;';
+                    itemSpan.appendChild(gapSpan);
+                }
+                tempTop3Strip.appendChild(itemSpan);
+            });
+
+            const titleNode = wrapper.querySelector('#gliChartTitle');
+            if (titleNode && titleNode.nextSibling) {
+                wrapper.insertBefore(tempTop3Strip, titleNode.nextSibling);
+            } else {
+                wrapper.insertBefore(tempTop3Strip, wrapper.firstChild);
+            }
         }
 
         // 모바일 기기의 좁은 화면에서도 선명한 해상도(가로 약 2000px 이상)를 얻기 위해 배율을 동적으로 계산합니다.
@@ -981,6 +1042,9 @@
         }
 
         function restoreOriginals() {
+            if (tempTop3Strip && tempTop3Strip.parentNode) {
+                tempTop3Strip.parentNode.removeChild(tempTop3Strip);
+            }
             if (chart) {
                 chart.options.devicePixelRatio = originalDPR;
                 chart.resize();
