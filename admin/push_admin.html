@@ -19,9 +19,12 @@
   <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-functions.js"></script>
   <script src="../js/menu_select_box.js"></script>
   <script src="./js/admin_auth.js"></script>
+  <script defer src="./js/admin_nav.js?v=20261222_01"></script>
 
   <style>
-    .push-wrap { max-width: 960px; margin: 20px auto 48px; padding: 0 16px; display: grid; gap: 18px; }
+    .push-content-stack { display: grid; gap: 16px; }
+    .push-tab-panel { display: none; gap: 16px; }
+    .push-tab-panel.active { display: grid; }
     .push-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
     .push-kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
     .push-kpi-label { font-size: 12px; color: #64748b; font-weight: 600; }
@@ -77,41 +80,59 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-title" onclick="window.location.href='./dashboard.html'">리얼랭커스 관제센터</span>
+          <span class="brand-title" draggable="false" onclick="window.location.href='./dashboard.html'" title="관제센터 초기 화면으로 이동">리얼랭커스 관제센터</span>
           <span class="brand-sub" id="adminEmailBadge"></span>
         </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" data-shared-hamburger="1" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
         <nav class="nav-links" id="adminNavLinks">
-          <a href="./dashboard.html" class="nav-pill"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
-          <a href="./growth_admin.html" class="nav-pill"><i class="fa-solid fa-mobile-screen-button"></i> 앱·유입 분석</a>
-          <a href="./push_admin.html" class="nav-pill active"><i class="fa-solid fa-bell"></i> 푸시 발송</a>
-          <a href="./member_admin.html" class="nav-pill"><i class="fa-solid fa-users-gear"></i> 회원 관리</a>
-          <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
           <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
         </nav>
       </div>
     </header>
 
-    <main class="push-wrap">
-      <div class="dashboard-content" id="pushContent" aria-busy="true" style="display: grid; gap: 18px;">
-        <div class="dashboard-skeleton" id="pushSkeleton" role="status" aria-live="polite">
-          <div class="skeleton-message">푸시 알림 및 앱 버전 설정을 불러오는 중입니다...</div>
-          <div class="skeleton-kpis cols-3" aria-hidden="true">
-            <div class="skeleton-card"><span></span><span></span></div>
-            <div class="skeleton-card"><span></span><span></span></div>
-            <div class="skeleton-card"><span></span><span></span></div>
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="푸시 발송 메뉴">
+          <div class="tabs-bar" id="pushMainTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="send" role="tab" aria-selected="true">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>푸시 발송</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="version" role="tab" aria-selected="false">
+              <i class="fa-solid fa-rocket"></i>
+              <span>업데이트 안내</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="logs" role="tab" aria-selected="false">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>발송 이력</span>
+            </button>
           </div>
-          <div class="skeleton-panels" aria-hidden="true">
-            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
-            <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
-          </div>
-          <div class="skeleton-table" aria-hidden="true">
-            <div class="skeleton-row"><span></span><span></span><span></span></div>
-            <div class="skeleton-row"><span></span><span></span><span></span></div>
-            <div class="skeleton-row"><span></span><span></span><span></span></div>
-            <div class="skeleton-row"><span></span><span></span><span></span></div>
-          </div>
-        </div>
+        </aside>
 
+        <div class="dashboard-main-col">
+          <div class="dashboard-content push-content-stack" id="pushContent" aria-busy="true">
+            <div class="dashboard-skeleton" id="pushSkeleton" role="status" aria-live="polite">
+              <div class="skeleton-message">푸시 알림 및 앱 버전 설정을 불러오는 중입니다...</div>
+              <div class="skeleton-kpis cols-3" aria-hidden="true">
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+              </div>
+              <div class="skeleton-panels" aria-hidden="true">
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+              </div>
+              <div class="skeleton-table" aria-hidden="true">
+                <div class="skeleton-row"><span></span><span></span><span></span></div>
+                <div class="skeleton-row"><span></span><span></span><span></span></div>
+                <div class="skeleton-row"><span></span><span></span><span></span></div>
+                <div class="skeleton-row"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+
+            <div class="push-tab-panel active" id="pushTab-send">
       <section class="push-kpi-grid">
         <div class="push-kpi-card">
           <div class="push-kpi-label">등록된 앱 토큰 (전체)</div>
@@ -125,51 +146,6 @@
           <div class="push-kpi-label">iOS 토큰</div>
           <div class="push-kpi-val" id="kpiIosTokens">-</div>
         </div>
-      </section>
-
-      <section class="push-card">
-        <h2><i class="fa-solid fa-rocket" style="color:#e43b46;"></i> 앱 업데이트 안내 팝업 설정 (구버전 → 스토어 유도)</h2>
-        <div class="ver-grid">
-          <div class="ver-box">
-            <div class="ver-box-head">
-              <span><i class="fa-brands fa-google-play" style="color:#16a34a;"></i> Android (com.aptrank.app)</span>
-            </div>
-            <div class="ver-check-row">
-              <label><input type="checkbox" id="verAndEnabled" /> 업데이트 팝업 켜기</label>
-              <label><input type="checkbox" id="verAndForce" /> 강제 업데이트</label>
-            </div>
-            <div class="push-field">
-              <label for="verAndLatest">최신 버전 (versionName)</label>
-              <input type="text" id="verAndLatest" value="1.42" placeholder="예: 1.42" />
-            </div>
-            <div class="push-field">
-              <label for="verAndMsg">안내 문구</label>
-              <textarea id="verAndMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
-            </div>
-          </div>
-
-          <div class="ver-box">
-            <div class="ver-box-head">
-              <span><i class="fa-brands fa-apple" style="color:#0f172a;"></i> iOS (id6448044104)</span>
-            </div>
-            <div class="ver-check-row">
-              <label><input type="checkbox" id="verIosEnabled" /> 업데이트 팝업 켜기</label>
-              <label><input type="checkbox" id="verIosForce" /> 강제 업데이트</label>
-            </div>
-            <div class="push-field">
-              <label for="verIosLatest">최신 버전 (MARKETING_VERSION)</label>
-              <input type="text" id="verIosLatest" value="3.0.1" placeholder="예: 3.0.1" />
-            </div>
-            <div class="push-field">
-              <label for="verIosMsg">안내 문구</label>
-              <textarea id="verIosMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
-            </div>
-          </div>
-        </div>
-        <div class="push-actions" style="margin-top:12px;">
-          <button type="button" id="btnSaveVersionConfig" class="push-btn push-btn-secondary">버전 안내 설정 저장</button>
-        </div>
-        <div id="verSaveResult" class="push-result" style="margin-top:10px;"></div>
       </section>
 
       <section class="push-card">
@@ -219,7 +195,56 @@
           <div id="pushResult" class="push-result"></div>
         </div>
       </section>
+            </div>
 
+            <div class="push-tab-panel" id="pushTab-version">
+      <section class="push-card">
+        <h2><i class="fa-solid fa-rocket" style="color:#e43b46;"></i> 앱 업데이트 안내 팝업 설정 (구버전 -> 스토어 유도)</h2>
+        <div class="ver-grid">
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-brands fa-google-play" style="color:#16a34a;"></i> Android (com.aptrank.app)</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="verAndEnabled" /> 업데이트 팝업 켜기</label>
+              <label><input type="checkbox" id="verAndForce" /> 강제 업데이트</label>
+            </div>
+            <div class="push-field">
+              <label for="verAndLatest">최신 버전 (versionName)</label>
+              <input type="text" id="verAndLatest" value="1.42" placeholder="예: 1.42" />
+            </div>
+            <div class="push-field">
+              <label for="verAndMsg">안내 문구</label>
+              <textarea id="verAndMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
+            </div>
+          </div>
+
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-brands fa-apple" style="color:#0f172a;"></i> iOS (id6448044104)</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="verIosEnabled" /> 업데이트 팝업 켜기</label>
+              <label><input type="checkbox" id="verIosForce" /> 강제 업데이트</label>
+            </div>
+            <div class="push-field">
+              <label for="verIosLatest">최신 버전 (MARKETING_VERSION)</label>
+              <input type="text" id="verIosLatest" value="3.0.1" placeholder="예: 3.0.1" />
+            </div>
+            <div class="push-field">
+              <label for="verIosMsg">안내 문구</label>
+              <textarea id="verIosMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="push-actions" style="margin-top:12px;">
+          <button type="button" id="btnSaveVersionConfig" class="push-btn push-btn-secondary">버전 안내 설정 저장</button>
+        </div>
+        <div id="verSaveResult" class="push-result" style="margin-top:10px;"></div>
+      </section>
+            </div>
+
+            <div class="push-tab-panel" id="pushTab-logs">
       <section class="push-card">
         <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 (최근 20건)</h2>
         <div style="overflow-x:auto;">
@@ -239,26 +264,9 @@
           </table>
         </div>
       </section>
-
-      <section class="push-card">
-        <h2><i class="fa-solid fa-comment-dots" style="color:#f59e0b;"></i> 앱 개선 의견 수신함 (1~3점 내부 피드백, 최근 30건)</h2>
-        <div style="overflow-x:auto;">
-          <table class="push-log-table">
-            <thead>
-              <tr>
-                <th>일시</th>
-                <th>OS</th>
-                <th>별점</th>
-                <th>의견 내용</th>
-                <th>관리</th>
-              </tr>
-            </thead>
-            <tbody id="feedbackBody">
-              <tr><td colspan="5" style="color:#94a3b8;">불러오는 중...</td></tr>
-            </tbody>
-          </table>
+            </div>
+          </div>
         </div>
-      </section>
       </div>
     </main>
   </div>
@@ -355,6 +363,20 @@
 
       document.getElementById('pushTopic').addEventListener('change', syncSelfTestBoxVisibility);
 
+      document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tab = btn.getAttribute('data-tab');
+          document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.push-tab-panel').forEach(function (p) {
+            p.classList.toggle('active', p.id === 'pushTab-' + tab);
+          });
+        });
+      });
+
       firebase.auth().onAuthStateChanged(function (user) {
         if (!user || !isAllowedAdminUser(user)) {
           window.location.replace('./index.html');
@@ -364,59 +386,19 @@
         document.getElementById('authGate').style.display = 'none';
         document.getElementById('dashboardApp').style.display = 'block';
         document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
+        if (window.RRAdminNav && typeof window.RRAdminNav.syncLayoutVars === 'function') {
+          window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
+        }
         syncSelfTestBoxVisibility();
         setPushLoading(true);
         Promise.all([
           loadTokenStats(),
           loadPushLogs(),
-          loadVersionConfig(),
-          loadAppFeedbacks()
+          loadVersionConfig()
         ]).finally(function () {
           setPushLoading(false);
         });
       });
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function loadAppFeedbacks() {
-        return firebase.firestore().collection('app_feedback').orderBy('createdAt', 'desc').limit(30).get().then(function (snap) {
-          var tbody = document.getElementById('feedbackBody');
-          if (!tbody) return;
-          if (snap.empty) {
-            tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">접수된 개선 의견이 없습니다.</td></tr>';
-            return;
-          }
-          var rows = [];
-          snap.forEach(function (doc) {
-            var d = doc.data() || {};
-            var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
-            var ratingText = d.rating ? ('★ ' + d.rating + '점') : '-';
-            rows.push(
-              '<tr>' +
-              '<td style="white-space:nowrap;">' + escapeHtml(dt) + '</td>' +
-              '<td>' + escapeHtml(d.platform || '-') + '</td>' +
-              '<td style="color:#f59e0b;font-weight:700;white-space:nowrap;">' + escapeHtml(ratingText) + '</td>' +
-              '<td style="max-width:420px;white-space:pre-wrap;word-break:break-word;">' + escapeHtml(d.message || '') + '</td>' +
-              '<td><button type="button" class="push-btn" style="padding:5px 10px;font-size:12px;background:#f1f5f9;color:#334155;" data-del-fb="' + escapeHtml(doc.id) + '">삭제</button></td>' +
-              '</tr>'
-            );
-          });
-          tbody.innerHTML = rows.join('');
-          tbody.querySelectorAll('[data-del-fb]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              var id = btn.getAttribute('data-del-fb');
-              if (!id || !confirm('이 의견을 삭제할까요?')) return;
-              firebase.firestore().collection('app_feedback').doc(id).delete().then(loadAppFeedbacks);
-            });
-          });
-        }).catch(function () {});
-      }
 
       function loadVersionConfig() {
         var defaultMsg = '최신 버전으로 업데이트하고 더 편리하게 이용해 보세요.';

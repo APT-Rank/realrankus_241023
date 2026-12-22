@@ -40,6 +40,7 @@
     commentById: {}, // `${commentId}` -> comment obj (for report lookup across complex subcollections)
     accuses: [], // normalized accuse_list items
     regionStats: [], // active regions with >= 1 comment
+    appFeedbacks: [], // app_feedback collection items
     userStatusMap: {} // uid -> RTDB status obj
   };
 
@@ -258,11 +259,29 @@
 
     Promise.all([
       db.collection("realrankus_comment").get(),
-      fetchComplexSubcollectionDocs(knownRegionIds)
+      fetchComplexSubcollectionDocs(knownRegionIds),
+      db.collection("app_feedback").orderBy("createdAt", "desc").limit(50).get().catch(function () { return null; })
     ])
       .then(function (results) {
         var topSnapshot = results[0];
         var complexResult = results[1] || { docs: [] };
+        var feedbackSnapshot = results[2];
+
+        var appFeedbacks = [];
+        if (feedbackSnapshot && typeof feedbackSnapshot.forEach === "function") {
+          feedbackSnapshot.forEach(function (doc) {
+            var d = doc.data() || {};
+            var tsMs = d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0;
+            appFeedbacks.push({
+              id: doc.id,
+              platform: String(d.platform || "-"),
+              rating: Number(d.rating) || 0,
+              message: String(d.message || ""),
+              tsMs: tsMs
+            });
+          });
+        }
+        state.appFeedbacks = appFeedbacks;
 
         var comments = [];
         var commentIndex = {};
@@ -542,12 +561,14 @@
     var bFeed = document.getElementById("tabBadgeFeed");
     var bAccuse = document.getElementById("tabBadgeAccuse");
     var bRegions = document.getElementById("tabBadgeRegions");
+    var bFeedback = document.getElementById("tabBadgeFeedback");
     if (bFeed) bFeed.textContent = String(topCount + replyCount);
     if (bAccuse) {
       bAccuse.textContent = String(pendingAccuses > 0 ? pendingAccuses : totalAccuses);
       bAccuse.classList.toggle("is-danger", pendingAccuses > 0);
     }
     if (bRegions) bRegions.textContent = String(state.regionStats.length);
+    if (bFeedback) bFeedback.textContent = String((state.appFeedbacks || []).length);
   }
 
   function populateRegionDropdown() {
@@ -668,6 +689,8 @@
       renderFeedView(container, countEl);
     } else if (state.activeTab === "accuse") {
       renderAccuseView(container, countEl);
+    } else if (state.activeTab === "feedback") {
+      renderFeedbackView(container, countEl);
     } else {
       renderRegionsView(container, countEl);
     }
@@ -931,6 +954,45 @@
         );
       }).join("") +
       "</div>";
+  }
+
+  function renderFeedbackView(container, countEl) {
+    var q = state.searchQuery.trim().toLowerCase();
+    var list = (state.appFeedbacks || []).filter(function (fb) {
+      if (!q) return true;
+      return (fb.platform + " " + fb.message + " " + fb.rating).toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (countEl) {
+      countEl.textContent = "앱 개선 의견 " + list.length.toLocaleString() + "건 (1~3점 내부 피드백)";
+    }
+
+    if (list.length === 0) {
+      container.innerHTML =
+        '<div class="ca-empty"><i class="fa-regular fa-comment-dots"></i>' +
+        "<div>접수된 앱 개선 의견이 없습니다.</div></div>";
+      return;
+    }
+
+    container.innerHTML = list.map(function (fb) {
+      var dtText = fb.tsMs ? new Date(fb.tsMs).toLocaleString("ko-KR") : "-";
+      var ratingText = fb.rating ? ("★ " + fb.rating + "점") : "-";
+      return (
+        '<article class="ca-card">' +
+          '<div class="ca-card-head">' +
+            '<div class="ca-meta-left">' +
+              '<span class="ca-badge region">' + escapeHtml(String(fb.platform).toUpperCase()) + "</span>" +
+              '<span class="ca-badge" style="background:#fef3c7;color:#b45309;border-color:#fde68a;">' + escapeHtml(ratingText) + "</span>" +
+              '<span class="ca-time num">' + escapeHtml(dtText) + "</span>" +
+            "</div>" +
+            '<div class="ca-actions">' +
+              '<button type="button" class="ca-btn danger" data-action="delete-feedback" data-feedback-id="' + escapeHtml(fb.id) + '">삭제</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="ca-body" style="white-space:pre-wrap;word-break:break-word;">' + escapeHtml(fb.message || "(내용 없음)") + "</div>" +
+        "</article>"
+      );
+    }).join("");
   }
 
   /* ---------------- Moderation Actions ---------------- */
@@ -1450,6 +1512,21 @@
             el.getAttribute("data-comment-id"),
             el.getAttribute("data-reply-id") || ""
           );
+        } else if (action === "delete-feedback") {
+          var fbId = el.getAttribute("data-feedback-id") || "";
+          if (!fbId || !confirm("이 앱 개선 의견을 삭제할까요?")) return;
+          db.collection("app_feedback").doc(fbId).delete()
+            .then(function () {
+              state.appFeedbacks = (state.appFeedbacks || []).filter(function (f) { return f.id !== fbId; });
+              var bFb = document.getElementById("tabBadgeFeedback");
+              if (bFb) bFb.textContent = String(state.appFeedbacks.length);
+              renderActiveView();
+              showToast("앱 개선 의견을 삭제했습니다.");
+            })
+            .catch(function (err) {
+              console.error("[comment_admin] delete feedback failed:", err);
+              showToast("삭제에 실패했습니다.");
+            });
         } else if (action === "toggle-accuse") {
           toggleAccuseProgress(
             el.getAttribute("data-accuse-id"),
