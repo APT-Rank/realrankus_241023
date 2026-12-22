@@ -5,9 +5,16 @@
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>리얼랭커스 푸시 알림 발송 센터 (ADMIN)</title>
 
   <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261221_02" />
@@ -25,48 +32,233 @@
     .push-content-stack { display: grid; gap: 16px; }
     .push-tab-panel { display: none; gap: 16px; }
     .push-tab-panel.active { display: grid; }
-    .push-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-    .push-kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
-    .push-kpi-label { font-size: 12px; color: #64748b; font-weight: 600; }
-    .push-kpi-val { font-size: 24px; font-weight: 800; color: #0f172a; margin-top: 4px; }
-    .push-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
-    .push-card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; }
-    .push-form { display: grid; gap: 12px; }
+    .push-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .push-toolbar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .push-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .push-tab-badge {
+      margin-left: auto;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dashboard-sidebar .tab-btn.active .push-tab-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .push-kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .push-kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .push-kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .push-kpi-val { font-size: 24px; font-weight: 800; color: var(--text-primary); margin-top: 6px; letter-spacing: -0.02em; }
+    .push-kpi-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .push-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .push-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .push-card h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .push-card-desc { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
+    .push-form { display: grid; gap: 13px; }
     .push-field label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
     .push-field input, .push-field select, .push-field textarea {
-      width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1;
-      border-radius: 10px; font-size: 13.5px; font-family: inherit; outline: none;
+      width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); font-size: 13.5px; font-family: inherit; outline: none; background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .push-field input:focus, .push-field select:focus, .push-field textarea:focus { border-color: #e43b46; }
+    .push-field input:focus, .push-field select:focus, .push-field textarea:focus {
+      border-color: var(--brand-red);
+      box-shadow: 0 0 0 3px rgba(228, 59, 70, 0.1);
+    }
     .push-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
     .push-btn {
-      border: none; border-radius: 10px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: var(--radius-md); padding: 10px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
     }
-    .push-btn-primary { background: #e43b46; color: #fff; }
+    .push-btn:active { transform: scale(0.98); }
+    .push-btn-primary { background: var(--brand-red); color: #fff; }
+    .push-btn-primary:hover { filter: brightness(0.95); }
     .push-btn-secondary { background: #0f172a; color: #fff; }
-    .push-btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .push-btn-secondary:hover { background: #1e293b; }
+    .push-btn-outline { background: #fff; color: #0f172a; border: 1px solid var(--border-strong); }
+    .push-btn-outline:hover { background: var(--bg-surface-2); }
     .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .self-test-box {
       display: none;
       background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
       padding: 12px;
       gap: 8px;
     }
     .self-test-box.is-visible { display: grid; }
-    .self-test-hint { font-size: 12px; color: #475569; line-height: 1.45; }
-    .push-result { padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
+    .self-test-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .push-result { padding: 10px 12px; border-radius: var(--radius-md); font-size: 13px; display: none; font-weight: 600; }
     .push-result.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .push-result.err { display: block; background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
     .push-log-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .push-log-table th, .push-log-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #f1f5f9; }
-    .push-log-table th { color: #64748b; font-weight: 700; }
-    .ver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .ver-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #f8fafc; display: grid; gap: 10px; }
-    .ver-box-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; color: #0f172a; }
-    .ver-check-row { display: flex; gap: 14px; align-items: center; font-size: 12.5px; font-weight: 600; color: #334155; }
+    .push-log-table th, .push-log-table td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border-subtle); }
+    .push-log-table th { color: var(--text-muted); font-weight: 700; background: #f8fafc; white-space: nowrap; }
+    .push-log-table td { color: var(--text-primary); vertical-align: top; }
+    .push-log-target {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .ver-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .ver-box { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 15px; background: #f8fafc; display: grid; gap: 11px; }
+    .ver-box-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 14px; color: var(--text-primary); }
+    .ver-check-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #334155; }
     .ver-check-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+
+    @media (max-width: 768px) {
+      .dashboard-sidebar .tab-btn .push-tab-badge {
+        margin-left: 3px;
+        padding: 1px 5px;
+        font-size: 10px;
+      }
+      .push-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .push-kpi-card {
+        padding: 11px 10px;
+        border-radius: 12px;
+      }
+      .push-kpi-label { font-size: 11px; }
+      .push-kpi-label i { display: none; }
+      .push-kpi-val { font-size: 19px; margin-top: 4px; }
+      .push-kpi-sub { font-size: 10px; }
+      .push-card {
+        padding: 14px 13px;
+        border-radius: 12px;
+      }
+      .push-card h2 { font-size: 14.5px; }
+      .push-field input, .push-field select, .push-field textarea {
+        font-size: 14px;
+        padding: 10px 11px;
+      }
+      .push-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .push-actions .push-btn {
+        width: 100%;
+        padding: 11px 10px;
+        font-size: 13px;
+      }
+      #pushTab-version .push-actions {
+        grid-template-columns: 1fr;
+      }
+      .ver-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .ver-box { padding: 13px; }
+
+      /* 모바일 발송 이력 카드형 리스트 변환 */
+      .push-log-table,
+      .push-log-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .push-log-table thead { display: none; }
+      .push-log-table tbody tr {
+        display: grid;
+        gap: 4px;
+        padding: 11px 4px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .push-log-table tbody td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0;
+        border: 0;
+        font-size: 12.5px;
+        word-break: break-all;
+      }
+      .push-log-table tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 56px;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .push-log-table tbody td.push-log-empty {
+        display: block;
+        text-align: center;
+        padding: 20px 8px;
+      }
+      .push-log-table tbody td.push-log-empty::before { display: none; }
+    }
   </style>
 </head>
 
@@ -92,6 +284,22 @@
       </div>
     </header>
 
+    <!-- 상단 상태 및 새로고침 바 (웹 상단 고정, 모바일은 하단 플로팅 바 연동) -->
+    <section class="subpage-filter-bar" id="filterBar" aria-label="푸시 현황 및 새로고침">
+      <div class="subpage-filter-bar-inner">
+        <div class="push-toolbar-left">
+          <span class="push-toolbar-pill"><i class="fa-solid fa-bell" style="color:var(--brand-red);"></i> FCM 푸시 발송 센터</span>
+          <span id="pushToolbarSummary" class="num">등록 토큰 확인 중...</span>
+        </div>
+        <div class="status-meta push-toolbar-right">
+          <span><span class="live-dot"></span><span id="pushUpdatedText" class="num">데이터 불러오는 중...</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshPush">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+      </div>
+    </section>
+
     <main class="main-wrap">
       <div class="dashboard-shell">
         <aside class="dashboard-sidebar" aria-label="푸시 발송 메뉴">
@@ -107,6 +315,7 @@
             <button type="button" class="tab-btn" data-tab="logs" role="tab" aria-selected="false">
               <i class="fa-solid fa-clock-rotate-left"></i>
               <span>발송 이력</span>
+              <span class="push-tab-badge num" id="tabBadgeLogs">0</span>
             </button>
           </div>
         </aside>
@@ -135,16 +344,19 @@
             <div class="push-tab-panel active" id="pushTab-send">
       <section class="push-kpi-grid">
         <div class="push-kpi-card">
-          <div class="push-kpi-label">등록된 앱 토큰 (전체)</div>
-          <div class="push-kpi-val" id="kpiTotalTokens">-</div>
+          <div class="push-kpi-label"><span>전체 토큰</span><i class="fa-solid fa-mobile-screen-button" style="color:var(--accent-indigo);"></i></div>
+          <div class="push-kpi-val num" id="kpiTotalTokens">-</div>
+          <div class="push-kpi-sub">등록 앱 기기</div>
         </div>
         <div class="push-kpi-card">
-          <div class="push-kpi-label">Android 토큰</div>
-          <div class="push-kpi-val" id="kpiAndroidTokens">-</div>
+          <div class="push-kpi-label"><span>Android</span><i class="fa-brands fa-google-play" style="color:#16a34a;"></i></div>
+          <div class="push-kpi-val num" id="kpiAndroidTokens">-</div>
+          <div class="push-kpi-sub">Play 스토어</div>
         </div>
         <div class="push-kpi-card">
-          <div class="push-kpi-label">iOS 토큰</div>
-          <div class="push-kpi-val" id="kpiIosTokens">-</div>
+          <div class="push-kpi-label"><span>iOS</span><i class="fa-brands fa-apple" style="color:#0f172a;"></i></div>
+          <div class="push-kpi-val num" id="kpiIosTokens">-</div>
+          <div class="push-kpi-sub">App Store</div>
         </div>
       </section>
 
@@ -259,7 +471,7 @@
               </tr>
             </thead>
             <tbody id="pushLogBody">
-              <tr><td colspan="5" style="color:#94a3b8;">불러오는 중...</td></tr>
+              <tr><td colspan="5" class="push-log-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
             </tbody>
           </table>
         </div>
@@ -269,7 +481,23 @@
         </div>
       </div>
     </main>
+
+    <!-- 모바일 전용 하단 플로팅 상태/새로고침 캡슐 + 최상단 스크롤 버튼 -->
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 상태 바">
+      <div class="mobile-floating-summary" style="cursor:default;">
+        <i class="fa-solid fa-bell" style="color:#f87171;"></i>
+        <span id="mobileFilterSummary">토큰 조회 중...</span>
+      </div>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
   </div>
+
+  <div id="toastBox"></div>
 
   <script>
     (function () {
@@ -377,6 +605,37 @@
         });
       });
 
+      function refreshAllPushData() {
+        var upd = document.getElementById('pushUpdatedText');
+        if (upd) upd.textContent = '불러오는 중...';
+        setPushLoading(true);
+        return Promise.all([
+          loadTokenStats(),
+          loadPushLogs(),
+          loadVersionConfig()
+        ]).finally(function () {
+          setPushLoading(false);
+          if (upd) {
+            var now = new Date();
+            upd.textContent = '갱신 ' +
+              String(now.getHours()).padStart(2, '0') + ':' +
+              String(now.getMinutes()).padStart(2, '0') + ':' +
+              String(now.getSeconds()).padStart(2, '0');
+          }
+        });
+      }
+
+      var btnRefreshPush = document.getElementById('btnRefreshPush');
+      if (btnRefreshPush) btnRefreshPush.addEventListener('click', refreshAllPushData);
+      var btnMobileRefresh = document.getElementById('btnMobileRefresh');
+      if (btnMobileRefresh) btnMobileRefresh.addEventListener('click', refreshAllPushData);
+      var btnMobileScrollTop = document.getElementById('btnMobileScrollTop');
+      if (btnMobileScrollTop) {
+        btnMobileScrollTop.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
       firebase.auth().onAuthStateChanged(function (user) {
         if (!user || !isAllowedAdminUser(user)) {
           window.location.replace('./index.html');
@@ -390,14 +649,7 @@
           window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
         }
         syncSelfTestBoxVisibility();
-        setPushLoading(true);
-        Promise.all([
-          loadTokenStats(),
-          loadPushLogs(),
-          loadVersionConfig()
-        ]).finally(function () {
-          setPushLoading(false);
-        });
+        refreshAllPushData();
       });
 
       function loadVersionConfig() {
@@ -490,6 +742,10 @@
           document.getElementById('kpiTotalTokens').textContent = total.toLocaleString();
           document.getElementById('kpiAndroidTokens').textContent = android.toLocaleString();
           document.getElementById('kpiIosTokens').textContent = ios.toLocaleString();
+          var tbSum = document.getElementById('pushToolbarSummary');
+          if (tbSum) tbSum.textContent = '전체 ' + total.toLocaleString() + '대 (AOS ' + android.toLocaleString() + ' / iOS ' + ios.toLocaleString() + ')';
+          var mobSum = document.getElementById('mobileFilterSummary');
+          if (mobSum) mobSum.textContent = '토큰 ' + total.toLocaleString() + '대 (AOS ' + android.toLocaleString() + ' / iOS ' + ios.toLocaleString() + ')';
         }).catch(function (err) {
           console.warn('[push_admin] fcm_tokens load failed:', err);
           myDeviceTokens = [];
@@ -503,8 +759,10 @@
       function loadPushLogs() {
         return firebase.firestore().collection('push_logs').orderBy('createdAt', 'desc').limit(20).get().then(function (snap) {
           var tbody = document.getElementById('pushLogBody');
+          var badge = document.getElementById('tabBadgeLogs');
+          if (badge) badge.textContent = String(snap.size || 0);
           if (snap.empty) {
-            tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="push-log-empty" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
             return;
           }
           var rows = [];
@@ -513,11 +771,11 @@
             var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
             rows.push(
               '<tr>' +
-              '<td>' + dt + '</td>' +
-              '<td>' + (d.target || '-') + '</td>' +
-              '<td>' + (d.title || '-') + '</td>' +
-              '<td>' + (d.url || '-') + '</td>' +
-              '<td>' + (d.sentBy || '-') + '</td>' +
+              '<td data-label="일시" class="num" style="white-space:nowrap;">' + dt + '</td>' +
+              '<td data-label="대상"><span class="push-log-target">' + (d.target || '-') + '</span></td>' +
+              '<td data-label="제목" style="font-weight:700;">' + (d.title || '-') + '</td>' +
+              '<td data-label="URL" style="color:#475569;">' + (d.url || '-') + '</td>' +
+              '<td data-label="발송자" style="color:#64748b;">' + (d.sentBy || '-') + '</td>' +
               '</tr>'
             );
           });
@@ -526,7 +784,7 @@
           console.warn('[push_admin] push_logs load failed:', err);
           var tbody = document.getElementById('pushLogBody');
           if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="5" style="color:#e11d48;">발송 이력을 불러오지 못했습니다. (' + (err && err.message ? err.message : '권한/네트워크 오류') + ')</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="push-log-empty" style="color:#e11d48;">발송 이력을 불러오지 못했습니다. (' + (err && err.message ? err.message : '권한/네트워크 오류') + ')</td></tr>';
           }
         });
       }
