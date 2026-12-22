@@ -551,10 +551,12 @@
           opts.push('<option value="__ALL_MY__">내 등록 기기 전체 (' + myDeviceTokens.length + '대)</option>');
         }
         myDeviceTokens.forEach(function (dev, idx) {
+          var ownerTag = dev.ownerEmail ? ' ' + dev.ownerEmail.split('@')[0] : '';
           var label = (dev.platform || 'unknown').toUpperCase() +
+            ownerTag +
             (dev.appVersion ? ' v' + dev.appVersion : '') +
             (dev.updatedText ? ' (' + dev.updatedText + ')' : '') +
-            ' [' + dev.token.slice(0, 12) + '...]';
+            ' [' + dev.token.slice(0, 10) + '...]';
           opts.push('<option value="' + dev.token + '"' + (idx === 0 && myDeviceTokens.length === 1 ? ' selected' : '') + '>' + label + '</option>');
         });
         if (savedManual && !myDeviceTokens.some(function (d) { return d.token === savedManual; })) {
@@ -711,11 +713,47 @@
         firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
       });
 
+      function resolveMasterUidEmailMap() {
+        var uidToEmail = {};
+        var allowedEmails = (typeof ADMIN_ALLOWED_EMAILS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_EMAILS))
+          ? ADMIN_ALLOWED_EMAILS.map(function (e) { return String(e || '').trim().toLowerCase(); })
+          : [];
+        var allowedUids = (typeof ADMIN_ALLOWED_UIDS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_UIDS))
+          ? ADMIN_ALLOWED_UIDS : [];
+        if (currentAdminUid) uidToEmail[currentAdminUid] = (firebase.auth().currentUser && firebase.auth().currentUser.email) || '';
+        allowedUids.forEach(function (u) {
+          if (u && !uidToEmail[u]) uidToEmail[u] = 'master';
+        });
+
+        return firebase.database().ref('users_moved').once('value').then(function (snap) {
+          var users = snap.val() || {};
+          Object.keys(users).forEach(function (uid) {
+            var u = users[uid];
+            if (!u || typeof u !== 'object') return;
+            var rawEmail = u.email || (u.profile && u.profile.email) || (u.user_info && u.user_info.email) || '';
+            var lower = String(rawEmail).trim().toLowerCase();
+            if (lower && allowedEmails.indexOf(lower) !== -1) {
+              uidToEmail[uid] = lower;
+            }
+          });
+          return uidToEmail;
+        }).catch(function () {
+          return uidToEmail;
+        });
+      }
+
       function loadTokenStats() {
-        return firebase.firestore().collection('fcm_tokens').get().then(function (snap) {
+        return Promise.all([
+          firebase.firestore().collection('fcm_tokens').get(),
+          resolveMasterUidEmailMap()
+        ]).then(function (results) {
+          var snap = results[0];
+          var masterUidMap = results[1] || {};
+          var allowedEmails = (typeof ADMIN_ALLOWED_EMAILS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_EMAILS))
+            ? ADMIN_ALLOWED_EMAILS.map(function (e) { return String(e || '').trim().toLowerCase(); })
+            : [];
           var total = 0, android = 0, ios = 0;
           var mine = [];
-          var allowedUids = (typeof ADMIN_ALLOWED_UIDS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_UIDS)) ? ADMIN_ALLOWED_UIDS : [];
           snap.forEach(function (doc) {
             var d = doc.data() || {};
             if (!d.token) return;
@@ -724,12 +762,20 @@
             else if (d.platform === 'ios') ios++;
 
             var docUid = String(d.uid || '').trim();
-            if (docUid && (docUid === currentAdminUid || allowedUids.indexOf(docUid) !== -1)) {
+            var docEmail = String(d.email || '').trim().toLowerCase();
+            var matchedEmail = '';
+            if (docUid && Object.prototype.hasOwnProperty.call(masterUidMap, docUid)) {
+              matchedEmail = masterUidMap[docUid] || docEmail;
+            } else if (docEmail && allowedEmails.indexOf(docEmail) !== -1) {
+              matchedEmail = docEmail;
+            }
+            if (matchedEmail !== '' || (docUid && Object.prototype.hasOwnProperty.call(masterUidMap, docUid))) {
               var tsMs = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : 0;
               var updatedText = tsMs ? new Date(tsMs).toLocaleDateString('ko-KR') : '';
               mine.push({
                 token: String(d.token),
                 platform: d.platform || 'unknown',
+                ownerEmail: matchedEmail,
                 appVersion: d.appVersion || '',
                 tsMs: tsMs,
                 updatedText: updatedText
