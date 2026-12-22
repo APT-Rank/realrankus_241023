@@ -3296,23 +3296,22 @@
     height: 36px;
     min-width: 36px;
     min-height: 36px;
-    border-radius: 50%;
-    font-size: 15px;
+    border-radius: 10px;
+    font-size: 14px;
     line-height: 1;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
-    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
   }
 
   .footerIconBtn:hover {
-    filter: brightness(0.96);
-    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
   }
 
   .footerIconBtn:active {
-    transform: scale(0.92);
+    transform: scale(0.93);
   }
 
   .footerIconBtn.is-kakao {
@@ -3321,21 +3320,52 @@
     border: 1px solid rgba(25, 25, 25, 0.08);
   }
 
-  .footerIconBtn.is-neutral {
-    background-color: #f1f5f9;
-    color: #1e293b;
-    border: 1px solid #cbd5e1;
+  .footerIconBtn.is-kakao:hover {
+    background-color: #f6dc00;
   }
 
-  .footerIconBtn.base-modal-capture-btn {
+  .footerIconBtn.is-neutral,
+  .footerIconBtn.is-neutral.tShare {
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    font-size: 14px;
+  }
+
+  .footerIconBtn.is-neutral:hover,
+  .footerIconBtn.is-neutral.tShare:hover {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+
+  .footerIconBtn.base-modal-capture-btn,
+  .footerIconBtn.tShare.base-modal-capture-btn {
     width: 36px;
     height: 36px;
     min-width: 36px;
     min-height: 36px;
-    background-color: #E43B46;
+    border-radius: 10px;
+    background-color: #fff1f2;
+    color: #e43b46;
+    border: 1px solid #fecdd3;
+    font-size: 14px;
+    box-shadow: 0 1px 2px rgba(228, 59, 70, 0.08);
+  }
+
+  .footerIconBtn.base-modal-capture-btn:hover,
+  .footerIconBtn.tShare.base-modal-capture-btn:hover {
+    background-color: #ffe4e6;
+    border-color: #fda4af;
+    color: #be123c;
+    box-shadow: 0 3px 8px rgba(228, 59, 70, 0.14);
+  }
+
+  .footerIconBtn.base-modal-capture-btn:active,
+  .footerIconBtn.tShare.base-modal-capture-btn:active {
+    background-color: #e43b46;
+    border-color: #e43b46;
     color: #ffffff;
-    border: 1px solid rgba(228, 59, 70, 0.2);
-    font-size: 15px;
   }
 
 /* 2026-12-04: 가격예측 배너/버튼 CSS는 css/price_prediction_modal.css로 단일화됨 */
@@ -3407,43 +3437,71 @@
   }
 
   .tShare {
-    font-size: 1.25em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 14px;
     font-weight: 600;
     text-align: center;
-    color: black
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
   }
 
-  /* 2026-11-07: #baseModal 하단(#footer > div) 우측 끝 빨간색 원형 단지 분석 캡처 버튼 및 제자리 스피너 */
+  .tShare:hover {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+  }
+
+  .tShare:active {
+    transform: scale(0.93);
+  }
+
+  /* 2026-12-22: #baseModal 하단 우측 끝 단지 분석 캡처 버튼 (스쿼클 소프트 코랄 톤) */
   .base-modal-capture-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     justify-self: center;
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    min-height: 34px;
-    border-radius: 50%;
-    background-color: #E43B46;
-    color: #ffffff;
-    font-size: 0.95em;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    background-color: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #e43b46;
+    font-size: 14px;
+    box-shadow: 0 1px 2px rgba(228, 59, 70, 0.08);
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
   }
 
   .base-modal-capture-btn:hover {
-    background-color: #d32f3a;
-    color: #ffffff;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    background-color: #ffe4e6;
+    border-color: #fda4af;
+    color: #be123c;
+    box-shadow: 0 3px 8px rgba(228, 59, 70, 0.14);
   }
 
   .base-modal-capture-btn:active {
-    background-color: #b91c1c;
+    background-color: #e43b46;
+    border-color: #e43b46;
     color: #ffffff;
-    transform: scale(0.92);
+    transform: scale(0.93);
   }
 
   .base-modal-capture-btn.is-capturing {
@@ -3453,10 +3511,10 @@
   }
 
   .base-modal-capture-btn .base-modal-capture-spinner {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     border-width: 2px;
-    color: #ffffff;
+    color: currentColor;
   }
 
   .kakaoShare {
