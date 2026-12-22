@@ -168,26 +168,15 @@
     backdrop.setAttribute("aria-modal", "true");
 
     function renderAskView() {
-      var selectedRating = 0;
-      var ratingLabels = en
-        ? ["", "Needs a lot of work", "Could be better", "It's okay", "Really helpful!", "Love it!"]
-        : ["", "많이 아쉬웠어요", "개선이 필요해요", "보통이에요", "도움이 돼요!", "최고예요!"];
+      var feedbackOpen = false;
 
       backdrop.innerHTML = [
         "<div class='rr-review-card'>",
         "  <button type='button' class='rr-review-close' aria-label='Close'>&times;</button>",
-        "  <h3 class='rr-review-title'>" + (en ? "How is Realrankus so far?" : "리얼랭커스 사용은 어떠신가요?") + "</h3>",
+        "  <h3 class='rr-review-title'>" + (en ? "Finding Realrankus helpful?" : "리얼랭커스, 유용하게 쓰고 계신가요?") + "</h3>",
         "  <p class='rr-review-desc'>" + (en
-          ? "Tap a star to rate your experience."
-          : "별점을 선택해 소중한 의견을 들려주세요.") + "</p>",
-        "  <div class='rr-review-stars' role='radiogroup' aria-label='Rating'>",
-        "    <button type='button' class='rr-review-star-btn' data-star='1' aria-label='1 star'><i class='fa-solid fa-star'></i></button>",
-        "    <button type='button' class='rr-review-star-btn' data-star='2' aria-label='2 stars'><i class='fa-solid fa-star'></i></button>",
-        "    <button type='button' class='rr-review-star-btn' data-star='3' aria-label='3 stars'><i class='fa-solid fa-star'></i></button>",
-        "    <button type='button' class='rr-review-star-btn' data-star='4' aria-label='4 stars'><i class='fa-solid fa-star'></i></button>",
-        "    <button type='button' class='rr-review-star-btn' data-star='5' aria-label='5 stars'><i class='fa-solid fa-star'></i></button>",
-        "  </div>",
-        "  <div class='rr-review-star-label' id='rrReviewStarLabel'></div>",
+          ? "Your quick feedback helps us keep improving data quality and features."
+          : "더 정확한 입지 분석과 빠른 업데이트를 위해\n소중한 의견을 들려주세요.") + "</p>",
         "  <div class='rr-review-feedback-box' id='rrReviewFeedbackBox'>",
         "    <p class='rr-review-feedback-hint'>" + (en
           ? "Tell us what felt disappointing and we'll improve it quickly."
@@ -195,51 +184,17 @@
         "    <textarea id='rrReviewFeedbackText' class='rr-review-textarea' placeholder='" + (en ? "Write your feedback..." : "개선 아이디어나 불편했던 점을 자유롭게 적어주세요.") + "'></textarea>",
         "  </div>",
         "  <div class='rr-review-actions'>",
-        "    <button type='button' class='rr-review-btn rr-review-btn--primary' data-action='next' disabled>" + (en ? "Select a Rating" : "별점을 선택해 주세요") + "</button>",
+        "    <button type='button' class='rr-review-btn rr-review-btn--primary' data-action='primary'>" + (en ? "Yes, It's Helpful!" : "네, 유용해요") + "</button>",
+        "    <button type='button' class='rr-review-btn rr-review-btn--secondary' data-action='feedback'>" + (en ? "Could Be Better" : "아쉬운 점이 있어요") + "</button>",
         "    <button type='button' class='rr-review-btn rr-review-btn--ghost' data-action='later'>" + (en ? "Maybe Later" : "나중에 하기") + "</button>",
         "  </div>",
         "</div>"
       ].join("");
 
-      var starBtns = backdrop.querySelectorAll(".rr-review-star-btn");
-      var labelEl = backdrop.querySelector("#rrReviewStarLabel");
       var feedbackBox = backdrop.querySelector("#rrReviewFeedbackBox");
       var feedbackInput = backdrop.querySelector("#rrReviewFeedbackText");
-      var nextBtn = backdrop.querySelector("[data-action='next']");
-
-      function updateStars(val) {
-        selectedRating = val;
-        starBtns.forEach(function (btn) {
-          var s = Number(btn.getAttribute("data-star")) || 0;
-          btn.classList.toggle("is-active", s <= val);
-        });
-        if (labelEl) labelEl.textContent = ratingLabels[val] || "";
-
-        var isLowRating = val >= 1 && val <= 3;
-        if (feedbackBox) {
-          feedbackBox.classList.toggle("is-expanded", isLowRating);
-        }
-        if (nextBtn) {
-          nextBtn.disabled = val <= 0;
-          if (val >= 4) {
-            nextBtn.textContent = en ? "Submit Rating on Store" : "스토어에 별점 남기기";
-          } else if (isLowRating) {
-            nextBtn.textContent = en ? "Send Feedback" : "의견 보내기";
-          }
-        }
-        if (isLowRating && feedbackInput) {
-          setTimeout(function () {
-            try { feedbackInput.focus(); } catch (_) {}
-          }, 260);
-        }
-      }
-
-      starBtns.forEach(function (btn) {
-        btn.onclick = function () {
-          var val = Number(btn.getAttribute("data-star")) || 0;
-          updateStars(val);
-        };
-      });
+      var primaryBtn = backdrop.querySelector("[data-action='primary']");
+      var feedbackBtn = backdrop.querySelector("[data-action='feedback']");
 
       var dismissAsk = function () {
         var cur = loadState();
@@ -250,34 +205,45 @@
       backdrop.querySelector(".rr-review-close").onclick = dismissAsk;
       backdrop.querySelector("[data-action='later']").onclick = dismissAsk;
 
-      nextBtn.onclick = function () {
-        if (selectedRating <= 0) return;
-        if (selectedRating >= 4) {
+      feedbackBtn.onclick = function () {
+        feedbackOpen = true;
+        if (feedbackBox) feedbackBox.classList.add("is-expanded");
+        feedbackBtn.style.display = "none";
+        if (primaryBtn) primaryBtn.textContent = en ? "Send Feedback" : "의견 보내기";
+        if (feedbackInput) {
+          setTimeout(function () {
+            try { feedbackInput.focus(); } catch (_) {}
+          }, 260);
+        }
+      };
+
+      primaryBtn.onclick = function () {
+        if (!feedbackOpen) {
           var cur = loadState();
           cur.done = true;
           saveState(cur);
           closeModal(backdrop, false);
           triggerNativeOrStoreReview();
-        } else {
-          var msg = feedbackInput ? feedbackInput.value.trim() : "";
-          if (!msg) {
-            if (typeof toastr !== "undefined") {
-              toastr.warning(en ? "Please enter your feedback." : "개선 의견을 입력해 주세요.");
-            }
-            if (feedbackInput) feedbackInput.focus();
-            return;
-          }
-          nextBtn.disabled = true;
-          var curLow = loadState();
-          curLow.done = true;
-          saveState(curLow);
-          saveFeedbackToFirestore(msg, selectedRating).finally(function () {
-            closeModal(backdrop, false);
-            if (typeof toastr !== "undefined") {
-              toastr.success(en ? "Thank you for your feedback!" : "소중한 의견 감사합니다. 빠르게 개선하겠습니다!");
-            }
-          });
+          return;
         }
+        var msg = feedbackInput ? feedbackInput.value.trim() : "";
+        if (!msg) {
+          if (typeof toastr !== "undefined") {
+            toastr.warning(en ? "Please enter your feedback." : "개선 의견을 입력해 주세요.");
+          }
+          if (feedbackInput) feedbackInput.focus();
+          return;
+        }
+        primaryBtn.disabled = true;
+        var curLow = loadState();
+        curLow.done = true;
+        saveState(curLow);
+        saveFeedbackToFirestore(msg, null).finally(function () {
+          closeModal(backdrop, false);
+          if (typeof toastr !== "undefined") {
+            toastr.success(en ? "Thank you for your feedback!" : "소중한 의견 감사합니다. 빠르게 개선하겠습니다!");
+          }
+        });
       };
     }
 
