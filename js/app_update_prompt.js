@@ -94,11 +94,19 @@
     }
   }
 
-  function closeModal(backdrop) {
-    if (!backdrop) return;
-    backdrop.classList.remove("is-open");
+  var isUpdateClosing = false;
+
+  function closeModal(backdrop, fromPopState) {
+    var target = backdrop || document.getElementById("rrUpdateBackdrop");
+    if (!target || isUpdateClosing) return;
+    isUpdateClosing = true;
+    target.classList.remove("is-open");
+    if (!fromPopState && window.history && window.history.state && window.history.state.rrUpdateModalOpen) {
+      try { window.history.back(); } catch (_) {}
+    }
     setTimeout(function () {
-      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      if (target.parentNode) target.parentNode.removeChild(target);
+      isUpdateClosing = false;
     }, 220);
   }
 
@@ -166,19 +174,33 @@
     }
 
     if (!forceUpdate) {
+      backdrop.dataset.forceUpdate = "0";
+      backdrop.dataset.latestVersion = latestVersion;
+      if (window.history && typeof window.history.pushState === "function") {
+        try { window.history.pushState({ rrUpdateModalOpen: true }, "", ""); } catch (_) {}
+      }
       backdrop.addEventListener("click", function (ev) {
         if (ev.target === backdrop) {
           if (!options.isPreview && latestVersion) markDismissed(latestVersion);
-          closeModal(backdrop);
+          closeModal(backdrop, false);
         }
       });
+    } else {
+      backdrop.dataset.forceUpdate = "1";
     }
 
     document.body.appendChild(backdrop);
-    requestAnimationFrame(function () {
-      backdrop.classList.add("is-open");
-    });
+    void backdrop.offsetHeight;
+    backdrop.classList.add("is-open");
   }
+
+  window.addEventListener("popstate", function () {
+    var openEl = document.getElementById("rrUpdateBackdrop");
+    if (openEl && openEl.dataset.forceUpdate !== "1") {
+      if (openEl.dataset.latestVersion) markDismissed(openEl.dataset.latestVersion);
+      closeModal(openEl, true);
+    }
+  });
 
   function evaluateVersionConfig(cfg) {
     var platform = detectAppPlatform();

@@ -134,12 +134,20 @@
     return Promise.resolve();
   }
 
-  function closeModal(backdrop) {
-    if (!backdrop) return;
-    backdrop.classList.remove("is-open");
+  var isReviewClosing = false;
+
+  function closeModal(backdrop, fromPopState) {
+    var target = backdrop || document.getElementById("rrAppReviewBackdrop");
+    if (!target || isReviewClosing) return;
+    isReviewClosing = true;
+    target.classList.remove("is-open");
+    if (!fromPopState && window.history && window.history.state && window.history.state.rrReviewModalOpen) {
+      try { window.history.back(); } catch (_) {}
+    }
     setTimeout(function () {
-      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-    }, 220);
+      if (target.parentNode) target.parentNode.removeChild(target);
+      isReviewClosing = false;
+    }, 190);
   }
 
   function openModal(forcePreview) {
@@ -258,11 +266,24 @@
       }
     });
 
+    if (window.history && typeof window.history.pushState === "function") {
+      try { window.history.pushState({ rrReviewModalOpen: true }, "", ""); } catch (_) {}
+    }
+
     document.body.appendChild(backdrop);
-    requestAnimationFrame(function () {
-      backdrop.classList.add("is-open");
-    });
+    void backdrop.offsetHeight;
+    backdrop.classList.add("is-open");
   }
+
+  window.addEventListener("popstate", function () {
+    var openEl = document.getElementById("rrAppReviewBackdrop");
+    if (openEl) {
+      var cur = loadState();
+      cur.lastDismissedAt = Date.now();
+      saveState(cur);
+      closeModal(openEl, true);
+    }
+  });
 
   function trackAction(actionName) {
     if (!getAppPlatform()) return;

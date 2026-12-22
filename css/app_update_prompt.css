@@ -9,13 +9,13 @@
   inset: 0;
   z-index: 10900;
   background: rgba(15, 23, 42, 0.54);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
   opacity: 0;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.2s ease-out;
+  will-change: opacity;
   font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", sans-serif;
 }
 
@@ -32,12 +32,14 @@
   box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.16);
   text-align: center;
   position: relative;
-  transform: translateY(100%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 100%, 0);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .rr-update-backdrop.is-open .rr-update-card {
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 .rr-update-badge {

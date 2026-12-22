@@ -224,23 +224,35 @@
     } catch (_) {}
   }
 
-  function closeModal(backdrop) {
-    if (!backdrop) return;
-    backdrop.classList.remove("is-open");
+  var isNotiModalClosing = false;
+
+  function closeModal(backdrop, fromPopState) {
+    var target = backdrop || document.getElementById("rrNotiBackdrop");
+    if (!target || isNotiModalClosing) return;
+    isNotiModalClosing = true;
+    target.classList.remove("is-open");
+
+    if (!fromPopState && window.history && window.history.state && window.history.state.rrNotiModalOpen) {
+      try { window.history.back(); } catch (_) {}
+    }
+
     setTimeout(function () {
-      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-    }, 200);
+      if (target.parentNode) target.parentNode.removeChild(target);
+      isNotiModalClosing = false;
+    }, 190);
   }
 
   function openModal() {
     if (document.getElementById("rrNotiBackdrop")) return;
+    isNotiModalClosing = false;
 
     var en = isEnglish();
     var platform = detectAppPlatform();
     var st = loadPrefsState();
 
+    // 모달이 완전히 열린 뒤 네이티브 권한 동기화 (오픈 애니메이션 중 레이아웃 점프/깜빡임 방지)
     if (platform) {
-      requestNativeSync();
+      setTimeout(requestNativeSync, 260);
     }
 
     var backdrop = document.createElement("div");
@@ -355,16 +367,35 @@
     }
 
     var closeBtn = backdrop.querySelector(".rr-noti-close");
-    if (closeBtn) closeBtn.onclick = function () { closeModal(backdrop); };
+    if (closeBtn) closeBtn.onclick = function () { closeModal(backdrop, false); };
     backdrop.addEventListener("click", function (ev) {
-      if (ev.target === backdrop) closeModal(backdrop);
+      if (ev.target === backdrop) closeModal(backdrop, false);
     });
 
+    if (window.history && typeof window.history.pushState === "function") {
+      try {
+        window.history.pushState({ rrNotiModalOpen: true }, "", "");
+      } catch (_) {}
+    }
+
     document.body.appendChild(backdrop);
-    requestAnimationFrame(function () {
-      backdrop.classList.add("is-open");
-    });
+    void backdrop.offsetHeight;
+    backdrop.classList.add("is-open");
   }
+
+  window.addEventListener("popstate", function () {
+    var openEl = document.getElementById("rrNotiBackdrop");
+    if (openEl) {
+      closeModal(openEl, true);
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      var openEl = document.getElementById("rrNotiBackdrop");
+      if (openEl) closeModal(openEl, false);
+    }
+  });
 
   function bindAuthAndOffcanvas() {
     // 로그인 상태 변경 시 Firestore 토큰 문서에 uid 자동 매핑
