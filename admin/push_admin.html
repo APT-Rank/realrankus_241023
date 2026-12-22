@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>리얼랭커스 푸시 알림 발송 센터 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261221_02" />
+
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-functions.js"></script>
+  <script src="../js/menu_select_box.js"></script>
+  <script src="./js/admin_auth.js"></script>
+
+  <style>
+    .push-wrap { max-width: 960px; margin: 20px auto 48px; padding: 0 16px; display: grid; gap: 18px; }
+    .push-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .push-kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; }
+    .push-kpi-label { font-size: 12px; color: #64748b; font-weight: 600; }
+    .push-kpi-val { font-size: 24px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+    .push-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+    .push-card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .push-form { display: grid; gap: 12px; }
+    .push-field label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .push-field input, .push-field select, .push-field textarea {
+      width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 13.5px; font-family: inherit; outline: none;
+    }
+    .push-field input:focus, .push-field select:focus, .push-field textarea:focus { border-color: #e43b46; }
+    .push-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .push-btn {
+      border: none; border-radius: 10px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .push-btn-primary { background: #e43b46; color: #fff; }
+    .push-btn-secondary { background: #0f172a; color: #fff; }
+    .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .push-result { padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
+    .push-result.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .push-result.err { display: block; background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .push-log-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .push-log-table th, .push-log-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #f1f5f9; }
+    .push-log-table th { color: #64748b; font-weight: 700; }
+    .ver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .ver-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #f8fafc; display: grid; gap: 10px; }
+    .ver-box-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; color: #0f172a; }
+    .ver-check-row { display: flex; gap: 14px; align-items: center; font-size: 12.5px; font-weight: 600; color: #334155; }
+    .ver-check-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+  </style>
+</head>
+
+<body>
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+  </div>
+
+  <div id="dashboardApp" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title" onclick="window.location.href='./dashboard.html'">리얼랭커스 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <nav class="nav-links" id="adminNavLinks">
+          <a href="./dashboard.html" class="nav-pill"><i class="fa-solid fa-chart-line"></i> 모니터링 대시보드</a>
+          <a href="./growth_admin.html" class="nav-pill"><i class="fa-solid fa-mobile-screen-button"></i> 앱·유입 분석</a>
+          <a href="./push_admin.html" class="nav-pill active"><i class="fa-solid fa-bell"></i> 푸시 발송</a>
+          <a href="./member_admin.html" class="nav-pill"><i class="fa-solid fa-users-gear"></i> 회원 관리</a>
+          <a href="./comment_admin.html" class="nav-pill"><i class="fa-solid fa-comments"></i> 댓글 관리</a>
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="push-wrap">
+      <section class="push-kpi-grid">
+        <div class="push-kpi-card">
+          <div class="push-kpi-label">등록된 앱 토큰 (전체)</div>
+          <div class="push-kpi-val" id="kpiTotalTokens">-</div>
+        </div>
+        <div class="push-kpi-card">
+          <div class="push-kpi-label">Android 토큰</div>
+          <div class="push-kpi-val" id="kpiAndroidTokens">-</div>
+        </div>
+        <div class="push-kpi-card">
+          <div class="push-kpi-label">iOS 토큰</div>
+          <div class="push-kpi-val" id="kpiIosTokens">-</div>
+        </div>
+      </section>
+
+      <section class="push-card">
+        <h2><i class="fa-solid fa-rocket" style="color:#e43b46;"></i> 앱 업데이트 안내 팝업 설정 (구버전 → 스토어 유도)</h2>
+        <div class="ver-grid">
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-brands fa-google-play" style="color:#16a34a;"></i> Android (com.aptrank.app)</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="verAndEnabled" /> 업데이트 팝업 켜기</label>
+              <label><input type="checkbox" id="verAndForce" /> 강제 업데이트</label>
+            </div>
+            <div class="push-field">
+              <label for="verAndLatest">최신 버전 (versionName)</label>
+              <input type="text" id="verAndLatest" value="1.42" placeholder="예: 1.42" />
+            </div>
+            <div class="push-field">
+              <label for="verAndMsg">안내 문구</label>
+              <textarea id="verAndMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
+            </div>
+          </div>
+
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-brands fa-apple" style="color:#0f172a;"></i> iOS (id6448044104)</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="verIosEnabled" /> 업데이트 팝업 켜기</label>
+              <label><input type="checkbox" id="verIosForce" /> 강제 업데이트</label>
+            </div>
+            <div class="push-field">
+              <label for="verIosLatest">최신 버전 (MARKETING_VERSION)</label>
+              <input type="text" id="verIosLatest" value="3.0.1" placeholder="예: 3.0.1" />
+            </div>
+            <div class="push-field">
+              <label for="verIosMsg">안내 문구</label>
+              <textarea id="verIosMsg" rows="2" placeholder="최신 버전으로 업데이트하고 더 편리하게 이용해 보세요."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="push-actions" style="margin-top:12px;">
+          <button type="button" id="btnSaveVersionConfig" class="push-btn push-btn-secondary">버전 안내 설정 저장</button>
+        </div>
+        <div id="verSaveResult" class="push-result" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="push-card">
+        <h2><i class="fa-solid fa-paper-plane" style="color:#e43b46;"></i> 푸시 알림 발송</h2>
+        <div class="push-form">
+          <div class="push-field">
+            <label for="pushTopic">발송 대상 (카테고리 토픽)</label>
+            <select id="pushTopic">
+              <option value="monthly_update">월간 업데이트 알림 (monthly_update)</option>
+              <option value="price_update">실거래가 업데이트 알림 (price_update)</option>
+              <option value="notice_event">공지 및 신규 기능 알림 (notice_event)</option>
+              <option value="all_users">전체 앱 사용자 (all_users)</option>
+              <option value="android_users">Android 전체 (android_users)</option>
+              <option value="ios_users">iOS 전체 (ios_users)</option>
+            </select>
+          </div>
+          <div class="push-field">
+            <label for="pushTitle">알림 제목</label>
+            <input type="text" id="pushTitle" placeholder="예: 12월 전국 아파트 랭킹 데이터가 업데이트되었습니다!" maxlength="80" />
+          </div>
+          <div class="push-field">
+            <label for="pushBody">알림 내용</label>
+            <textarea id="pushBody" rows="3" placeholder="예: 우리 단지 순위와 최신 실거래가 변동을 지금 확인해 보세요." maxlength="240"></textarea>
+          </div>
+          <div class="push-field">
+            <label for="pushUrl">클릭 시 이동할 URL (realrankus.com 도메인)</label>
+            <input type="url" id="pushUrl" value="https://www.realrankus.com" placeholder="https://www.realrankus.com" />
+          </div>
+          <div class="push-field">
+            <label for="pushTestToken">[선택] 테스트 기기 FCM 토큰 (입력 시 토픽 대신 이 기기 1대에만 발송)</label>
+            <input type="text" id="pushTestToken" placeholder="단건 실기기 테스트 시에만 FCM 토큰을 붙여넣으세요" />
+          </div>
+          <div class="push-actions">
+            <button type="button" id="btnSendPush" class="push-btn push-btn-primary">푸시 발송하기</button>
+          </div>
+          <div id="pushResult" class="push-result"></div>
+        </div>
+      </section>
+
+      <section class="push-card">
+        <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 (최근 20건)</h2>
+        <div style="overflow-x:auto;">
+          <table class="push-log-table">
+            <thead>
+              <tr>
+                <th>일시</th>
+                <th>대상</th>
+                <th>제목</th>
+                <th>이동 URL</th>
+                <th>발송자</th>
+              </tr>
+            </thead>
+            <tbody id="pushLogBody">
+              <tr><td colspan="5" style="color:#94a3b8;">불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (!user || !isAllowedAdminUser(user)) {
+          window.location.replace('./index.html');
+          return;
+        }
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashboardApp').style.display = 'block';
+        document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
+        loadTokenStats();
+        loadPushLogs();
+        loadVersionConfig();
+      });
+
+      function loadVersionConfig() {
+        var defaultMsg = '최신 버전으로 업데이트하고 더 편리하게 이용해 보세요.';
+        firebase.firestore().collection('app_config').doc('version').get().then(function (doc) {
+          var d = (doc.exists && doc.data()) || {};
+          var andCfg = d.android || {};
+          var iosCfg = d.ios || {};
+          document.getElementById('verAndEnabled').checked = Boolean(andCfg.enabled);
+          document.getElementById('verAndForce').checked = Boolean(andCfg.forceUpdate);
+          document.getElementById('verAndLatest').value = andCfg.latestVersion || '1.42';
+          document.getElementById('verAndMsg').value = andCfg.message || defaultMsg;
+
+          document.getElementById('verIosEnabled').checked = Boolean(iosCfg.enabled);
+          document.getElementById('verIosForce').checked = Boolean(iosCfg.forceUpdate);
+          document.getElementById('verIosLatest').value = iosCfg.latestVersion || '3.0.1';
+          document.getElementById('verIosMsg').value = iosCfg.message || defaultMsg;
+        }).catch(function () {});
+      }
+
+      document.getElementById('btnSaveVersionConfig').addEventListener('click', function () {
+        var btn = document.getElementById('btnSaveVersionConfig');
+        var res = document.getElementById('verSaveResult');
+        btn.disabled = true;
+        res.className = 'push-result';
+        res.style.display = 'none';
+
+        var payload = {
+          android: {
+            enabled: document.getElementById('verAndEnabled').checked,
+            forceUpdate: document.getElementById('verAndForce').checked,
+            latestVersion: document.getElementById('verAndLatest').value.trim() || '1.42',
+            message: document.getElementById('verAndMsg').value.trim()
+          },
+          ios: {
+            enabled: document.getElementById('verIosEnabled').checked,
+            forceUpdate: document.getElementById('verIosForce').checked,
+            latestVersion: document.getElementById('verIosLatest').value.trim() || '3.0.1',
+            message: document.getElementById('verIosMsg').value.trim()
+          },
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        firebase.firestore().collection('app_config').doc('version').set(payload, { merge: true })
+          .then(function () {
+            res.className = 'push-result ok';
+            res.textContent = '앱 업데이트 안내 설정이 저장되었습니다. (ON 설정 시 구버전 앱에 즉시 반영됩니다)';
+          })
+          .catch(function (err) {
+            res.className = 'push-result err';
+            res.textContent = '저장 실패: ' + (err.message || err);
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', function () {
+        firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
+      });
+
+      function loadTokenStats() {
+        firebase.firestore().collection('fcm_tokens').get().then(function (snap) {
+          var total = 0, android = 0, ios = 0;
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            if (!d.token) return;
+            total++;
+            if (d.platform === 'android') android++;
+            else if (d.platform === 'ios') ios++;
+          });
+          document.getElementById('kpiTotalTokens').textContent = total.toLocaleString();
+          document.getElementById('kpiAndroidTokens').textContent = android.toLocaleString();
+          document.getElementById('kpiIosTokens').textContent = ios.toLocaleString();
+        }).catch(function () {});
+      }
+
+      function loadPushLogs() {
+        firebase.firestore().collection('push_logs').orderBy('createdAt', 'desc').limit(20).get().then(function (snap) {
+          var tbody = document.getElementById('pushLogBody');
+          if (snap.empty) {
+            tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
+            return;
+          }
+          var rows = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
+            rows.push(
+              '<tr>' +
+              '<td>' + dt + '</td>' +
+              '<td>' + (d.target || '-') + '</td>' +
+              '<td>' + (d.title || '-') + '</td>' +
+              '<td>' + (d.url || '-') + '</td>' +
+              '<td>' + (d.sentBy || '-') + '</td>' +
+              '</tr>'
+            );
+          });
+          tbody.innerHTML = rows.join('');
+        }).catch(function () {});
+      }
+
+      document.getElementById('btnSendPush').addEventListener('click', function () {
+        var topic = document.getElementById('pushTopic').value;
+        var title = document.getElementById('pushTitle').value.trim();
+        var body = document.getElementById('pushBody').value.trim();
+        var url = document.getElementById('pushUrl').value.trim() || 'https://www.realrankus.com';
+        var testToken = document.getElementById('pushTestToken').value.trim();
+        var resBox = document.getElementById('pushResult');
+        var btn = document.getElementById('btnSendPush');
+
+        if (!title || !body) {
+          resBox.className = 'push-result err';
+          resBox.textContent = '제목과 내용을 모두 입력해 주세요.';
+          return;
+        }
+        var targetLabel = testToken ? '테스트 기기 1대' : ('토픽 [' + topic + '] 전체 구독자');
+        if (!confirm(targetLabel + '에게 푸시를 발송하시겠습니까?')) return;
+
+        btn.disabled = true;
+        resBox.className = 'push-result';
+        resBox.style.display = 'none';
+
+        var fn = firebase.app().functions('asia-northeast3').httpsCallable('sendTopicPush');
+        fn({ topic: topic, testToken: testToken, title: title, body: body, url: url })
+          .then(function (result) {
+            resBox.className = 'push-result ok';
+            resBox.textContent = '발송 성공! (messageId: ' + (result.data && result.data.messageId) + ')';
+            loadPushLogs();
+          })
+          .catch(function (err) {
+            resBox.className = 'push-result err';
+            resBox.textContent = '발송 실패: ' + (err.message || err);
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

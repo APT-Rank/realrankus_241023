@@ -502,7 +502,7 @@
       "  </button>",
       "  <button type='button' id='offcanvasMyAlerts' class='optMenuBtn' data-menu='alerts'>",
       "    <span class='optMenuLeft'><i class='fa-regular fa-bell'></i><span>" + (en ? "Alert Settings" : "알람 설정") + "</span></span>",
-      "    <span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>",
+      "    <span id='offcanvasMyAlertsBadge' class='optMenuBadge'>" + (en ? "Alerts" : "설정") + "</span>",
       "  </button>",
       "</div>"
     ].join("");
@@ -543,7 +543,18 @@
       };
     }
     if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
-    if (alertBtn) alertBtn.onclick = function () { notifySoon(en ? "Alert Settings" : "알람 설정"); };
+    if (alertBtn) {
+      alertBtn.onclick = function () {
+        if (typeof window.openAppNotificationSettingsModal === "function") {
+          window.openAppNotificationSettingsModal();
+        } else {
+          notifySoon(en ? "Alert Settings" : "알람 설정");
+        }
+      };
+    }
+    if (window.RealrankusNotificationSettings && typeof window.RealrankusNotificationSettings.updateBadge === "function") {
+      window.RealrankusNotificationSettings.updateBadge();
+    }
 
     bindOffcanvasProfileRefresh();
     if (canUseReports) {
