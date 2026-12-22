@@ -147,7 +147,7 @@
     setTimeout(function () {
       if (target.parentNode) target.parentNode.removeChild(target);
       isReviewClosing = false;
-    }, 190);
+    }, 280);
   }
 
   function openModal(forcePreview) {

@@ -14,7 +14,7 @@
   justify-content: center;
   padding: 0;
   opacity: 0;
-  transition: opacity 0.2s ease-out;
+  transition: opacity 0.22s ease-out;
   will-change: opacity;
   font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", sans-serif;
 }
@@ -33,7 +33,7 @@
   text-align: center;
   position: relative;
   transform: translate3d(0, 100%, 0);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
   backface-visibility: hidden;
 }

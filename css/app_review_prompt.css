@@ -8,13 +8,13 @@
   position: fixed;
   inset: 0;
   z-index: 10850;
-  background: rgba(15, 23, 42, 0.56);
+  background: rgba(15, 23, 42, 0.54);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 20px;
+  padding: 0;
   opacity: 0;
-  transition: opacity 0.18s ease-out;
+  transition: opacity 0.22s ease-out;
   will-change: opacity;
   font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", sans-serif;
 }
@@ -25,14 +25,14 @@
 
 .rr-review-card {
   width: 100%;
-  max-width: 360px;
+  max-width: 480px;
   background: #ffffff;
-  border-radius: 20px;
-  padding: 26px 22px 20px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.24);
+  border-radius: 24px 24px 0 0;
+  padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.16);
   text-align: center;
-  transform: translate3d(0, 12px, 0);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 100%, 0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
   backface-visibility: hidden;
   position: relative;
@@ -118,7 +118,7 @@
 .rr-review-btn--primary {
   background: #e43b46;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(228, 59, 70, 0.28);
+  box-shadow: none;
 }
 
 .rr-review-btn--primary:hover {

@@ -107,7 +107,7 @@
     setTimeout(function () {
       if (target.parentNode) target.parentNode.removeChild(target);
       isUpdateClosing = false;
-    }, 220);
+    }, 280);
   }
 
   function showUpdateModal(options) {
