@@ -16,6 +16,68 @@
   var IOS_APP_STORE_ID = "6448044104";
 
   var promptShownInSession = false;
+  var syncedAccountUid = null;
+  var accountSyncPending = false;
+
+  function getCurrentUid() {
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+        return String(firebase.auth().currentUser.uid || "").trim() || null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function syncReviewStatusToAccount(st, outcome) {
+    var uid = getCurrentUid();
+    if (!uid || typeof firebase === "undefined" || !firebase.firestore) return;
+    try {
+      var payload = {
+        uid: uid,
+        done: Boolean(st.done),
+        lastDismissedAt: Number(st.lastDismissedAt) || 0,
+        platform: getAppPlatform() || "web",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (outcome) payload.outcome = outcome;
+      firebase.firestore().collection("user_review_status").doc(uid).set(payload, { merge: true }).catch(function () {});
+    } catch (_) {}
+  }
+
+  function pullReviewStatusFromAccount(uid) {
+    if (!uid || syncedAccountUid === uid) return;
+    if (typeof firebase === "undefined" || !firebase.firestore) return;
+    syncedAccountUid = uid;
+    accountSyncPending = true;
+    firebase.firestore().collection("user_review_status").doc(uid).get()
+      .then(function (doc) {
+        var local = loadState();
+        if (doc.exists) {
+          var remote = doc.data() || {};
+          var changed = false;
+          if (remote.done && !local.done) {
+            local.done = true;
+            changed = true;
+          }
+          var remoteDismiss = Number(remote.lastDismissedAt) || 0;
+          if (remoteDismiss > (Number(local.lastDismissedAt) || 0)) {
+            local.lastDismissedAt = remoteDismiss;
+            changed = true;
+          }
+          if (changed) saveState(local);
+          // 로컬에서 이미 완료했는데 계정에 미반영된 경우 상향 동기화
+          if (local.done && !remote.done) {
+            syncReviewStatusToAccount(local, "synced");
+          }
+        } else if (local.done || local.lastDismissedAt) {
+          syncReviewStatusToAccount(local, local.done ? "synced" : "dismissed");
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        accountSyncPending = false;
+      });
+  }
 
   function getAppPlatform() {
     var ua = (navigator.userAgent || "").toLowerCase();
@@ -78,6 +140,7 @@
 
   function isEligible(st) {
     if (!getAppPlatform()) return false;
+    if (accountSyncPending) return false;
     if (promptShownInSession) return false;
     if (st.done) return false;
     if (st.visitDays.length < MIN_VISIT_DAYS) return false;
@@ -200,6 +263,7 @@
         var cur = loadState();
         cur.lastDismissedAt = Date.now();
         saveState(cur);
+        syncReviewStatusToAccount(cur, "dismissed");
         closeModal(backdrop, false);
       };
       backdrop.querySelector(".rr-review-close").onclick = dismissAsk;
@@ -222,6 +286,7 @@
           var cur = loadState();
           cur.done = true;
           saveState(cur);
+          syncReviewStatusToAccount(cur, "store");
           closeModal(backdrop, false);
           triggerNativeOrStoreReview();
           return;
@@ -238,6 +303,7 @@
         var curLow = loadState();
         curLow.done = true;
         saveState(curLow);
+        syncReviewStatusToAccount(curLow, "feedback");
         saveFeedbackToFirestore(msg, null).finally(function () {
           closeModal(backdrop, false);
           if (typeof toastr !== "undefined") {
@@ -253,7 +319,8 @@
         var cur = loadState();
         cur.lastDismissedAt = Date.now();
         saveState(cur);
-        closeModal(backdrop);
+        syncReviewStatusToAccount(cur, "dismissed");
+        closeModal(backdrop, false);
       }
     });
 
@@ -272,6 +339,7 @@
       var cur = loadState();
       cur.lastDismissedAt = Date.now();
       saveState(cur);
+      syncReviewStatusToAccount(cur, "dismissed");
       closeModal(openEl, true);
     }
   });
@@ -308,6 +376,16 @@
         maybePrompt(700);
       }
     });
+
+    if (getAppPlatform() && typeof firebase !== "undefined" && firebase.auth) {
+      try {
+        firebase.auth().onAuthStateChanged(function (user) {
+          if (user && user.uid) {
+            pullReviewStatusFromAccount(String(user.uid).trim());
+          }
+        });
+      } catch (_) {}
+    }
   }
 
   recordVisitDay();
