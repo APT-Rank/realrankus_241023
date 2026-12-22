@@ -68,13 +68,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: #fff7ed;
+  gap: 6px;
+  padding: 6px 4px;
+  margin-bottom: 6px;
+}
+
+.rr-review-star-btn {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  font-size: 32px;
+  line-height: 1;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.14s ease, color 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rr-review-star-btn.is-active {
   color: #f59e0b;
-  font-size: 17px;
+}
+
+.rr-review-star-btn:active {
+  transform: scale(1.16);
+}
+
+.rr-review-star-label {
+  min-height: 19px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e43b46;
   margin-bottom: 14px;
+}
+
+.rr-review-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .rr-review-title {

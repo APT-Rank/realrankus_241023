@@ -41,7 +41,18 @@
     }
     .push-btn-primary { background: #e43b46; color: #fff; }
     .push-btn-secondary { background: #0f172a; color: #fff; }
+    .push-btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
     .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .self-test-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      gap: 8px;
+    }
+    .self-test-box.is-visible { display: grid; }
+    .self-test-hint { font-size: 12px; color: #475569; line-height: 1.45; }
     .push-result { padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
     .push-result.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .push-result.err { display: block; background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
@@ -167,6 +178,7 @@
           <div class="push-field">
             <label for="pushTopic">발송 대상 (카테고리 토픽)</label>
             <select id="pushTopic">
+              <option value="self_test">나에게만 테스트 발송 (내 등록 기기)</option>
               <option value="monthly_update">월간 업데이트 알림 (monthly_update)</option>
               <option value="price_update">실거래가 업데이트 알림 (price_update)</option>
               <option value="notice_event">공지 및 신규 기능 알림 (notice_event)</option>
@@ -174,6 +186,15 @@
               <option value="android_users">Android 전체 (android_users)</option>
               <option value="ios_users">iOS 전체 (ios_users)</option>
             </select>
+          </div>
+          <div id="selfTestBox" class="self-test-box is-visible">
+            <div class="push-field" style="margin:0;">
+              <label for="myDeviceSelect">내 테스트 기기 선택 (관리자 UID 기준 자동 조회)</label>
+              <select id="myDeviceSelect">
+                <option value="">등록된 내 기기 조회 중...</option>
+              </select>
+            </div>
+            <div class="self-test-hint" id="selfTestHint">관리자 계정으로 앱에 로그인된 기기 토큰을 자동으로 불러옵니다. 목록에 없으면 아래 테스트 FCM 토큰 입력칸에 직접 붙여넣어 주세요.</div>
           </div>
           <div class="push-field">
             <label for="pushTitle">알림 제목</label>
@@ -193,6 +214,7 @@
           </div>
           <div class="push-actions">
             <button type="button" id="btnSendPush" class="push-btn push-btn-primary">푸시 발송하기</button>
+            <button type="button" id="btnSendSelfTest" class="push-btn push-btn-outline"><i class="fa-solid fa-mobile-screen-button"></i> 나에게만 테스트 발송</button>
           </div>
           <div id="pushResult" class="push-result"></div>
         </div>
@@ -212,6 +234,26 @@
               </tr>
             </thead>
             <tbody id="pushLogBody">
+              <tr><td colspan="5" style="color:#94a3b8;">불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="push-card">
+        <h2><i class="fa-solid fa-comment-dots" style="color:#f59e0b;"></i> 앱 개선 의견 수신함 (1~3점 내부 피드백, 최근 30건)</h2>
+        <div style="overflow-x:auto;">
+          <table class="push-log-table">
+            <thead>
+              <tr>
+                <th>일시</th>
+                <th>OS</th>
+                <th>별점</th>
+                <th>의견 내용</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackBody">
               <tr><td colspan="5" style="color:#94a3b8;">불러오는 중...</td></tr>
             </tbody>
           </table>
@@ -244,23 +286,137 @@
         if (content) content.setAttribute('aria-busy', String(!!isLoading));
       }
 
+      var currentAdminUid = '';
+      var myDeviceTokens = [];
+      var MY_TOKEN_STORAGE_KEY = 'rr_admin_my_push_token_v1';
+
+      function getSavedManualToken() {
+        try { return (localStorage.getItem(MY_TOKEN_STORAGE_KEY) || '').trim(); } catch (_) { return ''; }
+      }
+
+      function saveManualToken(token) {
+        if (!token) return;
+        try { localStorage.setItem(MY_TOKEN_STORAGE_KEY, token); } catch (_) {}
+      }
+
+      function syncSelfTestBoxVisibility() {
+        var topic = document.getElementById('pushTopic').value;
+        var box = document.getElementById('selfTestBox');
+        if (box) box.classList.toggle('is-visible', topic === 'self_test');
+      }
+
+      function renderMyDeviceOptions() {
+        var sel = document.getElementById('myDeviceSelect');
+        var hint = document.getElementById('selfTestHint');
+        if (!sel) return;
+        var savedManual = getSavedManualToken();
+        var opts = [];
+        if (myDeviceTokens.length > 1) {
+          opts.push('<option value="__ALL_MY__">내 등록 기기 전체 (' + myDeviceTokens.length + '대)</option>');
+        }
+        myDeviceTokens.forEach(function (dev, idx) {
+          var label = (dev.platform || 'unknown').toUpperCase() +
+            (dev.appVersion ? ' v' + dev.appVersion : '') +
+            (dev.updatedText ? ' (' + dev.updatedText + ')' : '') +
+            ' [' + dev.token.slice(0, 12) + '...]';
+          opts.push('<option value="' + dev.token + '"' + (idx === 0 && myDeviceTokens.length === 1 ? ' selected' : '') + '>' + label + '</option>');
+        });
+        if (savedManual && !myDeviceTokens.some(function (d) { return d.token === savedManual; })) {
+          opts.push('<option value="' + savedManual + '">최근 저장한 테스트 토큰 [' + savedManual.slice(0, 12) + '...]</option>');
+        }
+        if (opts.length === 0) {
+          sel.innerHTML = '<option value="">등록된 내 기기 없음 (아래 FCM 토큰 직접 입력)</option>';
+          if (hint) {
+            hint.textContent = '관리자 계정으로 로그인된 앱 기기 토큰이 아직 없습니다. 앱에서 관리자 계정으로 1회 로그인하거나 아래 테스트 FCM 토큰 입력칸에 토큰을 붙여넣어 발송해 주세요.';
+          }
+        } else {
+          sel.innerHTML = opts.join('');
+          if (hint) {
+            hint.textContent = '내 기기 ' + myDeviceTokens.length + '대가 감지되었습니다. 전체 사용자에게는 발송되지 않고 선택한 내 기기에만 테스트 발송됩니다.';
+          }
+        }
+      }
+
+      function resolveSelfTestTokens() {
+        var manual = document.getElementById('pushTestToken').value.trim();
+        if (manual) {
+          saveManualToken(manual);
+          return [manual];
+        }
+        var sel = document.getElementById('myDeviceSelect');
+        var val = sel ? sel.value : '';
+        if (val === '__ALL_MY__') {
+          return myDeviceTokens.map(function (d) { return d.token; });
+        }
+        if (val) return [val];
+        var saved = getSavedManualToken();
+        return saved ? [saved] : [];
+      }
+
+      document.getElementById('pushTopic').addEventListener('change', syncSelfTestBoxVisibility);
+
       firebase.auth().onAuthStateChanged(function (user) {
         if (!user || !isAllowedAdminUser(user)) {
           window.location.replace('./index.html');
           return;
         }
+        currentAdminUid = String(user.uid || '').trim();
         document.getElementById('authGate').style.display = 'none';
         document.getElementById('dashboardApp').style.display = 'block';
         document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
+        syncSelfTestBoxVisibility();
         setPushLoading(true);
         Promise.all([
           loadTokenStats(),
           loadPushLogs(),
-          loadVersionConfig()
+          loadVersionConfig(),
+          loadAppFeedbacks()
         ]).finally(function () {
           setPushLoading(false);
         });
       });
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function loadAppFeedbacks() {
+        return firebase.firestore().collection('app_feedback').orderBy('createdAt', 'desc').limit(30).get().then(function (snap) {
+          var tbody = document.getElementById('feedbackBody');
+          if (!tbody) return;
+          if (snap.empty) {
+            tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">접수된 개선 의견이 없습니다.</td></tr>';
+            return;
+          }
+          var rows = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
+            var ratingText = d.rating ? ('★ ' + d.rating + '점') : '-';
+            rows.push(
+              '<tr>' +
+              '<td style="white-space:nowrap;">' + escapeHtml(dt) + '</td>' +
+              '<td>' + escapeHtml(d.platform || '-') + '</td>' +
+              '<td style="color:#f59e0b;font-weight:700;white-space:nowrap;">' + escapeHtml(ratingText) + '</td>' +
+              '<td style="max-width:420px;white-space:pre-wrap;word-break:break-word;">' + escapeHtml(d.message || '') + '</td>' +
+              '<td><button type="button" class="push-btn" style="padding:5px 10px;font-size:12px;background:#f1f5f9;color:#334155;" data-del-fb="' + escapeHtml(doc.id) + '">삭제</button></td>' +
+              '</tr>'
+            );
+          });
+          tbody.innerHTML = rows.join('');
+          tbody.querySelectorAll('[data-del-fb]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var id = btn.getAttribute('data-del-fb');
+              if (!id || !confirm('이 의견을 삭제할까요?')) return;
+              firebase.firestore().collection('app_feedback').doc(id).delete().then(loadAppFeedbacks);
+            });
+          });
+        }).catch(function () {});
+      }
 
       function loadVersionConfig() {
         var defaultMsg = '최신 버전으로 업데이트하고 더 편리하게 이용해 보세요.';
@@ -324,18 +480,38 @@
       function loadTokenStats() {
         return firebase.firestore().collection('fcm_tokens').get().then(function (snap) {
           var total = 0, android = 0, ios = 0;
+          var mine = [];
+          var allowedUids = (typeof ADMIN_ALLOWED_UIDS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_UIDS)) ? ADMIN_ALLOWED_UIDS : [];
           snap.forEach(function (doc) {
             var d = doc.data() || {};
             if (!d.token) return;
             total++;
             if (d.platform === 'android') android++;
             else if (d.platform === 'ios') ios++;
+
+            var docUid = String(d.uid || '').trim();
+            if (docUid && (docUid === currentAdminUid || allowedUids.indexOf(docUid) !== -1)) {
+              var tsMs = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : 0;
+              var updatedText = tsMs ? new Date(tsMs).toLocaleDateString('ko-KR') : '';
+              mine.push({
+                token: String(d.token),
+                platform: d.platform || 'unknown',
+                appVersion: d.appVersion || '',
+                tsMs: tsMs,
+                updatedText: updatedText
+              });
+            }
           });
+          mine.sort(function (a, b) { return b.tsMs - a.tsMs; });
+          myDeviceTokens = mine;
+          renderMyDeviceOptions();
           document.getElementById('kpiTotalTokens').textContent = total.toLocaleString();
           document.getElementById('kpiAndroidTokens').textContent = android.toLocaleString();
           document.getElementById('kpiIosTokens').textContent = ios.toLocaleString();
         }).catch(function (err) {
           console.warn('[push_admin] fcm_tokens load failed:', err);
+          myDeviceTokens = [];
+          renderMyDeviceOptions();
           document.getElementById('kpiTotalTokens').textContent = '0';
           document.getElementById('kpiAndroidTokens').textContent = '0';
           document.getElementById('kpiIosTokens').textContent = '0';
@@ -373,32 +549,62 @@
         });
       }
 
-      document.getElementById('btnSendPush').addEventListener('click', function () {
+      function executePushSend(forceSelfTest) {
         var topic = document.getElementById('pushTopic').value;
         var title = document.getElementById('pushTitle').value.trim();
         var body = document.getElementById('pushBody').value.trim();
         var url = document.getElementById('pushUrl').value.trim() || 'https://www.realrankus.com';
-        var testToken = document.getElementById('pushTestToken').value.trim();
+        var manualToken = document.getElementById('pushTestToken').value.trim();
         var resBox = document.getElementById('pushResult');
-        var btn = document.getElementById('btnSendPush');
+        var btnMain = document.getElementById('btnSendPush');
+        var btnSelf = document.getElementById('btnSendSelfTest');
 
         if (!title || !body) {
           resBox.className = 'push-result err';
           resBox.textContent = '제목과 내용을 모두 입력해 주세요.';
           return;
         }
-        var targetLabel = testToken ? '테스트 기기 1대' : ('토픽 [' + topic + '] 전체 구독자');
+
+        var isSelfMode = forceSelfTest || topic === 'self_test';
+        var targetTokens = [];
+        if (isSelfMode) {
+          targetTokens = resolveSelfTestTokens();
+          if (targetTokens.length === 0) {
+            resBox.className = 'push-result err';
+            resBox.textContent = '발송할 내 기기 FCM 토큰이 없습니다. 앱에서 관리자 계정으로 로그인하거나 테스트 FCM 토큰 입력칸에 토큰을 입력해 주세요.';
+            return;
+          }
+        } else if (manualToken) {
+          saveManualToken(manualToken);
+          targetTokens = [manualToken];
+        }
+
+        var targetLabel = targetTokens.length > 0
+          ? (isSelfMode ? '내 테스트 기기 ' + targetTokens.length + '대' : '테스트 기기 1대')
+          : ('토픽 [' + topic + '] 전체 구독자');
         if (!confirm(targetLabel + '에게 푸시를 발송하시겠습니까?')) return;
 
-        btn.disabled = true;
+        btnMain.disabled = true;
+        if (btnSelf) btnSelf.disabled = true;
         resBox.className = 'push-result';
         resBox.style.display = 'none';
 
         var fn = firebase.app().functions('asia-northeast3').httpsCallable('sendTopicPush');
-        fn({ topic: topic, testToken: testToken, title: title, body: body, url: url })
-          .then(function (result) {
+        var sendPromise = targetTokens.length > 0
+          ? Promise.all(targetTokens.map(function (tk) {
+              return fn({ topic: 'notice_event', testToken: tk, title: title, body: body, url: url });
+            })).then(function (results) {
+              return { count: results.length, firstId: results[0] && results[0].data && results[0].data.messageId };
+            })
+          : fn({ topic: topic, testToken: '', title: title, body: body, url: url }).then(function (result) {
+              return { count: 1, firstId: result.data && result.data.messageId };
+            });
+
+        sendPromise
+          .then(function (info) {
             resBox.className = 'push-result ok';
-            resBox.textContent = '발송 성공! (messageId: ' + (result.data && result.data.messageId) + ')';
+            resBox.textContent = (targetTokens.length > 0 ? '내 기기 테스트 발송 성공! (' + info.count + '대' : '발송 성공! (') +
+              (info.firstId ? ' / messageId: ' + info.firstId : '') + ')';
             loadPushLogs();
           })
           .catch(function (err) {
@@ -406,8 +612,17 @@
             resBox.textContent = '발송 실패: ' + (err.message || err);
           })
           .finally(function () {
-            btn.disabled = false;
+            btnMain.disabled = false;
+            if (btnSelf) btnSelf.disabled = false;
           });
+      }
+
+      document.getElementById('btnSendPush').addEventListener('click', function () {
+        executePushSend(false);
+      });
+
+      document.getElementById('btnSendSelfTest').addEventListener('click', function () {
+        executePushSend(true);
       });
     })();
   </script>
