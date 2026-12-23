@@ -986,7 +986,7 @@ async function captureRegionModalCanvas(index, opts) {
 
       if (withWatermark) {
         var watermark = clonedDoc.createElement('div');
-        watermark.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#f1f5f9; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; font-weight:600;';
+        watermark.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 14px; background:#f1f5f9; border-top:1px solid #e2e8f0; font-size:9.5px; color:#64748b; font-weight:500; white-space:nowrap;';
         watermark.innerHTML = '<span>Captured at ' + timeStampText + '</span><span>리얼랭커스 CityClass | realrankus.com/cityclass</span>';
         clonedEl.appendChild(watermark);
       }
