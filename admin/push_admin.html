@@ -158,14 +158,115 @@
     .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .self-test-box {
       display: none;
-      background: #f8fafc;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      padding: 12px;
-      gap: 8px;
+      gap: 6px;
     }
     .self-test-box.is-visible { display: grid; }
-    .self-test-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .self-test-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+    .push-confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .push-confirm-backdrop.is-open { display: flex; }
+    .push-confirm-dialog {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+      display: grid;
+    }
+    .push-confirm-head {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .push-confirm-head h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sheet-close-btn {
+      appearance: none;
+      border: 0;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .sheet-close-btn:hover { background: #e2e8f0; }
+    .push-confirm-body {
+      padding: 14px 18px;
+      display: grid;
+      gap: 10px;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .push-confirm-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 8px;
+      font-size: 13px;
+      align-items: baseline;
+    }
+    .push-confirm-key {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .push-confirm-val {
+      color: var(--text-primary);
+      font-weight: 600;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .push-confirm-preview {
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: grid;
+      gap: 5px;
+    }
+    .push-confirm-preview-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+    .push-confirm-preview-body {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .push-confirm-foot {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
     .user-picker-box {
       display: none;
       background: #f8fafc;
@@ -572,16 +673,13 @@
       }
       .push-actions {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
         gap: 8px;
       }
       .push-actions .push-btn {
         width: 100%;
         padding: 11px 10px;
-        font-size: 13px;
-      }
-      #pushTab-version .push-actions {
-        grid-template-columns: 1fr;
+        font-size: 13.5px;
       }
       .ver-grid {
         grid-template-columns: 1fr;
@@ -705,15 +803,6 @@
               <span style="color:var(--text-muted);">조회 중...</span>
             </div>
           </div>
-
-          <div>
-            <div class="sheet-section-title">빠른 이동</div>
-            <div class="sheet-quick-tabs" id="sheetQuickTabs">
-              <button type="button" class="sheet-quick-btn active" data-tab="send"><i class="fa-solid fa-paper-plane"></i> 푸시 발송</button>
-              <button type="button" class="sheet-quick-btn" data-tab="version"><i class="fa-solid fa-rocket"></i> 업데이트</button>
-              <button type="button" class="sheet-quick-btn" data-tab="logs"><i class="fa-solid fa-clock-rotate-left"></i> 발송 이력</button>
-            </div>
-          </div>
         </div>
 
         <div class="push-toolbar-left">
@@ -822,12 +911,12 @@
 
           <div id="selfTestBox" class="self-test-box is-visible">
             <div class="push-field" style="margin:0;">
-              <label for="myDeviceSelect">내 테스트 기기 선택 (관리자 UID 기준 자동 조회)</label>
+              <label for="myDeviceSelect">테스트 기기</label>
               <select id="myDeviceSelect">
-                <option value="">등록된 내 기기 조회 중...</option>
+                <option value="">내 기기 조회 중...</option>
               </select>
             </div>
-            <div class="self-test-hint" id="selfTestHint">관리자 계정으로 앱에 로그인된 기기 토큰을 자동으로 불러옵니다. 목록에 없으면 아래 테스트 FCM 토큰 입력칸에 직접 붙여넣어 주세요.</div>
+            <div class="self-test-hint" id="selfTestHint" style="display:none;"></div>
           </div>
 
           <div id="userPickerBox" class="user-picker-box">
@@ -865,13 +954,8 @@
             <label for="pushUrl">클릭 시 이동할 URL (realrankus.com 도메인)</label>
             <input type="url" id="pushUrl" value="https://www.realrankus.com" placeholder="https://www.realrankus.com" />
           </div>
-          <div class="push-field">
-            <label for="pushTestToken">[선택] 테스트 기기 FCM 토큰 (입력 시 토픽 대신 이 기기 1대에만 발송)</label>
-            <input type="text" id="pushTestToken" placeholder="단건 실기기 테스트 시에만 FCM 토큰을 붙여넣으세요" />
-          </div>
           <div class="push-actions">
-            <button type="button" id="btnSendPush" class="push-btn push-btn-primary">푸시 발송하기</button>
-            <button type="button" id="btnSendSelfTest" class="push-btn push-btn-outline"><i class="fa-solid fa-mobile-screen-button"></i> 나에게만 테스트 발송</button>
+            <button type="button" id="btnSendPush" class="push-btn push-btn-primary"><i class="fa-solid fa-paper-plane"></i> 푸시 발송하기</button>
           </div>
           <div id="pushResult" class="push-result"></div>
         </div>
@@ -974,6 +1058,43 @@
     <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
       <i class="fa-solid fa-arrow-up"></i>
     </button>
+  </div>
+
+  <div class="push-confirm-backdrop" id="pushConfirmModal" role="dialog" aria-modal="true" aria-labelledby="pushConfirmHeading">
+    <div class="push-confirm-dialog">
+      <div class="push-confirm-head">
+        <h3 id="pushConfirmHeading"><i class="fa-solid fa-paper-plane" style="color:var(--brand-red);"></i> 최종 발송 확인</h3>
+        <button type="button" class="sheet-close-btn" id="btnCloseConfirmModal" aria-label="닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="push-confirm-body">
+        <div class="push-confirm-row">
+          <span class="push-confirm-key">발송 대상</span>
+          <span class="push-confirm-val" id="confirmTargetText">-</span>
+        </div>
+        <div class="push-confirm-row">
+          <span class="push-confirm-key">알림 내용</span>
+          <span class="push-confirm-val" id="confirmCategoryText">-</span>
+        </div>
+        <div class="push-confirm-row">
+          <span class="push-confirm-key">알림 방식</span>
+          <span class="push-confirm-val" id="confirmPriorityText">-</span>
+        </div>
+        <div class="push-confirm-row">
+          <span class="push-confirm-key">이동 URL</span>
+          <span class="push-confirm-val num" id="confirmUrlText">-</span>
+        </div>
+        <div class="push-confirm-preview">
+          <div class="push-confirm-preview-title" id="confirmTitleText">-</div>
+          <div class="push-confirm-preview-body" id="confirmBodyText">-</div>
+        </div>
+      </div>
+      <div class="push-confirm-foot">
+        <button type="button" class="push-btn push-btn-outline" id="btnCancelConfirmPush">취소</button>
+        <button type="button" class="push-btn push-btn-primary" id="btnConfirmSendPush">최종 발송</button>
+      </div>
+    </div>
   </div>
 
   <div id="toastBox"></div>
@@ -1117,24 +1238,21 @@
           opts.push('<option value="' + savedManual + '">최근 저장한 테스트 토큰 [' + savedManual.slice(0, 12) + '...]</option>');
         }
         if (opts.length === 0) {
-          sel.innerHTML = '<option value="">등록된 내 기기 없음 (아래 FCM 토큰 직접 입력)</option>';
+          sel.innerHTML = '<option value="">등록된 테스트 기기 없음</option>';
           if (hint) {
-            hint.textContent = '관리자 계정으로 로그인된 앱 기기 토큰이 아직 없습니다. 앱에서 관리자 계정으로 1회 로그인하거나 아래 테스트 FCM 토큰 입력칸에 토큰을 붙여넣어 발송해 주세요.';
+            hint.style.display = 'block';
+            hint.textContent = '관리자 계정으로 앱에 1회 로그인하면 기기가 자동으로 등록됩니다.';
           }
         } else {
           sel.innerHTML = opts.join('');
           if (hint) {
-            hint.textContent = '내 기기 ' + myDeviceTokens.length + '대가 감지되었습니다. 전체 사용자에게는 발송되지 않고 선택한 내 기기에만 테스트 발송됩니다.';
+            hint.style.display = 'none';
+            hint.textContent = '';
           }
         }
       }
 
       function resolveSelfTestTokens() {
-        var manual = document.getElementById('pushTestToken').value.trim();
-        if (manual) {
-          saveManualToken(manual);
-          return [manual];
-        }
         var sel = document.getElementById('myDeviceSelect');
         var val = sel ? sel.value : '';
         if (val === '__ALL_MY__') {
@@ -1235,9 +1353,6 @@
         document.querySelectorAll('.push-tab-panel').forEach(function (p) {
           p.classList.toggle('active', p.id === 'pushTab-' + tab);
         });
-        document.querySelectorAll('#sheetQuickTabs .sheet-quick-btn').forEach(function (b) {
-          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
-        });
       }
 
       function setMobileSheetOpen(isOpen) {
@@ -1254,14 +1369,6 @@
       document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
           switchPushTab(btn.getAttribute('data-tab'));
-        });
-      });
-
-      document.querySelectorAll('#sheetQuickTabs .sheet-quick-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          switchPushTab(btn.getAttribute('data-tab'));
-          setMobileSheetOpen(false);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         });
       });
 
@@ -1683,7 +1790,15 @@
         });
       }
 
-      function executePushSend(forceSelfTest) {
+      var pendingPushPayload = null;
+
+      function closePushConfirmModal() {
+        pendingPushPayload = null;
+        var modal = document.getElementById('pushConfirmModal');
+        if (modal) modal.classList.remove('is-open');
+      }
+
+      function openPushConfirmModal() {
         var audienceEl = document.getElementById('pushTargetAudience');
         var audience = audienceEl ? audienceEl.value : 'self_test';
         var categoryEl = document.getElementById('pushCategory');
@@ -1693,10 +1808,10 @@
         var title = document.getElementById('pushTitle').value.trim();
         var body = document.getElementById('pushBody').value.trim();
         var url = document.getElementById('pushUrl').value.trim() || 'https://www.realrankus.com';
-        var manualToken = document.getElementById('pushTestToken').value.trim();
         var resBox = document.getElementById('pushResult');
-        var btnMain = document.getElementById('btnSendPush');
-        var btnSelf = document.getElementById('btnSendSelfTest');
+
+        resBox.className = 'push-result';
+        resBox.style.display = 'none';
 
         if (!title || !body) {
           resBox.className = 'push-result err';
@@ -1704,39 +1819,99 @@
           return;
         }
 
-        var isSelfMode = forceSelfTest || audience === 'self_test';
-        var isSpecificUsersMode = !forceSelfTest && audience === 'specific_users';
         var categoryLabelMap = {
           price_update: '실거래가 업데이트',
           monthly_update: '월간 업데이트',
           notice_event: '공지 및 신규 기능'
         };
+        var priorityLabelMap = {
+          high: '상단 플로팅+소리/진동',
+          quiet: '알림창+무음'
+        };
         var categoryLabel = categoryLabelMap[category] || category;
+        var priorityLabel = priorityLabelMap[priorityMode] || priorityMode;
 
-        if (isSpecificUsersMode) {
-          var selectedUids = Object.keys(selectedUserMap);
-          if (selectedUids.length === 0) {
+        var payload = {
+          audience: audience,
+          category: category,
+          priorityMode: priorityMode,
+          title: title,
+          body: body,
+          url: url,
+          targetTokens: [],
+          selectedUids: [],
+          ignoreNightQuiet: false,
+          sendTopic: ''
+        };
+        var targetSummary = '';
+
+        if (audience === 'self_test') {
+          var tokens = resolveSelfTestTokens();
+          if (tokens.length === 0) {
+            resBox.className = 'push-result err';
+            resBox.textContent = '발송할 테스트 기기가 없습니다. 앱에서 관리자 계정으로 1회 로그인해 주세요.';
+            return;
+          }
+          payload.targetTokens = tokens;
+          var devSel = document.getElementById('myDeviceSelect');
+          var devText = devSel && devSel.selectedIndex >= 0 ? devSel.options[devSel.selectedIndex].text : ('내 기기 ' + tokens.length + '대');
+          targetSummary = '나에게 (' + devText + ')';
+        } else if (audience === 'specific_users') {
+          var uids = Object.keys(selectedUserMap);
+          if (uids.length === 0) {
             resBox.className = 'push-result err';
             resBox.textContent = '발송할 사용자를 1명 이상 검색해 선택해 주세요.';
             return;
           }
-          var ignoreNightQuiet = Boolean(document.getElementById('ignoreNightQuietCheck') && document.getElementById('ignoreNightQuietCheck').checked);
-          if (!confirm('선택한 사용자 ' + selectedUids.length + '명에게 [' + categoryLabel + '] 푸시를 발송하시겠습니까?')) return;
+          payload.selectedUids = uids;
+          payload.ignoreNightQuiet = Boolean(document.getElementById('ignoreNightQuietCheck') && document.getElementById('ignoreNightQuietCheck').checked);
+          var firstU = selectedUserMap[uids[0]] || {};
+          var firstName = firstU.name || firstU.email || uids[0].slice(0, 8);
+          targetSummary = '특정 사용자 ' + uids.length + '명 (' + firstName + (uids.length > 1 ? ' 외 ' + (uids.length - 1) + '명' : '') + ')' +
+            (payload.ignoreNightQuiet ? ' [야간 방해금지 무시]' : '');
+        } else {
+          payload.sendTopic = audience === 'all_users' ? category : audience;
+          var audienceLabelMap = {
+            all_users: '전체 (' + categoryLabel + ' 구독자)',
+            android_users: 'Android 사용자 전체',
+            ios_users: 'iOS 사용자 전체'
+          };
+          targetSummary = audienceLabelMap[audience] || payload.sendTopic;
+        }
 
-          btnMain.disabled = true;
-          if (btnSelf) btnSelf.disabled = true;
-          resBox.className = 'push-result';
-          resBox.style.display = 'none';
+        pendingPushPayload = payload;
+        document.getElementById('confirmTargetText').textContent = targetSummary;
+        document.getElementById('confirmCategoryText').textContent = categoryLabel;
+        document.getElementById('confirmPriorityText').textContent = priorityLabel;
+        document.getElementById('confirmUrlText').textContent = url;
+        document.getElementById('confirmTitleText').textContent = title;
+        document.getElementById('confirmBodyText').textContent = body;
 
+        var modal = document.getElementById('pushConfirmModal');
+        if (modal) modal.classList.add('is-open');
+      }
+
+      function performPushSend() {
+        var payload = pendingPushPayload;
+        if (!payload) return;
+        closePushConfirmModal();
+
+        var resBox = document.getElementById('pushResult');
+        var btnMain = document.getElementById('btnSendPush');
+        btnMain.disabled = true;
+        resBox.className = 'push-result';
+        resBox.style.display = 'none';
+
+        if (payload.audience === 'specific_users') {
           var userFn = firebase.app().functions('asia-northeast3').httpsCallable('sendUserPush');
           userFn({
-            uids: selectedUids,
-            category: category,
-            title: title,
-            body: body,
-            url: url,
-            priorityMode: priorityMode,
-            ignoreNightQuiet: ignoreNightQuiet
+            uids: payload.selectedUids,
+            category: payload.category,
+            title: payload.title,
+            body: payload.body,
+            url: payload.url,
+            priorityMode: payload.priorityMode,
+            ignoreNightQuiet: payload.ignoreNightQuiet
           })
             .then(function (result) {
               var d = (result && result.data) || {};
@@ -1756,55 +1931,25 @@
             })
             .finally(function () {
               btnMain.disabled = false;
-              if (btnSelf) btnSelf.disabled = false;
             });
           return;
         }
 
-        var targetTokens = [];
-        if (isSelfMode) {
-          targetTokens = resolveSelfTestTokens();
-          if (targetTokens.length === 0) {
-            resBox.className = 'push-result err';
-            resBox.textContent = '발송할 내 기기 FCM 토큰이 없습니다. 앱에서 관리자 계정으로 로그인하거나 테스트 FCM 토큰 입력칸에 토큰을 입력해 주세요.';
-            return;
-          }
-        } else if (manualToken) {
-          saveManualToken(manualToken);
-          targetTokens = [manualToken];
-        }
-
-        var sendTopic = audience === 'all_users' ? category : audience;
-        var audienceLabelMap = {
-          all_users: '전체 (' + categoryLabel + ' 구독자)',
-          android_users: 'Android 사용자 전체',
-          ios_users: 'iOS 사용자 전체'
-        };
-        var targetLabel = targetTokens.length > 0
-          ? (isSelfMode ? '내 테스트 기기 ' + targetTokens.length + '대' : '테스트 기기 1대')
-          : (audienceLabelMap[audience] || sendTopic);
-        if (!confirm(targetLabel + '에게 푸시를 발송하시겠습니까?')) return;
-
-        btnMain.disabled = true;
-        if (btnSelf) btnSelf.disabled = true;
-        resBox.className = 'push-result';
-        resBox.style.display = 'none';
-
         var fn = firebase.app().functions('asia-northeast3').httpsCallable('sendTopicPush');
-        var sendPromise = targetTokens.length > 0
-          ? Promise.all(targetTokens.map(function (tk) {
-              return fn({ topic: category, testToken: tk, title: title, body: body, url: url, priorityMode: priorityMode });
+        var sendPromise = payload.targetTokens.length > 0
+          ? Promise.all(payload.targetTokens.map(function (tk) {
+              return fn({ topic: payload.category, testToken: tk, title: payload.title, body: payload.body, url: payload.url, priorityMode: payload.priorityMode });
             })).then(function (results) {
               return { count: results.length, firstId: results[0] && results[0].data && results[0].data.messageId };
             })
-          : fn({ topic: sendTopic, testToken: '', title: title, body: body, url: url, priorityMode: priorityMode }).then(function (result) {
+          : fn({ topic: payload.sendTopic, testToken: '', title: payload.title, body: payload.body, url: payload.url, priorityMode: payload.priorityMode }).then(function (result) {
               return { count: 1, firstId: result.data && result.data.messageId };
             });
 
         sendPromise
           .then(function (info) {
             resBox.className = 'push-result ok';
-            resBox.textContent = (targetTokens.length > 0 ? '내 기기 테스트 발송 성공! (' + info.count + '대' : '발송 성공! (') +
+            resBox.textContent = (payload.targetTokens.length > 0 ? '내 기기 테스트 발송 성공! (' + info.count + '대' : '발송 성공! (') +
               (info.firstId ? ' / messageId: ' + info.firstId : '') + ')';
             loadPushLogs();
           })
@@ -1814,16 +1959,18 @@
           })
           .finally(function () {
             btnMain.disabled = false;
-            if (btnSelf) btnSelf.disabled = false;
           });
       }
 
-      document.getElementById('btnSendPush').addEventListener('click', function () {
-        executePushSend(false);
+      document.getElementById('btnSendPush').addEventListener('click', openPushConfirmModal);
+      document.getElementById('btnConfirmSendPush').addEventListener('click', performPushSend);
+      document.getElementById('btnCancelConfirmPush').addEventListener('click', closePushConfirmModal);
+      document.getElementById('btnCloseConfirmModal').addEventListener('click', closePushConfirmModal);
+      document.getElementById('pushConfirmModal').addEventListener('click', function (e) {
+        if (e.target === this) closePushConfirmModal();
       });
-
-      document.getElementById('btnSendSelfTest').addEventListener('click', function () {
-        executePushSend(true);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closePushConfirmModal();
       });
     })();
   </script>
