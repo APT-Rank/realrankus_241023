@@ -824,11 +824,14 @@ function getRegionInfoContent(index, themeOverride) {
   var bizBasePath = isMobile ? "https://www.realrankus.com/biz/index_m.html" : "https://www.realrankus.com/biz/index.html";
   var RealRankusBizLink = bizBasePath + "?reg=" + encodeURIComponent(resolvedBiz.reg) + "&sub=" + encodeURIComponent(resolvedBiz.sub);
 
+  var shortGungu = String(gungu || "").trim().split(/\s+/).pop() || gungu;
+
   footerHtml = "";
-  footerHtml += "<div class='footer_wrapper'>";
+  footerHtml += "<div class='footer_wrapper" + (isMobile ? " is-mobile" : "") + "'>";
   // 2026-10-23: onClick 속성 내 단일 따옴표 이스케이프 버그 수정 (바깥 큰따옴표, 내부 함수인자 작은따옴표로 분리)
-  footerHtml += '<div class="goRankus" onClick="goToAptrankFromCityclass(\'' + RealRankusLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + gungu + ' 아파트 분석 보기</div>';
-  footerHtml += '<div class="goRankusBiz" onClick="goToBizFromCityclass(\'' + RealRankusBizLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + gungu + ' 시장 분석 보기</div>';
+  // 2026-12-23: 좌우 1줄 2버튼 레이아웃 + 긴 시·구 지역명(예: 창원시 마산합포구 -> 마산합포구) 축약 표시
+  footerHtml += '<div class="goRankus" title="' + gungu + ' 아파트 분석 보기" onClick="goToAptrankFromCityclass(\'' + RealRankusLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + shortGungu + ' 아파트 분석</div>';
+  footerHtml += '<div class="goRankusBiz" title="' + gungu + ' 시장 분석 보기" onClick="goToBizFromCityclass(\'' + RealRankusBizLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + shortGungu + ' 시장 분석</div>';
   footerHtml += "</div>";
 
   return {
@@ -852,7 +855,6 @@ function showRegionInfo(index, themeOverride){
   $('#share3').html(data.share3Html);
 
   if(isMobile){
-    $(".footer_wrapper").css({'padding-left': "20px", 'padding-right': "20px"});
     $("#infoModal_m").modal('show');
   }
   else{
