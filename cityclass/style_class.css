@@ -463,28 +463,6 @@
     background: transparent;
     border-radius: 0;
   }
-  .cc-region-share-btn{
-    width: 35px;
-    height: 35px;
-    min-width: 35px;
-    border-radius: 18px;
-    background: #162235;
-    border: none;
-    color: #ffffff;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  .cc-region-share-btn:hover{
-    background: #1e293b;
-    border: none;
-  }
-  .cc-region-share-btn.is-sharing{
-    width: 170px !important;
-    border-radius: 18px;
-    background: #0f172a !important;
-    border: none !important;
-  }
   #share3{
     display: grid;
     align-items: center;
@@ -3398,4 +3376,31 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  /* 2026-12-23: 지역 상세 모달 공유 버튼 (.cc-share-btn 뒤에 선언해 #162235 원형 디자인 유지 + 좌측 확장) */
+  .cc-share-btn.cc-region-share-btn {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    border-radius: 18px;
+    background: #162235;
+    border: none;
+    color: #ffffff;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .cc-share-btn.cc-region-share-btn .btn_icon_wrap {
+    color: #ffffff;
+  }
+  .cc-share-btn.cc-region-share-btn:hover {
+    background: #1e293b;
+    border: none;
+  }
+  .cc-share-btn.cc-region-share-btn.is-sharing {
+    width: 170px !important;
+    border-radius: 18px;
+    background: #0f172a !important;
+    border: none !important;
   }
