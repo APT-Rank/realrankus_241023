@@ -647,9 +647,24 @@ function getRegionInfoContent(index, themeOverride) {
 
   var valScore = getScoreVal(region_class[index], "가치");
   var valPct = Number(region_class[index]["가치_백분률"]);
+  var getCityClassRank = function (s) {
+    var v = Number(s) || 0;
+    if (v >= 87.9769) return "S+";
+    if (v >= 78.6962) return "S";
+    if (v >= 68.6018) return "A+";
+    if (v >= 62.3136) return "A";
+    if (v >= 53.3691) return "A-";
+    if (v >= 46.7447) return "B+";
+    if (v >= 38.6711) return "B";
+    if (v >= 31.9721) return "B-";
+    if (v >= 25.5973) return "C+";
+    if (v >= 17.8501) return "C";
+    return "C-";
+  };
+  var valRank = getCityClassRank(valScore);
   var heroSubRight = "";
-  if (activeMenu === "menu_select_price") {
-    heroSubRight = "<div class='cc-rd-hero-score'>종합 가치 <strong>" + valScore.toFixed(1) + "점</strong></div>";
+  if (activeMenu === "menu_select_price" || activeMenu === "menu_select_balanced") {
+    heroSubRight = "<div class='cc-rd-hero-score'>종합 가치 <strong>Rank " + valRank + "</strong></div>";
   } else {
     heroSubRight = "<div class='cc-rd-hero-score'>" + selection + " 점수 <strong>" + score.toFixed(2) + "점</strong></div>";
   }
@@ -705,8 +720,8 @@ function getRegionInfoContent(index, themeOverride) {
   bodyHtml = "";
   bodyHtml += "<div class='cc-rd-wrap" + (isMobile ? " is-mobile" : "") + "'>";
 
-  // 1) 상단 급지 히어로 카드 + 전국 백분위 위치 게이지바
-  bodyHtml +=   "<div class='cc-rd-hero' style='border-top: 3px solid " + classColor + ";'>";
+  // 1) 상단 급지 히어로 카드 + 전국 백분위 위치 표시 바
+  bodyHtml +=   "<div class='cc-rd-hero'>";
   bodyHtml +=     "<div class='cc-rd-hero-top'>";
   bodyHtml +=       "<span class='cc-rd-grade-badge' style='background-color:" + classColor + ";'>" + className + "</span>";
   bodyHtml +=       "<span class='cc-rd-theme-tag'>" + activeThemeLabel + "</span>";
@@ -719,8 +734,11 @@ function getRegionInfoContent(index, themeOverride) {
     bodyHtml +=   "<div class='cc-rd-rank-row'>" + rankChipsHtml + "</div>";
   }
   bodyHtml +=     "<div class='cc-rd-gauge-wrap'>";
+  bodyHtml +=       "<div class='cc-rd-gauge-pointer-row'>";
+  bodyHtml +=         "<span class='cc-rd-gauge-arrow' style='left:" + gaugePos.toFixed(1) + "%; border-top-color:" + classColor + ";'></span>";
+  bodyHtml +=       "</div>";
   bodyHtml +=       "<div class='cc-rd-gauge-track'>";
-  bodyHtml +=         "<div class='cc-rd-gauge-pin' style='left:" + gaugePos.toFixed(1) + "%; background-color:" + classColor + ";'></div>";
+  bodyHtml +=         "<span class='cc-rd-gauge-tick' style='left:" + gaugePos.toFixed(1) + "%; background-color:" + classColor + ";'></span>";
   bodyHtml +=       "</div>";
   bodyHtml +=       "<div class='cc-rd-gauge-labels'><span>상위 0%</span><span>상위 50%</span><span>하위 100%</span></div>";
   bodyHtml +=     "</div>";
@@ -754,7 +772,7 @@ function getRegionInfoContent(index, themeOverride) {
   bodyHtml +=   "<div class='cc-rd-profile'>";
   bodyHtml +=     "<div class='cc-rd-profile-head'>";
   bodyHtml +=       "<span class='cc-rd-profile-title'>입지 역량 프로파일</span>";
-  bodyHtml +=       "<span class='cc-rd-profile-badge'>종합 가치 " + valScore.toFixed(1) + "점 (" + (!isNaN(valPct) ? ("상위 " + setPercentage(valPct)) : "-") + ")</span>";
+  bodyHtml +=       "<span class='cc-rd-profile-badge'>종합 가치 Rank " + valRank + " (" + (!isNaN(valPct) ? ("상위 " + setPercentage(valPct)) : "-") + ")</span>";
   bodyHtml +=     "</div>";
   bodyHtml +=     "<div class='cc-rd-profile-bars'>" + profileBarsHtml + "</div>";
   bodyHtml +=   "</div>";

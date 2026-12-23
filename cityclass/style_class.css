@@ -2980,7 +2980,7 @@
     gap: 10px;
   }
   .cc-rd-hero {
-    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     padding: 14px 16px 12px;
@@ -3068,21 +3068,35 @@
   .cc-rd-gauge-wrap {
     padding-top: 2px;
   }
+  .cc-rd-gauge-pointer-row {
+    position: relative;
+    height: 8px;
+    margin-bottom: 2px;
+  }
+  .cc-rd-gauge-arrow {
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #0f172a;
+    transform: translateX(-50%);
+  }
   .cc-rd-gauge-track {
     position: relative;
     height: 7px;
     border-radius: 999px;
     background: linear-gradient(90deg, #E43B46 0%, #3b82f6 38%, #94a3b8 75%, #cbd5e1 100%);
   }
-  .cc-rd-gauge-pin {
+  .cc-rd-gauge-tick {
     position: absolute;
-    top: 50%;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
-    transform: translate(-50%, -50%);
+    top: -2px;
+    bottom: -2px;
+    width: 3px;
+    border-radius: 2px;
+    outline: 1.5px solid #ffffff;
+    transform: translateX(-50%);
   }
   .cc-rd-gauge-labels {
     display: flex;
