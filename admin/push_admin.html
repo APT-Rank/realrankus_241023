@@ -433,6 +433,13 @@
               <option value="ios_users">iOS 전체 (ios_users)</option>
             </select>
           </div>
+          <div class="push-field">
+            <label for="pushPriorityMode">알림 노출 방식 (우선순위)</label>
+            <select id="pushPriorityMode">
+              <option value="high">🔊 높은 우선순위 (상단 플로팅 + 소리/진동)</option>
+              <option value="quiet">🔕 조용히 보내기 (알림창에만 표시, 무음)</option>
+            </select>
+          </div>
           <div id="selfTestBox" class="self-test-box is-visible">
             <div class="push-field" style="margin:0;">
               <label for="myDeviceSelect">내 테스트 기기 선택 (관리자 UID 기준 자동 조회)</label>
@@ -994,6 +1001,8 @@
 
       function executePushSend(forceSelfTest) {
         var topic = document.getElementById('pushTopic').value;
+        var priorityModeEl = document.getElementById('pushPriorityMode');
+        var priorityMode = priorityModeEl ? priorityModeEl.value : 'high';
         var title = document.getElementById('pushTitle').value.trim();
         var body = document.getElementById('pushBody').value.trim();
         var url = document.getElementById('pushUrl').value.trim() || 'https://www.realrankus.com';
@@ -1035,11 +1044,11 @@
         var fn = firebase.app().functions('asia-northeast3').httpsCallable('sendTopicPush');
         var sendPromise = targetTokens.length > 0
           ? Promise.all(targetTokens.map(function (tk) {
-              return fn({ topic: 'notice_event', testToken: tk, title: title, body: body, url: url });
+              return fn({ topic: 'notice_event', testToken: tk, title: title, body: body, url: url, priorityMode: priorityMode });
             })).then(function (results) {
               return { count: results.length, firstId: results[0] && results[0].data && results[0].data.messageId };
             })
-          : fn({ topic: topic, testToken: '', title: title, body: body, url: url }).then(function (result) {
+          : fn({ topic: topic, testToken: '', title: title, body: body, url: url, priorityMode: priorityMode }).then(function (result) {
               return { count: 1, firstId: result.data && result.data.messageId };
             });
 

@@ -63,12 +63,70 @@ function isKstNightHours(): boolean {
   return kstHour >= 21 || kstHour < 8;
 }
 
+type PushPriorityMode = 'high' | 'quiet';
+
+function buildPlatformPushConfigs(priorityMode: PushPriorityMode): {
+  android: admin.messaging.AndroidConfig;
+  apns: admin.messaging.ApnsConfig;
+} {
+  if (priorityMode === 'quiet') {
+    return {
+      android: {
+        priority: 'normal',
+        notification: {
+          channelId: 'realrankus_push_quiet',
+          defaultSound: false,
+          defaultVibrateTimings: false,
+          priority: 'low',
+          visibility: 'public',
+        },
+      },
+      apns: {
+        headers: {
+          'apns-priority': '5',
+        },
+        payload: {
+          aps: {
+            badge: 1,
+            'interruption-level': 'passive',
+          } as any,
+        },
+      },
+    };
+  }
+  return {
+    android: {
+      priority: 'high',
+      notification: {
+        channelId: 'realrankus_push_high',
+        sound: 'default',
+        defaultSound: true,
+        defaultVibrateTimings: true,
+        priority: 'max',
+        visibility: 'public',
+      },
+    },
+    apns: {
+      headers: {
+        'apns-priority': '10',
+      },
+      payload: {
+        aps: {
+          sound: 'default',
+          badge: 1,
+        },
+      },
+    },
+  };
+}
+
 interface SendTopicPushRequest {
   topic?: string;
   testToken?: string;
   title: string;
   body: string;
   url?: string;
+  priorityMode?: PushPriorityMode;
 }
 
 export const sendTopicPush = onCall(
@@ -86,6 +144,7 @@ export const sendTopicPush = onCall(
     const clickUrl = sanitizeClickUrl(data.url);
     const testToken = String(data.testToken || '').trim();
     const topic = String(data.topic || '').trim();
+    const priorityMode: PushPriorityMode = data.priorityMode === 'quiet' ? 'quiet' : 'high';
 
     if (!title || !body) {
       throw new HttpsError('invalid-argument', '제목(title)과 내용(body)을 입력해 주세요.');
@@ -95,6 +154,7 @@ export const sendTopicPush = onCall(
       throw new HttpsError('invalid-argument', `허용되지 않은 토픽입니다: ${topic}`);
     }
 
+    const platformConfigs = buildPlatformPushConfigs(priorityMode);
     const baseMessage = {
       notification: { title, body },
       data: {
@@ -102,29 +162,10 @@ export const sendTopicPush = onCall(
         body,
         url: clickUrl,
         topic: testToken ? 'test_token' : topic,
+        priorityMode,
       },
-      android: {
-        priority: 'high' as const,
-        notification: {
-          channelId: 'realrankus_push_high',
-          sound: 'default',
-          defaultSound: true,
-          defaultVibrateTimings: true,
-          priority: 'max' as const,
-          visibility: 'public' as const,
-        },
-      },
-      apns: {
-        headers: {
-          'apns-priority': '10',
-        },
-        payload: {
-          aps: {
-            sound: 'default',
-            badge: 1,
-          },
-        },
-      },
+      android: platformConfigs.android,
+      apns: platformConfigs.apns,
     };
 
     const message: admin.messaging.Message = testToken
@@ -137,6 +178,7 @@ export const sendTopicPush = onCall(
       await admin.firestore().collection('push_logs').add({
         type: testToken ? 'test_token' : 'topic',
         target: testToken ? `${testToken.slice(0, 14)}...` : topic,
+        priorityMode,
         title,
         body,
         url: clickUrl,
@@ -145,7 +187,7 @@ export const sendTopicPush = onCall(
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
-      return { ok: true, messageId, target: testToken ? 'test_token' : topic };
+      return { ok: true, messageId, target: testToken ? 'test_token' : topic, priorityMode };
     } catch (err: any) {
       console.error('[sendTopicPush] Failed:', err);
       throw new HttpsError('internal', `푸시 발송 실패: ${err?.message || 'Unknown error'}`);
@@ -160,6 +202,7 @@ interface SendUserPushRequest {
   body: string;
   url?: string;
   ignoreNightQuiet?: boolean;
+  priorityMode?: PushPriorityMode;
 }
 
 export const sendUserPush = onCall(
@@ -180,6 +223,8 @@ export const sendUserPush = onCall(
     const body = String(data.body || '').trim();
     const clickUrl = sanitizeClickUrl(data.url);
     const ignoreNightQuiet = Boolean(data.ignoreNightQuiet);
+    const priorityMode: PushPriorityMode = data.priorityMode === 'quiet' ? 'quiet' : 'high';
+    const platformConfigs = buildPlatformPushConfigs(priorityMode);
 
     if (uids.length === 0 || !category || !title || !body) {
       throw new HttpsError('invalid-argument', 'uids, category, title, body가 필요합니다.');
@@ -222,22 +267,9 @@ export const sendUserPush = onCall(
       const response = await admin.messaging().sendEachForMulticast({
         tokens: batch.map((b) => b.token),
         notification: { title, body },
-        data: { title, body, url: clickUrl, category },
-        android: {
-          priority: 'high',
-          notification: {
-            channelId: 'realrankus_push_high',
-            sound: 'default',
-            defaultSound: true,
-            defaultVibrateTimings: true,
-            priority: 'max',
-            visibility: 'public',
-          },
-        },
-        apns: {
-          headers: { 'apns-priority': '10' },
-          payload: { aps: { sound: 'default', badge: 1 } },
-        },
+        data: { title, body, url: clickUrl, category, priorityMode },
+        android: platformConfigs.android,
+        apns: platformConfigs.apns,
       });
 
       sentCount += response.successCount;
