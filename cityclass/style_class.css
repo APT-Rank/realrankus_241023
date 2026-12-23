@@ -174,16 +174,12 @@
     color:#fff;    
   }
   #costModalTitle{
-    display:grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: end;
-    column-gap: 10px;
+    display: flex;
+    align-items: center;
   }
   #costModalTitle_m{
-    display:grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: end;
-    column-gap: 2px;    
+    display: flex;
+    align-items: center;
   }
   #sidogungu{
     width: 400px;
@@ -2902,4 +2898,57 @@
     opacity: 1;
     pointer-events: auto;
     transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  }
+
+  /* 2026-12-23: #costModal 시총맵 타이틀 우측 액션 버튼([공유] [스냅샷] [←] [×]) */
+  .cc-cost-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .cc-cost-header-actions .btn-close {
+    margin: 0 !important;
+  }
+  .cc-cost-hdr-btn {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    color: #1e293b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .cc-cost-hdr-btn .btn_icon_wrap {
+    color: #1e293b;
+    font-size: 14px;
+  }
+  .cc-cost-hdr-btn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+  .cc-cost-hdr-btn:active {
+    transform: scale(0.94);
+  }
+  .cc-cost-hdr-btn.is-sharing {
+    width: 158px !important;
+    border-radius: 16px;
+    background: #0f172a !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+  }
+  .cc-cost-hdr-capture.is-capturing {
+    opacity: 0.6;
+    pointer-events: none;
   }
