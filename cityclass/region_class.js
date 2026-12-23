@@ -578,34 +578,187 @@ function getRegionInfoContent(index, themeOverride) {
 
   var classHtml = "<span style='color: " + classColor + "; font-weight: 700;'>" + className + " (상위 " + setPercentage(percentile) + ")</span>";
 
-  bodyHtml = "";
-  if(isMobile){
-    bodyHtml += "<div class='regionTable_m'>";
-  }
-  else{
-    bodyHtml += "<div class='regionTable'>";
+  // 2026-12-23: 전국/시도/군구 순위 및 소속 시도 평균 평단가 대비 비율 계산 (메모리 region_class 활용)
+  var pctKeyMap = {
+    menu_select_price: "평단가_백분률",
+    menu_select_balanced: "가치_백분률",
+    menu_select_edu: "교육_백분률",
+    menu_select_living: "주거_백분률",
+    menu_select_infra: "인프라_백분률",
+    menu_select_trans: "교통_백분률"
+  };
+  var themeLabelMap = {
+    menu_select_price: "평단가 기준",
+    menu_select_balanced: "균형잡힌 가치 기준",
+    menu_select_edu: "교육 우선 기준",
+    menu_select_living: "주거 우선 기준",
+    menu_select_infra: "인프라 우선 기준",
+    menu_select_trans: "출퇴근 교통 기준"
+  };
+  var activePctKey = pctKeyMap[activeMenu] || "평단가_백분률";
+  var activeThemeLabel = themeLabelMap[activeMenu] || "평단가 기준";
+  var curPctNum = Number(percentile);
+  if (isNaN(curPctNum)) curPctNum = 0;
+
+  var natRank = 1, natTotal = 0;
+  var sidoRank = 1, sidoTotal = 0;
+  var gunguRank = 1, gunguTotal = 0;
+  var sidoPriceSum = 0, sidoPriceCnt = 0;
+
+  if (Array.isArray(region_class) && region_class.length > 0) {
+    for (var ri = 0; ri < region_class.length; ri++) {
+      var rRow = region_class[ri];
+      if (!rRow) continue;
+      var rPct = Number(rRow[activePctKey]);
+      if (!isNaN(rPct)) {
+        natTotal++;
+        if (rPct < curPctNum) natRank++;
+        if (rRow["시도"] === sido) {
+          sidoTotal++;
+          if (rPct < curPctNum) sidoRank++;
+          if (rRow["군구"] === gungu) {
+            gunguTotal++;
+            if (rPct < curPctNum) gunguRank++;
+          }
+        }
+      }
+      if (rRow["시도"] === sido) {
+        var rP = Number(rRow["평단가"]);
+        if (!isNaN(rP) && rP > 0) {
+          sidoPriceSum += rP;
+          sidoPriceCnt++;
+        }
+      }
+    }
   }
 
-  if(activeMenu == "menu_select_price"){
-    bodyHtml += "<div class='regionTable_title'>급지</div>" + "<div class='regionTable_content'>" + classHtml + "</div>";
-    bodyHtml += "<div class='regionTable_title'>평균 평단가</div>" + "<div class='regionTable_content'>평당 " + ( Number(pyeong_price.toFixed(0)) ).toLocaleString() + "만원</div>";
-    bodyHtml += "<div class='regionTable_title'>단지 수</div>" + "<div class='regionTable_content'>총 " + complex_num.toLocaleString() + "개 단지</div>";
-    bodyHtml += "<div class='regionTable_title'>총 세대수</div>" + "<div class='regionTable_content'>총 " + house_num.toLocaleString() + "세대</div>";    
-    bodyHtml += "<div class='regionTable_title'>시가 총액</div>" + "<div class='regionTable_content'>약 " + setPrice(cleared_total_amount) + "</div>";
+  var pyeongRounded = Math.round(Number(pyeong_price) || 0);
+  var sidoAvgPrice = sidoPriceCnt > 0 ? (sidoPriceSum / sidoPriceCnt) : 0;
+  var priceDiffHtml = "<span class='cc-rd-kpi-sub'>전용 평당 평균</span>";
+  if (sidoAvgPrice > 0 && pyeongRounded > 0) {
+    var diffPct = ((Number(pyeong_price) - sidoAvgPrice) / sidoAvgPrice) * 100;
+    var diffSign = diffPct > 0.05 ? "+" : "";
+    var diffCls = diffPct > 0.5 ? "is-up" : (diffPct < -0.5 ? "is-down" : "is-flat");
+    priceDiffHtml = "<span class='cc-rd-diff-chip " + diffCls + "'>" + sido + " 평균 대비 " + diffSign + diffPct.toFixed(1) + "%</span>";
   }
-  else{
-    bodyHtml += "<div class='regionTable_title'>급지</div>" + "<div class='regionTable_content'>" + classHtml + "</div>";
-    if(isMobile){
-      bodyHtml += "<div class='regionTable_title'>R점수</div>" + "<div class='regionTable_content'>" + selection + " " + score.toFixed(2) + "점</div>";
-    }
-    else{
-      bodyHtml += "<div class='regionTable_title'>리얼랭커스 점수</div>" + "<div class='regionTable_content'>" + selection + " " + score.toFixed(2) + "점</div>";
-    }
-    bodyHtml += "<div class='regionTable_title'>단지 수</div>" + "<div class='regionTable_content'>총 " + complex_num.toLocaleString() + "개 단지</div>";
-    bodyHtml += "<div class='regionTable_title'>총 세대수</div>" + "<div class='regionTable_content'>총 " + house_num.toLocaleString() + "세대</div>";    
-    bodyHtml += "<div class='regionTable_title'>평균 평단가</div>" + "<div class='regionTable_content'>평당 " + ( Number(pyeong_price.toFixed(0)) ).toLocaleString() + "만원</div>";
-    bodyHtml += "<div class='regionTable_title'>시가 총액</div>" + "<div class='regionTable_content'>약 " + setPrice(cleared_total_amount) + "</div>";
+
+  var avgHousePerComplex = (complex_num > 0 && house_num > 0) ? Math.round(house_num / complex_num) : 0;
+  var houseSubText = avgHousePerComplex > 0 ? ("단지 평균 " + avgHousePerComplex.toLocaleString() + "세대") : "동 전체 세대 합산";
+
+  var valScore = getScoreVal(region_class[index], "가치");
+  var valPct = Number(region_class[index]["가치_백분률"]);
+  var heroSubRight = "";
+  if (activeMenu === "menu_select_price") {
+    heroSubRight = "<div class='cc-rd-hero-score'>종합 가치 <strong>" + valScore.toFixed(1) + "점</strong></div>";
+  } else {
+    heroSubRight = "<div class='cc-rd-hero-score'>" + selection + " 점수 <strong>" + score.toFixed(2) + "점</strong></div>";
   }
+
+  var gaugePos = Math.max(2, Math.min(98, curPctNum));
+  var rankChipsHtml = "";
+  if (natTotal > 0) {
+    rankChipsHtml += "<span class='cc-rd-rank-chip'>전국 <strong>" + natRank.toLocaleString() + "위</strong> / " + natTotal.toLocaleString() + "</span>";
+  }
+  if (sidoTotal > 1) {
+    rankChipsHtml += "<span class='cc-rd-rank-chip'>" + sido + " <strong>" + sidoRank.toLocaleString() + "위</strong> / " + sidoTotal.toLocaleString() + "</span>";
+  }
+  if (gunguTotal > 1) {
+    rankChipsHtml += "<span class='cc-rd-rank-chip'>" + gungu + " <strong>" + gunguRank.toLocaleString() + "위</strong> / " + gunguTotal.toLocaleString() + "</span>";
+  }
+
+  // 4대 입지 역량 프로파일 (주거 / 교통 / 인프라 / 교육)
+  var profileItems = [
+    { key: "주거", menu: "menu_select_living", pctKey: "주거_백분률" },
+    { key: "교통", menu: "menu_select_trans",  pctKey: "교통_백분률" },
+    { key: "인프라", menu: "menu_select_infra", pctKey: "인프라_백분률" },
+    { key: "교육", menu: "menu_select_edu",    pctKey: "교육_백분률" }
+  ];
+  var profileBarsHtml = "";
+  for (var pi = 0; pi < profileItems.length; pi++) {
+    var pItem = profileItems[pi];
+    var pScore = getScoreVal(region_class[index], pItem.key);
+    var pPct = Number(region_class[index][pItem.pctKey]);
+    var pBarW = Math.max(2, Math.min(100, pScore));
+    var isActiveBar = (activeMenu === pItem.menu);
+    var barColor = "#94a3b8";
+    if (isActiveBar) {
+      barColor = classColor;
+    } else if (!isNaN(pPct) && pPct <= 10) {
+      barColor = "#E43B46";
+    } else if (!isNaN(pPct) && pPct <= 30) {
+      barColor = "#2563eb";
+    } else if (!isNaN(pPct) && pPct <= 60) {
+      barColor = "#475569";
+    }
+    var pPctLabel = !isNaN(pPct) ? ("상위 " + setPercentage(pPct)) : "";
+    profileBarsHtml +=
+      "<div class='cc-rd-bar-row" + (isActiveBar ? " is-active" : "") + "'>" +
+        "<div class='cc-rd-bar-label'>" + pItem.key + "</div>" +
+        "<div class='cc-rd-bar-track'>" +
+          "<div class='cc-rd-bar-fill' style='width:" + pBarW.toFixed(1) + "%; background-color:" + barColor + ";'></div>" +
+        "</div>" +
+        "<div class='cc-rd-bar-val'>" + pScore.toFixed(1) + "점</div>" +
+        "<div class='cc-rd-bar-pct'>" + pPctLabel + "</div>" +
+      "</div>";
+  }
+
+  bodyHtml = "";
+  bodyHtml += "<div class='cc-rd-wrap" + (isMobile ? " is-mobile" : "") + "'>";
+
+  // 1) 상단 급지 히어로 카드 + 전국 백분위 위치 게이지바
+  bodyHtml +=   "<div class='cc-rd-hero' style='border-top: 3px solid " + classColor + ";'>";
+  bodyHtml +=     "<div class='cc-rd-hero-top'>";
+  bodyHtml +=       "<span class='cc-rd-grade-badge' style='background-color:" + classColor + ";'>" + className + "</span>";
+  bodyHtml +=       "<span class='cc-rd-theme-tag'>" + activeThemeLabel + "</span>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=     "<div class='cc-rd-hero-main'>";
+  bodyHtml +=       "<div class='cc-rd-hero-pct'>상위 <strong style='color:" + classColor + ";'>" + setPercentage(percentile) + "</strong></div>";
+  bodyHtml +=       heroSubRight;
+  bodyHtml +=     "</div>";
+  if (rankChipsHtml) {
+    bodyHtml +=   "<div class='cc-rd-rank-row'>" + rankChipsHtml + "</div>";
+  }
+  bodyHtml +=     "<div class='cc-rd-gauge-wrap'>";
+  bodyHtml +=       "<div class='cc-rd-gauge-track'>";
+  bodyHtml +=         "<div class='cc-rd-gauge-pin' style='left:" + gaugePos.toFixed(1) + "%; background-color:" + classColor + ";'></div>";
+  bodyHtml +=       "</div>";
+  bodyHtml +=       "<div class='cc-rd-gauge-labels'><span>상위 0%</span><span>상위 50%</span><span>하위 100%</span></div>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=   "</div>";
+
+  // 2) 핵심 시장 지표 2x2 KPI 카드
+  bodyHtml +=   "<div class='cc-rd-kpi-grid'>";
+  bodyHtml +=     "<div class='cc-rd-kpi-card'>";
+  bodyHtml +=       "<div class='cc-rd-kpi-title'>평균 평단가</div>";
+  bodyHtml +=       "<div class='cc-rd-kpi-value'>" + pyeongRounded.toLocaleString() + "<span class='cc-rd-kpi-unit'>만원</span></div>";
+  bodyHtml +=       priceDiffHtml;
+  bodyHtml +=     "</div>";
+  bodyHtml +=     "<div class='cc-rd-kpi-card'>";
+  bodyHtml +=       "<div class='cc-rd-kpi-title'>시가총액</div>";
+  bodyHtml +=       "<div class='cc-rd-kpi-value'>약 " + setPrice(cleared_total_amount) + "</div>";
+  bodyHtml +=       "<span class='cc-rd-kpi-sub'>동 전체 아파트 합산</span>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=     "<div class='cc-rd-kpi-card'>";
+  bodyHtml +=       "<div class='cc-rd-kpi-title'>단지 수</div>";
+  bodyHtml +=       "<div class='cc-rd-kpi-value'>" + complex_num.toLocaleString() + "<span class='cc-rd-kpi-unit'>개</span></div>";
+  bodyHtml +=       "<span class='cc-rd-kpi-sub'>분석 대상 단지</span>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=     "<div class='cc-rd-kpi-card'>";
+  bodyHtml +=       "<div class='cc-rd-kpi-title'>총 세대수</div>";
+  bodyHtml +=       "<div class='cc-rd-kpi-value'>" + house_num.toLocaleString() + "<span class='cc-rd-kpi-unit'>세대</span></div>";
+  bodyHtml +=       "<span class='cc-rd-kpi-sub'>" + houseSubText + "</span>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=   "</div>";
+
+  // 3) 4대 입지 역량 프로파일 가로 바 차트
+  bodyHtml +=   "<div class='cc-rd-profile'>";
+  bodyHtml +=     "<div class='cc-rd-profile-head'>";
+  bodyHtml +=       "<span class='cc-rd-profile-title'>입지 역량 프로파일</span>";
+  bodyHtml +=       "<span class='cc-rd-profile-badge'>종합 가치 " + valScore.toFixed(1) + "점 (" + (!isNaN(valPct) ? ("상위 " + setPercentage(valPct)) : "-") + ")</span>";
+  bodyHtml +=     "</div>";
+  bodyHtml +=     "<div class='cc-rd-profile-bars'>" + profileBarsHtml + "</div>";
+  bodyHtml +=   "</div>";
+
   bodyHtml += "</div>";
 
   if(activeMenu == "menu_select_price"){

@@ -439,18 +439,18 @@
     grid-template-columns: 1fr 50px 50px;
     justify-items: end;
     align-items: center;
-    margin-top: 15px;
-    padding-left: 50px;
-    padding-right: 50px;
+    margin-top: 12px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   .regionShare_m{
     display: grid;
     grid-template-columns: 1fr 50px 50px;
     justify-items: end;
     align-items: center;
-    margin-top: 15px;
-    padding-left: 20px;
-    padding-right: 20px;
+    margin-top: 12px;
+    padding-left: 4px;
+    padding-right: 4px;
   } 
   #share2, #share3{
     display: grid;
@@ -2965,4 +2965,277 @@
   .cc-cost-hdr-capture.is-capturing {
     opacity: 0.6;
     pointer-events: none;
+  }
+
+  /* 2026-12-23: 지역 상세 모달(#infoModal, #infoModal_m, #summaryBottomSheet) 리포트 카드형 리디자인 */
+  .cc-rd-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 14px 2px;
+    font-family: 'Noto Sans KR', 'Pretendard Variable', sans-serif;
+  }
+  .cc-rd-wrap.is-mobile {
+    padding: 2px 4px 0;
+    gap: 10px;
+  }
+  .cc-rd-hero {
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 16px 12px;
+  }
+  .cc-rd-wrap.is-mobile .cc-rd-hero {
+    padding: 12px 13px 10px;
+  }
+  .cc-rd-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .cc-rd-grade-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .cc-rd-theme-tag {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .cc-rd-hero-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+  .cc-rd-hero-pct {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #334155;
+  }
+  .cc-rd-hero-pct strong {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-left: 2px;
+  }
+  .cc-rd-hero-score {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+  }
+  .cc-rd-hero-score strong {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-left: 2px;
+  }
+  .cc-rd-rank-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 11px;
+  }
+  .cc-rd-rank-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 2px 7px;
+  }
+  .cc-rd-rank-chip strong {
+    color: #0f172a;
+    font-weight: 700;
+  }
+  .cc-rd-gauge-wrap {
+    padding-top: 2px;
+  }
+  .cc-rd-gauge-track {
+    position: relative;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E43B46 0%, #3b82f6 38%, #94a3b8 75%, #cbd5e1 100%);
+  }
+  .cc-rd-gauge-pin {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+    transform: translate(-50%, -50%);
+  }
+  .cc-rd-gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.67rem;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-top: 5px;
+  }
+
+  .cc-rd-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .cc-rd-kpi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .cc-rd-wrap.is-mobile .cc-rd-kpi-card {
+    padding: 10px 11px;
+  }
+  .cc-rd-kpi-title {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .cc-rd-kpi-value {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    word-break: keep-all;
+  }
+  .cc-rd-wrap.is-mobile .cc-rd-kpi-value {
+    font-size: 0.98rem;
+  }
+  .cc-rd-kpi-unit {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    margin-left: 2px;
+  }
+  .cc-rd-kpi-sub {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .cc-rd-diff-chip {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 0.69rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-top: 1px;
+  }
+  .cc-rd-diff-chip.is-up {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+  .cc-rd-diff-chip.is-down {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  .cc-rd-diff-chip.is-flat {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .cc-rd-profile {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .cc-rd-wrap.is-mobile .cc-rd-profile {
+    padding: 10px 12px;
+  }
+  .cc-rd-profile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .cc-rd-profile-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  .cc-rd-profile-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .cc-rd-profile-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cc-rd-bar-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 48px 66px;
+    align-items: center;
+    gap: 8px;
+  }
+  .cc-rd-wrap.is-mobile .cc-rd-bar-row {
+    grid-template-columns: 40px 1fr 44px 60px;
+    gap: 6px;
+  }
+  .cc-rd-bar-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #475569;
+  }
+  .cc-rd-bar-row.is-active .cc-rd-bar-label {
+    color: #0f172a;
+    font-weight: 800;
+  }
+  .cc-rd-bar-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .cc-rd-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+  .cc-rd-bar-val {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #1e293b;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .cc-rd-bar-pct {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #64748b;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
