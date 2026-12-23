@@ -808,11 +808,7 @@ function getRegionInfoContent(index, themeOverride) {
   // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 공유 버튼 + 캡처 버튼으로 통일
   var share2Html = "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
   var share3Html = "<div class='tShare' title='모달 이미지 저장' onClick='downloadRegionModalImage(this, " + index + ", event)'><i class='fa-solid fa-camera'></i></div>";
-
   var shareContainerCl = isMobile ? "regionShare_m" : "regionShare";
-  bodyHtml += "<div class='" + shareContainerCl + "' data-html2canvas-ignore='true'>";
-  bodyHtml += "<div></div><div id='share1' style='display:none;'></div><div id='share2'>" + share2Html + "</div><div id='share3'>" + share3Html + "</div>";
-  bodyHtml += "</div>";
 
   var RealRankusLink = (typeof getMainAptrankURL === 'function') 
     ? getMainAptrankURL(sidoLink, gunguLink) 
@@ -832,6 +828,10 @@ function getRegionInfoContent(index, themeOverride) {
   // 2026-12-23: 좌우 1줄 2버튼 레이아웃 + 긴 시·구 지역명(예: 창원시 마산합포구 -> 마산합포구) 축약 표시
   footerHtml += '<div class="goRankus" title="' + gungu + ' 아파트 분석 보기" onClick="goToAptrankFromCityclass(\'' + RealRankusLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + shortGungu + ' 아파트 분석</div>';
   footerHtml += '<div class="goRankusBiz" title="' + gungu + ' 시장 분석 보기" onClick="goToBizFromCityclass(\'' + RealRankusBizLink + '\', \'' + sidoLink + '\', \'' + gunguLink + '\')">' + shortGungu + ' 시장 분석</div>';
+  footerHtml += "</div>";
+  // 2026-12-23: 공유하기/스냅샷 버튼을 하단 분석 버튼 아래로 이동
+  footerHtml += "<div class='" + shareContainerCl + "' data-html2canvas-ignore='true'>";
+  footerHtml += "<div></div><div id='share1' style='display:none;'></div><div id='share2'>" + share2Html + "</div><div id='share3'>" + share3Html + "</div>";
   footerHtml += "</div>";
 
   return {
