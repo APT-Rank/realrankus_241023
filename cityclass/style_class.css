@@ -433,32 +433,64 @@
     padding-left: 20px;
     padding-right: 20px;
   }
-  /* 2026-12-23: #share1(카카오톡 단독 버튼) 제거 후 #share2(공유) + #share3(스냅샷) 2버튼 우측 정렬 (하단 분석 버튼 아래) */
+  /* 2026-12-23: #share2(좌측 확장형 공유 Pill) + #share3(스냅샷) 우측 정렬 Flex 레이아웃 */
   .regionShare{
-    display: grid;
-    grid-template-columns: 1fr 44px 44px;
-    justify-items: end;
+    display: flex;
+    justify-content: flex-end;
     align-items: center;
+    gap: 9px;
     margin-top: 8px;
     margin-bottom: 14px;
     padding-left: 16px;
     padding-right: 16px;
   }
   .regionShare_m{
-    display: grid;
-    grid-template-columns: 1fr 44px 44px;
-    justify-items: end;
+    display: flex;
+    justify-content: flex-end;
     align-items: center;
+    gap: 9px;
     margin-top: 8px;
     margin-bottom: 14px;
     padding-left: 14px;
     padding-right: 14px;
-  } 
-  #share2, #share3{
+  }
+  #share2{
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    height: 35px;
+    background: transparent;
+    border-radius: 0;
+  }
+  .cc-region-share-btn{
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    border-radius: 18px;
+    background: #162235;
+    border: none;
+    color: #ffffff;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .cc-region-share-btn:hover{
+    background: #1e293b;
+    border: none;
+  }
+  .cc-region-share-btn.is-sharing{
+    width: 170px !important;
+    border-radius: 18px;
+    background: #0f172a !important;
+    border: none !important;
+  }
+  #share3{
     display: grid;
     align-items: center;
     width: 35px;
     height: 35px;
+    flex-shrink: 0;
     text-align: center;
     color: white;
     background-color: #162235;
@@ -466,7 +498,7 @@
     cursor: pointer;
     transition: transform 0.15s ease, opacity 0.15s ease;
   }
-  #share2:active, #share3:active{
+  #share3:active{
     transform: scale(0.92);
   } 
   .regionTable_title, .regionTable_content{

@@ -805,8 +805,15 @@ function getRegionInfoContent(index, themeOverride) {
   shareText += "▶시가 총액 : 약 " + setPrice(cleared_total_amount) + "\n\n";
   shareText += "https://www.realrankus.com/cityclass\npowered by 리얼랭커스";  
   
-  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) + 동적 OG 이미지/단축 URL(/cc/{id}) 공유
-  var share2Html = "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='shareCityClassRegion(this, " + index + ", event)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) + 좌측 확장형 '썸네일 생성 중' 진행률 Pill 버튼
+  var share2Html =
+    "<button type='button' class='cc-share-btn cc-region-share-btn' title='공유하기' onClick='shareCityClassRegion(this, " + index + ", event)'>" +
+      "<span class='btn_icon_wrap'><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></span>" +
+      "<span class='btn_progress_wrap'>" +
+        "<span class='spinner-border spinner-border-sm text-white' role='status'></span>" +
+        "<span class='cc-share-status'>썸네일 생성 중 <span class='cc-share-pct'>0%</span></span>" +
+      "</span>" +
+    "</button>";
   var share3Html = "<div class='tShare' title='모달 이미지 저장' onClick='downloadRegionModalImage(this, " + index + ", event)'><i class='fa-solid fa-camera'></i></div>";
   var shareContainerCl = isMobile ? "regionShare_m" : "regionShare";
 

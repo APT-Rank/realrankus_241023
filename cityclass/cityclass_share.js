@@ -862,17 +862,18 @@
     if (isRegionModalSharing) return;
     isRegionModalSharing = true;
 
-    var origHtml = btnEl ? btnEl.innerHTML : "";
-    if (btnEl) {
-      btnEl.innerHTML = "<div class='spinner-border spinner-border-sm text-white' role='status'></div>";
-      btnEl.style.pointerEvents = "none";
-    }
+    var prog = startPillProgress(btnEl);
+    await waitNextPaint();
 
     try {
       var rows = global.region_class;
       var item = (Array.isArray(rows) && rows[index]) ? rows[index] : null;
-      if (!item) return;
+      if (!item) {
+        prog.stop();
+        return;
+      }
 
+      prog.set(28);
       var activeMenu = global.menuSelection || "menu_select_price";
       var sido = item["시도"] || "";
       var gungu = item["군구"] || "";
@@ -916,6 +917,7 @@
       var capCanvas = (typeof global.captureRegionModalCanvas === "function")
         ? await global.captureRegionModalCanvas(index, { withWatermark: false, scale: 2 })
         : null;
+      prog.set(66);
 
       var ogBlob = await composeRegionModalOgBlob(capCanvas, {
         sido: sido,
@@ -929,6 +931,7 @@
         capText: capText,
         scaleText: scaleText
       });
+      prog.set(84);
 
       var title = sido + " " + gungu + " " + dong + " " + grade + " (" + themeLabel + ")";
       var desc = "전국 상위 " + pctText + " | " + priceText + " | 시가총액 " + capText + " - 리얼랭커스 CityClass";
@@ -961,8 +964,10 @@
         "규모: " + scaleText + "\n\n" +
         uploaded.shareUrl;
 
+      prog.set(100);
       if (global.RRShareHub) {
         global.RRShareHub.track("cityclass_short");
+        prog.stop();
         await global.RRShareHub.openSheet({
           title: title,
           text: shareBody,
@@ -970,14 +975,13 @@
           imageUrl: uploaded.imageUrl,
           headerTitle: "지역 급지 분석 공유"
         });
+      } else {
+        prog.stop();
       }
     } catch (err) {
       console.warn("[cityclass_share] region modal share failed:", err);
+      prog.stop();
     } finally {
-      if (btnEl) {
-        btnEl.innerHTML = origHtml;
-        btnEl.style.pointerEvents = "";
-      }
       isRegionModalSharing = false;
     }
   }
