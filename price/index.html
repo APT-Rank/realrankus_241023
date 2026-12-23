@@ -1113,10 +1113,10 @@
     optionChange(selectedSubRegion, selectedRegion);
     updateRegion()
 
-    // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
-    $('#share1').empty().hide();
-    share2Html = "<div class='tShare rr-share-btn rr-share-icon-only' style='position:relative;top:0px;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
-    $('#share2').html(share2Html);
+    // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼(#share1) + 우측 빈 div(#share2)로 중앙 로고 정렬 유지
+    share1Html = "<div class='tShare rr-share-btn rr-share-icon-only' style='position:relative;top:0px;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+    $('#share1').html(share1Html).show();
+    $('#share2').html("<div></div>").show();
 
     if (checkMobile() == "ios") { blank_height = "3em" }
     else { blank_height = "3em" }
