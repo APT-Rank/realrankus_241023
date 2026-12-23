@@ -3885,32 +3885,11 @@ function showDetail(index, forceMapCenter) {
   }
 
   var svgShare = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
-  var svgCopy = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
-  var svgKakao = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.48 2 10.78c0 2.75 1.82 5.17 4.56 6.54l-.93 3.43c-.08.3.26.54.52.37l4.02-2.66c.59.08 1.2.12 1.83.12 5.52 0 10-3.48 10-7.8S17.52 3 12 3z"/></svg>`;
   var svgCamera = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
 
-  if (UserAgent.indexOf("inApp") > -1) {
-    footerHtml += footerPrimaryHtml;
-
-    if (checkMobile() == "ios") {
-      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${svgShare}</div>`;
-    } else {
-      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>${svgKakao}</div>`;
-    }
-
-    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'>${svgCopy}</div>`;
-  } else {
-    footerHtml += footerPrimaryHtml;
-
-    if (checkMobile() == "ios") {
-      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'>${svgCopy}</div>`;
-    } else {
-      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>${svgKakao}</div>`;
-    }
-
-    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${svgShare}</div>`;
-  }
-  // 2026-11-07: #baseModal 하단(#footer > div) 가장 오른쪽에 단지 입지분석 이미지 캡처 카메라 버튼 추가
+  // 2026-12-23: 웹/앱/iOS/안드로이드 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  footerHtml += footerPrimaryHtml;
+  footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${svgShare}</div>`;
   footerHtml += `<div class='footerIconBtn tShare base-modal-capture-btn' id='btnCaptureBaseModal' title='${isEn ? "Save Complex Analysis Image" : "단지 분석 이미지 저장"}' onClick='captureBaseModalDetail(this, event)'>${svgCamera}</div>`;
   footerHtml += `</div>`;
 
@@ -4199,9 +4178,9 @@ function showDetail(index, forceMapCenter) {
   }
   //}
   //else{
-  // 2026-12-03: #footer > .modal-footer 좌측 버튼 그룹 + 우측 3개 원형 아이콘 버튼 균일 간격(8px) 정렬
+  // 2026-12-23: #footer > .modal-footer 좌측 버튼 그룹 + 우측 2개 아이콘(공유, 캡처) 균일 간격(8px) 정렬
   $("#footer > .modal-footer").css({
-    "grid-template-columns": "minmax(0, 1fr) 36px 36px 36px",
+    "grid-template-columns": "minmax(0, 1fr) 36px 36px",
     "gap": "8px",
     "padding": "10px 12px",
     "text-align": "center",
@@ -5153,26 +5132,10 @@ function showRegionDetail(index) {
   //footerHtml += "<div></div>"
 
   var rSvgShare = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
-  var rSvgCopy = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
-  var rSvgKakao = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.48 2 10.78c0 2.75 1.82 5.17 4.56 6.54l-.93 3.43c-.08.3.26.54.52.37l4.02-2.66c.59.08 1.2.12 1.83.12 5.52 0 10-3.48 10-7.8S17.52 3 12 3z"/></svg>`;
 
-  if (UserAgent.indexOf("inApp") > -1) {
-    footerHtml += `<div><button type='button' class='goApt' data-dismiss='modal' onClick='show_apt(selectedMonth, linked, regionValue)'>${viewAptsBtnText}</button></div>`;
-    if (checkMobile() == "ios") {
-      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${rSvgShare}</div>`;
-    } else {
-      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, shareURL)'>${rSvgKakao}</div>`;
-    }
-    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'>${rSvgCopy}</div>`;
-  } else {
-    footerHtml += `<div><button type='button' class='goApt' data-dismiss='modal' onClick='show_apt(selectedMonth, linked, regionValue)'>${viewAptsBtnText}</button></div>`;
-    if (checkMobile() == "ios") {
-      footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Copy Summary" : "요약 복사"}' onClick='CopyToClipboard(shareText, popMsg)'>${rSvgCopy}</div>`;
-    } else {
-      footerHtml += `<div class='footerIconBtn is-kakao kakaoShare' title='${isEn ? "Share via KakaoTalk" : "카카오톡 공유"}' onClick='kakaoShare(shareTitle, shareText, shareURL)'>${rSvgKakao}</div>`;
-    }
-    footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${rSvgShare}</div>`;
-  }
+  // 2026-12-23: 지역 상세 모달도 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  footerHtml += `<div><button type='button' class='goApt' data-dismiss='modal' onClick='show_apt(selectedMonth, linked, regionValue)'>${viewAptsBtnText}</button></div>`;
+  footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${rSvgShare}</div>`;
   footerHtml += `</div>`;
 
   $("#baseModalLabel").html(titleHtml);
@@ -5184,9 +5147,9 @@ function showRegionDetail(index) {
 
   //}
   //else{
-  // 2026-11-07: 지역 상세 모달에서는 기존 3열 하단 레이아웃을 #footer 내부로 범위 한정
+  // 2026-12-23: 지역 상세 모달 하단 2열(단지보기 + 공용 공유 버튼) 정렬
   $("#footer > .modal-footer").css({
-    "grid-template-columns": "1fr auto auto",
+    "grid-template-columns": "minmax(0, 1fr) 36px",
     "gap": "8px",
     "align-items": "center",
     "text-align": "center",
