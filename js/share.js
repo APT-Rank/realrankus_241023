@@ -673,13 +673,35 @@ function invokeBootstrapModalSafely(modalId, action) {
   return false;
 }
 
+var pendingUserActivatedShareModalId = null;
+function armUserActivatedShareModalHistory() {
+  if (!pendingUserActivatedShareModalId) return;
+  var modalId = pendingUserActivatedShareModalId;
+  pendingUserActivatedShareModalId = null;
+  if (!modalStack.length || modalStack[modalStack.length - 1] !== modalId) return;
+  try {
+    var baseUrl = (window.location.pathname || '') + (window.location.search || '');
+    history.pushState({ modal: modalId, userActivated: true }, '', baseUrl + '#' + modalId);
+  } catch (_) {}
+}
+window.addEventListener('pointerdown', armUserActivatedShareModalHistory, { capture: true, passive: true });
+window.addEventListener('touchstart', armUserActivatedShareModalHistory, { capture: true, passive: true });
+window.addEventListener('keydown', armUserActivatedShareModalHistory, { capture: true, passive: true });
+
 function openModal(modalId) {
   if (!invokeBootstrapModalSafely(modalId, 'show')) {
     return;
   }
   if (!modalStack.includes(modalId)) {
     modalStack.push(modalId);
-    history.pushState({ modal: modalId }, '', '#' + modalId);
+    try {
+      var baseUrl = (window.location.pathname || '') + (window.location.search || '');
+      history.pushState({ modal: modalId }, '', baseUrl + '#' + modalId);
+    } catch (_) {}
+    var hasUserActivation = !(navigator && navigator.userActivation && navigator.userActivation.hasBeenActive === false);
+    if (!hasUserActivation) {
+      pendingUserActivatedShareModalId = modalId;
+    }
   }
 
   // 앱 다운로드 안내 모달이 기존 모달(공지사항 등) 위에 뜰 때만 전용 백드롭 분리 처리
@@ -964,6 +986,46 @@ window.addEventListener('popstate', (event) => {
     return;
   }
 });
+
+// 2026-12-24: 전 서비스 공용 네이티브 앱(Android WebView) Back 버튼 위임 헬퍼
+window.handleRealRankusBack = function () {
+  if (typeof window.handleShareSheetPopState === 'function' && window.handleShareSheetPopState(null)) {
+    return 'handled';
+  }
+  if (typeof window.handleCompareBack === 'function' && window.handleCompareBack() === 'handled') {
+    return 'handled';
+  }
+  if (typeof window.handlePredModalBack === 'function' && window.handlePredModalBack() === 'handled') {
+    return 'handled';
+  }
+  if (typeof handleOffcanvasPopState === 'function' && handleOffcanvasPopState({ state: null })) {
+    return 'handled';
+  }
+  if (typeof window.handleTalkModalPopState === 'function' && window.handleTalkModalPopState({ state: null })) {
+    return 'handled';
+  }
+  if ((typeof isRadarModalOpen !== 'undefined' && isRadarModalOpen) ||
+      ($('#radarModal').length && ($('#radarModal').is(':visible') || $('#radarModal').css('display') === 'block'))) {
+    if (typeof isRadarModalOpen !== 'undefined') isRadarModalOpen = false;
+    if (typeof closeRadarModal === 'function') closeRadarModal(true);
+    else $('#radarModal').fadeOut(350);
+    return 'handled';
+  }
+  const modalId = modalStack.pop();
+  if (modalId) {
+    if (pendingUserActivatedShareModalId === modalId) pendingUserActivatedShareModalId = null;
+    invokeBootstrapModalSafely(modalId, 'hide');
+    return 'handled';
+  }
+  const $visibleModal = $('.modal.show');
+  if ($visibleModal.length > 0) {
+    $visibleModal.each(function () {
+      if (this.id) invokeBootstrapModalSafely(this.id, 'hide');
+    });
+    return 'handled';
+  }
+  return 'none';
+};
 
 function deepCopy(object) {
   if (object === null || typeof object !== "object") {

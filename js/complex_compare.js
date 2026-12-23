@@ -461,6 +461,10 @@ function showCompareModalShell() {
     try {
       window.history.pushState({ compareModalOpen: true }, "", window.location.href);
       compareState.modalHistoryPushed = true;
+      var hasUserAct = !(navigator && navigator.userActivation && navigator.userActivation.hasBeenActive === false);
+      if (!hasUserAct) {
+        compareState.pendingUserActivatedHistory = true;
+      }
     } catch (_) {}
   }
 }
@@ -2579,6 +2583,31 @@ function closeComplexSearch(fromPopState) {
     compareState.searchHistoryPushed = false;
   }
 }
+
+// 2026-12-24: 딥링크 자동 오픈 시 Chromium History Manipulation Intervention 대응(최초 터치 시 히스토리 재무장)
+function armCompareUserActivatedHistory() {
+  if (!compareState.pendingUserActivatedHistory) return;
+  compareState.pendingUserActivatedHistory = false;
+  if (!compareState.modalOpen) return;
+  try {
+    window.history.pushState({ compareModalOpen: true, userActivated: true }, "", window.location.href);
+  } catch (_) {}
+}
+window.addEventListener("pointerdown", armCompareUserActivatedHistory, { capture: true, passive: true });
+window.addEventListener("touchstart", armCompareUserActivatedHistory, { capture: true, passive: true });
+window.addEventListener("keydown", armCompareUserActivatedHistory, { capture: true, passive: true });
+
+window.handleCompareBack = function () {
+  if (compareState.searchOpen) {
+    closeComplexSearch(true);
+    return "handled";
+  }
+  if (compareState.modalOpen) {
+    closeCompareModal(true);
+    return "handled";
+  }
+  return "none";
+};
 
 // 모바일/브라우저 Back 버튼으로 검색 팝업 또는 비교 모달 닫기
 window.addEventListener("popstate", function () {

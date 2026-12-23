@@ -548,6 +548,31 @@
     }
   }
 
+  var predPendingUserActivatedState = null;
+  function armPredUserActivatedHistory() {
+    if (!predPendingUserActivatedState) return;
+    var st = predPendingUserActivatedState;
+    predPendingUserActivatedState = null;
+    var overlay = document.getElementById("pricePredictionModal");
+    if (!overlay || !overlay.classList.contains("is-open")) return;
+    try {
+      history.pushState(Object.assign({}, st, { userActivated: true }), "", "");
+    } catch (_) {}
+  }
+  window.addEventListener("pointerdown", armPredUserActivatedHistory, { capture: true, passive: true });
+  window.addEventListener("touchstart", armPredUserActivatedHistory, { capture: true, passive: true });
+  window.addEventListener("keydown", armPredUserActivatedHistory, { capture: true, passive: true });
+
+  window.handlePredModalBack = function () {
+    var overlay = document.getElementById("pricePredictionModal");
+    if (overlay && overlay.classList.contains("is-open")) {
+      predPendingUserActivatedState = null;
+      closePricePredictionModal(true);
+      return "handled";
+    }
+    return "none";
+  };
+
   // 2026-12-02: 브라우저/안드로이드 Back 버튼(popstate)으로 예측 모달 닫기 지원
   window.addEventListener("popstate", function () {
     var overlay = document.getElementById("pricePredictionModal");
@@ -2825,6 +2850,10 @@
       });
       delete predHistState.modal;
       history.pushState(predHistState, "", "");
+      var hasPredUserAct = !(navigator && navigator.userActivation && navigator.userActivation.hasBeenActive === false);
+      if (!hasPredUserAct) {
+        predPendingUserActivatedState = predHistState;
+      }
     } catch (e) {}
 
     var payload = null;

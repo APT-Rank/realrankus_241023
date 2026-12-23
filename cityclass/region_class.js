@@ -1843,6 +1843,7 @@ window.handleCityClassBack = function() {
   isClosingFromPopState = false;
   return "handled";
 };
+window.handleRealRankusBack = window.handleCityClassBack;
 
 // 2026-10-23: share.js의 전역 popstate 리스너($('.modal.show').modal('hide'))보다 먼저 실행되도록
 // 최상위(Top-level) Capture 단계(true)에서 등록하고 stopImmediatePropagation()으로 하위 모달 동시 닫힘 방지
