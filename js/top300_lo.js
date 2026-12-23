@@ -388,44 +388,22 @@ function showTopDetail(index){
   shareURL = "https://www.realrankus.com" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&mon=" + selectedMonth
 
   var t300LoSvgShare = "<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg>";
-  var t300LoSvgKakao = "<svg viewBox='0 0 24 24' width='18' height='18' fill='currentColor' aria-hidden='true'><path d='M12 3C6.48 3 2 6.48 2 10.78c0 2.75 1.82 5.17 4.56 6.54l-.93 3.43c-.08.3.26.54.52.37l4.02-2.66c.59.08 1.2.12 1.83.12 5.52 0 10-3.48 10-7.8S17.52 3 12 3z'/></svg>";
 
-  if(broswerInfo.indexOf("inApp")>-1){
-    if(apt_type == "분양(예정)"){
-      footerHtml += "<div></div>"
-      footerHtml += "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(" + searchCode + ")'>호갱노노 보기</button></div>"
-      footerHtml += "<div class='footerIconBtn is-kakao kakaoShare' title='카카오톡 공유' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>" + t300LoSvgKakao + "</div>"
-    }
-    else{
-      footerHtml += "<div></div>"
-      footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(" + searchCode + ")'>네이버 부동산 보기</button></div>"
-      footerHtml += "<div class='footerIconBtn is-kakao kakaoShare' title='카카오톡 공유' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>" + t300LoSvgKakao + "</div>"
-    }
+  // 2026-12-23: TOP300_LO 상세 모달 하단 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  if(apt_type == "분양(예정)"){
+    footerHtml += "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노 보기</button></div>"
   }
   else{
-    if(apt_type == "분양(예정)"){
-      footerHtml += "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노 보기</button></div>"      
-      footerHtml += "<div class='footerIconBtn is-kakao kakaoShare' title='카카오톡 공유' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>" + t300LoSvgKakao + "</div>"
-      footerHtml += "<div class='footerIconBtn is-neutral tShare' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'>" + t300LoSvgShare + "</div>"
-    }
-    else{
-      footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버 부동산 보기</button></div>"
-      footerHtml += "<div class='footerIconBtn is-kakao kakaoShare' title='카카오톡 공유' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'>" + t300LoSvgKakao + "</div>"
-      footerHtml += "<div class='footerIconBtn is-neutral tShare' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'>" + t300LoSvgShare + "</div>"
-    }
+    footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버 부동산 보기</button></div>"
   }
+  footerHtml += "<div class='footerIconBtn is-neutral tShare' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'>" + t300LoSvgShare + "</div>"
   footerHtml += "</div>"
 
   $('#baseModalLabel').html(titleHtml);
   //$('#aptDetail').html(detailHtml);
   $('#footer').html(footerHtml);
 
-  if(broswerInfo.indexOf("inApp")>-1){
-    $('.modal-footer').css({"grid-template-columns" : "0.2fr 1fr auto", "gap": "8px", "align-items": "center", "text-align":"center"})
-  }
-  else{
-    $('.modal-footer').css({"grid-template-columns" : "1fr auto auto", "gap": "8px", "align-items": "center", "text-align":"center"})
-  }
+  $('.modal-footer').css({"grid-template-columns" : "minmax(0, 1fr) 36px", "gap": "8px", "align-items": "center", "text-align":"center"})
 
   drawChart(aptValue, livingScore, transportScore, infraScore, eduScore)
   //drawSubChart(livingScore, "", "주거총점", "TOP300 평균", "#fe4040", "#9f9f9f",  "livingChart")

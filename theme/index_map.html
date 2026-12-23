@@ -527,17 +527,8 @@
     
     $("#dataList_wrapper").css({'margin-top':'117px', 'height': window.innerHeight - ( $("#titleBar_theme").height() + $("#themeSelections").height() + 23 +$("#linkToAptrank_bottom").height() )})
 
-    if(UserAgent.indexOf("inApp")>-1){
-      if(checkMobile() == "ios"){
-        shareHtml = "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-      }
-      else{
-        shareHtml = "<div class='tShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"28px\"/></div>"
-      }
-    }
-    else{
-      shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only' style='font-size:1.5em;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"      
-    }
+    // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only' style='font-size:1.5em;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     $('#themeShare').html(shareHtml)
 
     tripGuide_html = "<div id='tripGuide' data-bs-toggle='modal' data-bs-target='#toggleModal1' id='myModal' onClick='showDistance(routeArray)'><i class='fa-solid fa-route'></i></div>"
@@ -2155,40 +2146,15 @@ function markerOnMap(aptData){
     detailHtml += "</div></div>";
 
     footerHtml += "<div class='modal-footer'>"
-    if(UserAgent.indexOf("inApp")>-1){      
-      footerHtml += "<div><button type='button' class='goLink_aptrank' style='margin-bottom:5px' onclick='goMap(\"" + sURL + "\")'>" + rankAddr + " " + setGrade(aptrank_value_score) +" 랭크</button><br>"
-      if(apt_type == "EBYG"){        
-        footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노 보기</button></div>"
-      }
-      else{        
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(" + searchCode + ")'>네이버 부동산 보기</button></div>"        
-      }
-
-      if(checkMobile() == "ios"){
-        footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,0.06);padding:0;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-      }
-      else{
-        footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"        
-      }      
-      footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
+    // 2026-12-23: 테마 상세 모달 하단 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+    footerHtml += "<div><button type='button' class='goLink_aptrank' style='margin-bottom:5px' onclick='goMap(\"" + sURL + "\")'>" + rankAddr + " " + setGrade(aptrank_value_score) +" 랭크</button><br>"
+    if(apt_type == "EBYG"){
+      footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노 보기</button></div>"
     }
     else{
-      footerHtml += "<div><button type='button' class='goLink_aptrank' style='margin-bottom:5px'  onclick='goMap(\"" + sURL + "\")'>" + rankAddr + " " + setGrade(aptrank_value_score) +" 랭크</button><br>"
-      if(apt_type == "EBYG"){
-        footerHtml += "<button type='button' class='goLink_HGNN' onclick='openHGNN(\"" + searchCode + "\")'>호갱노노 보기</button></div>"        
-      }
-      else{
-        footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버 부동산 보기</button></div>"        
-      }
-
-      if(checkMobile() == "ios"){
-        footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-      }
-      else{
-        footerHtml += "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"30px\"/></div>"
-      }      
-      footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,0.06);padding:0;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
+      footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버 부동산 보기</button></div>"
     }
+    footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.06);padding:0;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     footerHtml += "</div>"
 
     //shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme + "&complex=" + index
@@ -2197,6 +2163,7 @@ function markerOnMap(aptData){
     $('#exampleModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
+    $('#footer > .modal-footer').css({ 'grid-template-columns': 'minmax(0, 1fr) 36px', 'gap': '8px', 'align-items': 'center' });
     
     //지도 그리는 함수
     if ( pcDevice.indexOf(navigator.platform.toLowerCase()) < 0 ) {

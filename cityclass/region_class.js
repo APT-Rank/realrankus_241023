@@ -628,23 +628,13 @@ function getRegionInfoContent(index, themeOverride) {
   shareText += "▶시가 총액 : 약 " + setPrice(cleared_total_amount) + "\n\n";
   shareText += "https://www.realrankus.com/cityclass\npowered by 리얼랭커스";  
   
-  // 2026-10-23: UserAgent 미정의 환경(모바일 등) 방어 및 공유/캡쳐 버튼 생성 일원화
-  var ua = (typeof UserAgent !== "undefined" ? UserAgent : navigator.userAgent);
-  var isIos = (typeof checkMobile === "function" && checkMobile() === "ios");
-  var share1Html = isIos
-    ? "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-    : "<div class='tShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"./kakao_icon.png\" height=\"35px\"/></div>";
-
-  var share2Html = (ua.indexOf("inApp") > -1)
-    ? "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-    : "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
-
+  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 공유 버튼 + 캡처 버튼으로 통일
+  var share2Html = "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
   var share3Html = "<div class='tShare' title='모달 이미지 저장' onClick='downloadRegionModalImage(this, " + index + ", event)'><i class='fa-solid fa-camera'></i></div>";
 
   var shareContainerCl = isMobile ? "regionShare_m" : "regionShare";
   bodyHtml += "<div class='" + shareContainerCl + "' data-html2canvas-ignore='true'>";
-  // 2026-10-23: #share1~3 ID 래퍼 복원 (style_class.css의 #share2,#share3 원형 배경 스타일 적용)
-  bodyHtml += "<div></div><div id='share1'>" + share1Html + "</div><div id='share2'>" + share2Html + "</div><div id='share3'>" + share3Html + "</div>";
+  bodyHtml += "<div></div><div id='share1' style='display:none;'></div><div id='share2'>" + share2Html + "</div><div id='share3'>" + share3Html + "</div>";
   bodyHtml += "</div>";
 
   var RealRankusLink = (typeof getMainAptrankURL === 'function') 

@@ -1113,23 +1113,10 @@
     optionChange(selectedSubRegion, selectedRegion);
     updateRegion()
 
-    if (checkMobile() == "ios") {
-      share1Html = "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-    }
-    else {
-      share1Html = "<div class='tShare' style='display:inline-flex;align-items:center;justify-content:center;width:auto;' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"28px\" style=\"display:block;\"/></div>"
-    }
-    $('#share1').html(share1Html)
-
-    if (UserAgent.indexOf("inApp") > -1) {
-      share2Html = "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>"
-    }
-    else {
-      //share2Html = "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-solid fa-copy'></i></div>"
-      share2Html = "<div class='tShare rr-share-btn rr-share-icon-only' style='position:relative;top:0px;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-    }
-
-    $('#share2').html(share2Html)
+    // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+    $('#share1').empty().hide();
+    share2Html = "<div class='tShare rr-share-btn rr-share-icon-only' style='position:relative;top:0px;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+    $('#share2').html(share2Html);
 
     if (checkMobile() == "ios") { blank_height = "3em" }
     else { blank_height = "3em" }
@@ -2415,65 +2402,29 @@
     var naverBtnLabel = canShowPricePred ? "네이버" : "네이버 부동산 보기";
     var rankBtnLabel = hasRankLink ? (canShowPricePred ? (setGrade(rankScore) + " 랭크") : (rankAddr + " " + setGrade(rankScore) + " 랭크")) : "";
 
-    if (UserAgent.indexOf("inApp") > -1) {
-      if (naver_code != "") {
-        footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
-        if (hasRankLink) {
-          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
-        }
-        else {
-          footerHtml += "</div>"
-        }
-      }
-      else if (coord_x != null) {
-        footerHtml += "<div><button type='button' class='goLink' onclick='goMap(go_button_url)'>네이버 부동산 보기</button></div>"
+    // 2026-12-23: 실거래가 상세 모달 하단도 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+    if (naver_code != "") {
+      footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
+      if (hasRankLink) {
+        footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
       }
       else {
-        footerHtml += "<div><button type='button' class='goLink' disabled>연결된 외부 링크가 없어요</button></div>"
+        footerHtml += "</div>"
       }
-
-      if (checkMobile() == "ios") {
-        footerHtml += "<div class='toShare rr-share-btn rr-share-icon-only' style='width:32px;height:32px;color:#111827;' title='공유하기' onClick='share(shareTitle_detail, shareText_detail, shareURL_detail)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-      }
-      else {
-        footerHtml += "<div class='kakaoShare' style='display:inline-flex;align-items:center;justify-content:center;' onClick='kakaoShare(shareTitle_detail, shareText_detail, kakaoShareURL_detail)'><img src = './kakao_icon.png' height='32px' style='display:block;'></div>"
-      }
-
-      footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText_detail, popMsg_detail)'><i class='fa-regular fa-copy'></i></div>"
+    }
+    else if (coord_x != null) {
+      footerHtml += "<div><button type='button' class='goLink' onclick='goMap(go_button_url)'>네이버 부동산 보기</button></div>"
     }
     else {
-      if (naver_code != "") {
-        footerHtml += "<div class='priceFooterBtnRow'>" + predFooterBtnHtml + "<button type='button' class='goLink' onclick='openNaver(" + naver_code + ")'>" + naverBtnLabel + "</button>"
-        if (hasRankLink) {
-          footerHtml += "<button type='button' class='goLink_aptrank' onclick='goMap(outerLink)'>" + rankBtnLabel + "</button></div>"
-        }
-        else {
-          footerHtml += "</div>"
-        }
-      }
-      else if (coord_x != null) {
-        footerHtml += "<div><button type='button' class='goLink' onclick='goMap(go_button_url)'>네이버 부동산 보기</button></div>"
-      }
-      else {
-        footerHtml += "<div><button type='button' class='goLink' disabled>연결된 외부 링크가 없어요</button></div>"
-      }
-
-      if (checkMobile() == "ios") {
-        footerHtml += "<div class='toShare' onClick='CopyToClipboard(shareText_detail, popMsg_detail)'><i class='fa-regular fa-copy'></i></div>"
-      }
-      else {
-        footerHtml += "<div class='kakaoShare' style='display:inline-flex;align-items:center;justify-content:center;' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL_detail)'><img src = './kakao_icon.png' height='32px' style='display:block;'></div>"
-      }
-
-      footerHtml += "<div class='toShare rr-share-btn rr-share-icon-only' style='width:32px;height:32px;color:#111827;' title='공유하기' onClick='share(shareTitle_detail, shareText_detail, shareURL_detail)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-      //footerHtml += "<div><button type='button' class='toShare' onClick='CopyToClipboard(shareText_detail, popMsg_detail)' style='background:#ffffff; font-size:1.2em'><i class='fa-regular fa-copy'></i></button></div>"
+      footerHtml += "<div><button type='button' class='goLink' disabled>연결된 외부 링크가 없어요</button></div>"
     }
+    footerHtml += "<div class='toShare rr-share-btn rr-share-icon-only' style='width:36px;height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.06);' title='공유하기' onClick='share(shareTitle_detail, shareText_detail, shareURL_detail)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     footerHtml += "</div>"
 
     $('#baseModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
     $('#footer').html(footerHtml);
-    $('#footer .modal-footer').css({ 'grid-template-columns': '1fr auto auto', 'gap': '8px', 'align-items': 'center' });
+    $('#footer .modal-footer').css({ 'grid-template-columns': 'minmax(0, 1fr) 36px', 'gap': '8px', 'align-items': 'center' });
     updatePricePredictionButtons(index);
     if (window.PredTicketManager && typeof window.PredTicketManager.updateAllTicketBadges === "function") {
       window.PredTicketManager.updateAllTicketBadges();

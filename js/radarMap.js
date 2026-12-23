@@ -929,53 +929,20 @@ function showRadarDetail(aptDataFull) {
     house_num = 0;
   }
 
-  if (UserAgent.indexOf("inApp") > -1) {
-    if (apt_type == "분양(예정)") {
-      footerHtml +=
-        "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(\"" +
-        searchCode +
-        "\")'>호갱노노 보기</button></div>";
-    } else {
-      footerHtml +=
-        "<div><button type='button' class='goLink' onclick='openNaver(" +
-        searchCode +
-        ")'>네이버 부동산 보기</button></div>";
-    }
-
-    if (checkMobile() == "ios") {
-      footerHtml +=
-        "<div class='tShare rr-share-btn' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
-    } else {
-      footerHtml +=
-        "<div class='kakaoShare' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><img src = './kakao_icon.png' height='32px'></div>";
-    }
-
+  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  if (apt_type == "분양(예정)") {
     footerHtml +=
-      "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>";
+      "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(\"" +
+      searchCode +
+      "\")'>호갱노노 보기</button></div>";
   } else {
-    if (apt_type == "분양(예정)") {
-      footerHtml +=
-        "<div><button type='button' class='goLink_HGNN' onclick='openHGNN(\"" +
-        searchCode +
-        "\")'>호갱노노 보기</button></div>";
-    } else {
-      footerHtml +=
-        "<div><button type='button' class='goLink' onclick='openNaver(\"" +
-        searchCode +
-        "\")'>네이버 부동산 보기</button></div>";
-    }
-
-    if (checkMobile() == "ios") {
-      footerHtml +=
-        "<div class='tShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>";
-    } else {
-      footerHtml +=
-        "<div class='kakaoShare' onClick='kakaoShare(shareTitle, shareText, kakaoShareURL)'><img src = './kakao_icon.png' height='32px'></div>";
-    }
-
     footerHtml +=
-      "<div class='tShare rr-share-btn' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+      "<div><button type='button' class='goLink' onclick='openNaver(\"" +
+      searchCode +
+      "\")'>네이버 부동산 보기</button></div>";
   }
+  footerHtml +=
+    "<div class='footerIconBtn is-neutral tShare rr-share-btn' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
   footerHtml += "</div>";
 
   $("#radarDataList").html(detailHtml);

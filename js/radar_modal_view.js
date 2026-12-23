@@ -1599,15 +1599,9 @@ function renderRadarModalView(aptData) {
   var popMsg = "클립보드에 복사되었습니다.";
   window.__radarFooterSharePayload = { title: shareTitle, text: shareText, url: shareURL };
 
-  var radarSvgKakao = "<svg viewBox='0 0 24 24' width='18' height='18' fill='currentColor' aria-hidden='true'><path d='M12 3C6.48 3 2 6.48 2 10.78c0 2.75 1.82 5.17 4.56 6.54l-.93 3.43c-.08.3.26.54.52.37l4.02-2.66c.59.08 1.2.12 1.83.12 5.52 0 10-3.48 10-7.8S17.52 3 12 3z'/></svg>";
   var radarSvgShare = "<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg>";
-  var radarSvgCopy = "<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='9' y='9' width='13' height='13' rx='2.5'/><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/></svg>";
 
-  if (typeof checkMobile === 'function' && checkMobile() == "ios") {
-    footerHtml += "<div class='footerIconBtn is-neutral tShare' title='요약 복사' onClick='CopyToClipboard(window.__radarFooterSharePayload.text, \"" + popMsg + "\")'>" + radarSvgCopy + "</div>";
-  } else {
-    footerHtml += "<div class='footerIconBtn is-kakao kakaoShare' title='카카오톡 공유' onClick='if(typeof kakaoShare===\"function\") kakaoShare(window.__radarFooterSharePayload.title, window.__radarFooterSharePayload.text, window.__radarFooterSharePayload.url)'>" + radarSvgKakao + "</div>";
-  }
+  // 2026-12-23: 레이더 모달 하단도 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
   footerHtml += "<div class='footerIconBtn is-neutral tShare' title='공유하기' onClick='if(window.RRShareHub && typeof window.RRShareHub.openSheet===\"function\"){window.RRShareHub.openSheet(window.__radarFooterSharePayload);}else if(typeof share===\"function\"){share(window.__radarFooterSharePayload.title, window.__radarFooterSharePayload.text, window.__radarFooterSharePayload.url);}'>" + radarSvgShare + "</div>";
   footerHtml += "</div>";
 
