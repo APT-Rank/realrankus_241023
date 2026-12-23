@@ -588,15 +588,15 @@ function getRegionInfoContent(index, themeOverride) {
     menu_select_trans: "교통_백분률"
   };
   var themeLabelMap = {
-    menu_select_price: "평단가 기준",
-    menu_select_balanced: "균형잡힌 가치 기준",
-    menu_select_edu: "교육 우선 기준",
-    menu_select_living: "주거 우선 기준",
-    menu_select_infra: "인프라 우선 기준",
-    menu_select_trans: "출퇴근 교통 기준"
+    menu_select_price: "#평단가",
+    menu_select_balanced: "#균형잡힌",
+    menu_select_edu: "#교육우선",
+    menu_select_living: "#주거우선",
+    menu_select_infra: "#인프라우선",
+    menu_select_trans: "#출퇴근 교통"
   };
   var activePctKey = pctKeyMap[activeMenu] || "평단가_백분률";
-  var activeThemeLabel = themeLabelMap[activeMenu] || "평단가 기준";
+  var activeThemeLabel = themeLabelMap[activeMenu] || "#평단가";
   var curPctNum = Number(percentile);
   if (isNaN(curPctNum)) curPctNum = 0;
 
@@ -681,7 +681,18 @@ function getRegionInfoContent(index, themeOverride) {
     rankChipsHtml += "<span class='cc-rd-rank-chip'>" + gungu + " <strong>" + gunguRank.toLocaleString() + "위</strong> / " + gunguTotal.toLocaleString() + "</span>";
   }
 
-  // 4대 입지 역량 프로파일 (주거 / 교통 / 인프라 / 교육)
+  // 4대 입지 역량 프로파일 (주거 / 교통 / 인프라 / 교육) - CityClass 급지 색상 체계 그대로 적용
+  var getCityClassPctColor = function (pctVal) {
+    if (isNaN(pctVal)) return "#777777";
+    if (pctVal >= 0 && pctVal < 5.0) return "#CC3333";
+    if (pctVal >= 5.0 && pctVal < 10.0) return "#1D2F4A";
+    if (pctVal >= 10.0 && pctVal < 20.0) return "#2B4976";
+    if (pctVal >= 20.0 && pctVal < 30.0) return "#2B4976";
+    if (pctVal >= 30.0 && pctVal < 40.0) return "#3A63A3";
+    if (pctVal >= 40.0 && pctVal < 50.0) return "#4170B9";
+    if (pctVal >= 50.0 && pctVal < 70.0) return "#555555";
+    return "#777777";
+  };
   var profileItems = [
     { key: "주거", menu: "menu_select_living", pctKey: "주거_백분률" },
     { key: "교통", menu: "menu_select_trans",  pctKey: "교통_백분률" },
@@ -695,22 +706,17 @@ function getRegionInfoContent(index, themeOverride) {
     var pPct = Number(region_class[index][pItem.pctKey]);
     var pBarW = Math.max(2, Math.min(100, pScore));
     var isActiveBar = (activeMenu === pItem.menu);
-    var barColor = "#94a3b8";
-    if (isActiveBar) {
-      barColor = classColor;
-    } else if (!isNaN(pPct) && pPct <= 10) {
-      barColor = "#E43B46";
-    } else if (!isNaN(pPct) && pPct <= 30) {
-      barColor = "#2563eb";
-    } else if (!isNaN(pPct) && pPct <= 60) {
-      barColor = "#475569";
-    }
+    var barColor = getCityClassPctColor(pPct);
     var pPctLabel = !isNaN(pPct) ? ("상위 " + setPercentage(pPct)) : "";
     profileBarsHtml +=
       "<div class='cc-rd-bar-row" + (isActiveBar ? " is-active" : "") + "'>" +
         "<div class='cc-rd-bar-label'>" + pItem.key + "</div>" +
         "<div class='cc-rd-bar-track'>" +
           "<div class='cc-rd-bar-fill' style='width:" + pBarW.toFixed(1) + "%; background-color:" + barColor + ";'></div>" +
+          "<span class='cc-rd-bar-div' style='left:20%;'></span>" +
+          "<span class='cc-rd-bar-div' style='left:40%;'></span>" +
+          "<span class='cc-rd-bar-div' style='left:60%;'></span>" +
+          "<span class='cc-rd-bar-div' style='left:80%;'></span>" +
         "</div>" +
         "<div class='cc-rd-bar-val'>" + pScore.toFixed(1) + "점</div>" +
         "<div class='cc-rd-bar-pct'>" + pPctLabel + "</div>" +

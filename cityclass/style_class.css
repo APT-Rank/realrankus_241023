@@ -2991,8 +2991,8 @@
   .cc-rd-hero-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 7px;
     margin-bottom: 8px;
   }
   .cc-rd-grade-badge {
@@ -3229,14 +3229,26 @@
     font-weight: 800;
   }
   .cc-rd-bar-track {
+    position: relative;
     height: 8px;
     background: #e2e8f0;
     border-radius: 999px;
     overflow: hidden;
   }
   .cc-rd-bar-fill {
+    position: relative;
+    z-index: 1;
     height: 100%;
     border-radius: 999px;
+  }
+  .cc-rd-bar-div {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: rgba(255, 255, 255, 0.88);
+    z-index: 2;
+    pointer-events: none;
   }
   .cc-rd-bar-val {
     font-size: 0.76rem;
