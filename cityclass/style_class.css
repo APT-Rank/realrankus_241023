@@ -433,10 +433,10 @@
     padding-left: 20px;
     padding-right: 20px;
   }
-  /* 2026-10-22: regionShare 우측 끝에 모달 캡처 버튼(#share3) 컬럼 및 스타일 추가 */
+  /* 2026-12-23: #share1(카카오톡 단독 버튼) 제거 후 #share2(공유) + #share3(스냅샷) 2버튼 우측 정렬 */
   .regionShare{
     display: grid;
-    grid-template-columns: 1fr 50px 50px 50px;
+    grid-template-columns: 1fr 50px 50px;
     justify-items: end;
     align-items: center;
     margin-top: 15px;
@@ -445,7 +445,7 @@
   }
   .regionShare_m{
     display: grid;
-    grid-template-columns: 1fr 50px 50px 50px;
+    grid-template-columns: 1fr 50px 50px;
     justify-items: end;
     align-items: center;
     margin-top: 15px;
