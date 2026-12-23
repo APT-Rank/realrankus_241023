@@ -104,7 +104,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
     }
     .push-card h2 {
@@ -116,6 +116,11 @@
       align-items: center;
       gap: 8px;
     }
+    .push-card > h2 {
+      margin-bottom: 16px;
+    }
+    .btn-label-short { display: none; }
+    .mobile-push-sheet-body { display: none; }
     .push-card-desc { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
     .push-form { display: grid; gap: 13px; }
     .push-field label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
@@ -123,6 +128,10 @@
       width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong);
       border-radius: var(--radius-md); font-size: 13.5px; font-family: inherit; outline: none; background: #fff;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .push-field textarea {
+      resize: vertical;
+      max-width: 100%;
     }
     .push-field input:focus, .push-field select:focus, .push-field textarea:focus {
       border-color: var(--brand-red);
@@ -219,6 +228,114 @@
     .ver-check-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #334155; }
     .ver-check-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
 
+    @media (max-width: 1024px) {
+      #filterBar .subpage-filter-bar-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px 16px 6px;
+      }
+      #filterBar .push-toolbar-left {
+        display: none;
+      }
+      #filterBar .push-toolbar-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .mobile-push-sheet-body {
+        display: grid;
+        gap: 12px;
+        width: 100%;
+      }
+      .sheet-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .sheet-stat-box {
+        background: #f8fafc;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 9px 11px;
+      }
+      .sheet-stat-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .sheet-stat-val {
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text-primary);
+        margin-top: 2px;
+      }
+      .sheet-section-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        margin-bottom: 5px;
+      }
+      .sheet-device-list {
+        display: grid;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--text-primary);
+        background: #f8fafc;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 9px 11px;
+      }
+      .sheet-device-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .sheet-quick-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .sheet-quick-btn {
+        appearance: none;
+        border: 1px solid var(--border-strong);
+        background: #ffffff;
+        color: var(--text-primary);
+        border-radius: 10px;
+        padding: 8px 6px;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .sheet-quick-btn.active {
+        background: var(--brand-red);
+        border-color: var(--brand-red);
+        color: #ffffff;
+      }
+      .sheet-close-btn {
+        appearance: none;
+        border: 0;
+        background: var(--bg-surface-2);
+        color: var(--text-secondary);
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    }
+
     @media (max-width: 768px) {
       .dashboard-sidebar .tab-btn .push-tab-badge {
         margin-left: 3px;
@@ -242,6 +359,27 @@
         border-radius: 12px;
       }
       .push-card h2 { font-size: 14.5px; }
+      .push-card > h2 { margin-bottom: 14px; }
+      .push-card-head { margin-bottom: 14px; }
+      .push-log-head {
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .push-log-head h2 {
+        white-space: nowrap;
+        font-size: 14px;
+        gap: 6px;
+      }
+      .push-log-limit-hint { display: none; }
+      .btn-label-full { display: none; }
+      .btn-label-short { display: inline; }
+      #btnDeleteTestLogs {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 6px 9px;
+        font-size: 11.5px;
+        gap: 4px;
+      }
       .push-field input, .push-field select, .push-field textarea {
         font-size: 14px;
         padding: 10px 11px;
@@ -342,9 +480,56 @@
       </div>
     </header>
 
-    <!-- 상단 상태 및 새로고침 바 (웹 상단 고정, 모바일은 하단 플로팅 바 연동) -->
+    <!-- 모바일 하단 시트 배경 -->
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop" aria-hidden="true"></div>
+
+    <!-- 상단 상태 및 새로고침 바 (웹 상단 고정, 모바일은 하단 플로팅 바 연동 시트) -->
     <section class="subpage-filter-bar" id="filterBar" aria-label="푸시 현황 및 새로고침">
       <div class="subpage-filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-bell" style="color:var(--brand-red);"></i> 푸시 현황 요약</span>
+          <button type="button" class="sheet-close-btn" id="btnCloseMobileFilter" aria-label="닫기">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="mobile-push-sheet-body">
+          <div class="sheet-stat-grid">
+            <div class="sheet-stat-box">
+              <div class="sheet-stat-label">알림 수신 허용 기기</div>
+              <div class="sheet-stat-val num" id="sheetEnabledTokens">-</div>
+            </div>
+            <div class="sheet-stat-box">
+              <div class="sheet-stat-label">야간 방해금지 ON</div>
+              <div class="sheet-stat-val num" id="sheetNightQuietTokens">-</div>
+            </div>
+            <div class="sheet-stat-box">
+              <div class="sheet-stat-label">관리자 테스트 기기</div>
+              <div class="sheet-stat-val num" id="sheetMyDeviceCount">-</div>
+            </div>
+            <div class="sheet-stat-box">
+              <div class="sheet-stat-label">최근 발송 이력</div>
+              <div class="sheet-stat-val num" id="sheetLogSummary">-</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sheet-section-title">등록된 관리자 테스트 기기</div>
+            <div class="sheet-device-list" id="sheetMyDevicesList">
+              <span style="color:var(--text-muted);">조회 중...</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="sheet-section-title">빠른 이동</div>
+            <div class="sheet-quick-tabs" id="sheetQuickTabs">
+              <button type="button" class="sheet-quick-btn active" data-tab="send"><i class="fa-solid fa-paper-plane"></i> 푸시 발송</button>
+              <button type="button" class="sheet-quick-btn" data-tab="version"><i class="fa-solid fa-rocket"></i> 업데이트</button>
+              <button type="button" class="sheet-quick-btn" data-tab="logs"><i class="fa-solid fa-clock-rotate-left"></i> 발송 이력</button>
+            </div>
+          </div>
+        </div>
+
         <div class="push-toolbar-left">
           <span class="push-toolbar-pill"><i class="fa-solid fa-bell" style="color:var(--brand-red);"></i> FCM 푸시 발송 센터</span>
           <span id="pushToolbarSummary" class="num">등록 토큰 확인 중...</span>
@@ -425,19 +610,19 @@
             <label for="pushTopic">발송 대상 (카테고리 토픽)</label>
             <select id="pushTopic">
               <option value="self_test">나에게만 테스트 발송 (내 등록 기기)</option>
-              <option value="monthly_update">월간 업데이트 알림 (monthly_update)</option>
-              <option value="price_update">실거래가 업데이트 알림 (price_update)</option>
-              <option value="notice_event">공지 및 신규 기능 알림 (notice_event)</option>
-              <option value="all_users">전체 앱 사용자 (all_users)</option>
-              <option value="android_users">Android 전체 (android_users)</option>
-              <option value="ios_users">iOS 전체 (ios_users)</option>
+              <option value="monthly_update">월간 업데이트 알림</option>
+              <option value="price_update">실거래가 업데이트 알림</option>
+              <option value="notice_event">공지 및 신규 기능 알림</option>
+              <option value="all_users">전체 앱 사용자</option>
+              <option value="android_users">Android 전체</option>
+              <option value="ios_users">iOS 전체</option>
             </select>
           </div>
           <div class="push-field">
             <label for="pushPriorityMode">알림 노출 방식 (우선순위)</label>
             <select id="pushPriorityMode">
-              <option value="high">🔊 높은 우선순위 (상단 플로팅 + 소리/진동)</option>
-              <option value="quiet">🔕 조용히 보내기 (알림창에만 표시, 무음)</option>
+              <option value="high">높은 우선순위 (상단 플로팅 + 소리/진동)</option>
+              <option value="quiet">조용히 보내기 (알림창에만 표시, 무음)</option>
             </select>
           </div>
           <div id="selfTestBox" class="self-test-box is-visible">
@@ -523,10 +708,13 @@
 
             <div class="push-tab-panel" id="pushTab-logs">
       <section class="push-card">
-        <div class="push-card-head">
-          <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 (최근 20건)</h2>
+        <div class="push-card-head push-log-head">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 <span class="push-log-limit-hint">(최근 20건)</span></h2>
           <button type="button" id="btnDeleteTestLogs" class="push-btn push-btn-danger-outline" disabled>
-            <i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제
+            <i class="fa-solid fa-trash-can"></i>
+            <span class="btn-label-full">테스트 이력 일괄 삭제</span>
+            <span class="btn-label-short">테스트 삭제</span>
+            <span id="testLogCountBadge"></span>
           </button>
         </div>
         <div style="overflow-x:auto;">
@@ -555,10 +743,11 @@
 
     <!-- 모바일 전용 하단 플로팅 상태/새로고침 캡슐 + 최상단 스크롤 버튼 -->
     <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 상태 바">
-      <div class="mobile-floating-summary" style="cursor:default;">
+      <button type="button" class="mobile-floating-summary" id="btnMobileFilterToggle" aria-expanded="false" aria-controls="filterBar">
         <i class="fa-solid fa-bell" style="color:#f87171;"></i>
         <span id="mobileFilterSummary">토큰 조회 중...</span>
-      </div>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
       <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
         <i class="fa-solid fa-rotate"></i>
       </button>
@@ -662,20 +851,99 @@
         return saved ? [saved] : [];
       }
 
-      document.getElementById('pushTopic').addEventListener('change', syncSelfTestBoxVisibility);
+      function applyTopicSampleMessage(topic) {
+        var now = new Date();
+        var currentMonth = (now.getMonth() + 1) + '월';
+        var todayLabel = (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
+        var samples = {
+          monthly_update: {
+            title: currentMonth + ' 전국 아파트 랭킹 데이터가 업데이트되었습니다!',
+            body: '우리 단지 순위 변동과 최신 입지 평가 점수를 지금 바로 확인해 보세요.',
+            url: 'https://www.realrankus.com'
+          },
+          price_update: {
+            title: todayLabel + ' 아파트 실거래가 데이터가 업데이트되었습니다!',
+            body: '관심 단지의 최신 거래가와 가격 변동 추이를 리얼랭커스에서 확인해 보세요.',
+            url: 'https://www.realrankus.com'
+          },
+          notice_event: {
+            title: '리얼랭커스 신규 기능 업데이트 안내',
+            body: '더 편리해진 아파트 탐색과 분석 기능을 지금 바로 만나보세요.',
+            url: 'https://www.realrankus.com'
+          }
+        };
+        var tpl = samples[topic];
+        if (!tpl) return;
+        var titleEl = document.getElementById('pushTitle');
+        var bodyEl = document.getElementById('pushBody');
+        var urlEl = document.getElementById('pushUrl');
+        if (titleEl) titleEl.value = tpl.title;
+        if (bodyEl) bodyEl.value = tpl.body;
+        if (urlEl) urlEl.value = tpl.url;
+      }
+
+      document.getElementById('pushTopic').addEventListener('change', function () {
+        syncSelfTestBoxVisibility();
+        applyTopicSampleMessage(this.value);
+      });
+
+      function switchPushTab(tab) {
+        if (!tab) return;
+        document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (b) {
+          var active = b.getAttribute('data-tab') === tab;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.push-tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'pushTab-' + tab);
+        });
+        document.querySelectorAll('#sheetQuickTabs .sheet-quick-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+        });
+      }
+
+      function setMobileSheetOpen(isOpen) {
+        var bar = document.getElementById('filterBar');
+        var backdrop = document.getElementById('mobileFilterBackdrop');
+        var fab = document.getElementById('mobileFloatingFilter');
+        var toggleBtn = document.getElementById('btnMobileFilterToggle');
+        if (bar) bar.classList.toggle('is-sheet-open', !!isOpen);
+        if (backdrop) backdrop.classList.toggle('is-open', !!isOpen);
+        if (fab) fab.classList.toggle('is-sheet-open', !!isOpen);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
 
       document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var tab = btn.getAttribute('data-tab');
-          document.querySelectorAll('#pushMainTabs .tab-btn').forEach(function (b) {
-            var active = b === btn;
-            b.classList.toggle('active', active);
-            b.setAttribute('aria-selected', active ? 'true' : 'false');
-          });
-          document.querySelectorAll('.push-tab-panel').forEach(function (p) {
-            p.classList.toggle('active', p.id === 'pushTab-' + tab);
-          });
+          switchPushTab(btn.getAttribute('data-tab'));
         });
+      });
+
+      document.querySelectorAll('#sheetQuickTabs .sheet-quick-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchPushTab(btn.getAttribute('data-tab'));
+          setMobileSheetOpen(false);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      var btnMobileFilterToggle = document.getElementById('btnMobileFilterToggle');
+      if (btnMobileFilterToggle) {
+        btnMobileFilterToggle.addEventListener('click', function () {
+          var bar = document.getElementById('filterBar');
+          setMobileSheetOpen(!(bar && bar.classList.contains('is-sheet-open')));
+        });
+      }
+      var btnCloseMobileFilter = document.getElementById('btnCloseMobileFilter');
+      if (btnCloseMobileFilter) {
+        btnCloseMobileFilter.addEventListener('click', function () { setMobileSheetOpen(false); });
+      }
+      var mobileFilterBackdrop = document.getElementById('mobileFilterBackdrop');
+      if (mobileFilterBackdrop) {
+        mobileFilterBackdrop.addEventListener('click', function () { setMobileSheetOpen(false); });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setMobileSheetOpen(false);
       });
 
       function refreshAllPushData() {
@@ -823,7 +1091,7 @@
           var allowedEmails = (typeof ADMIN_ALLOWED_EMAILS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_EMAILS))
             ? ADMIN_ALLOWED_EMAILS.map(function (e) { return String(e || '').trim().toLowerCase(); })
             : [];
-          var total = 0, android = 0, ios = 0;
+          var total = 0, android = 0, ios = 0, enabledCount = 0, nightQuietCount = 0;
           var mine = [];
           snap.forEach(function (doc) {
             var d = doc.data() || {};
@@ -831,6 +1099,8 @@
             total++;
             if (d.platform === 'android') android++;
             else if (d.platform === 'ios') ios++;
+            if (d.masterEnabled !== false) enabledCount++;
+            if (d.prefs && d.prefs.night_quiet !== false) nightQuietCount++;
 
             var docUid = String(d.uid || '').trim();
             var docEmail = String(d.email || '').trim().toLowerCase();
@@ -863,6 +1133,26 @@
           if (tbSum) tbSum.textContent = '전체 ' + total.toLocaleString() + '대 (AOS ' + android.toLocaleString() + ' / iOS ' + ios.toLocaleString() + ')';
           var mobSum = document.getElementById('mobileFilterSummary');
           if (mobSum) mobSum.textContent = '토큰 ' + total.toLocaleString() + '대 (AOS ' + android.toLocaleString() + ' / iOS ' + ios.toLocaleString() + ')';
+          var elEn = document.getElementById('sheetEnabledTokens');
+          if (elEn) elEn.textContent = enabledCount.toLocaleString() + '대';
+          var elNq = document.getElementById('sheetNightQuietTokens');
+          if (elNq) elNq.textContent = nightQuietCount.toLocaleString() + '대';
+          var elMyCnt = document.getElementById('sheetMyDeviceCount');
+          if (elMyCnt) elMyCnt.textContent = mine.length.toLocaleString() + '대';
+          var elMyList = document.getElementById('sheetMyDevicesList');
+          if (elMyList) {
+            if (mine.length === 0) {
+              elMyList.innerHTML = '<span style="color:var(--text-muted);">등록된 관리자 테스트 기기가 아직 없습니다.</span>';
+            } else {
+              elMyList.innerHTML = mine.slice(0, 4).map(function (dev) {
+                var owner = dev.ownerEmail ? dev.ownerEmail.split('@')[0] : 'master';
+                return '<div class="sheet-device-item">' +
+                  '<span><strong>' + escapeHtml((dev.platform || 'unknown').toUpperCase()) + '</strong> ' + escapeHtml(owner) + (dev.appVersion ? ' v' + escapeHtml(dev.appVersion) : '') + '</span>' +
+                  '<span class="num" style="color:var(--text-muted); font-size:11px;">' + escapeHtml(dev.updatedText || '-') + '</span>' +
+                '</div>';
+              }).join('');
+            }
+          }
         }).catch(function (err) {
           console.warn('[push_admin] fcm_tokens load failed:', err);
           myDeviceTokens = [];
@@ -899,12 +1189,13 @@
           var tbody = document.getElementById('pushLogBody');
           var badge = document.getElementById('tabBadgeLogs');
           var btnBulk = document.getElementById('btnDeleteTestLogs');
+          var countBadge = document.getElementById('testLogCountBadge');
+          var sheetLogSum = document.getElementById('sheetLogSummary');
           if (badge) badge.textContent = String(snap.size || 0);
           if (snap.empty) {
-            if (btnBulk) {
-              btnBulk.disabled = true;
-              btnBulk.innerHTML = '<i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제';
-            }
+            if (btnBulk) btnBulk.disabled = true;
+            if (countBadge) countBadge.textContent = '';
+            if (sheetLogSum) sheetLogSum.textContent = '0건';
             tbody.innerHTML = '<tr><td colspan="6" class="push-log-empty" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
             return;
           }
@@ -931,10 +1222,9 @@
               '</tr>'
             );
           });
-          if (btnBulk) {
-            btnBulk.disabled = testCount === 0;
-            btnBulk.innerHTML = '<i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제' + (testCount > 0 ? ' (' + testCount + ')' : '');
-          }
+          if (btnBulk) btnBulk.disabled = testCount === 0;
+          if (countBadge) countBadge.textContent = testCount > 0 ? ' (' + testCount + ')' : '';
+          if (sheetLogSum) sheetLogSum.textContent = snap.size + '건 (테스트 ' + testCount + ')';
           tbody.innerHTML = rows.join('');
         }).catch(function (err) {
           console.warn('[push_admin] push_logs load failed:', err);
