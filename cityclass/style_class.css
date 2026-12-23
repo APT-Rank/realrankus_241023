@@ -2378,9 +2378,11 @@
     z-index: 100;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
     pointer-events: none;
-    transition: opacity 0.25s ease;
+    transition: opacity 0.22s ease;
     opacity: 0;
   }
   .summary-bottom-sheet.show {
@@ -2393,42 +2395,40 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(15, 23, 42, 0.45);
+    background: rgba(15, 23, 42, 0.5);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     cursor: pointer;
   }
   .summary-sheet-panel {
     position: relative;
-    background: #ffffff;
-    border-top-left-radius: 18px;
-    border-top-right-radius: 18px;
-    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
-    max-height: 82vh;
+    width: 100%;
+    max-width: 480px;
+    background: #f8fafc;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    max-height: 86vh;
     display: flex;
     flex-direction: column;
-    transform: translateY(100%);
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: scale(0.94);
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out;
     z-index: 2;
     overflow: hidden;
   }
   .summary-bottom-sheet.show .summary-sheet-panel {
-    transform: translateY(0);
+    transform: scale(1);
   }
   .summary-sheet-handle-bar {
-    width: 36px;
-    height: 4px;
-    background: #cbd5e1;
-    border-radius: 2px;
-    margin: 8px auto 4px auto;
+    display: none;
   }
   .summary-sheet-header {
-    padding: 0 16px 8px 16px;
+    padding: 14px 18px;
     background: #f8fafc;
     border-bottom: 1px solid #e2e8f0;
     flex-shrink: 0;
   }
   .summary-sheet-title-row {
+    width: 100%;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -3056,10 +3056,19 @@
   #summaryBottomSheet .summary-sheet-close {
     width: 30px;
     height: 30px;
+    padding: 0;
+    margin: 0 !important;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14) !important;
-    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'%3e%3cline x1='18' y1='6' x2='6' y2='18'/%3e%3cline x1='6' y1='6' x2='18' y2='18'/%3e%3c/svg%3e") !important;
+    background-size: 14px 14px !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    color: transparent !important;
+    filter: none !important;
+    opacity: 1 !important;
     border: none !important;
+    flex-shrink: 0;
   }
   #infoModal .modal-body,
   #infoModal_m .modal-body,
