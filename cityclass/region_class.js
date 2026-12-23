@@ -1759,16 +1759,90 @@ function colorFromRaw(ctx, border) {
 }
 
 // 2026-10-23: 다중 모달 중첩 표시(급지요약 위 동 상세 모달) 및 브라우저/모바일 Back 버튼 히스토리 스택 관리
+// 2026-12-24: 공유 딥링크(/cc/{id} 등) 진입 시 <base href="/cityclass/"> 경로 이탈 방지 및 Chromium History Manipulation Intervention 대응
 var modalHistoryStack = [];
 var isClosingFromPopState = false;
 var suppressHistoryBackCount = 0;
+var pendingUserActivatedModalId = null;
+var armedModalPushMap = {};
+
+function getModalHistoryUrl(stateId) {
+  var basePath = (window.location && window.location.pathname ? window.location.pathname : "") +
+                 (window.location && window.location.search ? window.location.search : "");
+  return basePath + "#" + stateId;
+}
+
+function armUserActivatedModalHistory() {
+  if (!pendingUserActivatedModalId) return;
+  var stateId = pendingUserActivatedModalId;
+  pendingUserActivatedModalId = null;
+  if (modalHistoryStack[modalHistoryStack.length - 1] !== stateId) return;
+  try {
+    window.history.pushState({ modalState: stateId, depth: modalHistoryStack.length, userActivated: true }, "", getModalHistoryUrl(stateId));
+    armedModalPushMap[stateId] = (armedModalPushMap[stateId] || 0) + 1;
+  } catch (_) {}
+}
+
+window.addEventListener("pointerdown", armUserActivatedModalHistory, { capture: true, passive: true });
+window.addEventListener("touchstart", armUserActivatedModalHistory, { capture: true, passive: true });
+window.addEventListener("keydown", armUserActivatedModalHistory, { capture: true, passive: true });
 
 function pushModalHistoryState(stateId) {
   if (modalHistoryStack[modalHistoryStack.length - 1] !== stateId) {
     modalHistoryStack.push(stateId);
-    window.history.pushState({ modalState: stateId, depth: modalHistoryStack.length }, "", "#" + stateId);
+    try {
+      window.history.pushState({ modalState: stateId, depth: modalHistoryStack.length }, "", getModalHistoryUrl(stateId));
+    } catch (_) {}
+    var hasUserActivation = !(navigator && navigator.userActivation && navigator.userActivation.hasBeenActive === false);
+    if (!hasUserActivation) {
+      pendingUserActivatedModalId = stateId;
+    }
   }
 }
+
+// 2026-12-24: 네이티브 앱(Android WebView 등)에서 뒤로가기 직접 위임 시 최상위 모달만 닫고 앱에 머무르도록 헬퍼 제공
+window.handleCityClassBack = function() {
+  if (typeof window.handleShareSheetPopState === "function" && window.handleShareSheetPopState(null)) {
+    return "handled";
+  }
+  if (modalHistoryStack.length === 0) {
+    return "none";
+  }
+  var topState = modalHistoryStack[modalHistoryStack.length - 1];
+  if (topState === "summaryBottomSheet") {
+    modalHistoryStack.pop();
+    delete armedModalPushMap[topState];
+    closeSummaryBottomSheet(true);
+    return "handled";
+  }
+  if (topState === "costModal" && is_drilldown_from_korea) {
+    is_drilldown_from_korea = false;
+    $("#btn_back_korea").hide();
+    if (isMobile) $("#sidogungu_m").val("Korea_upper");
+    else $("#sidogungu").val("Korea_upper");
+    showCostsum();
+    return "handled";
+  }
+  if (topState === "summaryModal") {
+    var curSido = $("#summarySido").val() || "서울시";
+    var curGungu = $("#summaryGungu").val() || "ALL";
+    if (curSido === "ALL" && curGungu === "GUNGU") {
+      $("#summaryGungu").val("SIDO");
+      renderClassSummary();
+      return "handled";
+    } else if (curSido !== "ALL" && curGungu !== "ALL") {
+      $("#summaryGungu").val("ALL");
+      renderClassSummary();
+      return "handled";
+    }
+  }
+  modalHistoryStack.pop();
+  delete armedModalPushMap[topState];
+  isClosingFromPopState = true;
+  $("#" + topState).modal("hide");
+  isClosingFromPopState = false;
+  return "handled";
+};
 
 // 2026-10-23: share.js의 전역 popstate 리스너($('.modal.show').modal('hide'))보다 먼저 실행되도록
 // 최상위(Top-level) Capture 단계(true)에서 등록하고 stopImmediatePropagation()으로 하위 모달 동시 닫힘 방지
@@ -1809,7 +1883,7 @@ window.addEventListener('popstate', function(event) {
       $("#sidogungu").val("Korea_upper");
     }
     showCostsum();
-    window.history.pushState({ modalState: "costModal", depth: modalHistoryStack.length }, "", "#costModal");
+    try { window.history.pushState({ modalState: "costModal", depth: modalHistoryStack.length }, "", getModalHistoryUrl("costModal")); } catch (_) {}
     return;
   }
 
@@ -1820,18 +1894,20 @@ window.addEventListener('popstate', function(event) {
     if (curSido === "ALL" && curGungu === "GUNGU") {
       $("#summaryGungu").val("SIDO");
       renderClassSummary();
-      window.history.pushState({ modalState: "summaryModal", depth: modalHistoryStack.length }, "", "#summaryModal");
+      try { window.history.pushState({ modalState: "summaryModal", depth: modalHistoryStack.length }, "", getModalHistoryUrl("summaryModal")); } catch (_) {}
       return;
     } else if (curSido !== "ALL" && curGungu !== "ALL") {
       $("#summaryGungu").val("ALL");
       renderClassSummary();
-      window.history.pushState({ modalState: "summaryModal", depth: modalHistoryStack.length }, "", "#summaryModal");
+      try { window.history.pushState({ modalState: "summaryModal", depth: modalHistoryStack.length }, "", getModalHistoryUrl("summaryModal")); } catch (_) {}
       return;
     }
   }
 
   // 3) 최상위 모달만 닫기 (예: #infoModal 닫고 하위의 #summaryModal은 그대로 유지)
   modalHistoryStack.pop();
+  if (pendingUserActivatedModalId === topState) pendingUserActivatedModalId = null;
+  delete armedModalPushMap[topState];
   isClosingFromPopState = true;
   $("#" + topState).modal("hide");
   isClosingFromPopState = false;
@@ -1946,8 +2022,15 @@ $(document).ready(function() {
       var idx = modalHistoryStack.lastIndexOf(modalId);
       if (idx !== -1) {
         modalHistoryStack.splice(idx, 1);
+        if (pendingUserActivatedModalId === modalId) pendingUserActivatedModalId = null;
+        var extra = armedModalPushMap[modalId] || 0;
+        delete armedModalPushMap[modalId];
         suppressHistoryBackCount += 1;
-        window.history.back();
+        if (extra > 0) {
+          window.history.go(-(1 + extra));
+        } else {
+          window.history.back();
+        }
       }
     }
   });
