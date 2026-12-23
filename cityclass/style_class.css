@@ -2967,13 +2967,18 @@
     pointer-events: none;
   }
 
-  /* 2026-12-23: 지역 상세 모달(#infoModal, #infoModal_m, #summaryBottomSheet) 리포트 카드형 리디자인 */
+  /* 2026-12-23: 지역 상세 모달(#infoModal, #infoModal_m, #summaryBottomSheet) 전체 폰트 리얼랭커스 메인과 통일 */
+  #infoModal .modal-content,
+  #infoModal_m .modal-content,
+  #summaryBottomSheet .summary-sheet-panel {
+    font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
+  }
   .cc-rd-wrap {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 4px 14px 2px;
-    font-family: 'Noto Sans KR', 'Pretendard Variable', sans-serif;
+    font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
   }
   .cc-rd-wrap.is-mobile {
     padding: 2px 4px 0;
@@ -3006,13 +3011,15 @@
     letter-spacing: -0.01em;
   }
   .cc-rd-theme-tag {
+    display: inline-flex;
+    align-items: center;
     font-size: 0.78rem;
     font-weight: 700;
     color: #0f172a;
     letter-spacing: -0.01em;
-    background: none;
-    padding: 0;
-    border-radius: 0;
+    background: #e2e8f0;
+    padding: 3px 10px;
+    border-radius: 999px;
   }
   .cc-rd-hero-main {
     display: flex;
