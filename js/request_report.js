@@ -646,8 +646,10 @@ function requestReportModal(){
 
   req_showMap(37.51733193, 127.0473774)
   var req_option = "";
-  for (i = 1; i < regions.length; i++) {
-    req_option += "<option value='" + regions[i][1] + "'>" + tRegionSafe(regions[i][1], regions[i][0]) + "</option>";
+  if (typeof regions !== "undefined" && Array.isArray(regions)) {
+    for (i = 1; i < regions.length; i++) {
+      req_option += "<option value='" + regions[i][1] + "'>" + tRegionSafe(regions[i][1], regions[i][0]) + "</option>";
+    }
   }
   $("#req_sido1").html(req_option);
   $("#req_sido2").html(req_option);
@@ -660,8 +662,10 @@ function requestReportModal(){
   }
 
   var req_subOption = ""
-  for (var i = start_num; i < inSeoul.length; i++) {
-    req_subOption += "<option value='" + inSeoul[i][1] + "'>" + tDistrictSafe(inSeoul[i][1], inSeoul[i][0]) + "</option>";    
+  if (typeof inSeoul !== "undefined" && Array.isArray(inSeoul)) {
+    for (var i = start_num; i < inSeoul.length; i++) {
+      req_subOption += "<option value='" + inSeoul[i][1] + "'>" + tDistrictSafe(inSeoul[i][1], inSeoul[i][0]) + "</option>";    
+    }
   }
   $("#req_gungu1").html(req_subOption);
   $("#req_gungu2").html(req_subOption);

@@ -2645,8 +2645,8 @@
         if (str.indexOf("\n") >= 0) {
           items = str.split(/\r?\n/);
         } else if (str) {
-          // 구버전 단락형 문자열도 자연스럽게 개조식 불릿으로 분리
-          items = str.split(/(?<=\.)\s+/).filter(Boolean);
+          // 구버전 단락형 문자열도 자연스럽게 개조식 불릿으로 분리 (iOS 구버전 Safari lookbehind 미지원 대응)
+          items = str.replace(/\.\s+/g, ".\n").split(/\n+/).filter(Boolean);
         }
       }
       var clean = items

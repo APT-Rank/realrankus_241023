@@ -4,11 +4,13 @@ function showLoginRequest(){
   $('#dataList').html("")
 
   //광고정보 로딩
-  $.ajaxSetup({ async: false });
-  load_parrtnership(selectedSubRegion);      
-  $.ajaxSetup({ async: true });
+  if (typeof load_parrtnership === "function") {
+    $.ajaxSetup({ async: false });
+    load_parrtnership(selectedSubRegion);
+    $.ajaxSetup({ async: true });
+  }
 
-  show_partnership();
+  if (typeof show_partnership === "function") show_partnership();
 
   var detailHtml = ""  
   detailHtml += "<div class='loginBox'>"
@@ -27,12 +29,14 @@ function updateTopTable(month, region){
   $('#sort').css("visibility", "hidden")
   $('#rearrange').css("visibility", "hidden")
   $('html').scrollTop(0)
-  initSorting()
+  if (typeof initSorting === "function") initSorting();
 
   //광고정보 로딩
-  $.ajaxSetup({ async: false });
-  load_parrtnership(region);      
-  $.ajaxSetup({ async: true });
+  if (typeof load_parrtnership === "function") {
+    $.ajaxSetup({ async: false });
+    load_parrtnership(region);
+    $.ajaxSetup({ async: true });
+  }
   
   if(!login_status){
     if(!isMobile){

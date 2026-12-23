@@ -658,7 +658,7 @@ function getRegionInfoContent(index, themeOverride) {
     title: title,
     bodyHtml: bodyHtml,
     footerHtml: footerHtml,
-    share1Html: share1Html,
+    share1Html: "",
     share2Html: share2Html,
     share3Html: share3Html
   };
@@ -671,7 +671,6 @@ function showRegionInfo(index, themeOverride){
   $("#regionTitle").html(data.title);
   $("#regionDetail").html(data.bodyHtml);
   $("#Infofooter").html(data.footerHtml);
-  $('#share1').html(data.share1Html);
   $('#share2').html(data.share2Html);
   $('#share3').html(data.share3Html);
 
@@ -929,6 +928,7 @@ function setPrice(number){
 }
 
 function region_search(){
+  if (typeof window.$ !== "function") return;
   $('#searchingBox').html("");
 
   var display_limit = 0

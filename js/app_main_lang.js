@@ -452,7 +452,7 @@ $(document).ready(function () {
 
   if (urlParams.has("sort")) {
     sortSelection = urlParams.get("sort");
-  } else {
+  } else if (typeof initSorting === "function") {
     initSorting();
   }
 
@@ -463,11 +463,13 @@ $(document).ready(function () {
     month_code = infoText.substr(5, 1);
     complex_code = infoText.substr(6, 3);
 
-    for (var i = 0; i < codeMap.length; i++) {
-      if (codeMap[i][0] == region_code) {
-        selectedRegion = codeMap[i][1];
-        selectedSubRegion = codeMap[i][2];
-        break;
+    if (typeof codeMap !== "undefined" && Array.isArray(codeMap)) {
+      for (var i = 0; i < codeMap.length; i++) {
+        if (codeMap[i][0] == region_code) {
+          selectedRegion = codeMap[i][1];
+          selectedSubRegion = codeMap[i][2];
+          break;
+        }
       }
     }
     // 2026-12-18: [원인] 잘못된/만료된 ?cpx 단축코드 진입 시 yearMap/monthMap 미매칭으로 find_year 미선언 ReferenceError 발생 -> [개선] 기본 빈 문자열 초기화 및 매칭 시에만 selectedMonth 갱신
@@ -889,8 +891,8 @@ $(document).ready(function () {
       })
     }
 
-    initSlider_sPrice();
-    initSlider_area();
+    if (typeof initSlider_sPrice === "function") initSlider_sPrice();
+    if (typeof initSlider_area === "function") initSlider_area();
 
   $("#linkToAptrank_bottom").css({ width: "100%" });
   if (regionName != "Korea") {
@@ -4619,9 +4621,11 @@ function updateRegionTable(month, region) {
   $("#dataList").html("");
 
   //광고정보 로딩
-  $.ajaxSetup({ async: false });
-  load_parrtnership(region);
-  $.ajaxSetup({ async: true });
+  if (typeof load_parrtnership === "function") {
+    $.ajaxSetup({ async: false });
+    load_parrtnership(region);
+    $.ajaxSetup({ async: true });
+  }
 
   $.getJSON(url, function (json) {
     regData = json;

@@ -2590,6 +2590,11 @@ function captureRadarMapView(event, captureOptions) {
     return;
   }
 
+  if (typeof window.$ !== 'function') {
+    notifyError("화면을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+
   var silentBtn = !!(captureOptions && captureOptions.silentButton);
   var $btn = silentBtn ? $() : $(event ? event.currentTarget : "#radarMapCaptureBtn, #radarModalCaptureBtn");
   if (!silentBtn && !$btn.length) {
