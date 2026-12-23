@@ -42,12 +42,13 @@
 
   var isInApp = (isKakao || isNaver || isFB || isInstagram || isLine || isBand || isEverytime);
 
-  // 2026-12-14: 단축 공유 링크(/c/, /p/, /r/, /g/) 진입 여부 및 딥링크용 쿼리 자동 조립
+  // 2026-12-24: 단축 공유 링크(/c/, /p/, /r/, /g/, /a/) 진입 여부 및 딥링크용 쿼리 자동 조립
   var sharedCompare = (typeof window !== 'undefined' && window.__SHARED_COMPARE__) || null;
   var sharedPred = (typeof window !== 'undefined' && window.__SHARED_PRED__) || null;
   var sharedRadar = (typeof window !== 'undefined' && window.__SHARED_RADAR__) || null;
   var sharedGli = (typeof window !== 'undefined' && window.__SHARED_GLI__) || null;
-  var hasShortShare = !!(sharedCompare || sharedPred || sharedRadar || sharedGli);
+  var sharedApt = (typeof window !== 'undefined' && window.__SHARED_APT__) || null;
+  var hasShortShare = !!(sharedCompare || sharedPred || sharedRadar || sharedGli || sharedApt);
 
   // 인앱 브라우저(전체 페이지) 또는 Android 일반 브라우저(단축 공유 링크)에서 앱 실행 시도
   var shouldTryAppLaunch = isInApp || (isAndroid && hasShortShare);
@@ -73,6 +74,8 @@
         query = '?code=' + encodeURIComponent(sharedRadar.code) + (sharedRadar.gungu ? '&gungu=' + encodeURIComponent(sharedRadar.gungu) : '');
       } else if (sharedGli && (sharedGli.sub || sharedGli.dong)) {
         query = '?reg=' + encodeURIComponent(sharedGli.reg || '') + '&sub=' + encodeURIComponent(sharedGli.sub || '') + (sharedGli.dong ? '&gliDong=' + encodeURIComponent(sharedGli.dong) : '');
+      } else if (sharedApt && (sharedApt.reg || sharedApt.sub || sharedApt.complex != null)) {
+        query = '?reg=' + encodeURIComponent(sharedApt.reg || '') + '&sub=' + encodeURIComponent(sharedApt.sub || '') + (sharedApt.mon ? '&mon=' + encodeURIComponent(sharedApt.mon) : '') + (sharedApt.complex != null ? '&complex=' + encodeURIComponent(sharedApt.complex) : '');
       }
     }
 

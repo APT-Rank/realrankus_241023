@@ -406,6 +406,8 @@ $(document).ready(function () {
 
   if (urlParams.has("reg")) {
     selectedRegion = urlParams.get("reg");
+  } else if (window.__SHARED_APT__ && window.__SHARED_APT__.reg) {
+    selectedRegion = String(window.__SHARED_APT__.reg);
   } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.reg) {
     selectedRegion = String(window.__SHARED_GLI__.reg);
   } else if (lastRegion != null) {
@@ -414,6 +416,8 @@ $(document).ready(function () {
 
   if (urlParams.has("sub")) {
     selectedSubRegion = urlParams.get("sub");
+  } else if (window.__SHARED_APT__ && window.__SHARED_APT__.sub) {
+    selectedSubRegion = String(window.__SHARED_APT__.sub);
   } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.sub) {
     selectedSubRegion = String(window.__SHARED_GLI__.sub);
   } else if (lastSubRegion != null) {
@@ -442,12 +446,16 @@ $(document).ready(function () {
 
   if (urlParams.has("mon")) {
     selectedMonth = urlParams.get("mon");
+  } else if (window.__SHARED_APT__ && window.__SHARED_APT__.mon) {
+    selectedMonth = String(window.__SHARED_APT__.mon);
   } else if (lastMonth != null) {
     selectedMonth = lastMonth;
   }
 
   if (urlParams.has("complex")) {
     selectedComplex = urlParams.get("complex");
+  } else if (window.__SHARED_APT__ && window.__SHARED_APT__.complex != null) {
+    selectedComplex = String(window.__SHARED_APT__.complex);
   }
 
   if (urlParams.has("sort")) {
@@ -524,7 +532,7 @@ $(document).ready(function () {
 
   // 수정일: 2026-10-26 — URL 목적지가 없으면 마지막 지도 상태를 저장 지역보다 우선 복원합니다.
   function restoreSavedMapViewport() {
-    const hasUrlTarget = urlParams.has("cpx") || urlParams.has("reg") || urlParams.has("sub") || urlParams.has("apt") || urlParams.has("complex");
+    const hasUrlTarget = urlParams.has("cpx") || urlParams.has("reg") || urlParams.has("sub") || urlParams.has("apt") || urlParams.has("complex") || !!window.__SHARED_APT__ || !!window.__SHARED_GLI__;
     const savedLat = localStorage.getItem("lastMapLat");
     const savedLng = localStorage.getItem("lastMapLng");
     if (hasUrlTarget || !savedLat || !savedLng) return;
@@ -3889,9 +3897,38 @@ function showDetail(index, forceMapCenter) {
   var svgShare = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
   var svgCamera = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
 
-  // 2026-12-23: 웹/앱/iOS/안드로이드 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  // 2026-12-24: 단지 상세 모달 동적 OG 썸네일 공유 컨텍스트 저장
+  window.__currentBaseModalShareCtx = {
+    aptName: aptName,
+    regionLabel: ($("#sido option:selected").text() + " " + $("#gungu option:selected").text()).trim(),
+    aptType: apt_type,
+    aptDuration: aptDuration,
+    complexGrade: complex_grade,
+    sortName: sortName,
+    aptValue: parseFloat(aptValue) || 0,
+    livingScore: parseFloat(livingScore) || 0,
+    transportScore: parseFloat(transportScore) || 0,
+    infraScore: parseFloat(infraScore) || 0,
+    eduScore: parseFloat(eduScore) || 0,
+    houseNum: house_num || 0,
+    parking: parking || "",
+    lastSalesArea: isNaN(last_sales_price) ? "" : (isEn && last_sales_area ? String(last_sales_area).replace(/평/g, "py") : (last_sales_area || "")),
+    lastSalesPrice: isNaN(last_sales_price) ? "" : (isEn ? ((Math.round(last_sales_price / 100) / 100 * 100).toLocaleString() + "M") : ((Math.round(last_sales_price / 100) / 100) + "억")),
+    lastSalesDate: isNaN(last_sales_price) ? "" : String(last_sales_date || "").substr(2),
+    searchCode: searchCode,
+    reg: selectedRegion,
+    sub: selectedSubRegion,
+    mon: selectedMonth,
+    complexIdx: index,
+    shareTitle: shareTitle,
+    shareText: shareText,
+    shareURL: shareURL,
+    isEn: !!isEn
+  };
+
+  // 2026-12-24: 웹/앱/iOS/안드로이드 전 플랫폼 동적 OG 썸네일 + 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
   footerHtml += footerPrimaryHtml;
-  footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${svgShare}</div>`;
+  footerHtml += `<div class='footerIconBtn is-neutral tShare base-modal-share-btn' id='btnShareBaseModal' title='${isEn ? "Share" : "공유하기"}' onClick='shareBaseModalComplex(this, event)'>${svgShare}</div>`;
   footerHtml += `<div class='footerIconBtn tShare base-modal-capture-btn' id='btnCaptureBaseModal' title='${isEn ? "Save Complex Analysis Image" : "단지 분석 이미지 저장"}' onClick='captureBaseModalDetail(this, event)'>${svgCamera}</div>`;
   footerHtml += `</div>`;
 
@@ -8051,3 +8088,337 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   } catch (e) {}
 });
+
+// 2026-12-24: #baseModal 단지 상세 공유하기 — 1200x630 동적 OG 카드 생성 + 썸네일 생성 중 Pill 모션 + /a/{id} 단축 링크
+function startBaseModalSharePill(btnEl, isEn) {
+  if (!btnEl) return { set: function () {}, finish: function (cb) { if (cb) cb(); } };
+  if (btnEl.getAttribute("data-sharing") === "1") return null;
+  btnEl.setAttribute("data-sharing", "1");
+  var pill = document.createElement("div");
+  pill.className = "rrBaseSharePill";
+  pill.innerHTML =
+    "<div class='spinner-border spinner-border-sm' role='status'></div>" +
+    "<span>" + (isEn ? "Creating card" : "썸네일 생성 중") + " (<span class='rrBaseSharePillPct'>10%</span>)</span>";
+  btnEl.appendChild(pill);
+  void pill.offsetWidth;
+  pill.classList.add("is-expanded");
+
+  var pct = 10;
+  var pctEl = pill.querySelector(".rrBaseSharePillPct");
+  var timer = setInterval(function () {
+    if (pct < 88) {
+      pct += Math.max(2, Math.round((88 - pct) * 0.18));
+      if (pctEl) pctEl.textContent = pct + "%";
+    }
+  }, 130);
+
+  return {
+    set: function (v) {
+      if (v > pct) {
+        pct = Math.min(99, Math.round(v));
+        if (pctEl) pctEl.textContent = pct + "%";
+      }
+    },
+    finish: function (cb) {
+      clearInterval(timer);
+      if (pctEl) pctEl.textContent = "100%";
+      setTimeout(function () {
+        pill.classList.remove("is-expanded");
+        setTimeout(function () {
+          if (pill.parentNode) pill.parentNode.removeChild(pill);
+          btnEl.removeAttribute("data-sharing");
+          if (typeof cb === "function") cb();
+        }, 210);
+      }, 170);
+    }
+  };
+}
+
+function buildBaseModalAptOgBlob(ctx) {
+  return new Promise(function (resolve) {
+    try {
+      var W = 1200, H = 630;
+      var canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      var c = canvas.getContext("2d");
+      var FONT = "'Pretendard Variable','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+      var en = !!ctx.isEn;
+
+      function rrect(x, y, w, h, r) {
+        var rad = Math.max(0, Math.min(r, w / 2, h / 2));
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.lineTo(x + w - rad, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + rad);
+        c.lineTo(x + w, y + h - rad);
+        c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        c.lineTo(x + rad, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - rad);
+        c.lineTo(x, y + rad);
+        c.quadraticCurveTo(x, y, x + rad, y);
+        c.closePath();
+      }
+
+      // Outer background
+      c.fillStyle = "#f1f5f9";
+      c.fillRect(0, 0, W, H);
+
+      // Main white card
+      rrect(28, 28, W - 56, H - 56, 24);
+      c.fillStyle = "#ffffff";
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = "#e2e8f0";
+      c.stroke();
+
+      // Top brand accent bar
+      c.save();
+      rrect(28, 28, W - 56, H - 56, 24);
+      c.clip();
+      var barGrad = c.createLinearGradient(28, 28, W - 28, 28);
+      barGrad.addColorStop(0, "#0f172a");
+      barGrad.addColorStop(0.55, "#312e81");
+      barGrad.addColorStop(1, "#e43b46");
+      c.fillStyle = barGrad;
+      c.fillRect(28, 28, W - 56, 10);
+      c.restore();
+
+      // Region badge
+      var regText = String(ctx.regionLabel || (en ? "RealRankus" : "리얼랭커스"));
+      c.font = "700 18px " + FONT;
+      var regW = Math.min(460, c.measureText(regText).width + 38);
+      rrect(64, 68, regW, 38, 19);
+      c.fillStyle = "#eef2ff";
+      c.fill();
+      c.fillStyle = "#312e81";
+      c.fillText(regText, 83, 93);
+
+      // Brand label top-right
+      c.textAlign = "right";
+      c.font = "800 20px " + FONT;
+      c.fillStyle = "#e43b46";
+      c.fillText("REALRANKUS", W - 64, 94);
+      c.textAlign = "left";
+
+      // Complex Name
+      var nameStr = String(ctx.aptName || "");
+      c.font = "800 44px " + FONT;
+      while (nameStr.length > 4 && c.measureText(nameStr).width > 640) {
+        nameStr = nameStr.slice(0, -1);
+      }
+      if (nameStr !== String(ctx.aptName || "")) nameStr += "...";
+      c.fillStyle = "#0f172a";
+      c.fillText(nameStr, 64, 162);
+
+      // Meta subtitle (years / households / parking)
+      var metaParts = [];
+      if (ctx.aptType === "재건축") {
+        metaParts.push(en ? (ctx.aptDuration + " yrs (Reconstruction)") : (ctx.aptDuration + "년차 (재건축)"));
+      } else if (ctx.aptType === "분양권") {
+        metaParts.push(en ? "Presale" : "분양권");
+      } else if (ctx.aptDuration != null && ctx.aptDuration !== "") {
+        metaParts.push(en ? (ctx.aptDuration + " yrs") : (ctx.aptDuration + "년차"));
+      }
+      if (ctx.houseNum) {
+        metaParts.push(Number(ctx.houseNum).toLocaleString() + (en ? " households" : "세대"));
+      }
+      if (ctx.parking && ctx.parking !== "NA" && ctx.parking !== "-") {
+        metaParts.push((en ? "Parking " : "주차 ") + ctx.parking);
+      }
+      c.font = "600 21px " + FONT;
+      c.fillStyle = "#475569";
+      c.fillText(metaParts.join("  /  "), 64, 206);
+
+      // Left column: Rank + Total Score card
+      var grade = String(ctx.complexGrade || "B");
+      var gradeBg = grade === "S" ? "#a70000" : (grade === "A" ? "#e43b46" : (grade === "B" ? "#2563eb" : "#475569"));
+      rrect(64, 240, 510, 140, 18);
+      c.fillStyle = "#f8fafc";
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = "#e2e8f0";
+      c.stroke();
+
+      rrect(86, 266, 126, 88, 16);
+      c.fillStyle = gradeBg;
+      c.fill();
+      c.textAlign = "center";
+      c.fillStyle = "rgba(255,255,255,0.85)";
+      c.font = "700 15px " + FONT;
+      c.fillText("RANK", 149, 294);
+      c.fillStyle = "#ffffff";
+      c.font = "900 44px " + FONT;
+      c.fillText(grade, 149, 340);
+      c.textAlign = "left";
+
+      c.fillStyle = "#64748b";
+      c.font = "700 17px " + FONT;
+      c.fillText(en ? "Total Location Score" : "입지 가치 총점 (" + (ctx.sortName || "균형") + ")", 234, 296);
+      c.fillStyle = "#0f172a";
+      c.font = "900 44px " + FONT;
+      c.fillText((ctx.aptValue ? ctx.aptValue.toFixed(1) : "-") + (en ? " pts" : "점"), 234, 346);
+
+      // Left bottom: Recent Sales box
+      rrect(64, 400, 510, 118, 18);
+      c.fillStyle = "#fff1f2";
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = "#fecdd3";
+      c.stroke();
+
+      c.fillStyle = "#be123c";
+      c.font = "700 17px " + FONT;
+      c.fillText(en ? "Recent Transaction" : "최근 실거래가", 88, 434);
+      if (ctx.lastSalesPrice) {
+        c.fillStyle = "#0f172a";
+        c.font = "800 32px " + FONT;
+        c.fillText(ctx.lastSalesPrice, 88, 480);
+        c.fillStyle = "#475569";
+        c.font = "600 19px " + FONT;
+        var salesSub = [ctx.lastSalesArea, ctx.lastSalesDate].filter(Boolean).join(" / ");
+        c.fillText(salesSub, 88 + c.measureText(ctx.lastSalesPrice).width + 18, 478);
+      } else {
+        c.fillStyle = "#64748b";
+        c.font = "700 22px " + FONT;
+        c.fillText(en ? "No recent transaction data" : "최근 실거래 정보 없음", 88, 478);
+      }
+
+      // Right column: 4 Pillar Scores
+      rrect(604, 240, 532, 278, 18);
+      c.fillStyle = "#f8fafc";
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = "#e2e8f0";
+      c.stroke();
+
+      c.fillStyle = "#0f172a";
+      c.font = "800 20px " + FONT;
+      c.fillText(en ? "4 Core Location Pillars" : "4대 입지 분석 점수", 632, 282);
+
+      var pillars = [
+        { label: en ? "Living" : "주거", val: ctx.livingScore, color: "#e43b46" },
+        { label: en ? "Transit" : "교통", val: ctx.transportScore, color: "#4f46e5" },
+        { label: en ? "Infra" : "인프라", val: ctx.infraScore, color: "#0ea5e9" },
+        { label: en ? "Education" : "교육", val: ctx.eduScore, color: "#10b981" }
+      ];
+      for (var p = 0; p < pillars.length; p++) {
+        var py = 324 + p * 48;
+        var pv = Math.max(0, Math.min(100, Number(pillars[p].val) || 0));
+        c.fillStyle = "#334155";
+        c.font = "700 18px " + FONT;
+        c.fillText(pillars[p].label, 632, py + 18);
+
+        var bx = 716, bw = 318, bh = 16;
+        rrect(bx, py + 4, bw, bh, 8);
+        c.fillStyle = "#e2e8f0";
+        c.fill();
+
+        if (pv > 0) {
+          rrect(bx, py + 4, Math.max(16, (bw * pv) / 100), bh, 8);
+          c.fillStyle = pillars[p].color;
+          c.fill();
+        }
+
+        c.textAlign = "right";
+        c.fillStyle = "#0f172a";
+        c.font = "800 19px " + FONT;
+        c.fillText(pv > 0 ? pv.toFixed(1) : "-", 1106, py + 18);
+        c.textAlign = "left";
+      }
+
+      // Footer
+      c.fillStyle = "#94a3b8";
+      c.font = "600 16px " + FONT;
+      c.fillText(
+        en
+          ? "www.realrankus.com  /  Living, Transit, Infra, Education Apartment Analysis"
+          : "www.realrankus.com  /  주거, 교통, 인프라, 교육 아파트 입지분석",
+        64,
+        H - 54
+      );
+
+      canvas.toBlob(function (blob) { resolve(blob || null); }, "image/jpeg", 0.88);
+    } catch (e) {
+      console.warn("[BaseModalShare] OG canvas failed:", e);
+      resolve(null);
+    }
+  });
+}
+
+var _isBaseModalSharing = false;
+async function shareBaseModalComplex(btnEl, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var ctx = window.__currentBaseModalShareCtx;
+  if (!ctx) {
+    if (typeof share === "function") share(shareTitle, shareText, shareURL);
+    return;
+  }
+  if (_isBaseModalSharing) return;
+  var targetBtn = btnEl || document.getElementById("btnShareBaseModal");
+  var loader = startBaseModalSharePill(targetBtn, !!ctx.isEn);
+  if (!loader) return;
+  _isBaseModalSharing = true;
+
+  await new Promise(function (resolve) {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setTimeout(resolve, 40);
+      });
+    });
+  });
+
+  var finalUrl = ctx.shareURL;
+  var finalImageUrl = "";
+  var ogTitle = ctx.aptName + " (" + ctx.regionLabel + " Rank " + ctx.complexGrade + ")";
+  var ogDesc = ctx.regionLabel + " " + ctx.aptName + (ctx.lastSalesPrice ? (" / 최근 실거래 " + ctx.lastSalesPrice) : "") + " - 리얼랭커스";
+
+  try {
+    loader.set(36);
+    var blob = await buildBaseModalAptOgBlob(ctx);
+    loader.set(68);
+    if (window.RRShareHub && typeof window.RRShareHub.upload === "function") {
+      var uploaded = await window.RRShareHub.upload({
+        type: "apt",
+        title: ogTitle,
+        description: ogDesc,
+        lang: ctx.isEn ? "en" : "ko",
+        payload: {
+          reg: ctx.reg,
+          sub: ctx.sub,
+          mon: ctx.mon,
+          complex: ctx.complexIdx,
+          code: ctx.searchCode
+        },
+        imageBlob: blob,
+        fallbackUrl: ctx.shareURL
+      });
+      if (uploaded && uploaded.shareUrl) finalUrl = uploaded.shareUrl;
+      if (uploaded && uploaded.imageUrl) finalImageUrl = uploaded.imageUrl;
+    }
+    loader.set(95);
+  } catch (e) {
+    console.warn("[BaseModalShare] upload failed:", e);
+  }
+
+  var updatedText = String(ctx.shareText || "");
+  if (ctx.shareURL && finalUrl && finalUrl !== ctx.shareURL) {
+    updatedText = updatedText.replace(ctx.shareURL, finalUrl);
+  }
+
+  loader.finish(function () {
+    _isBaseModalSharing = false;
+    if (window.RRShareHub && typeof window.RRShareHub.openSheet === "function") {
+      window.RRShareHub.track("apt_short");
+      window.RRShareHub.openSheet({
+        title: ctx.shareTitle,
+        text: updatedText,
+        url: finalUrl,
+        imageUrl: finalImageUrl,
+        en: !!ctx.isEn
+      });
+    } else if (typeof share === "function") {
+      share(ctx.shareTitle, updatedText, finalUrl);
+    }
+  });
+}

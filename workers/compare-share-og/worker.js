@@ -151,6 +151,18 @@ const SERVICE_CONFIG = {
     shortPrefix: "/g/",
     enShortPrefix: "/en/g/",
   },
+  apt: {
+    originPath: "/index.html",
+    enOriginPath: "/en/index.html",
+    baseHref: "/",
+    enBaseHref: "/en/",
+    windowVar: "__SHARED_APT__",
+    defaultTitle: "리얼랭커스 아파트 입지 분석",
+    defaultDesc: "주거, 교통, 인프라, 교육 입지 분석과 실거래가 정보를 확인하세요 - 리얼랭커스",
+    fallbackThumb: "/thumbnail_5.jpg",
+    shortPrefix: "/a/",
+    enShortPrefix: "/en/a/",
+  },
 };
 
 function isMobileBrowserUA(ua) {
@@ -510,6 +522,11 @@ export default {
     const gliPage = url.pathname.match(/^(\/en)?\/g\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && gliPage) {
       return handleShortPage(request, env, "gli", gliPage[2], gliPage[1] === "/en");
+    }
+
+    const aptPage = url.pathname.match(/^(\/en)?\/a\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && aptPage) {
+      return handleShortPage(request, env, "apt", aptPage[2], aptPage[1] === "/en");
     }
 
     // 3-b) 실거래가(/price?cpx=...) 동적 지역명 OG 타이틀 치환
