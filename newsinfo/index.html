@@ -334,8 +334,8 @@
   }
   .news-topic-tabs {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
     padding-bottom: 8px;
   }
   @media (max-width: 680px) {
@@ -808,6 +808,7 @@
           <button type="button" class="news-topic-tab" data-cat="policy">#정책, 대출, 세금</button>
           <button type="button" class="news-topic-tab" data-cat="macro">#금리, 환율, 거시</button>
           <button type="button" class="news-topic-tab" data-cat="market">#증시, 자산시장</button>
+          <button type="button" class="news-topic-tab" data-cat="world">#세계정세, 금융</button>
         </div>
         <div class="news-toolbar-row">
           <div class="news-count-info">기사 <strong id="newsVisibleCount">0</strong>건</div>
@@ -855,6 +856,7 @@
         <button type="button" class="mobile-news-cat-btn" data-cat="policy">정책</button>
         <button type="button" class="mobile-news-cat-btn" data-cat="macro">금리</button>
         <button type="button" class="mobile-news-cat-btn" data-cat="market">증시</button>
+        <button type="button" class="mobile-news-cat-btn" data-cat="world">세계</button>
       </div>
       <span class="mobile-news-dock-sep" aria-hidden="true"></span>
       <button type="button" class="mobile-news-sort-btn" id="btnMobileNewsSort" aria-label="정렬 전환">
@@ -1106,13 +1108,15 @@
     presale: "#청약, 분양, 재건축",
     policy: "#정책, 대출, 세금",
     macro: "#금리, 환율, 거시",
-    market: "#증시, 자산시장"
+    market: "#증시, 자산시장",
+    world: "#세계정세, 금융"
   };
 
   function inferLegacyCategory(title, desc) {
     var txt = (String(title || "") + " " + String(desc || "")).toLowerCase();
     if (/청약|분양|재건축|재개발|정비사업|모델하우스/.test(txt)) return "presale";
     if (/정책|주담대|dsr|종부세|취득세|양도세|규제|국토부|대출/.test(txt)) return "policy";
+    if (/국제금융|월가|뉴욕증시|다우|s&p|미\s*국채|세계정세|국제정세|지정학|관세|무역전쟁|중동|우크라이나|유럽중앙은행|ecb|일본은행|boj/.test(txt)) return "world";
     if (/기준금리|한국은행|연준|fomc|환율|달러|물가|cpi|금리/.test(txt)) return "macro";
     if (/코스피|코스닥|나스닥|증시|주식|비트코인|코인|금값|유가/.test(txt)) return "market";
     return "real_estate";
@@ -1631,7 +1635,7 @@
         });
         ctx.fillStyle = "#E2E8F0";
         ctx.font = "600 18px " + fontSans;
-        ctx.fillText(mktParts.length ? mktParts.join("   |   ") : "부동산, 정책, 금리, 증시 핵심 주목 뉴스", 52, H - 25);
+        ctx.fillText(mktParts.length ? mktParts.join("   |   ") : "부동산, 정책, 금리, 증시, 세계 핵심 주목 뉴스", 52, H - 25);
 
         ctx.fillStyle = "#F87171";
         ctx.font = "700 18px " + fontSans;

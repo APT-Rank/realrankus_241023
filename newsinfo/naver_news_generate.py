@@ -93,6 +93,21 @@ NEWS_TOPICS = [
         "google_query": "코스피 OR 나스닥 OR 증시 OR 비트코인 OR 금값",
         "max_items": 22,
     },
+    {
+        "id": "world",
+        "label": "#세계정세, 금융",
+        "naver_query": "국제금융시장 세계정세",
+        "naver_queries": [
+            "국제금융시장 뉴욕증시",
+            "국제정세 지정학",
+        ],
+        "google_query": "국제금융시장 OR 뉴욕증시 OR 월가 OR 세계정세 OR 국제정세 OR 지정학",
+        "google_queries": [
+            "국제금융시장 OR 뉴욕증시 OR 월가 OR 미 국채 OR 글로벌 증시",
+            "세계정세 OR 국제정세 OR 지정학 리스크 OR 미중 갈등 OR 중동 정세",
+        ],
+        "max_items": 22,
+    },
 ]
 
 MAJOR_MEDIA_MAP = {
@@ -334,9 +349,16 @@ def generateMultiSourceNews():
         cat_id = topic["id"]
         cat_label = topic["label"]
         candidates = []
-        candidates.extend(_fetch_naver_news(topic["naver_query"], sort="sim", display=35))
-        candidates.extend(_fetch_naver_news(topic["naver_query"], sort="date", display=25))
-        candidates.extend(_fetch_google_news_rss(topic["google_query"], max_items=30))
+        naver_queries = topic.get("naver_queries") or [topic["naver_query"]]
+        google_queries = topic.get("google_queries") or [topic["google_query"]]
+        per_naver_sim = max(18, 35 // len(naver_queries))
+        per_naver_date = max(14, 25 // len(naver_queries))
+        per_google = max(18, 30 // len(google_queries))
+        for nq in naver_queries:
+            candidates.extend(_fetch_naver_news(nq, sort="sim", display=per_naver_sim))
+            candidates.extend(_fetch_naver_news(nq, sort="date", display=per_naver_date))
+        for gq in google_queries:
+            candidates.extend(_fetch_google_news_rss(gq, max_items=per_google))
 
         # 1) 유사 제목 클러스터링으로 중복 제거 + 동시 보도(주목도) 카운트 누적
         clusters = []
