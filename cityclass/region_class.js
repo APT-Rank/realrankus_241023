@@ -707,7 +707,7 @@ function getRegionInfoContent(index, themeOverride) {
     var pBarW = Math.max(2, Math.min(100, pScore));
     var isActiveBar = (activeMenu === pItem.menu);
     var barColor = getCityClassPctColor(pPct);
-    var pPctLabel = !isNaN(pPct) ? ("상위 " + setPercentage(pPct)) : "";
+    var pPctLabel = !isNaN(pPct) ? ("상위 " + Number(pPct).toFixed(1) + "%") : "";
     profileBarsHtml +=
       "<div class='cc-rd-bar-row" + (isActiveBar ? " is-active" : "") + "'>" +
         "<div class='cc-rd-bar-label'>" + pItem.key + "</div>" +
@@ -805,8 +805,8 @@ function getRegionInfoContent(index, themeOverride) {
   shareText += "▶시가 총액 : 약 " + setPrice(cleared_total_amount) + "\n\n";
   shareText += "https://www.realrankus.com/cityclass\npowered by 리얼랭커스";  
   
-  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 공유 버튼 + 캡처 버튼으로 통일
-  var share2Html = "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+  // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) + 동적 OG 이미지/단축 URL(/cc/{id}) 공유
+  var share2Html = "<div class='tShare rr-share-btn rr-share-outline-circle' title='공유하기' onClick='shareCityClassRegion(this, " + index + ", event)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
   var share3Html = "<div class='tShare' title='모달 이미지 저장' onClick='downloadRegionModalImage(this, " + index + ", event)'><i class='fa-solid fa-camera'></i></div>";
   var shareContainerCl = isMobile ? "regionShare_m" : "regionShare";
 
@@ -904,6 +904,96 @@ function closeSummaryBottomSheet(fromPopState) {
 }
 
 // 2026-10-22: #infoModal / #infoModal_m 고해상도 이미지 캡쳐 및 다운로드 함수
+// 2026-12-23: 지역 상세 모달 공용 캡처 헬퍼 (모바일/웹 동일 460px 규격, 좌우 상단 라운딩 제거, 스냅샷 및 OG 생성 공용)
+async function captureRegionModalCanvas(index, opts) {
+  opts = opts || {};
+  if (typeof html2canvas === 'undefined') return null;
+
+  var modalContentEl = document.querySelector('#summaryBottomSheet.show .summary-sheet-panel') ||
+                       document.querySelector(isMobile ? '#infoModal_m .modal-content' : '#infoModal .modal-content');
+  if (!modalContentEl) return null;
+
+  var now = new Date();
+  var pad = function(n) { return String(n).padStart(2, '0'); };
+  var timeStampText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' +
+                      pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+  var withWatermark = opts.withWatermark !== false;
+  var captureScale = opts.scale || 3;
+
+  return await html2canvas(modalContentEl, {
+    scale: captureScale,
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: '#f8fafc',
+    logging: false,
+    ignoreElements: function(el) {
+      if (!el) return false;
+      if (el.id === 'summaryModal' && el.contains(modalContentEl)) {
+        return false;
+      }
+      if (el.classList && el.classList.contains('summary-sheet-backdrop')) {
+        return true;
+      }
+      if (el.id === 'map_area' || el.id === 'table_area' || el.id === 'table_area_m' ||
+          el.id === 'costModal' || el.id === 'summaryModal' || el.id === 'exampleModal' || el.id === 'noticeModal' ||
+          el.id === 'info_area' || el.id === 'title_bar') {
+        return true;
+      }
+      if (el.classList && (el.classList.contains('modal-backdrop') || el.classList.contains('btn-close') || el.classList.contains('summary-sheet-close'))) {
+        return true;
+      }
+      return false;
+    },
+    onclone: function(clonedDoc, clonedEl) {
+      // 모바일/웹 동일 규격(460px) + 좌우 상단 라운딩 박스 완전 제거
+      clonedEl.style.setProperty('width', '460px', 'important');
+      clonedEl.style.setProperty('max-width', '460px', 'important');
+      clonedEl.style.setProperty('min-width', '460px', 'important');
+      clonedEl.style.setProperty('border-radius', '0px', 'important');
+      clonedEl.style.setProperty('border', 'none', 'important');
+      clonedEl.style.setProperty('box-shadow', 'none', 'important');
+      clonedEl.style.setProperty('overflow', 'hidden', 'important');
+      clonedEl.style.setProperty('background-color', '#f8fafc', 'important');
+
+      // 모바일 전용 축소 클래스 제거 -> 모바일도 PC 웹과 동일한 폰트/여백으로 렌더링
+      var mobileWraps = clonedEl.querySelectorAll('.cc-rd-wrap.is-mobile');
+      mobileWraps.forEach(function(node) { node.classList.remove('is-mobile'); });
+
+      var modalBodies = clonedEl.querySelectorAll('.modal-body, .summary-sheet-body');
+      modalBodies.forEach(function(node) {
+        node.style.setProperty('padding', '14px 16px 14px', 'important');
+        node.style.setProperty('overflow', 'visible', 'important');
+        node.style.setProperty('max-height', 'none', 'important');
+        node.style.setProperty('height', 'auto', 'important');
+        node.style.setProperty('flex', 'none', 'important');
+      });
+
+      clonedEl.style.transform = 'none';
+      clonedEl.style.maxHeight = 'none';
+      clonedEl.style.height = 'auto';
+
+      var sheetWrap = clonedDoc.getElementById('summaryBottomSheet');
+      if (sheetWrap) {
+        sheetWrap.style.opacity = '1';
+        sheetWrap.style.display = 'flex';
+      }
+
+      var hideSelectors = ['.btn-close', '.summary-sheet-close', '.regionShare', '.regionShare_m', '#Infofooter', '#summarySheetFooter'];
+      hideSelectors.forEach(function(sel) {
+        var els = clonedEl.querySelectorAll(sel);
+        els.forEach(function(node) { node.style.display = 'none'; });
+      });
+
+      if (withWatermark) {
+        var watermark = clonedDoc.createElement('div');
+        watermark.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#f1f5f9; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; font-weight:600;';
+        watermark.innerHTML = '<span>Captured at ' + timeStampText + '</span><span>리얼랭커스 CityClass | realrankus.com/cityclass</span>';
+        clonedEl.appendChild(watermark);
+      }
+    }
+  });
+}
+
 async function downloadRegionModalImage(btnEl, index, event) {
   if (event) {
     event.stopPropagation();
@@ -915,21 +1005,13 @@ async function downloadRegionModalImage(btnEl, index, event) {
     return;
   }
 
-  // 2026-10-23: [방안 2] 바텀시트 활성 시 summary-sheet-panel 캡쳐, 일반 모달 시 기존 modal-content 캡쳐
-  var modalContentEl = document.querySelector('#summaryBottomSheet.show .summary-sheet-panel') ||
-                       document.querySelector(isMobile ? '#infoModal_m .modal-content' : '#infoModal .modal-content');
-  if (!modalContentEl) return;
-
   var originalBtnHtml = btnEl.innerHTML;
-  // 2026-10-23: 지도 현위치 버튼과 일원화된 Bootstrap 소형 스피너 적용
   btnEl.innerHTML = '<div class="spinner-border spinner-border-sm text-white" role="status"></div>';
   btnEl.style.pointerEvents = 'none';
 
   try {
     var now = new Date();
     var pad = function(n) { return String(n).padStart(2, '0'); };
-    var timeStampText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' +
-                        pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
     var fileTimeStamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '_' +
                         pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
 
@@ -940,70 +1022,8 @@ async function downloadRegionModalImage(btnEl, index, event) {
     var dongName = safeName(item["읍면동"]);
     var fileName = '리얼랭커스_CityClass_' + sidoName + '_' + gunguName + '_' + dongName + '_' + fileTimeStamp + '.png';
 
-    var canvas = await html2canvas(modalContentEl, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#ffffff',
-      logging: false,
-      ignoreElements: function(el) {
-        if (!el) return false;
-        // 2026-10-23: summaryModal 내부의 summaryBottomSheet 캡쳐 시 대상의 부모인 summaryModal이 제외되어 캡쳐 불가되는 버그 방지
-        if (el.id === 'summaryModal' && el.contains(modalContentEl)) {
-          return false;
-        }
-        if (el.classList && el.classList.contains('summary-sheet-backdrop')) {
-          return true;
-        }
-        if (el.id === 'map_area' || el.id === 'table_area' || el.id === 'table_area_m' ||
-            el.id === 'costModal' || el.id === 'summaryModal' || el.id === 'exampleModal' || el.id === 'noticeModal' ||
-            el.id === 'info_area' || el.id === 'title_bar') {
-          return true;
-        }
-        if (el.classList && (el.classList.contains('modal-backdrop') || el.classList.contains('btn-close') || el.classList.contains('summary-sheet-close'))) {
-          return true;
-        }
-        return false;
-      },
-      onclone: function(clonedDoc, clonedEl) {
-        clonedEl.style.borderRadius = '12px';
-        clonedEl.style.overflow = 'hidden';
-        clonedEl.style.boxShadow = 'none';
-        clonedEl.style.border = '1px solid #e2e8f0';
-        clonedEl.style.backgroundColor = '#ffffff';
-
-        // 2026-10-23: 바텀시트 캡쳐 시 transform/최대높이/내부 스크롤로 내용이 잘리지 않도록 해제
-        clonedEl.style.transform = 'none';
-        clonedEl.style.maxHeight = 'none';
-        clonedEl.style.height = 'auto';
-        var sheetBody = clonedEl.querySelector('.summary-sheet-body');
-        if (sheetBody) {
-          sheetBody.style.overflow = 'visible';
-          sheetBody.style.maxHeight = 'none';
-          sheetBody.style.height = 'auto';
-          sheetBody.style.flex = 'none';
-        }
-        // 2026-10-23: 상위 바텀시트 컨테이너(#summaryBottomSheet)의 opacity/숨김 상태 영향 제거
-        var sheetWrap = clonedDoc.getElementById('summaryBottomSheet');
-        if (sheetWrap) {
-          sheetWrap.style.opacity = '1';
-          sheetWrap.style.display = 'flex';
-        }
-
-        // 2026-10-23: 닫기 버튼, 공유 버튼 영역, 하단 이동 버튼 영역(#summarySheetFooter, .summary-sheet-close 포함) 숨김
-        var hideSelectors = ['.btn-close', '.summary-sheet-close', '.regionShare', '.regionShare_m', '#Infofooter', '#summarySheetFooter'];
-        hideSelectors.forEach(function(sel) {
-          var els = clonedEl.querySelectorAll(sel);
-          els.forEach(function(node) { node.style.display = 'none'; });
-        });
-
-        // 하단 워터마크 바 추가
-        var watermark = clonedDoc.createElement('div');
-        watermark.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; font-weight:600;';
-        watermark.innerHTML = '<span>Captured at ' + timeStampText + '</span><span>리얼랭커스 CityClass | realrankus.com/cityclass</span>';
-        clonedEl.appendChild(watermark);
-      }
-    });
+    var canvas = await captureRegionModalCanvas(index, { withWatermark: true, scale: 3 });
+    if (!canvas) return;
 
     var dataUrl = canvas.toDataURL('image/png');
 

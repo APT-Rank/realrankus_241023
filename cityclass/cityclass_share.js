@@ -720,6 +720,269 @@
   }
 
   // -------------------------------------------------------------------------
+  // 3-B) 지역 상세 모달 공유 (/cc/{id}, mode: "region") - 동적 OG 이미지 + 단축 URL
+  // -------------------------------------------------------------------------
+  function composeRegionModalOgBlob(capCanvas, meta) {
+    var W = 1200, H = 630;
+    var canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext("2d");
+
+    // 배경
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(0, 0, W, H);
+
+    // 외곽 흰색 카드
+    drawRoundRect(ctx, 26, 26, W - 52, H - 52, 20);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.stroke();
+
+    // 좌측 정보 패널 (x: 56 ~ 630)
+    var lx = 58;
+    // 배지
+    var badgeText = "CityClass 지역 급지 분석";
+    ctx.font = "700 15px " + FONT_STACK;
+    var bw = Math.max(170, ctx.measureText(badgeText).width + 32);
+    drawRoundRect(ctx, lx, 58, bw, 34, 17);
+    ctx.fillStyle = "#fef2f2";
+    ctx.fill();
+    ctx.fillStyle = "#E43B46";
+    ctx.fillText(badgeText, lx + 16, 80);
+
+    // 지역명 타이틀
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "800 38px " + FONT_STACK;
+    ctx.fillText(String(meta.dong || "").slice(0, 14), lx, 148);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 22px " + FONT_STACK;
+    ctx.fillText(String((meta.sido || "") + " " + (meta.gungu || "")).trim().slice(0, 24), lx, 186);
+
+    // 급지 + 테마 배지
+    var gradeLabel = String(meta.grade || "");
+    ctx.font = "800 20px " + FONT_STACK;
+    var gw = Math.max(88, ctx.measureText(gradeLabel).width + 32);
+    drawRoundRect(ctx, lx, 214, gw, 40, 20);
+    ctx.fillStyle = meta.gradeColor || "#162235";
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(gradeLabel, lx + 16, 241);
+
+    var themeLabel = String(meta.themeLabel || "#평단가");
+    ctx.font = "700 18px " + FONT_STACK;
+    var tw = Math.max(84, ctx.measureText(themeLabel).width + 28);
+    drawRoundRect(ctx, lx + gw + 10, 214, tw, 40, 20);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(themeLabel, lx + gw + 24, 240);
+
+    // 상위 퍼센트 강조
+    ctx.fillStyle = "#334155";
+    ctx.font = "700 22px " + FONT_STACK;
+    ctx.fillText("전국 상위", lx, 304);
+    ctx.fillStyle = meta.gradeColor || "#E43B46";
+    ctx.font = "800 42px " + FONT_STACK;
+    ctx.fillText(String(meta.pctText || ""), lx + 104, 308);
+
+    // 핵심 지표 요약 박스
+    drawRoundRect(ctx, lx, 340, 540, 176, 14);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    var rows = [
+      { k: "평균 평단가", v: meta.priceText || "-" },
+      { k: "시가총액", v: meta.capText || "-" },
+      { k: "규모", v: meta.scaleText || "-" }
+    ];
+    for (var ri = 0; ri < rows.length; ri++) {
+      var ry = 384 + ri * 50;
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 18px " + FONT_STACK;
+      ctx.fillText(rows[ri].k, lx + 22, ry);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 21px " + FONT_STACK;
+      ctx.textAlign = "right";
+      ctx.fillText(rows[ri].v, lx + 518, ry);
+      ctx.textAlign = "left";
+      if (ri < rows.length - 1) {
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(lx + 20, ry + 18);
+        ctx.lineTo(lx + 520, ry + 18);
+        ctx.stroke();
+      }
+    }
+
+    // 푸터 (중간점 미사용)
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 15px " + FONT_STACK;
+    ctx.fillText("www.realrankus.com/cityclass | 전국 동별 아파트 급지 분석", lx, H - 52);
+
+    // 우측 캡처 카드 영역 (x: 636 ~ 1144, y: 50 ~ 580)
+    var rx = 636, ry0 = 50, rw = 508, rh = 530;
+    drawRoundRect(ctx, rx, ry0, rw, rh, 14);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (capCanvas && capCanvas.width > 0 && capCanvas.height > 0) {
+      ctx.save();
+      drawRoundRect(ctx, rx + 2, ry0 + 2, rw - 4, rh - 4, 12);
+      ctx.clip();
+      var scale = Math.min((rw - 12) / capCanvas.width, (rh - 12) / capCanvas.height);
+      var dw = capCanvas.width * scale;
+      var dh = capCanvas.height * scale;
+      var dx = rx + (rw - dw) / 2;
+      var dy = ry0 + (rh - dh) / 2;
+      ctx.drawImage(capCanvas, dx, dy, dw, dh);
+      ctx.restore();
+    }
+
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (b) { resolve(b || null); }, "image/jpeg", 0.90);
+    });
+  }
+
+  var isRegionModalSharing = false;
+  async function shareCityClassRegion(btnEl, index, event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    if (isRegionModalSharing) return;
+    isRegionModalSharing = true;
+
+    var origHtml = btnEl ? btnEl.innerHTML : "";
+    if (btnEl) {
+      btnEl.innerHTML = "<div class='spinner-border spinner-border-sm text-white' role='status'></div>";
+      btnEl.style.pointerEvents = "none";
+    }
+
+    try {
+      var rows = global.region_class;
+      var item = (Array.isArray(rows) && rows[index]) ? rows[index] : null;
+      if (!item) return;
+
+      var activeMenu = global.menuSelection || "menu_select_price";
+      var sido = item["시도"] || "";
+      var gungu = item["군구"] || "";
+      var dong = item["읍면동"] || "";
+      var pctKey = THEME_PCT_KEYS[activeMenu] || "평단가_백분률";
+      var themeLabel = THEME_LABELS[activeMenu] || "#평단가";
+      var pctVal = Number(item[pctKey]);
+      if (isNaN(pctVal)) pctVal = 0;
+      var pctText = (typeof global.setPercentage === "function") ? global.setPercentage(pctVal) : (pctVal.toFixed(2) + "%");
+
+      var grade = "8급지", gradeColor = "#777777";
+      if (activeMenu === "menu_select_price") {
+        if (pctVal < 0.1) { grade = "특1급지"; gradeColor = "#800000"; }
+        else if (pctVal < 0.5) { grade = "특2급지"; gradeColor = "#991111"; }
+        else if (pctVal < 1.0) { grade = "특3급지"; gradeColor = "#B22222"; }
+        else if (pctVal < 5.0) { grade = "1급지"; gradeColor = "#CC3333"; }
+        else if (pctVal < 10.0) { grade = "2급지"; gradeColor = "#1D2F4A"; }
+        else if (pctVal < 20.0) { grade = "3급지"; gradeColor = "#2B4976"; }
+        else if (pctVal < 30.0) { grade = "4급지"; gradeColor = "#2B4976"; }
+        else if (pctVal < 40.0) { grade = "5급지"; gradeColor = "#3A63A3"; }
+        else if (pctVal < 50.0) { grade = "6급지"; gradeColor = "#4170B9"; }
+        else if (pctVal < 70.0) { grade = "7급지"; gradeColor = "#555555"; }
+      } else {
+        if (pctVal < 5.0) { grade = "1급지"; gradeColor = "#CC3333"; }
+        else if (pctVal < 10.0) { grade = "2급지"; gradeColor = "#1D2F4A"; }
+        else if (pctVal < 20.0) { grade = "3급지"; gradeColor = "#2B4976"; }
+        else if (pctVal < 30.0) { grade = "4급지"; gradeColor = "#2B4976"; }
+        else if (pctVal < 40.0) { grade = "5급지"; gradeColor = "#3A63A3"; }
+        else if (pctVal < 50.0) { grade = "6급지"; gradeColor = "#4170B9"; }
+        else if (pctVal < 70.0) { grade = "7급지"; gradeColor = "#555555"; }
+      }
+
+      var pyeong = Math.round(Number(item["평단가"]) || 0);
+      var totalAmt = Math.round(Number(item["총액"]) || 0) * 100000000;
+      var capText = (typeof global.setPrice === "function") ? ("약 " + global.setPrice(totalAmt)) : "-";
+      var complexNum = Number(item["단지수"]) || 0;
+      var houseNum = Number(item["세대수"]) || 0;
+      var priceText = "평당 " + pyeong.toLocaleString() + "만원";
+      var scaleText = complexNum.toLocaleString() + "개 단지 / " + houseNum.toLocaleString() + "세대";
+
+      var capCanvas = (typeof global.captureRegionModalCanvas === "function")
+        ? await global.captureRegionModalCanvas(index, { withWatermark: false, scale: 2 })
+        : null;
+
+      var ogBlob = await composeRegionModalOgBlob(capCanvas, {
+        sido: sido,
+        gungu: gungu,
+        dong: dong,
+        grade: grade,
+        gradeColor: gradeColor,
+        themeLabel: themeLabel,
+        pctText: pctText,
+        priceText: priceText,
+        capText: capText,
+        scaleText: scaleText
+      });
+
+      var title = sido + " " + gungu + " " + dong + " " + grade + " (" + themeLabel + ")";
+      var desc = "전국 상위 " + pctText + " | " + priceText + " | 시가총액 " + capText + " - 리얼랭커스 CityClass";
+      var fallbackUrl = "https://www.realrankus.com/cityclass/";
+
+      var uploaded = global.RRShareHub
+        ? await global.RRShareHub.upload({
+            type: "cityclass",
+            title: title,
+            description: desc,
+            payload: {
+              mode: "region",
+              theme: activeMenu,
+              sido: sido,
+              gungu: gungu,
+              dong: dong,
+              idx: index
+            },
+            imageBlob: ogBlob,
+            fallbackUrl: fallbackUrl
+          })
+        : { ok: false, shareUrl: fallbackUrl, imageUrl: "" };
+
+      var shareBody =
+        "CityClass " + themeLabel + " 급지 분석\n" +
+        sido + " " + gungu + " " + dong + "\n\n" +
+        "급지: " + grade + " (상위 " + pctText + ")\n" +
+        "평균 평단가: " + priceText + "\n" +
+        "시가총액: " + capText + "\n" +
+        "규모: " + scaleText + "\n\n" +
+        uploaded.shareUrl;
+
+      if (global.RRShareHub) {
+        global.RRShareHub.track("cityclass_short");
+        await global.RRShareHub.openSheet({
+          title: title,
+          text: shareBody,
+          url: uploaded.shareUrl,
+          imageUrl: uploaded.imageUrl,
+          headerTitle: "지역 급지 분석 공유"
+        });
+      }
+    } catch (err) {
+      console.warn("[cityclass_share] region modal share failed:", err);
+    } finally {
+      if (btnEl) {
+        btnEl.innerHTML = origHtml;
+        btnEl.style.pointerEvents = "";
+      }
+      isRegionModalSharing = false;
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // 4) 공유 링크(/cc/{id}, /m/{id}, /cs/{id}) 진입 시 초기화 완료 후 자연 복원
   // -------------------------------------------------------------------------
   var sharedApplied = false;
@@ -792,6 +1055,53 @@
       return;
     }
 
+    if (mode === "region") {
+      var openSharedRegion = function () {
+        var rows = global.region_class;
+        if (!Array.isArray(rows) || !rows.length) return;
+        var targetIdx = -1;
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i] && rows[i]["시도"] === sp.sido && rows[i]["군구"] === sp.gungu && rows[i]["읍면동"] === sp.dong) {
+            targetIdx = i;
+            break;
+          }
+        }
+        if (targetIdx < 0 && Number.isInteger(sp.idx) && rows[sp.idx]) {
+          targetIdx = sp.idx;
+        }
+        if (targetIdx < 0) return;
+        var row = rows[targetIdx];
+        if (global.map && global.naver && global.naver.maps && row.lat && row.lng) {
+          try {
+            global.map.setCenter(new global.naver.maps.LatLng(Number(row.lat), Number(row.lng)));
+          } catch (_) {}
+        }
+        if (typeof global.showRegionInfo === "function") {
+          global.showRegionInfo(targetIdx, sp.theme || "menu_select_price");
+        }
+      };
+
+      var applyThemeThenOpen = function () {
+        if (sp.theme && sp.theme !== "menu_select_price") {
+          var radio = document.getElementById(sp.theme);
+          if (radio) {
+            radio.checked = true;
+            if (typeof global.change_menu === "function") {
+              global.change_menu(radio);
+            }
+          }
+        }
+        setTimeout(openSharedRegion, 220);
+      };
+
+      if (sp.theme && sp.theme !== "menu_select_price" && typeof global.loadAuxiliaryDataInBackground === "function" && !global.auxDataLoaded) {
+        global.loadAuxiliaryDataInBackground().then(applyThemeThenOpen);
+      } else {
+        applyThemeThenOpen();
+      }
+      return;
+    }
+
     // mode === "map" | "cityclass"
     if (sp.theme && sp.theme !== "menu_select_price") {
       var applyTheme = function () {
@@ -815,5 +1125,6 @@
   global.shareCityClassTreemap = shareCityClassTreemap;
   global.captureCityClassTreemap = captureCityClassTreemap;
   global.shareCityClassSummary = shareCityClassSummary;
+  global.shareCityClassRegion = shareCityClassRegion;
   global.applyPendingCityClassShare = applyPendingCityClassShare;
 })(window);
