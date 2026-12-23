@@ -123,6 +123,11 @@
     .mobile-push-sheet-body { display: none; }
     .push-card-desc { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
     .push-form { display: grid; gap: 13px; }
+    .push-select-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
     .push-field label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
     .push-field input, .push-field select, .push-field textarea {
       width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong);
@@ -161,6 +166,183 @@
     }
     .self-test-box.is-visible { display: grid; }
     .self-test-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .user-picker-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      gap: 10px;
+    }
+    .user-picker-box.is-visible { display: grid; }
+    .user-picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .user-picker-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .user-picker-count {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .user-picker-clear-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .user-picker-clear-btn:hover { background: var(--bg-surface-2); }
+    .user-picker-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .user-chip button {
+      appearance: none;
+      border: 0;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 10px;
+      padding: 0;
+    }
+    .user-picker-search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .user-picker-search-row input[type="search"] {
+      flex: 1 1 200px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      outline: none;
+    }
+    .user-picker-search-row input[type="search"]:focus {
+      border-color: var(--brand-red);
+      box-shadow: 0 0 0 3px rgba(228, 59, 70, 0.1);
+    }
+    .user-picker-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+      margin: 0;
+    }
+    .user-picker-list {
+      max-height: 220px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      divide-y: 1px solid var(--border-subtle);
+    }
+    .user-picker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .user-picker-row:last-child { border-bottom: 0; }
+    .user-picker-row:hover { background: #f8fafc; }
+    .user-picker-row.is-selected { background: #fff1f2; }
+    .user-picker-row-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .user-picker-row-info {
+      min-width: 0;
+      display: grid;
+      gap: 1px;
+    }
+    .user-picker-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .user-picker-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .user-picker-badge {
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .user-picker-badge.has-token {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+    .user-picker-badge.no-token {
+      background: #f1f5f9;
+      color: #94a3b8;
+    }
+    .user-picker-empty {
+      padding: 18px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
     .push-result { padding: 10px 12px; border-radius: var(--radius-md); font-size: 13px; display: none; font-weight: 600; }
     .push-result.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .push-result.err { display: block; background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
@@ -384,6 +566,10 @@
         font-size: 14px;
         padding: 10px 11px;
       }
+      .push-select-grid {
+        grid-template-columns: 1fr;
+        gap: 11px;
+      }
       .push-actions {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -606,25 +792,34 @@
       <section class="push-card">
         <h2><i class="fa-solid fa-paper-plane" style="color:#e43b46;"></i> 푸시 알림 발송</h2>
         <div class="push-form">
-          <div class="push-field">
-            <label for="pushTopic">발송 대상 (카테고리 토픽)</label>
-            <select id="pushTopic">
-              <option value="self_test">나에게만 테스트 발송 (내 등록 기기)</option>
-              <option value="monthly_update">월간 업데이트 알림</option>
-              <option value="price_update">실거래가 업데이트 알림</option>
-              <option value="notice_event">공지 및 신규 기능 알림</option>
-              <option value="all_users">전체 앱 사용자</option>
-              <option value="android_users">Android 전체</option>
-              <option value="ios_users">iOS 전체</option>
-            </select>
+          <div class="push-select-grid">
+            <div class="push-field">
+              <label for="pushTargetAudience">발송 대상</label>
+              <select id="pushTargetAudience">
+                <option value="self_test">나에게</option>
+                <option value="specific_users">특정 사용자</option>
+                <option value="all_users">전체</option>
+                <option value="android_users">Android 사용자</option>
+                <option value="ios_users">iOS 사용자</option>
+              </select>
+            </div>
+            <div class="push-field">
+              <label for="pushCategory">알림 내용</label>
+              <select id="pushCategory">
+                <option value="price_update">실거래가 업데이트</option>
+                <option value="monthly_update">월간 업데이트</option>
+                <option value="notice_event">공지 및 신규 기능</option>
+              </select>
+            </div>
+            <div class="push-field">
+              <label for="pushPriorityMode">알림 방식</label>
+              <select id="pushPriorityMode">
+                <option value="high">상단 플로팅+소리/진동</option>
+                <option value="quiet">알림창+무음</option>
+              </select>
+            </div>
           </div>
-          <div class="push-field">
-            <label for="pushPriorityMode">알림 노출 방식 (우선순위)</label>
-            <select id="pushPriorityMode">
-              <option value="high">높은 우선순위 (상단 플로팅 + 소리/진동)</option>
-              <option value="quiet">조용히 보내기 (알림창에만 표시, 무음)</option>
-            </select>
-          </div>
+
           <div id="selfTestBox" class="self-test-box is-visible">
             <div class="push-field" style="margin:0;">
               <label for="myDeviceSelect">내 테스트 기기 선택 (관리자 UID 기준 자동 조회)</label>
@@ -634,6 +829,30 @@
             </div>
             <div class="self-test-hint" id="selfTestHint">관리자 계정으로 앱에 로그인된 기기 토큰을 자동으로 불러옵니다. 목록에 없으면 아래 테스트 FCM 토큰 입력칸에 직접 붙여넣어 주세요.</div>
           </div>
+
+          <div id="userPickerBox" class="user-picker-box">
+            <div class="user-picker-head">
+              <span class="user-picker-title">
+                <span>발송할 사용자 검색 및 선택</span>
+                <span class="user-picker-count num" id="selectedUserCount">0명 선택</span>
+              </span>
+              <button type="button" class="user-picker-clear-btn" id="btnClearSelectedUsers">선택 초기화</button>
+            </div>
+            <div id="selectedUserChips" class="user-picker-chips" style="display:none;"></div>
+            <div class="user-picker-search-row">
+              <input type="search" id="userSearchInput" placeholder="이메일, 닉네임, UID로 사용자 검색..." autocomplete="off" />
+              <label class="user-picker-check">
+                <input type="checkbox" id="onlyTokenUsersCheck" /> 앱 토큰 등록자만
+              </label>
+            </div>
+            <div id="userPickerList" class="user-picker-list">
+              <div class="user-picker-empty">사용자 목록을 불러오는 중...</div>
+            </div>
+            <label class="user-picker-check">
+              <input type="checkbox" id="ignoreNightQuietCheck" /> 야간 방해금지 설정 무시하고 즉시 발송
+            </label>
+          </div>
+
           <div class="push-field">
             <label for="pushTitle">알림 제목</label>
             <input type="text" id="pushTitle" placeholder="예: 12월 전국 아파트 랭킹 데이터가 업데이트되었습니다!" maxlength="80" />
@@ -784,6 +1003,8 @@
 
       var currentAdminUid = '';
       var myDeviceTokens = [];
+      var allPushUsers = [];
+      var selectedUserMap = {};
       var MY_TOKEN_STORAGE_KEY = 'rr_admin_my_push_token_v1';
 
       function getSavedManualToken() {
@@ -796,9 +1017,82 @@
       }
 
       function syncSelfTestBoxVisibility() {
-        var topic = document.getElementById('pushTopic').value;
-        var box = document.getElementById('selfTestBox');
-        if (box) box.classList.toggle('is-visible', topic === 'self_test');
+        var audienceEl = document.getElementById('pushTargetAudience');
+        var audience = audienceEl ? audienceEl.value : 'self_test';
+        var selfBox = document.getElementById('selfTestBox');
+        var pickerBox = document.getElementById('userPickerBox');
+        if (selfBox) selfBox.classList.toggle('is-visible', audience === 'self_test');
+        if (pickerBox) pickerBox.classList.toggle('is-visible', audience === 'specific_users');
+      }
+
+      function renderSelectedUserChips() {
+        var chipsEl = document.getElementById('selectedUserChips');
+        var countEl = document.getElementById('selectedUserCount');
+        var uids = Object.keys(selectedUserMap);
+        if (countEl) countEl.textContent = uids.length + '명 선택';
+        if (!chipsEl) return;
+        if (uids.length === 0) {
+          chipsEl.style.display = 'none';
+          chipsEl.innerHTML = '';
+          return;
+        }
+        chipsEl.style.display = 'flex';
+        chipsEl.innerHTML = uids.map(function (uid) {
+          var u = selectedUserMap[uid] || {};
+          var label = u.name || u.email || uid.slice(0, 10);
+          return '<span class="user-chip">' +
+            '<span>' + escapeHtml(label) + '</span>' +
+            '<button type="button" data-remove-uid="' + escapeHtml(uid) + '" aria-label="선택 해제"><i class="fa-solid fa-xmark"></i></button>' +
+          '</span>';
+        }).join('');
+      }
+
+      function renderUserPicker() {
+        var listEl = document.getElementById('userPickerList');
+        if (!listEl) return;
+        var qEl = document.getElementById('userSearchInput');
+        var onlyTokEl = document.getElementById('onlyTokenUsersCheck');
+        var q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+        var onlyTok = onlyTokEl ? onlyTokEl.checked : false;
+
+        var filtered = allPushUsers.filter(function (u) {
+          if (onlyTok && !u.hasToken) return false;
+          if (!q) return true;
+          return (
+            u.emailLower.indexOf(q) !== -1 ||
+            u.nameLower.indexOf(q) !== -1 ||
+            u.uidLower.indexOf(q) !== -1
+          );
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="user-picker-empty">조건에 맞는 사용자가 없습니다.</div>';
+          return;
+        }
+
+        var visible = filtered.slice(0, 60);
+        var html = visible.map(function (u) {
+          var checked = Object.prototype.hasOwnProperty.call(selectedUserMap, u.uid);
+          var primary = u.name ? (u.name + (u.email ? ' (' + u.email + ')' : '')) : (u.email || u.uid);
+          var badgeHtml = u.hasToken
+            ? '<span class="user-picker-badge has-token">' + escapeHtml(u.tokenBadge) + '</span>'
+            : '<span class="user-picker-badge no-token">토큰 미등록</span>';
+          return '<div class="user-picker-row' + (checked ? ' is-selected' : '') + '" data-uid="' + escapeHtml(u.uid) + '">' +
+            '<div class="user-picker-row-left">' +
+              '<input type="checkbox" ' + (checked ? 'checked' : '') + ' tabindex="-1" style="margin:0; width:auto;" />' +
+              '<div class="user-picker-row-info">' +
+                '<div class="user-picker-name">' + escapeHtml(primary) + '</div>' +
+                '<div class="user-picker-sub num">UID: ' + escapeHtml(u.uid) + '</div>' +
+              '</div>' +
+            '</div>' +
+            badgeHtml +
+          '</div>';
+        }).join('');
+
+        if (filtered.length > 60) {
+          html += '<div class="user-picker-empty">총 ' + filtered.length.toLocaleString() + '명 중 상위 60명만 표시됩니다. 검색어로 좁혀 주세요.</div>';
+        }
+        listEl.innerHTML = html;
       }
 
       function renderMyDeviceOptions() {
@@ -882,10 +1176,54 @@
         if (urlEl) urlEl.value = tpl.url;
       }
 
-      document.getElementById('pushTopic').addEventListener('change', function () {
-        syncSelfTestBoxVisibility();
+      document.getElementById('pushTargetAudience').addEventListener('change', syncSelfTestBoxVisibility);
+
+      document.getElementById('pushCategory').addEventListener('change', function () {
         applyTopicSampleMessage(this.value);
       });
+
+      var userSearchInput = document.getElementById('userSearchInput');
+      if (userSearchInput) userSearchInput.addEventListener('input', renderUserPicker);
+      var onlyTokenUsersCheck = document.getElementById('onlyTokenUsersCheck');
+      if (onlyTokenUsersCheck) onlyTokenUsersCheck.addEventListener('change', renderUserPicker);
+      var btnClearSelectedUsers = document.getElementById('btnClearSelectedUsers');
+      if (btnClearSelectedUsers) {
+        btnClearSelectedUsers.addEventListener('click', function () {
+          selectedUserMap = {};
+          renderSelectedUserChips();
+          renderUserPicker();
+        });
+      }
+      var userPickerList = document.getElementById('userPickerList');
+      if (userPickerList) {
+        userPickerList.addEventListener('click', function (e) {
+          var row = e.target.closest('.user-picker-row');
+          if (!row) return;
+          var uid = row.getAttribute('data-uid');
+          if (!uid) return;
+          if (Object.prototype.hasOwnProperty.call(selectedUserMap, uid)) {
+            delete selectedUserMap[uid];
+          } else {
+            var found = allPushUsers.find(function (u) { return u.uid === uid; });
+            if (found) selectedUserMap[uid] = found;
+          }
+          renderSelectedUserChips();
+          renderUserPicker();
+        });
+      }
+      var selectedUserChips = document.getElementById('selectedUserChips');
+      if (selectedUserChips) {
+        selectedUserChips.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-remove-uid]');
+          if (!btn) return;
+          var uid = btn.getAttribute('data-remove-uid');
+          if (uid && Object.prototype.hasOwnProperty.call(selectedUserMap, uid)) {
+            delete selectedUserMap[uid];
+            renderSelectedUserChips();
+            renderUserPicker();
+          }
+        });
+      }
 
       function switchPushTab(tab) {
         if (!tab) return;
@@ -990,6 +1328,7 @@
           window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
         }
         syncSelfTestBoxVisibility();
+        applyTopicSampleMessage(document.getElementById('pushCategory').value);
         refreshAllPushData();
       });
 
@@ -1052,7 +1391,7 @@
         firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
       });
 
-      function resolveMasterUidEmailMap() {
+      function resolveUsersAndMasterMap() {
         var uidToEmail = {};
         var allowedEmails = (typeof ADMIN_ALLOWED_EMAILS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_EMAILS))
           ? ADMIN_ALLOWED_EMAILS.map(function (e) { return String(e || '').trim().toLowerCase(); })
@@ -1075,24 +1414,27 @@
               uidToEmail[uid] = lower;
             }
           });
-          return uidToEmail;
+          return { masterUidMap: uidToEmail, rawUsers: users };
         }).catch(function () {
-          return uidToEmail;
+          return { masterUidMap: uidToEmail, rawUsers: {} };
         });
       }
 
       function loadTokenStats() {
         return Promise.all([
           firebase.firestore().collection('fcm_tokens').get(),
-          resolveMasterUidEmailMap()
+          resolveUsersAndMasterMap()
         ]).then(function (results) {
           var snap = results[0];
-          var masterUidMap = results[1] || {};
+          var userBundle = results[1] || {};
+          var masterUidMap = userBundle.masterUidMap || {};
+          var rawUsers = userBundle.rawUsers || {};
           var allowedEmails = (typeof ADMIN_ALLOWED_EMAILS !== 'undefined' && Array.isArray(ADMIN_ALLOWED_EMAILS))
             ? ADMIN_ALLOWED_EMAILS.map(function (e) { return String(e || '').trim().toLowerCase(); })
             : [];
           var total = 0, android = 0, ios = 0, enabledCount = 0, nightQuietCount = 0;
           var mine = [];
+          var uidTokenMeta = {};
           snap.forEach(function (doc) {
             var d = doc.data() || {};
             if (!d.token) return;
@@ -1104,6 +1446,13 @@
 
             var docUid = String(d.uid || '').trim();
             var docEmail = String(d.email || '').trim().toLowerCase();
+            if (docUid) {
+              if (!uidTokenMeta[docUid]) uidTokenMeta[docUid] = { aos: 0, ios: 0, other: 0, email: docEmail };
+              if (d.platform === 'android') uidTokenMeta[docUid].aos++;
+              else if (d.platform === 'ios') uidTokenMeta[docUid].ios++;
+              else uidTokenMeta[docUid].other++;
+              if (docEmail && !uidTokenMeta[docUid].email) uidTokenMeta[docUid].email = docEmail;
+            }
             var matchedEmail = '';
             if (docUid && Object.prototype.hasOwnProperty.call(masterUidMap, docUid)) {
               matchedEmail = masterUidMap[docUid] || docEmail;
@@ -1125,6 +1474,51 @@
           });
           mine.sort(function (a, b) { return b.tsMs - a.tsMs; });
           myDeviceTokens = mine;
+
+          // Build searchable user list (users_moved + fcm_tokens UIDs)
+          var userMap = {};
+          Object.keys(rawUsers).forEach(function (uid) {
+            var u = rawUsers[uid];
+            if (!u || typeof u !== 'object') return;
+            var email = String(u.email || (u.profile && u.profile.email) || (u.user_info && u.user_info.email) || '').trim();
+            var name = String(u.nickname || u.name || u.displayName || (u.profile && (u.profile.nickname || u.profile.name)) || (u.user_info && (u.user_info.nickname || u.user_info.name)) || '').trim();
+            userMap[uid] = { uid: uid, email: email, name: name };
+          });
+          Object.keys(uidTokenMeta).forEach(function (uid) {
+            if (!userMap[uid]) {
+              userMap[uid] = { uid: uid, email: uidTokenMeta[uid].email || '', name: '' };
+            } else if (!userMap[uid].email && uidTokenMeta[uid].email) {
+              userMap[uid].email = uidTokenMeta[uid].email;
+            }
+          });
+          allPushUsers = Object.keys(userMap).map(function (uid) {
+            var item = userMap[uid];
+            var tm = uidTokenMeta[uid];
+            var tokenCount = tm ? (tm.aos + tm.ios + tm.other) : 0;
+            var parts = [];
+            if (tm && tm.aos) parts.push('AOS ' + tm.aos);
+            if (tm && tm.ios) parts.push('iOS ' + tm.ios);
+            if (tm && tm.other) parts.push('기타 ' + tm.other);
+            return {
+              uid: uid,
+              uidLower: uid.toLowerCase(),
+              email: item.email,
+              emailLower: item.email.toLowerCase(),
+              name: item.name,
+              nameLower: item.name.toLowerCase(),
+              hasToken: tokenCount > 0,
+              tokenCount: tokenCount,
+              tokenBadge: parts.join(' / ')
+            };
+          });
+          allPushUsers.sort(function (a, b) {
+            if (a.hasToken !== b.hasToken) return a.hasToken ? -1 : 1;
+            var ak = a.nameLower || a.emailLower || a.uidLower;
+            var bk = b.nameLower || b.emailLower || b.uidLower;
+            return ak.localeCompare(bk, 'ko');
+          });
+          renderSelectedUserChips();
+          renderUserPicker();
           renderMyDeviceOptions();
           document.getElementById('kpiTotalTokens').textContent = total.toLocaleString();
           document.getElementById('kpiAndroidTokens').textContent = android.toLocaleString();
@@ -1290,7 +1684,10 @@
       }
 
       function executePushSend(forceSelfTest) {
-        var topic = document.getElementById('pushTopic').value;
+        var audienceEl = document.getElementById('pushTargetAudience');
+        var audience = audienceEl ? audienceEl.value : 'self_test';
+        var categoryEl = document.getElementById('pushCategory');
+        var category = categoryEl ? categoryEl.value : 'notice_event';
         var priorityModeEl = document.getElementById('pushPriorityMode');
         var priorityMode = priorityModeEl ? priorityModeEl.value : 'high';
         var title = document.getElementById('pushTitle').value.trim();
@@ -1307,7 +1704,63 @@
           return;
         }
 
-        var isSelfMode = forceSelfTest || topic === 'self_test';
+        var isSelfMode = forceSelfTest || audience === 'self_test';
+        var isSpecificUsersMode = !forceSelfTest && audience === 'specific_users';
+        var categoryLabelMap = {
+          price_update: '실거래가 업데이트',
+          monthly_update: '월간 업데이트',
+          notice_event: '공지 및 신규 기능'
+        };
+        var categoryLabel = categoryLabelMap[category] || category;
+
+        if (isSpecificUsersMode) {
+          var selectedUids = Object.keys(selectedUserMap);
+          if (selectedUids.length === 0) {
+            resBox.className = 'push-result err';
+            resBox.textContent = '발송할 사용자를 1명 이상 검색해 선택해 주세요.';
+            return;
+          }
+          var ignoreNightQuiet = Boolean(document.getElementById('ignoreNightQuietCheck') && document.getElementById('ignoreNightQuietCheck').checked);
+          if (!confirm('선택한 사용자 ' + selectedUids.length + '명에게 [' + categoryLabel + '] 푸시를 발송하시겠습니까?')) return;
+
+          btnMain.disabled = true;
+          if (btnSelf) btnSelf.disabled = true;
+          resBox.className = 'push-result';
+          resBox.style.display = 'none';
+
+          var userFn = firebase.app().functions('asia-northeast3').httpsCallable('sendUserPush');
+          userFn({
+            uids: selectedUids,
+            category: category,
+            title: title,
+            body: body,
+            url: url,
+            priorityMode: priorityMode,
+            ignoreNightQuiet: ignoreNightQuiet
+          })
+            .then(function (result) {
+              var d = (result && result.data) || {};
+              var sent = Number(d.sentCount || 0);
+              var failed = Number(d.failureCount || 0);
+              resBox.className = sent > 0 ? 'push-result ok' : 'push-result err';
+              if (sent > 0) {
+                resBox.textContent = '특정 사용자 발송 완료! (성공 ' + sent + '건 / 실패 ' + failed + '건)';
+              } else {
+                resBox.textContent = '발송 대상 기기가 0건입니다. (앱 토큰 미등록, 알림 꺼짐 또는 야간 방해금지 적용)';
+              }
+              loadPushLogs();
+            })
+            .catch(function (err) {
+              resBox.className = 'push-result err';
+              resBox.textContent = '발송 실패: ' + (err.message || err);
+            })
+            .finally(function () {
+              btnMain.disabled = false;
+              if (btnSelf) btnSelf.disabled = false;
+            });
+          return;
+        }
+
         var targetTokens = [];
         if (isSelfMode) {
           targetTokens = resolveSelfTestTokens();
@@ -1321,9 +1774,15 @@
           targetTokens = [manualToken];
         }
 
+        var sendTopic = audience === 'all_users' ? category : audience;
+        var audienceLabelMap = {
+          all_users: '전체 (' + categoryLabel + ' 구독자)',
+          android_users: 'Android 사용자 전체',
+          ios_users: 'iOS 사용자 전체'
+        };
         var targetLabel = targetTokens.length > 0
           ? (isSelfMode ? '내 테스트 기기 ' + targetTokens.length + '대' : '테스트 기기 1대')
-          : ('토픽 [' + topic + '] 전체 구독자');
+          : (audienceLabelMap[audience] || sendTopic);
         if (!confirm(targetLabel + '에게 푸시를 발송하시겠습니까?')) return;
 
         btnMain.disabled = true;
@@ -1334,11 +1793,11 @@
         var fn = firebase.app().functions('asia-northeast3').httpsCallable('sendTopicPush');
         var sendPromise = targetTokens.length > 0
           ? Promise.all(targetTokens.map(function (tk) {
-              return fn({ topic: 'notice_event', testToken: tk, title: title, body: body, url: url, priorityMode: priorityMode });
+              return fn({ topic: category, testToken: tk, title: title, body: body, url: url, priorityMode: priorityMode });
             })).then(function (results) {
               return { count: results.length, firstId: results[0] && results[0].data && results[0].data.messageId };
             })
-          : fn({ topic: topic, testToken: '', title: title, body: body, url: url, priorityMode: priorityMode }).then(function (result) {
+          : fn({ topic: sendTopic, testToken: '', title: title, body: body, url: url, priorityMode: priorityMode }).then(function (result) {
               return { count: 1, firstId: result.data && result.data.messageId };
             });
 
