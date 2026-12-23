@@ -106,8 +106,12 @@ export const sendTopicPush = onCall(
       android: {
         priority: 'high' as const,
         notification: {
-          channelId: 'default_channel',
+          channelId: 'realrankus_push_high',
           sound: 'default',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          priority: 'max' as const,
+          visibility: 'public' as const,
         },
       },
       apns: {
@@ -221,7 +225,14 @@ export const sendUserPush = onCall(
         data: { title, body, url: clickUrl, category },
         android: {
           priority: 'high',
-          notification: { channelId: 'default_channel', sound: 'default' },
+          notification: {
+            channelId: 'realrankus_push_high',
+            sound: 'default',
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            priority: 'max',
+            visibility: 'public',
+          },
         },
         apns: {
           headers: { 'apns-priority': '10' },
