@@ -162,6 +162,7 @@
     .push-log-target {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       background: #f1f5f9;
@@ -169,6 +170,48 @@
       font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
+    }
+    .push-log-target.is-test {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+    .push-btn-danger-outline {
+      background: #fff;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    .push-btn-danger-outline:hover {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+    .push-log-del-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: #fff;
+      color: #dc2626;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .push-log-del-btn:hover {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+    .push-log-del-btn:active {
+      transform: scale(0.95);
+    }
+    .push-log-del-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .ver-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .ver-box { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 15px; background: #f8fafc; display: grid; gap: 11px; }
@@ -230,10 +273,14 @@
       }
       .push-log-table thead { display: none; }
       .push-log-table tbody tr {
+        position: relative;
         display: grid;
         gap: 4px;
         padding: 11px 4px;
         border-bottom: 1px solid var(--border-subtle);
+      }
+      .push-log-table tbody tr.push-log-row {
+        padding-right: 44px;
       }
       .push-log-table tbody td {
         display: flex;
@@ -244,6 +291,17 @@
         border: 0;
         font-size: 12.5px;
         word-break: break-all;
+      }
+      .push-log-table tbody td.push-log-action-cell {
+        position: absolute;
+        top: 50%;
+        right: 4px;
+        transform: translateY(-50%);
+        width: auto;
+        justify-content: center;
+      }
+      .push-log-table tbody td.push-log-action-cell::before {
+        display: none;
       }
       .push-log-table tbody td[data-label]::before {
         content: attr(data-label);
@@ -458,7 +516,12 @@
 
             <div class="push-tab-panel" id="pushTab-logs">
       <section class="push-card">
-        <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 (최근 20건)</h2>
+        <div class="push-card-head">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> 최근 발송 이력 (최근 20건)</h2>
+          <button type="button" id="btnDeleteTestLogs" class="push-btn push-btn-danger-outline" disabled>
+            <i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제
+          </button>
+        </div>
         <div style="overflow-x:auto;">
           <table class="push-log-table">
             <thead>
@@ -468,10 +531,11 @@
                 <th>제목</th>
                 <th>이동 URL</th>
                 <th>발송자</th>
+                <th style="width:76px; text-align:center;">관리</th>
               </tr>
             </thead>
             <tbody id="pushLogBody">
-              <tr><td colspan="5" class="push-log-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
+              <tr><td colspan="6" class="push-log-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
             </tbody>
           </table>
         </div>
@@ -802,36 +866,129 @@
         });
       }
 
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        var box = document.getElementById('toastBox');
+        if (!box) return;
+        var el = document.createElement('div');
+        el.className = 'toast-item';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2800);
+      }
+
       function loadPushLogs() {
         return firebase.firestore().collection('push_logs').orderBy('createdAt', 'desc').limit(20).get().then(function (snap) {
           var tbody = document.getElementById('pushLogBody');
           var badge = document.getElementById('tabBadgeLogs');
+          var btnBulk = document.getElementById('btnDeleteTestLogs');
           if (badge) badge.textContent = String(snap.size || 0);
           if (snap.empty) {
-            tbody.innerHTML = '<tr><td colspan="5" class="push-log-empty" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
+            if (btnBulk) {
+              btnBulk.disabled = true;
+              btnBulk.innerHTML = '<i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제';
+            }
+            tbody.innerHTML = '<tr><td colspan="6" class="push-log-empty" style="color:#94a3b8;">아직 발송 이력이 없습니다.</td></tr>';
             return;
           }
           var rows = [];
+          var testCount = 0;
           snap.forEach(function (doc) {
             var d = doc.data() || {};
+            var isTest = d.type === 'test_token';
+            if (isTest) testCount++;
             var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
+            var targetLabel = (isTest ? '[테스트] ' : '') + (d.target || '-');
             rows.push(
-              '<tr>' +
-              '<td data-label="일시" class="num" style="white-space:nowrap;">' + dt + '</td>' +
-              '<td data-label="대상"><span class="push-log-target">' + (d.target || '-') + '</span></td>' +
-              '<td data-label="제목" style="font-weight:700;">' + (d.title || '-') + '</td>' +
-              '<td data-label="URL" style="color:#475569;">' + (d.url || '-') + '</td>' +
-              '<td data-label="발송자" style="color:#64748b;">' + (d.sentBy || '-') + '</td>' +
+              '<tr class="push-log-row">' +
+              '<td data-label="일시" class="num" style="white-space:nowrap;">' + escapeHtml(dt) + '</td>' +
+              '<td data-label="대상"><span class="push-log-target' + (isTest ? ' is-test' : '') + '">' + escapeHtml(targetLabel) + '</span></td>' +
+              '<td data-label="제목" style="font-weight:700;">' + escapeHtml(d.title || '-') + '</td>' +
+              '<td data-label="URL" style="color:#475569;">' + escapeHtml(d.url || '-') + '</td>' +
+              '<td data-label="발송자" style="color:#64748b;">' + escapeHtml(d.sentBy || '-') + '</td>' +
+              '<td class="push-log-action-cell" style="text-align:center;">' +
+                '<button type="button" class="push-log-del-btn" aria-label="이력 삭제" title="이력 삭제" data-doc-id="' + escapeHtml(doc.id) + '" data-title="' + escapeHtml(d.title || '') + '">' +
+                  '<i class="fa-solid fa-trash-can"></i>' +
+                '</button>' +
+              '</td>' +
               '</tr>'
             );
           });
+          if (btnBulk) {
+            btnBulk.disabled = testCount === 0;
+            btnBulk.innerHTML = '<i class="fa-solid fa-trash-can"></i> 테스트 이력 일괄 삭제' + (testCount > 0 ? ' (' + testCount + ')' : '');
+          }
           tbody.innerHTML = rows.join('');
         }).catch(function (err) {
           console.warn('[push_admin] push_logs load failed:', err);
           var tbody = document.getElementById('pushLogBody');
           if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="5" class="push-log-empty" style="color:#e11d48;">발송 이력을 불러오지 못했습니다. (' + (err && err.message ? err.message : '권한/네트워크 오류') + ')</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="push-log-empty" style="color:#e11d48;">발송 이력을 불러오지 못했습니다. (' + escapeHtml(err && err.message ? err.message : '권한/네트워크 오류') + ')</td></tr>';
           }
+        });
+      }
+
+      document.getElementById('pushLogBody').addEventListener('click', function (e) {
+        var btn = e.target.closest('.push-log-del-btn');
+        if (!btn) return;
+        var docId = btn.getAttribute('data-doc-id');
+        var title = btn.getAttribute('data-title') || '이 이력';
+        if (!docId) return;
+        if (!confirm('"' + title + '" 발송 이력을 삭제하시겠습니까?\n(Firestore push_logs에서 영구 삭제됩니다)')) return;
+        btn.disabled = true;
+        firebase.firestore().collection('push_logs').doc(docId).delete()
+          .then(function () {
+            showToast('발송 이력이 삭제되었습니다.');
+            return loadPushLogs();
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            alert('삭제 실패: ' + (err && err.message ? err.message : err));
+          });
+      });
+
+      var btnDeleteTestLogs = document.getElementById('btnDeleteTestLogs');
+      if (btnDeleteTestLogs) {
+        btnDeleteTestLogs.addEventListener('click', function () {
+          if (!confirm('테스트로 발송된 이력(type: test_token)을 모두 삭제하시겠습니까?\n(실제 전체 발송 이력은 유지됩니다)')) return;
+          btnDeleteTestLogs.disabled = true;
+          var db = firebase.firestore();
+          db.collection('push_logs').where('type', '==', 'test_token').get()
+            .then(function (snap) {
+              if (snap.empty) {
+                showToast('삭제할 테스트 이력이 없습니다.');
+                return;
+              }
+              var docs = snap.docs;
+              var batches = [];
+              for (var i = 0; i < docs.length; i += 400) {
+                var batch = db.batch();
+                docs.slice(i, i + 400).forEach(function (doc) {
+                  batch.delete(doc.ref);
+                });
+                batches.push(batch.commit());
+              }
+              return Promise.all(batches).then(function () {
+                showToast('테스트 이력 ' + docs.length + '건이 삭제되었습니다.');
+              });
+            })
+            .then(function () {
+              return loadPushLogs();
+            })
+            .catch(function (err) {
+              alert('테스트 이력 일괄 삭제 실패: ' + (err && err.message ? err.message : err));
+              loadPushLogs();
+            });
         });
       }
 
