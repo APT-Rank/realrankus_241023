@@ -41,7 +41,13 @@ function assertAdmin(request: { auth?: { uid?: string; token?: { email?: string 
 function sanitizeClickUrl(raw?: string): string {
   const fallback = 'https://www.realrankus.com';
   if (!raw || typeof raw !== 'string') return fallback;
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('/')) {
+    trimmed = `https://www.realrankus.com${trimmed}`;
+  } else if (!/^https?:\/\//i.test(trimmed)) {
+    trimmed = `https://${trimmed}`;
+  }
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
@@ -161,6 +167,7 @@ export const sendTopicPush = onCall(
         title,
         body,
         url: clickUrl,
+        URL: clickUrl,
         topic: testToken ? 'test_token' : topic,
         priorityMode,
       },
@@ -267,7 +274,7 @@ export const sendUserPush = onCall(
       const response = await admin.messaging().sendEachForMulticast({
         tokens: batch.map((b) => b.token),
         notification: { title, body },
-        data: { title, body, url: clickUrl, category, priorityMode },
+        data: { title, body, url: clickUrl, URL: clickUrl, category, priorityMode },
         android: platformConfigs.android,
         apns: platformConfigs.apns,
       });
