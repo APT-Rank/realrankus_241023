@@ -83,15 +83,15 @@
   <script src="./chart_mf_enhance.js?v=20261127_01" type="text/javascript"></script>
   <script src="./moneyflow_unified.js?v=20261127_03" type="text/javascript"></script>
   <script src="./moneyflow.js?v=20261219_01" type="text/javascript"></script>
-  <script src="./moneyflow_m.js?v=20261124_01" type="text/javascript"></script>
+  <script src="./moneyflow_m.js?v=20261225_01" type="text/javascript"></script>
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search.js" type="text/javascript"></script>  
-  <script src="../js/share.js?v=20261222_01" type="text/javascript"></script>
+  <script src="../js/share.js?v=20261224_01" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
   <script src="../js/distance.js" type="text/javascript"></script>    
 
   <link href="../css/style_common.css?v=20261221_12" rel="stylesheet"/>
-  <link href="./style_mf_m.css?v=20261123_12" rel="stylesheet"/>
+  <link href="./style_mf_m.css?v=20261225_01" rel="stylesheet"/>
 
   <style>
     :root { scroll-behavior: smooth; }
@@ -109,15 +109,14 @@
 
   <!-- 타이틀 영역 -->
   <div id="titleBar_theme">
-    <!--검색 버튼 표시-->    
-    <div id="mfShare"></div>    
-    <div class='bShare' onClick='CopyToClipboard(shareText, popMsg)'><i class='fa-regular fa-copy'></i></div>
-    <!--타이틀 표시-->    
+    <!--공유하기 통합 버튼 & 스냅샷 버튼-->
+    <div id="mfShare"></div>
+    <div id="mfSnapshotBtn" class="bShare mf-snapshot-hdr-btn" title="스냅샷 저장" onClick="openMoneyflowSnapshotModal()"><i class="fa-solid fa-camera"></i></div>
+    <!--타이틀 표시-->
     <div id="title" onClick='window.location.reload()'>MoneyFlow</div>
-    <!-- <div id="footer_text">Copyright 2022 | 리얼랭커스BIZ | <a href="mailto:aptranking@gmail.com" style="text-decoration:None; color: white">협업/광고/제휴문의는 aptranking@gmail.com으로 문의해 주세요</a></div> -->
-    <!--공유 버튼-->        
-    <div></div>    
-    <!--단지 가중치 설정 버튼 표시-->        
+    <!--우측 균형 여백-->
+    <div></div>
+    <!--메뉴 버튼 표시-->
     <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right" aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
   </div>
 
@@ -219,6 +218,19 @@
         <div id="loginfooter"></div>
       </div>
     </div>
+  </div>
+
+  <!-- 2026-12-25: MoneyFlow 스냅샷 항목 선택 모달 -->
+  <div class="modal fade" id="mfSnapshotModal" tabindex="-1" aria-labelledby="mfSnapshotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content mf-snap-modal-content">
+        <div class="modal-header mf-snap-modal-header">
+          <h5 class="modal-title mf-snap-modal-title" id="mfSnapshotModalLabel">스냅샷 저장</h5>
+          <button type="button" class="btn-close mf-snap-modal-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body mf-snap-modal-body" id="mfSnapshotBody"></div>
+      </div>
+    </div>
   </div>   
   
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
@@ -299,14 +311,9 @@
       }
     });
 
-    if(UserAgent.indexOf("inApp")>-1){
-      shareHtml = "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"25px\"/></div>"
-    }
-    else{      
-      shareHtml = "<div class='bShare rr-share-btn rr-share-icon-only' style='width:100%;height:100%;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-      //shareHtml = "<div class='bShare' onClick='kakaoShare(shareTitle, shareText, shareURL)'><img src=\"kakao_icon.png\" height=\"25px\"/></div>"
-    }
-    $('#mfShare').html(shareHtml)
+    // 2026-12-25: 전 플랫폼(앱/웹) 공용 공유하기(RRShareHub) 단일 버튼으로 통합
+    var shareHtml = "<div class='bShare rr-share-btn rr-share-icon-only' style='width:100%;height:100%;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
+    $('#mfShare').html(shareHtml);
 
     currentMenu = "moneyflow"  //offcanvas    
     setOffcanvasMenu() //offcanvas
