@@ -429,8 +429,8 @@ export default {
     }
 
     // 2) 공용 이미지 서빙: GET /s-img/{type}/{id}.jpg & /c/img/{id}.jpg
-    const hubImgMatch = url.pathname.match(/^\/s-img\/(compare|planner|radar|fly3d|pred|floorplan|biz|cityclass|treemap|classsummary|theme|news|gli)\/([a-zA-Z0-9]{5,12})\.jpg$/);
-    if (request.method === "GET" && hubImgMatch) {
+    const hubImgMatch = url.pathname.match(/^\/s-img\/([a-z0-9_-]+)\/([a-zA-Z0-9]{5,12})\.jpg$/);
+    if (request.method === "GET" && hubImgMatch && SERVICE_CONFIG[hubImgMatch[1]]) {
       const type = hubImgMatch[1];
       const id = hubImgMatch[2];
       const cfg = SERVICE_CONFIG[type];
