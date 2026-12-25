@@ -168,7 +168,7 @@ function sanitizeHourlyMarket() {
 function show_hourly_info(){
   sanitizeHourlyMarket();
   popMsg = "'" + hourly_updated + "'" + " 시점의\n시장지표가 복사되었습니다."
-  hourly_info_txt = "<div onClick='CopyToClipboard(shareText, popMsg)'><button type='button' class='tShare' title='지표 복사'><i class='fa-regular fa-copy'></i></button></div>"
+  hourly_info_txt = "<div onClick='share(shareTitle, shareText, shareURL)'><button type='button' class='tShare' title='공유하기'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='vertical-align:-2px;'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
   hourly_info_txt += "<div></div>"
   hourly_info_txt += "<div class='comment comment_refresh' id='hourly_update_time' onClick='refreshLiveMarket(this)' title='클릭하여 실시간 갱신'><span>" + hourly_updated + "</span> <i class='fa-solid fa-arrows-rotate'></i></div>"
   $('#hourly_info').append(hourly_info_txt); 
