@@ -2037,6 +2037,7 @@
   text-overflow: ellipsis;
 }
 .mf-snap-submit-btn {
+  position: relative;
   width: 100%;
   margin-top: 2px;
   padding: 11px 14px;
@@ -2049,7 +2050,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   cursor: pointer;
   transition: opacity 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
 }
@@ -2067,4 +2067,25 @@
   color: #ffffff;
   opacity: 1;
   cursor: progress;
+  padding: 11px 38px;
+}
+.mf-snap-btn-spinner {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.mf-snap-btn-label {
+  display: block;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

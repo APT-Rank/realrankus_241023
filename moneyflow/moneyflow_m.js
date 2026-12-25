@@ -1643,8 +1643,14 @@ function bindMfSnapshotHistoryEvents() {
 function setMfSnapSubmitProgress(text) {
   var $submitBtn = $("#mfSnapSubmitBtn");
   if (!$submitBtn.length) return;
-  $submitBtn.addClass("is-capturing");
-  $submitBtn.html("<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span>" + text + "</span>");
+  if (!$submitBtn.hasClass("is-capturing")) {
+    $submitBtn.addClass("is-capturing");
+    $submitBtn.html(
+      "<span class='mf-snap-btn-spinner' aria-hidden='true'><span class='spinner-border spinner-border-sm' role='status'></span></span>" +
+      "<span class='mf-snap-btn-label' id='mfSnapBtnText'></span>"
+    );
+  }
+  $("#mfSnapBtnText").text(text);
 }
 
 function updateMfSnapshotSelectionUI() {
