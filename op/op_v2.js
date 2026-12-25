@@ -574,9 +574,17 @@
   }
 
   function formatRecentDate(timestamp) {
-    var date = new Date(Number(timestamp) || Date.now());
-    var minute = String(date.getMinutes()).padStart(2, "0");
-    return String(date.getFullYear()).slice(-2) + "년 " + (date.getMonth() + 1) + "월 " + date.getDate() + "일, " + date.getHours() + "시 " + minute + "분에 검색";
+    var ts = Number(timestamp) || Date.now();
+    var kst = new Date(ts + 9 * 3600000);
+    var hh = String(kst.getUTCHours()).padStart(2, "0");
+    var mm = String(kst.getUTCMinutes()).padStart(2, "0");
+    var diffSec = Math.floor((Date.now() - ts) / 1000);
+    if (diffSec >= 0 && diffSec < 86400) {
+      if (diffSec < 60) return "방금 전 (" + hh + ":" + mm + ")";
+      if (diffSec < 3600) return Math.floor(diffSec / 60) + "분 전 (" + hh + ":" + mm + ")";
+      return Math.floor(diffSec / 3600) + "시간 전 (" + hh + ":" + mm + ")";
+    }
+    return String(kst.getUTCFullYear()).slice(-2) + "년 " + (kst.getUTCMonth() + 1) + "월 " + kst.getUTCDate() + "일, " + hh + "시 " + mm + "분에 검색";
   }
 
   function saveRecentSearch(entry, month) {

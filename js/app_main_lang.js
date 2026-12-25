@@ -7446,9 +7446,13 @@ showAptSearchBar = function () {
   }
 };
 
-function formatRecentSearchDate(dateStr) {
+function formatRecentSearchDate(dateStr, rawTs) {
+  if (typeof formatRecentSearchDisplay === "function") {
+    return formatRecentSearchDisplay(dateStr, rawTs, !!isEn);
+  }
+  if (!dateStr) return "";
   if (!isEn) return dateStr + "에 검색";
-  var d = dateStr.replace("년 ", "/").replace("월 ", "/").replace("일, ", " ").replace("시 ", ":").replace("분", "");
+  var d = String(dateStr).replace("년 ", "/").replace("월 ", "/").replace("일, ", " ").replace("시 ", ":").replace("분", "");
   return d + " (Searched)";
 }
 
@@ -7474,7 +7478,7 @@ showUnifiedAptSearchBar = function () {
 
   if (recent_search.length > 0) {
     for (var i = 0; i < recent_search.length; i++) {
-      var dateHtml = formatRecentSearchDate(recent_search[i][5]);
+      var dateHtml = formatRecentSearchDate(recent_search[i][5], recent_search[i][6]);
       addon_html += "<div class='recentListBox'>";
       addon_html += "<div class='recentListBox_complex' onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
       addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"
@@ -7503,7 +7507,7 @@ removeRecent = function (index) {
 
   if (recent_search.length > 0) {
     for (var i = 0; i < recent_search.length; i++) {
-      var dateHtml = formatRecentSearchDate(recent_search[i][5]);
+      var dateHtml = formatRecentSearchDate(recent_search[i][5], recent_search[i][6]);
       addon_html += "<div class='recentListBox'>";
       addon_html += "<div class='recentListBox_complex'  onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
       addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"
@@ -7623,7 +7627,7 @@ unifiedAptSearch = function () {
 
     if (recent_search.length > 0) {
       for (var i = 0; i < recent_search.length; i++) {
-        var dateHtml = formatRecentSearchDate(recent_search[i][5]);
+        var dateHtml = formatRecentSearchDate(recent_search[i][5], recent_search[i][6]);
         addon_html += "<div class='recentListBox'>";
         addon_html += "<div class='recentListBox_complex'  onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
         addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"

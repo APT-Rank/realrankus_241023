@@ -54,7 +54,7 @@ function showUnifiedAptSearchBar(){
       addon_html += "<div class='recentListBox_complex' onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
         addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"
         addon_html += "<div class='searched_apt_info'>" + recent_search[i][4] + "</div>"
-        addon_html += "<div class='searched_apt_date'>" + recent_search[i][5] + "에 검색</div>"
+        addon_html += "<div class='searched_apt_date'>" + formatRecentSearchDisplay(recent_search[i][5], recent_search[i][6], false) + "</div>"
       addon_html += "</div>"
       addon_html += "<div class='deleteRecent' onClick='removeRecent( + \"" + i + "\")'><i class='fa-solid fa-circle-xmark'></i></div>"
       addon_html += "</div>"
@@ -79,7 +79,7 @@ function removeRecent(index){
       addon_html += "<div class='recentListBox_complex'  onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
         addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"
         addon_html += "<div class='searched_apt_info'>" + recent_search[i][4] + "</div>"
-        addon_html += "<div class='searched_apt_date'>" + recent_search[i][5] + "에 검색</div>"
+        addon_html += "<div class='searched_apt_date'>" + formatRecentSearchDisplay(recent_search[i][5], recent_search[i][6], false) + "</div>"
       addon_html += "</div>"
       addon_html += "<div class='deleteRecent' onClick='removeRecent( + \"" + i + "\")'><i class='fa-solid fa-circle-xmark'></i></div>"
       addon_html += "</div>"
@@ -278,7 +278,7 @@ function unifiedAptSearch(){
         addon_html += "<div class='recentListBox_complex'  onClick='searchingUpdate(\"" + recent_search[i][0] + "\",\"" + recent_search[i][1] + "\",\"" + recent_search[i][2] + "\",\"" + recent_search[i][3] + "\",\"" + recent_search[i][4] + "\")'>"
           addon_html += "<div class='searched_apt_name'>" + recent_search[i][3] + "</div>"
           addon_html += "<div class='searched_apt_info'>" + recent_search[i][4] + "</div>"
-          addon_html += "<div class='searched_apt_date'>" + recent_search[i][5] + "에 검색</div>"
+          addon_html += "<div class='searched_apt_date'>" + formatRecentSearchDisplay(recent_search[i][5], recent_search[i][6], false) + "</div>"
         addon_html += "</div>"
         addon_html += "<div class='deleteRecent' onClick='removeRecent( + \"" + i + "\")'><i class='fa-solid fa-circle-xmark'></i></div>"
         addon_html += "</div>"
@@ -292,51 +292,84 @@ function unifiedAptSearch(){
 var searched_code = ""
 var searched_region = ""
 
+// 2026-12-25: KST 기준 날짜 파트 및 최근검색 시간 표시 포맷터 (24시간 이내 상대시간 병기, 이전은 날짜+시간)
+function getKstDateParts(ts) {
+  var d = new Date(Number(ts) + 9 * 3600000);
+  return {
+    yy: String(d.getUTCFullYear()).slice(-2),
+    m: d.getUTCMonth() + 1,
+    d: d.getUTCDate(),
+    hh: String(d.getUTCHours()).padStart(2, "0"),
+    mm: String(d.getUTCMinutes()).padStart(2, "0")
+  };
+}
+
+function parseRecentSearchTs(dateStr, rawTs) {
+  var numTs = Number(rawTs);
+  if (isFinite(numTs) && numTs > 0) return numTs;
+  var match = String(dateStr || "").match(/(\d{2})년\s*(\d+)월\s*(\d+)일,\s*(\d+)시\s*(\d+)분/);
+  if (match) {
+    return Date.UTC(2000 + Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]) - 9, Number(match[5]));
+  }
+  return 0;
+}
+
+function formatRecentSearchDisplay(dateStr, rawTs, isEnglish) {
+  var ts = parseRecentSearchTs(dateStr, rawTs);
+  if (!ts) {
+    if (!dateStr) return "";
+    return isEnglish ? (String(dateStr) + " (Searched)") : (String(dateStr) + "에 검색");
+  }
+  var p = getKstDateParts(ts);
+  var diffSec = Math.floor((Date.now() - ts) / 1000);
+  if (diffSec >= 0 && diffSec < 86400) {
+    var rel = "";
+    if (diffSec < 60) {
+      rel = isEnglish ? "Just now" : "방금 전";
+    } else if (diffSec < 3600) {
+      var mins = Math.floor(diffSec / 60);
+      rel = isEnglish ? (mins + "m ago") : (mins + "분 전");
+    } else {
+      var hrs = Math.floor(diffSec / 3600);
+      rel = isEnglish ? (hrs + "h ago") : (hrs + "시간 전");
+    }
+    return rel + " (" + p.hh + ":" + p.mm + ")";
+  }
+  if (isEnglish) {
+    return p.yy + "/" + p.m + "/" + p.d + " " + p.hh + ":" + p.mm + " (Searched)";
+  }
+  return p.yy + "년 " + p.m + "월 " + p.d + "일, " + p.hh + "시 " + p.mm + "분에 검색";
+}
+
 function save_recent_to_LocalStorage(recent_search) {
-  recent_search_json = JSON.stringify(recent_search)
+  var recent_search_json = JSON.stringify(recent_search);
   localStorage.setItem("recentSearch", recent_search_json);
 }
 
 //var title_loading_html = "<div class='popupTitle'><h1 style='font-size: 1em; font-weight: 600'>데이터를 불러오고 있어요!</h></div>";
 // 수정일: 2026-10-05 — 검색·최근 목록을 동일한 데이터 로딩 흐름으로 처리합니다.
+// 수정일: 2026-12-25 — 최초 검색 저장 누락, 중복 단지 과거 시간 잔존, 0패딩 누락 수정 및 KST 에포크 타임스탬프 저장
 function searchingUpdate(code, sido, gungu, aptName, aptAddress){
   $('#searchingBox').hide()
   //$("#baseModal").modal("hide")
   closeModal("baseModal")
 
-  var searchingDate = new Date()
-  var searchingY = searchingDate.getFullYear()
-  var searchingM = searchingDate.getMonth() + 1
-  var searchingD = searchingDate.getDate()
-  var searchingH = searchingDate.getHours()
-  var searchingMm = searchingDate.getMinutes()
-  searchingDateStr = (searchingY.toString()).substring(2, 4) + "년 " + searchingM + "월 " + searchingD + "일, " + searchingH + "시 " + searchingMm + "분"
+  var nowTs = Date.now();
+  var kst = getKstDateParts(nowTs);
+  var searchingDateStr = kst.yy + "년 " + kst.m + "월 " + kst.d + "일, " + kst.hh + "시 " + kst.mm + "분";
 
-  //최근검색에 하나도 없으면 바로 최금 검색 저장
-  if(recent_search.length == 0){
-    recent_search.unshift([code, sido, gungu, aptName, aptAddress, searchingDateStr])
+  if (!Array.isArray(recent_search)) {
+    recent_search = [];
   }
-  else{    
-    if(recent_search[0][0] != code){
-      //최근검색단지는 최대 10개 표시
-      //10개가 넘어가면 배열 앞에서 부터 채움      
-
-      if(recent_search.length == 10){    
-        recent_search.unshift([code, sido, gungu, aptName, aptAddress, searchingDateStr])
-        recent_search.pop()
-      }
-      else{
-        recent_search.unshift([code, sido, gungu, aptName, aptAddress, searchingDateStr])
-      }
-      //최근검색단지는 LocalStorage에 저장      
-    }
-    //마지막 검색과 현재 검색이 동일하면 최근 검색으로 대체
-    else{
-      recent_search.shift()
-      recent_search.unshift([code, sido, gungu, aptName, aptAddress, searchingDateStr])            
-    }
-    save_recent_to_LocalStorage(recent_search)
+  // 동일 단지 코드의 기존 기록을 전체 배열에서 제거해 중복 및 과거 시간 잔존 방지
+  recent_search = recent_search.filter(function (row) {
+    return Array.isArray(row) && String(row[0]) !== String(code);
+  });
+  recent_search.unshift([code, sido, gungu, aptName, aptAddress, searchingDateStr, nowTs]);
+  if (recent_search.length > 10) {
+    recent_search = recent_search.slice(0, 10);
   }
+  save_recent_to_LocalStorage(recent_search);
 
   if (defaultMap && defaultMapReady) {
     removeMarkers()
