@@ -7847,38 +7847,96 @@ async function captureBaseModalDetail(btnEl, event) {
       }
     }
 
-    // 3-b. 리얼레이더맵 / 리얼Fly맵 좌우 분할 카드(#dualMapTestCard) 고해상도(3x) 캡처 포함
+    // 3-b. 리얼레이더맵 / 리얼Fly맵 좌우 분할 카드(#dualMapTestCard) 고해상도(3x) 대각선 Canvas 2D 합성 캡처
+    // (html2canvas는 CSS clip-path: polygon을 미지원해 우측 #dual_fly_map_wrap 배경이 좌측 지도를 덮는 문제가 있으므로 좌/우 개별 캡처 후 Canvas clip()으로 정확히 합성)
     var liveDualMapCard = aptDetailEl.querySelector("#dualMapTestCard");
-    if (liveDualMapCard) {
-      var dualRect = liveDualMapCard.getBoundingClientRect();
-      var dualW = Math.round(dualRect.width || liveDualMapCard.clientWidth || 0);
-      var dualH = Math.round(dualRect.height || liveDualMapCard.clientHeight || 0);
-      if (dualW >= 40 && dualH >= 40) {
+    var liveSplitBox = liveDualMapCard ? liveDualMapCard.querySelector("#dual_map_split_box") : null;
+    var liveRadarHalf = liveSplitBox ? liveSplitBox.querySelector("#dual_radar_btn") : null;
+    var liveFlyHalf = liveSplitBox ? liveSplitBox.querySelector("#dual_fly_map_wrap") : null;
+    if (liveDualMapCard && liveSplitBox && liveRadarHalf && liveFlyHalf) {
+      var splitRect = liveSplitBox.getBoundingClientRect();
+      var splitW = Math.round(splitRect.width || liveSplitBox.clientWidth || 0);
+      var splitH = Math.round(splitRect.height || liveSplitBox.clientHeight || 0);
+      if (splitW >= 40 && splitH >= 40) {
         try {
-          var dualCanvas = await html2canvas(liveDualMapCard, {
-            scale: Math.max(3, window.devicePixelRatio || 2),
-            width: dualW,
-            height: dualH,
+          var dualScale = Math.max(3, window.devicePixelRatio || 2);
+          var leftCanvas = await html2canvas(liveRadarHalf, {
+            scale: dualScale,
+            width: splitW,
+            height: splitH,
             useCORS: true,
             allowTaint: false,
-            backgroundColor: "#ffffff",
+            backgroundColor: "#f1f5f9",
             logging: false
           });
-          if (dualCanvas && dualCanvas.width > 0 && dualCanvas.height > 0) {
-            var dualDataUrl = dualCanvas.toDataURL("image/png");
+          var rightCanvas = await html2canvas(liveFlyHalf, {
+            scale: dualScale,
+            width: splitW,
+            height: splitH,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: "#e5ddd0",
+            logging: false
+          });
+
+          if (leftCanvas && rightCanvas && leftCanvas.width > 0 && rightCanvas.width > 0) {
+            var compW = Math.round(splitW * dualScale);
+            var compH = Math.round(splitH * dualScale);
+            var compCanvas = document.createElement("canvas");
+            compCanvas.width = compW;
+            compCanvas.height = compH;
+            var cctx = compCanvas.getContext("2d");
+
+            // 좌측 영역 대각선 클리핑 (0,0 -> 56%,0 -> 44%,100% -> 0,100%)
+            cctx.save();
+            cctx.beginPath();
+            cctx.moveTo(0, 0);
+            cctx.lineTo(compW * 0.56, 0);
+            cctx.lineTo(compW * 0.44, compH);
+            cctx.lineTo(0, compH);
+            cctx.closePath();
+            cctx.clip();
+            cctx.drawImage(leftCanvas, 0, 0, compW, compH);
+            cctx.restore();
+
+            // 우측 영역 대각선 클리핑 (56%,0 -> 100%,0 -> 100%,100% -> 44%,100%)
+            cctx.save();
+            cctx.beginPath();
+            cctx.moveTo(compW * 0.56, 0);
+            cctx.lineTo(compW, 0);
+            cctx.lineTo(compW, compH);
+            cctx.lineTo(compW * 0.44, compH);
+            cctx.closePath();
+            cctx.clip();
+            cctx.drawImage(rightCanvas, 0, 0, compW, compH);
+            cctx.restore();
+
+            // 중앙 흰색 대각선 구분선
+            cctx.save();
+            cctx.beginPath();
+            cctx.moveTo(compW * 0.56, 0);
+            cctx.lineTo(compW * 0.44, compH);
+            cctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+            cctx.lineWidth = 2.5 * dualScale;
+            cctx.stroke();
+            cctx.restore();
+
+            var dualDataUrl = compCanvas.toDataURL("image/png");
             if (dualDataUrl && dualDataUrl !== "data:,") {
-              var dualWrapCard = document.createElement("div");
-              dualWrapCard.className = "card";
-              dualWrapCard.style.cssText = "overflow:hidden; padding:0;";
-              var dualImg = document.createElement("img");
-              dualImg.src = dualDataUrl;
-              dualImg.style.cssText = "display:block; width:100%; height:" + dualH + "px; object-fit:cover;";
-              dualWrapCard.appendChild(dualImg);
+              var dualWrapCard = liveDualMapCard.cloneNode(true);
+              dualWrapCard.removeAttribute("id");
+              var clonedSplitBox = dualWrapCard.querySelector("#dual_map_split_box");
+              if (clonedSplitBox) {
+                var dualImg = document.createElement("img");
+                dualImg.src = dualDataUrl;
+                dualImg.style.cssText = "display:block; width:100%; height:" + splitH + "px; object-fit:cover;";
+                clonedSplitBox.parentNode.replaceChild(dualImg, clonedSplitBox);
+                pendingImages.push(new Promise(function (res) {
+                  if (dualImg.complete) res();
+                  else { dualImg.onload = res; dualImg.onerror = res; }
+                }));
+              }
               stageBody.appendChild(dualWrapCard);
-              pendingImages.push(new Promise(function (res) {
-                if (dualImg.complete) res();
-                else { dualImg.onload = res; dualImg.onerror = res; }
-              }));
             }
           }
         } catch (dualErr) {
