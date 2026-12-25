@@ -1753,6 +1753,11 @@
   .mf-chart-snap-btn:active {
     transform: scale(0.96);
   }
+  #mfSnapshotModal .modal-dialog {
+    width: 100%;
+    max-width: 440px !important;
+    padding-bottom: 0 !important;
+  }
   .mf-snap-modal-content {
     font-family: 'Noto Sans KR', 'Pretendard Variable', 'Spoqa Han Sans Neo', sans-serif;
     border-radius: 16px !important;
