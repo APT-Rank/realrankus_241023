@@ -15,6 +15,22 @@ key = "a4e0de06940548baa56ef556c78cb6d5"
 bok_key = "570IL3KK1XG2THUF38RC"
 fred_key = "a7d5a17c8b520a7802d3c905fca10131"
 
+# 2026-12-25: 공공 API(houstat.hf.go.kr 등) 타임아웃/일시 장애 대비 HTTPS + Retry 헬퍼 추가
+def fetch_json_with_retry(url, max_retries=3, timeout=(10, 25), delay=3):
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; RealRankusBot/1.0)"}
+    last_err = None
+    for attempt in range(max_retries):
+        try:
+            resp = requests.get(url, headers=headers, timeout=timeout)
+            resp.raise_for_status()
+            return json.loads(resp.text)
+        except Exception as e:
+            last_err = e
+            print(f"[HTTP Warning] Attempt {attempt+1}/{max_retries} failed for {url[:80]}...: {e}")
+            if attempt < max_retries - 1:
+                time.sleep(delay * (attempt + 1))
+    raise last_err
+
 # 2026-10-22: FRED API 일시 장애(점검) 대비 재시도(Retry) 및 예외 처리 함수 추가
 def fetch_fred_series(series_id, max_retries=3, delay=2):
     for attempt in range(max_retries):
@@ -89,12 +105,9 @@ def save_buying_power():
 
         str_date = str_year + str_quater
 
-        url = 'http://houstat.hf.go.kr/research/openapi/SttsApiTblData.do?KEY=' + key + '&pIndex=1&psize=50&STATBL_ID=T186503126543136&DTACYCLE_CD=QY&WRTTIME_IDTFR_ID=' + str_date + '&type=json'
+        url = 'https://houstat.hf.go.kr/research/openapi/SttsApiTblData.do?KEY=' + key + '&pIndex=1&psize=50&STATBL_ID=T186503126543136&DTACYCLE_CD=QY&WRTTIME_IDTFR_ID=' + str_date + '&type=json'
         
-        response = requests.get(url)
-        #pars = xmltodict.parse(response.text)
-        #jsonDump = json.dumps(pars)        
-        result = json.loads(response.text)
+        result = fetch_json_with_retry(url)
         data_list = result['SttsApiTblData'][1]['row']
         #print(result['SttsApiTblData'])
         #for k in range(len(data_list)):
@@ -126,10 +139,9 @@ def save_PIR():
 
     for i in range(len(PIR_Month)):        
         str_date = PIR_Month[i].strftime("%Y%m")            
-        url = 'http://houstat.hf.go.kr/research/openapi/SttsApiTblData.do?KEY=' + key + '&pIndex=1&pSize=50&STATBL_ID=T188183126881844&DTACYCLE_CD=MM&WRTTIME_IDTFR_ID=' + str_date + '&type=json'
+        url = 'https://houstat.hf.go.kr/research/openapi/SttsApiTblData.do?KEY=' + key + '&pIndex=1&pSize=50&STATBL_ID=T188183126881844&DTACYCLE_CD=MM&WRTTIME_IDTFR_ID=' + str_date + '&type=json'
         
-        response = requests.get(url)        
-        result = json.loads(response.text)
+        result = fetch_json_with_retry(url)
         data_list = result['SttsApiTblData'][1]['row']
         df = pd.DataFrame(data_list)
 
@@ -175,8 +187,15 @@ def location_name_change(loc):
     if loc == '전남':
         return "전남광주시"
 
-save_buying_power()
-save_PIR()
+try:
+    save_buying_power()
+except Exception as e:
+    print(f"[Warning] save_buying_power() failed (keeping existing BP.json): {e}")
+
+try:
+    save_PIR()
+except Exception as e:
+    print(f"[Warning] save_PIR() failed (keeping existing PIR.json): {e}")
 
 ########## 여기서부터는 시장현황 주단위 업데이트 ###############
 def save_BOK_interest_info():
