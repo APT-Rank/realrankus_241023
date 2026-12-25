@@ -5173,10 +5173,12 @@ function showRegionDetail(index) {
   //footerHtml += "<div></div>"
 
   var rSvgShare = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
+  var rSvgCamera = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
 
-  // 2026-12-23: 지역 상세 모달도 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼으로 통일
+  // 2026-12-26: 지역 상세 모달 하단 3열(단지보기 + 공용 공유 버튼 + 스냅샷 버튼) 통일
   footerHtml += `<div><button type='button' class='goApt' data-dismiss='modal' onClick='show_apt(selectedMonth, linked, regionValue)'>${viewAptsBtnText}</button></div>`;
   footerHtml += `<div class='footerIconBtn is-neutral tShare' title='${isEn ? "Share" : "공유하기"}' onClick='share(shareTitle, shareText, shareURL)'>${rSvgShare}</div>`;
+  footerHtml += `<div class='footerIconBtn tShare base-modal-capture-btn' title='${isEn ? "Save Region Analysis Image" : "지역 입지 분석 이미지 저장"}' onClick='if(typeof captureServiceModalDetail==="function"){captureServiceModalDetail(this, event, { modalId: "baseModal", serviceLabel: "${isEn ? "RealRankus" : "리얼랭커스"}", domainLabel: "realrankus.com", filePrefix: "리얼랭커스_지역분석", headerSubLabel: "${isEn ? "Region Location Analysis" : "지역 입지 분석"}", includeMap: false });}'>${rSvgCamera}</div>`;
   footerHtml += `</div>`;
 
   $("#baseModalLabel").html(titleHtml);
@@ -5188,9 +5190,9 @@ function showRegionDetail(index) {
 
   //}
   //else{
-  // 2026-12-23: 지역 상세 모달 하단 2열(단지보기 + 공용 공유 버튼) 정렬
+  // 2026-12-26: 지역 상세 모달 하단 3열(단지보기 + 공용 공유 + 스냅샷 버튼) 균일 간격(8px) 정렬
   $("#footer > .modal-footer").css({
-    "grid-template-columns": "minmax(0, 1fr) 36px",
+    "grid-template-columns": "minmax(0, 1fr) 36px 36px",
     "gap": "8px",
     "align-items": "center",
     "text-align": "center",
@@ -5520,9 +5522,8 @@ function showNotice() {
       // 수정일: 2026-10-03 — 10월 공지 확인 상태와 노출 기간을 새 버전으로 갱신합니다.
       // 수정일: 2026-10-26 — 다음 업데이트까지 보지 않기 선택을 45일간 유지합니다.
       $.cookie("popCookie", "202612", { expires: 45, path: "/" });
-      console.log($.cookie("popCookie"));
     } else {
-      $.removeCookie("popCookie", null, { path: "/" });
+      $.removeCookie("popCookie", { path: "/" });
     }
   });
   openModal("noticeModal");

@@ -1777,3 +1777,41 @@
   #baseModal #footer > .modal-footer.is-detail-footer > .base-modal-capture-btn {
     flex: 0 0 36px !important;
   }
+
+  /* 2026-12-26: Price 보조 모달(#favModal, #loginModal)도 동일한 다크 헤더/쿨그레이 배경/플랫 3px 통일 */
+  #favModal .modal-header,
+  #loginModal .modal-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
+    color: #ffffff !important;
+    border-bottom: 0 !important;
+  }
+
+  #favModal .modal-header .modal-title,
+  #favModal .modal-header .popupTitle,
+  #loginModal .modal-header .modal-title,
+  #loginModal .modal-header .popupTitle {
+    color: #ffffff !important;
+  }
+
+  #favModal .modal-header .btn-close,
+  #loginModal .modal-header .btn-close {
+    filter: invert(1) brightness(2);
+    opacity: 0.85;
+  }
+
+  #favModal .modal-body,
+  #loginModal .modal-body {
+    background-color: #eef2f6 !important;
+  }
+
+  #favModal .card,
+  #loginModal .card {
+    box-shadow: none !important;
+    border-radius: 3px !important;
+    border: 1px solid #dce3ec !important;
+  }
+
+  #favModal .modal-footer,
+  #loginModal .modal-footer {
+    border-top: 1px solid #dce3ec !important;
+  }

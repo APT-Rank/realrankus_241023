@@ -7706,8 +7706,12 @@
   border-top: 1px solid #dce3ec !important;
 }
 
-/* 2026-12-26: #noticeModal 리얼랭커스 공지사항 모달도 #baseModal과 동일한 헤더/배경/플랫 3px 스타일 통일 */
-#noticeModal .modal-header {
+/* 2026-12-26: #noticeModal 및 보조 모달(#toggleModal1/#toggleModal2/#blogModal/#loginModal)을 #baseModal과 동일한 헤더/배경/플랫 3px 스타일로 통일 */
+#noticeModal .modal-header,
+#toggleModal1 .modal-header,
+#toggleModal2 .modal-header,
+#blogModal .modal-header,
+#loginModal .modal-header {
   background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
   color: #ffffff !important;
   border-bottom: 0 !important;
@@ -7715,47 +7719,89 @@
 
 #noticeModal .modal-header .popupTitle,
 #noticeModal .modal-header .popupTitle h1,
-#noticeModal .modal-header .modal-title {
+#noticeModal .modal-header .modal-title,
+#toggleModal1 .modal-header .popupTitle,
+#toggleModal1 .modal-header .modal-title,
+#toggleModal2 .modal-header .popupTitle,
+#toggleModal2 .modal-header .modal-title,
+#blogModal .modal-header .popupTitle,
+#blogModal .modal-header .modal-title,
+#loginModal .modal-header .popupTitle,
+#loginModal .modal-header .modal-title {
   color: #ffffff !important;
 }
 
-#noticeModal .modal-header .popupSubtitle {
+#noticeModal .modal-header .popupSubtitle,
+#toggleModal1 .modal-header .popupSubtitle,
+#toggleModal2 .modal-header .popupSubtitle,
+#blogModal .modal-header .popupSubtitle,
+#loginModal .modal-header .popupSubtitle {
   color: rgba(255, 255, 255, 0.78) !important;
 }
 
-#noticeModal .modal-header .btn-close {
+#noticeModal .modal-header .btn-close,
+#toggleModal1 .modal-header .btn-close,
+#toggleModal2 .modal-header .btn-close,
+#blogModal .modal-header .btn-close,
+#loginModal .modal-header .btn-close {
   filter: invert(1) brightness(2);
   opacity: 0.85;
 }
 
-#noticeModal .modal-body {
+#noticeModal .modal-body,
+#toggleModal1 .modal-body,
+#toggleModal2 .modal-body,
+#blogModal .modal-body,
+#loginModal .modal-body {
   background-color: #eef2f6 !important;
 }
 
-#noticeModal .card {
+#noticeModal .card,
+#toggleModal1 .card,
+#toggleModal2 .card,
+#blogModal .card,
+#loginModal .card {
   box-shadow: none !important;
   border-radius: 3px !important;
   border: 1px solid #dce3ec !important;
 }
 
-#noticeModal .card > .card-header {
+#noticeModal .card > .card-header,
+#toggleModal1 .card > .card-header,
+#toggleModal2 .card > .card-header,
+#blogModal .card > .card-header,
+#loginModal .card > .card-header {
   background-color: #f7f9fc !important;
   border-bottom: 1px solid #e4e9f0 !important;
 }
 
-#noticeModal hr {
+#noticeModal hr,
+#toggleModal1 hr,
+#toggleModal2 hr,
+#blogModal hr,
+#loginModal hr {
   border: 0 !important;
   height: 1px !important;
   background-color: #e4e9f0 !important;
   opacity: 1 !important;
 }
 
-#noticeModal .modal-footer {
+#noticeModal .modal-footer,
+#toggleModal1 .modal-footer,
+#toggleModal2 .modal-footer,
+#blogModal .modal-footer,
+#loginModal .modal-footer {
   border-top: 1px solid #dce3ec !important;
 }
 
 #noticeModal .goApt,
-#noticeModal .goLink {
+#noticeModal .goLink,
+#toggleModal1 .goApt,
+#toggleModal1 .goLink,
+#toggleModal2 .goApt,
+#toggleModal2 .goLink,
+#blogModal .goApt,
+#blogModal .goLink {
   box-shadow: none !important;
   border-radius: 3px !important;
 }

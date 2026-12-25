@@ -1307,3 +1307,54 @@
   #exampleModal .modal-footer {
     border-top: 1px solid #dce3ec !important;
   }
+
+  /* 2026-12-26: Theme 보조 모달(#toggleModal1/#toggleModal2/#loginModal)도 동일한 다크 헤더/쿨그레이 배경/플랫 3px 통일 */
+  #toggleModal1 .modal-header,
+  #toggleModal2 .modal-header,
+  #loginModal .modal-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
+    color: #ffffff !important;
+    border-bottom: 0 !important;
+  }
+
+  #toggleModal1 .modal-header .modal-title,
+  #toggleModal1 .modal-header .popupTitle,
+  #toggleModal2 .modal-header .modal-title,
+  #toggleModal2 .modal-header .popupTitle,
+  #loginModal .modal-header .modal-title,
+  #loginModal .modal-header .popupTitle {
+    color: #ffffff !important;
+  }
+
+  #toggleModal1 .modal-header .popupSubtitle,
+  #toggleModal2 .modal-header .popupSubtitle,
+  #loginModal .modal-header .popupSubtitle {
+    color: rgba(255, 255, 255, 0.78) !important;
+  }
+
+  #toggleModal1 .modal-header .btn-close,
+  #toggleModal2 .modal-header .btn-close,
+  #loginModal .modal-header .btn-close {
+    filter: invert(1) brightness(2);
+    opacity: 0.85;
+  }
+
+  #toggleModal1 .modal-body,
+  #toggleModal2 .modal-body,
+  #loginModal .modal-body {
+    background-color: #eef2f6 !important;
+  }
+
+  #toggleModal1 .card,
+  #toggleModal2 .card,
+  #loginModal .card {
+    box-shadow: none !important;
+    border-radius: 3px !important;
+    border: 1px solid #dce3ec !important;
+  }
+
+  #toggleModal1 .modal-footer,
+  #toggleModal2 .modal-footer,
+  #loginModal .modal-footer {
+    border-top: 1px solid #dce3ec !important;
+  }
