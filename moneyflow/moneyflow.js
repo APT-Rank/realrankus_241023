@@ -168,7 +168,10 @@ function sanitizeHourlyMarket() {
 function show_hourly_info(){
   sanitizeHourlyMarket();
   popMsg = "'" + hourly_updated + "'" + " 시점의\n시장지표가 복사되었습니다."
-  hourly_info_txt = "<div onClick='share(shareTitle, shareText, shareURL)'><button type='button' class='tShare' title='공유하기'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='vertical-align:-2px;'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button></div>"
+  hourly_info_txt = "<div class='mf-hourly-actions'>"
+  hourly_info_txt += "<button type='button' class='tShare' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='vertical-align:-2px;'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></button>"
+  hourly_info_txt += "<button type='button' class='tShare mf-web-snap-btn' title='오늘의 지수 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"hourly\")'><i class='fa-solid fa-camera'></i></button>"
+  hourly_info_txt += "</div>"
   hourly_info_txt += "<div></div>"
   hourly_info_txt += "<div class='comment comment_refresh' id='hourly_update_time' onClick='refreshLiveMarket(this)' title='클릭하여 실시간 갱신'><span>" + hourly_updated + "</span> <i class='fa-solid fa-arrows-rotate'></i></div>"
   $('#hourly_info').append(hourly_info_txt); 
@@ -1214,6 +1217,7 @@ function show_daily_info(){
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Income' onClick='goScroll(12)'><label class='btn btn-outline-danger' id='label_Income' for='shortcut_Income'>#소득</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Real_Estate' onClick='goScroll(13)'><label class='btn btn-outline-danger' id='label_Real_Estate' for='shortcut_Real_Estate'>#부동산</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Mind' onClick='goScroll(14)'><label class='btn btn-outline-danger' id='label_Mind' for='shortcut_Mind'>#심리지표</label></div>"
+    shortcut_html +="<div class='mf-chart-snap-slot'><button type='button' class='mf-chart-snap-btn' title='차트 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"chart\")'><i class='fa-solid fa-camera'></i> 스냅샷</button></div>"
   shortcut_html +="</div>"  
   
   $('#shortcut').append(shortcut_html);
@@ -3955,4 +3959,386 @@ function initMarketAutoRefresh(deferFirstRefresh) {
       refreshLiveMarket(null, true);
     }
   }, 60000);
+}
+
+// =========================================================================
+// 2026-12-25: MoneyFlow PC 웹 스냅샷 항목 다중 체크박스 선택 팝업 & 합성 저장 (A안)
+// =========================================================================
+var MF_SNAPSHOT_HOURLY_ITEMS_PC = [
+  { idx: 0,  label: "국내 증시" },
+  { idx: 1,  label: "미국 증시" },
+  { idx: 2,  label: "환율" },
+  { idx: 3,  label: "코인" },
+  { idx: 4,  label: "금/원자재" },
+  { idx: 5,  label: "국제유가" },
+  { idx: 6,  label: "채권수익률" },
+  { idx: 7,  label: "금리" },
+  { idx: 8,  label: "통화/외환" },
+  { idx: 9,  label: "채권" },
+  { idx: 10, label: "무역" },
+  { idx: 11, label: "소득" },
+  { idx: 12, label: "부동산" },
+  { idx: 13, label: "심리지표" }
+];
+
+var MF_SNAPSHOT_CHART_ITEMS_PC = [
+  { id: "Money_Flow",     label: "MoneyFlow" },
+  { id: "KO_Stock",       label: "국내 증시" },
+  { id: "US_Stock",       label: "미국 증시" },
+  { id: "Currency",       label: "환율" },
+  { id: "Coin",           label: "코인" },
+  { id: "Material",       label: "금/원자재" },
+  { id: "Oil",            label: "국제유가" },
+  { id: "Bond_Rate",      label: "채권수익률" },
+  { id: "Interest",       label: "금리" },
+  { id: "External_Money", label: "통화/외환" },
+  { id: "Bond",           label: "채권" },
+  { id: "Trade",          label: "무역" },
+  { id: "Income",         label: "소득" },
+  { id: "Real_Estate",    label: "부동산" },
+  { id: "Mind",           label: "심리지표" }
+];
+
+var isMfSnapshotting_pc = false;
+var currentMfSnapMode_pc = "hourly";
+var mfSnapHistoryPushed_pc = false;
+var mfSnapClosingByPop_pc = false;
+var mfSnapIgnoreNextPop_pc = false;
+var mfSnapEventsBound_pc = false;
+
+function bindMfSnapshotHistoryEventsPC() {
+  if (mfSnapEventsBound_pc) return;
+  mfSnapEventsBound_pc = true;
+
+  window.addEventListener("popstate", function (ev) {
+    if (mfSnapIgnoreNextPop_pc) {
+      mfSnapIgnoreNextPop_pc = false;
+      return;
+    }
+    var modalEl = document.getElementById("mfSnapshotModal");
+    if (modalEl && modalEl.classList.contains("show")) {
+      mfSnapHistoryPushed_pc = false;
+      mfSnapClosingByPop_pc = true;
+      $("#mfSnapshotModal").modal("hide");
+      mfSnapClosingByPop_pc = false;
+      if (ev && typeof ev.stopImmediatePropagation === "function") {
+        ev.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  $(document).on("hidden.bs.modal", "#mfSnapshotModal", function () {
+    if (!mfSnapClosingByPop_pc && mfSnapHistoryPushed_pc) {
+      mfSnapHistoryPushed_pc = false;
+      mfSnapIgnoreNextPop_pc = true;
+      try {
+        window.history.back();
+      } catch (_) {
+        mfSnapIgnoreNextPop_pc = false;
+      }
+    }
+  });
+}
+
+function setMfSnapSubmitProgressPC(text) {
+  var $submitBtn = $("#mfSnapSubmitBtn");
+  if (!$submitBtn.length) return;
+  if (!$submitBtn.hasClass("is-capturing")) {
+    $submitBtn.addClass("is-capturing");
+    $submitBtn.html(
+      "<span class='mf-snap-btn-spinner' aria-hidden='true'><span class='spinner-border spinner-border-sm' role='status'></span></span>" +
+      "<span class='mf-snap-btn-label' id='mfSnapBtnText'></span>"
+    );
+  }
+  $("#mfSnapBtnText").text(text);
+}
+
+function updateMfSnapshotSelectionUIPC() {
+  var $checks = $("#mfSnapshotBody .mf-snap-chk");
+  var total = $checks.length;
+  var checkedCount = $checks.filter(":checked").length;
+
+  $checks.each(function () {
+    var $label = $(this).closest(".mf-snap-chk-card");
+    $label.toggleClass("is-checked", this.checked);
+  });
+
+  var $toggleAllBtn = $("#mfSnapToggleAllBtn");
+  if ($toggleAllBtn.length) {
+    $toggleAllBtn.text(checkedCount === total ? "전체 해제" : "전체 선택");
+  }
+
+  var $submitBtn = $("#mfSnapSubmitBtn");
+  if ($submitBtn.length && !isMfSnapshotting_pc) {
+    $submitBtn.removeClass("is-capturing");
+    $submitBtn.prop("disabled", checkedCount === 0);
+    $submitBtn.text(checkedCount > 0 ? ("선택한 " + checkedCount + "개 스냅샷 저장") : "저장할 항목을 선택하세요");
+  }
+}
+
+function toggleAllMfSnapshotItemsPC() {
+  var $checks = $("#mfSnapshotBody .mf-snap-chk");
+  var allChecked = $checks.length > 0 && $checks.filter(":checked").length === $checks.length;
+  $checks.prop("checked", !allChecked);
+  updateMfSnapshotSelectionUIPC();
+}
+
+function openMoneyflowSnapshotModalPC(mode) {
+  var bodyEl = document.getElementById("mfSnapshotBody");
+  var titleEl = document.getElementById("mfSnapshotModalLabel");
+  if (!bodyEl) return;
+
+  bindMfSnapshotHistoryEventsPC();
+
+  var isChartMode = (mode === "chart");
+  if (isChartMode && typeof isAllowedChartView === "function" && !isAllowedChartView()) {
+    if (typeof toastr !== "undefined") {
+      toastr.info("차트 스냅샷은 로그인 후 이용 가능합니다.");
+    }
+    if (typeof showLogin === "function") {
+      showLogin();
+    }
+    return;
+  }
+
+  currentMfSnapMode_pc = isChartMode ? "chart" : "hourly";
+  if (titleEl) {
+    titleEl.textContent = isChartMode ? "차트 스냅샷 저장" : "오늘의 지수 스냅샷 저장";
+  }
+
+  var activeSpyIdx = 0;
+  if (isChartMode && typeof menu_all !== "undefined" && Array.isArray(menu_all)) {
+    for (var m = 0; m < menu_all.length; m++) {
+      if ($("#shortcut_" + menu_all[m]).is(":checked")) {
+        activeSpyIdx = m;
+        break;
+      }
+    }
+  }
+
+  var items = isChartMode ? MF_SNAPSHOT_CHART_ITEMS_PC : MF_SNAPSHOT_HOURLY_ITEMS_PC;
+
+  var html = "";
+  html += "<div class='mf-snap-toolbar'>";
+  html +=   "<span class='mf-snap-desc'>캡처할 항목을 선택하세요</span>";
+  html +=   "<button type='button' id='mfSnapToggleAllBtn' class='mf-snap-select-all' onClick='toggleAllMfSnapshotItemsPC()'>전체 선택</button>";
+  html += "</div>";
+
+  html += "<div class='mf-snap-chk-grid'>";
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i];
+    var val = isChartMode ? item.id : String(item.idx);
+    // 오늘의 지수: 국내 증시(0) ~ 통화/외환(8) 기본 체크 / 차트: 현재 ScrollSpy 활성 항목 기본 체크
+    var defaultChecked = isChartMode ? (i === activeSpyIdx) : (i <= 8);
+    html += "<label class='mf-snap-chk-card" + (defaultChecked ? " is-checked" : "") + "'>";
+    html +=   "<input type='checkbox' class='mf-snap-chk' value='" + val + "' data-label='" + item.label + "' " + (defaultChecked ? "checked" : "") + " onChange='updateMfSnapshotSelectionUIPC()' />";
+    html +=   "<span class='mf-snap-chk-box' aria-hidden='true'><i class='fa-solid fa-check'></i></span>";
+    html +=   "<span class='mf-snap-chk-text'>" + item.label + "</span>";
+    html += "</label>";
+  }
+  html += "</div>";
+
+  html += "<button type='button' id='mfSnapSubmitBtn' class='mf-snap-submit-btn' onClick='captureSelectedMoneyflowSnapshotsPC()'>스냅샷 저장</button>";
+
+  bodyEl.innerHTML = html;
+  updateMfSnapshotSelectionUIPC();
+
+  $("#mfSnapshotModal").modal("show");
+  if (!mfSnapHistoryPushed_pc && window.history && typeof window.history.pushState === "function") {
+    try {
+      var basePath = (window.location.pathname || "") + (window.location.search || "");
+      window.history.pushState({ mfSnapshotModal: true }, "", basePath + "#mfSnapshotModal");
+      mfSnapHistoryPushed_pc = true;
+    } catch (_) {}
+  }
+}
+
+async function captureSelectedMoneyflowSnapshotsPC() {
+  if (isMfSnapshotting_pc) return;
+  if (typeof html2canvas === "undefined") {
+    alert("이미지 저장 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+
+  var selected = [];
+  $("#mfSnapshotBody .mf-snap-chk:checked").each(function () {
+    selected.push({
+      value: $(this).val(),
+      label: $(this).attr("data-label") || ""
+    });
+  });
+
+  if (!selected.length) {
+    if (typeof toastr !== "undefined") toastr.warning("저장할 항목을 1개 이상 선택해 주세요.");
+    return;
+  }
+
+  isMfSnapshotting_pc = true;
+  var $controls = $("#mfSnapshotBody input, #mfSnapshotBody button");
+  $controls.prop("disabled", true);
+  setMfSnapSubmitProgressPC("스냅샷 준비 중...");
+
+  try {
+    var mode = currentMfSnapMode_pc;
+
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+
+    var targetEls = [];
+    if (mode === "hourly") {
+      var hourlyContainers = document.querySelectorAll("#hourly_area .hourly_container");
+      for (var i = 0; i < selected.length; i++) {
+        var hIdx = Number(selected[i].value);
+        if (hourlyContainers[hIdx]) {
+          targetEls.push({ el: hourlyContainers[hIdx], label: selected[i].label });
+        }
+      }
+    } else {
+      for (var j = 0; j < selected.length; j++) {
+        var el = document.getElementById(selected[j].value);
+        if (el) {
+          targetEls.push({ el: el, label: selected[j].label });
+        }
+      }
+    }
+
+    if (!targetEls.length) {
+      throw new Error("선택한 캡처 대상을 찾을 수 없습니다.");
+    }
+
+    var captureScale = (mode === "chart" && targetEls.length >= 6) ? 1.4 : ((mode === "chart" && targetEls.length >= 3) ? 1.65 : 2);
+    var partCanvases = [];
+
+    for (var k = 0; k < targetEls.length; k++) {
+      setMfSnapSubmitProgressPC(targetEls[k].label + " 캡처 중 (" + (k + 1) + "/" + targetEls.length + ")");
+      await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 80); }); });
+
+      var partCanvas = await html2canvas(targetEls[k].el, {
+        scale: captureScale,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#f1f5f9",
+        logging: false,
+        ignoreElements: function (el) {
+          if (!el) return false;
+          if (el.id === "mfSnapshotModal") return true;
+          if (el.classList && el.classList.contains("modal-backdrop")) return true;
+          return false;
+        },
+        onclone: function (clonedDoc, clonedEl) {
+          var overlays = clonedDoc.querySelectorAll(".modal-backdrop, #mfSnapshotModal");
+          overlays.forEach(function (node) { node.style.display = "none"; });
+
+          clonedEl.style.setProperty("margin", "0", "important");
+          clonedEl.style.setProperty("opacity", "1", "important");
+          clonedEl.style.setProperty("filter", "none", "important");
+          clonedEl.style.setProperty("animation", "none", "important");
+          clonedEl.style.setProperty("transition", "none", "important");
+
+          var allNodes = clonedEl.querySelectorAll("*");
+          for (var n = 0; n < allNodes.length; n++) {
+            var node = allNodes[n];
+            var cs = clonedDoc.defaultView ? clonedDoc.defaultView.getComputedStyle(node) : null;
+            if (cs && cs.display === "none") continue;
+            node.style.setProperty("opacity", "1", "important");
+            node.style.setProperty("animation", "none", "important");
+            node.style.setProperty("transition", "none", "important");
+          }
+        }
+      });
+      if (partCanvas && partCanvas.width > 0 && partCanvas.height > 0) {
+        partCanvases.push(partCanvas);
+      }
+    }
+
+    if (!partCanvases.length) {
+      throw new Error("캡처된 이미지가 없습니다.");
+    }
+
+    setMfSnapSubmitProgressPC("이미지 합성 중...");
+
+    var maxW = 0;
+    for (var p = 0; p < partCanvases.length; p++) {
+      if (partCanvases[p].width > maxW) maxW = partCanvases[p].width;
+    }
+    var padX = Math.round(14 * captureScale);
+    var padTop = Math.round(14 * captureScale);
+    var gapY = Math.round(12 * captureScale);
+    var footerH = Math.round(28 * captureScale);
+
+    var totalH = padTop;
+    for (var q = 0; q < partCanvases.length; q++) {
+      totalH += partCanvases[q].height + (q < partCanvases.length - 1 ? gapY : 0);
+    }
+    totalH += padTop + footerH;
+
+    var finalCanvas = document.createElement("canvas");
+    finalCanvas.width = maxW + padX * 2;
+    finalCanvas.height = totalH;
+    var ctx = finalCanvas.getContext("2d");
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+    var curY = padTop;
+    for (var r = 0; r < partCanvases.length; r++) {
+      var pc = partCanvases[r];
+      var dx = padX + Math.round((maxW - pc.width) / 2);
+      ctx.drawImage(pc, dx, curY);
+      curY += pc.height + gapY;
+    }
+
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    var timeStampText = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " +
+                        pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    var fileTimeStamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" +
+                        pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+
+    var wmY = finalCanvas.height - footerH;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, wmY, finalCanvas.width, footerH);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, wmY, finalCanvas.width, Math.max(1, Math.round(captureScale)));
+
+    var wmFontPx = Math.max(11, Math.round(9.5 * captureScale));
+    ctx.font = "600 " + wmFontPx + "px 'Noto Sans KR', 'Spoqa Han Sans Neo', sans-serif";
+    ctx.fillStyle = "#475569";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText("Captured at " + timeStampText, padX, wmY + Math.round(footerH / 2));
+    ctx.textAlign = "right";
+    ctx.fillText("리얼랭커스 MoneyFlow | realrankus.com/moneyflow", finalCanvas.width - padX, wmY + Math.round(footerH / 2));
+
+    var modeLabel = mode === "chart" ? "차트" : "오늘의지수";
+    var firstSafe = String(selected[0].label || "").replace(/[\\/:*?"<>|\s]+/g, "_");
+    var suffix = selected.length === 1 ? firstSafe : (firstSafe + "_외" + (selected.length - 1) + "건");
+    var fileName = "리얼랭커스_MoneyFlow_" + modeLabel + "_" + suffix + "_" + fileTimeStamp + ".png";
+    var dataUrl = finalCanvas.toDataURL("image/png");
+
+    var link = document.createElement("a");
+    link.download = fileName;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    $("#mfSnapshotModal").modal("hide");
+    if (typeof toastr !== "undefined") {
+      toastr.success("선택한 " + selected.length + "개 항목 스냅샷이 저장되었습니다.");
+    }
+  } catch (err) {
+    console.error("[MoneyFlow PC Snapshot] failed:", err);
+    if (typeof toastr !== "undefined") {
+      toastr.error("스냅샷 저장 중 오류가 발생했습니다.");
+    } else {
+      alert("스냅샷 저장 중 오류가 발생했습니다.");
+    }
+  } finally {
+    isMfSnapshotting_pc = false;
+    $controls.prop("disabled", false);
+    updateMfSnapshotSelectionUIPC();
+  }
 }
