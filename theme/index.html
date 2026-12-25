@@ -86,7 +86,7 @@
   <script src="../js/draw_chart.js" type="text/javascript"></script>
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search_theme.js?v=20261219_01" type="text/javascript"></script>
-  <script src="../js/rearrange_theme.js?v=20261218_3" type="text/javascript"></script>
+  <script src="../js/rearrange_theme.js?v=20261225_1" type="text/javascript"></script>
   <script src="../js/share.js?v=20261222_01" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
   <script src="../js/theme_pro.js?v=20261219_3" type="text/javascript"></script>
@@ -386,6 +386,123 @@
     margin-bottom: 12px;
     font-size: 0.8em;
     color: #475569;
+  }
+  .ratioHighlightWrap {
+    padding: 10px 10px 4px 10px;
+  }
+  .ratioHighlightGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ratioHiCard {
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    min-width: 0;
+  }
+  .ratioHiCard:active {
+    transform: scale(0.985);
+  }
+  .ratioHiCard.strong {
+    background: #FFF5F5;
+    border: 1px solid #FECACA;
+  }
+  .ratioHiCard.weak {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+  }
+  .ratioHiTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .ratioHiBadge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .ratioHiCard.strong .ratioHiBadge {
+    background: #E43B46;
+    color: #FFFFFF;
+  }
+  .ratioHiCard.weak .ratioHiBadge {
+    background: #2563EB;
+    color: #FFFFFF;
+  }
+  .ratioHiPrice {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+  }
+  .ratioHiName {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .ratioHiMeta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .ratioHiRate {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .ratioHiCard.strong .ratioHiRate { color: #E43B46; }
+  .ratioHiCard.weak .ratioHiRate { color: #2563EB; }
+  .ratioHiPy {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748B;
+    white-space: nowrap;
+  }
+  .ratioSortRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px 4px 10px;
+    flex-wrap: wrap;
+  }
+  .ratioSortBtn {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #475569;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.3;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .ratioSortBtn.active {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #FFFFFF;
+  }
+  .ratioSortBtn.strong.active {
+    background: #E43B46;
+    border-color: #E43B46;
+    color: #FFFFFF;
+  }
+  .ratioSortBtn.weak.active {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
   }
   .themeProTools {
     display: inline-flex;
@@ -2267,7 +2384,9 @@
         aptData = json;
         sortData = deepCopy(aptData)
         itemNum = json.data.length;
-        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
+        if (typeof rearrangeSelection !== "undefined") {
+          rearrangeSelection = (type === "valueUndervalued") ? "rearrangeWeak" : "rearrangeStrong";
+        }
       })
       .done(function(){
         renderRatioThemeList(aptData, type)
@@ -2288,7 +2407,7 @@
         //sortData = $.extend({}, json);
         sortData = deepCopy(aptData)
         itemNum = json.data.length;
-        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
+        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeStrong";
       })
       .done(function(){
         Ratio2ListUp(aptData, type)
@@ -2812,6 +2931,10 @@
     var totalRatioCnt = 0
     var highKeepCount = 0
     var drop20Count = 0
+    var activeSortMode = (typeof rearrangeSelection !== "undefined" && rearrangeSelection) ? rearrangeSelection : "rearrangeStrong"
+    var cutoffYearStr = String(new Date().getFullYear())
+    var hiCandMajor = []
+    var hiCandAll = []
 
     for(var i = 0 ; i < itemNum ; i++){
       var item = listData.data[i]
@@ -2845,17 +2968,46 @@
       }
       if(validIdxList.length === 0) continue
 
-      // 대표 인덱스: 거래가격이 있는 매칭 평형 중 테마 조건에 가장 잘 맞는 평형 선택
+      // 대표 인덱스: 거래가격이 있는 매칭 평형 중 정렬/테마 조건에 가장 잘 맞는 평형 선택
       var repIdx = -1
+      var pickStrong = (activeSortMode === "rearrangeStrong" || type === "nearHigh")
+      var pickWeak = (activeSortMode === "rearrangeWeak" || type === "valueUndervalued")
       for(var vi = 0 ; vi < validIdxList.length ; vi++){
         var cand = validIdxList[vi]
         if(Array.isArray(hArr[cand]) && Array.isArray(cArr[cand]) && Number(hArr[cand][0]) > 0 && Number(cArr[cand][0]) > 0){
+          var candR = parseFloat(rArr[cand])
+          var candValidR = (!isNaN(candR) && candR >= -75 && candR <= 120)
+          var candCur = Number(cArr[cand][0]) || 0
+          if(candValidR){
+            var hiObj = {
+              dataIdx: i,
+              pyIdx: cand,
+              name: String(item["아파트명"] || ""),
+              py: String(pArr[cand] || ""),
+              pct: candR,
+              curEok: candCur / 10000.0
+            }
+            hiCandAll.push(hiObj)
+            var cDateStr = String(cArr[cand][1] || "")
+            if(houseNum >= 150 && cDateStr.indexOf(cutoffYearStr) === 0){
+              hiCandMajor.push(hiObj)
+            }
+          }
           if(repIdx < 0) {
             repIdx = cand
-          } else if(type === "valueUndervalued" && (parseFloat(rArr[cand]) || 0) < (parseFloat(rArr[repIdx]) || 0)) {
-            repIdx = cand
-          } else if(type === "nearHigh" && (parseFloat(rArr[cand]) || -999) > (parseFloat(rArr[repIdx]) || -999)) {
-            repIdx = cand
+          } else {
+            var curRepR = parseFloat(rArr[repIdx])
+            var curRepValidR = (!isNaN(curRepR) && curRepR >= -75 && curRepR <= 120)
+            var curRepPrice = Number(cArr[repIdx][0]) || 0
+            if(pickWeak){
+              if(candValidR && (!curRepValidR || candR < curRepR || (candR === curRepR && candCur > curRepPrice))){
+                repIdx = cand
+              }
+            } else if(pickStrong){
+              if(candValidR && (!curRepValidR || candR > curRepR || (candR === curRepR && candCur > curRepPrice))){
+                repIdx = cand
+              }
+            }
           }
         }
       }
@@ -2863,7 +3015,9 @@
 
       var repHasPrice = Array.isArray(hArr[repIdx]) && Array.isArray(cArr[repIdx]) && Number(hArr[repIdx][0]) > 0 && Number(cArr[repIdx][0]) > 0
       var repR = parseFloat(rArr[repIdx])
+      var repValidR = repHasPrice && !isNaN(repR) && repR >= -75 && repR <= 120
       if(isNaN(repR)) repR = 0
+      var repCurVal = repHasPrice ? (Number(cArr[repIdx][0]) || 0) : 0
 
       if(type === "valueUndervalued" && (!repHasPrice || repR > -10)) continue
       if(type === "nearHigh"){
@@ -2883,12 +3037,24 @@
         }
       }
 
-      matchedEntries.push({ dataIdx: i, repIdx: repIdx, idxList: validIdxList, repR: repR, vScore: vScore })
+      matchedEntries.push({ dataIdx: i, repIdx: repIdx, idxList: validIdxList, repR: repR, repValidR: repValidR, repCurVal: repCurVal, vScore: vScore })
     }
 
-    // 고랭크 저평가: 조정폭 큰 순(오름차순) 기본 정렬
-    if(type === "valueUndervalued" && (!rearrangeSelection || rearrangeSelection === "rearrangeRank")){
-      matchedEntries.sort(function(a, b){ return a.repR - b.repR })
+    // 강세순 / 조정순 정렬 적용
+    if(activeSortMode === "rearrangeStrong"){
+      matchedEntries.sort(function(a, b){
+        if(a.repValidR !== b.repValidR) return a.repValidR ? -1 : 1
+        if(b.repR !== a.repR) return b.repR - a.repR
+        if(b.repCurVal !== a.repCurVal) return b.repCurVal - a.repCurVal
+        return b.vScore - a.vScore
+      })
+    } else if(activeSortMode === "rearrangeWeak"){
+      matchedEntries.sort(function(a, b){
+        if(a.repValidR !== b.repValidR) return a.repValidR ? -1 : 1
+        if(a.repR !== b.repR) return a.repR - b.repR
+        if(b.repCurVal !== a.repCurVal) return b.repCurVal - a.repCurVal
+        return b.vScore - a.vScore
+      })
     }
 
     var regTitle = $('#sido option:selected').text() + " " + $('#gungu option:selected').text()
@@ -2922,6 +3088,67 @@
     var htmlParts = []
     var renderedMeta = []
     htmlParts.push(renderThemeHeaderBar(summaryLine, quickFilters, themeQuickFilter))
+
+    // 최고가 대비 변동 / 21년 7월 대비 변동: 상단 '강세 vs 조정' 2열 하이라이트 카드 + 빠른 정렬 바
+    if((type === "hPriceRatio" || type === "ratioFrom202107") && matchedEntries.length > 0){
+      var hiPool = (hiCandMajor.length >= 2) ? hiCandMajor : hiCandAll
+      if(hiPool.length > 0){
+        var strongSorted = hiPool.slice().sort(function(a, b){
+          if(b.pct !== a.pct) return b.pct - a.pct
+          return b.curEok - a.curEok
+        })
+        var weakSorted = hiPool.slice().sort(function(a, b){
+          if(a.pct !== b.pct) return a.pct - b.pct
+          return b.curEok - a.curEok
+        })
+        var strongTop = strongSorted[0]
+        var weakTop = null
+        for(var wi = 0 ; wi < weakSorted.length ; wi++){
+          if(weakSorted[wi].dataIdx !== strongTop.dataIdx){
+            weakTop = weakSorted[wi]
+            break
+          }
+        }
+        if(!weakTop) weakTop = weakSorted[0]
+
+        var fmtHiRate = function(v, highMode){
+          if(highMode && Math.abs(v) < 0.05) return "최고가 유지"
+          if(v > 0) return "▲" + v.toFixed(1) + "%"
+          if(v < 0) return "▼" + Math.abs(v).toFixed(1) + "%"
+          return "0.0%"
+        }
+
+        var hiHtml = "<div class='ratioHighlightWrap'><div class='ratioHighlightGrid'>"
+        hiHtml += "<div class='ratioHiCard strong' onclick='openThemeDetailCard(event, " + strongTop.dataIdx + ")'>"
+        hiHtml += "<div class='ratioHiTop'><span class='ratioHiBadge'>강세 대표</span><span class='ratioHiPrice'>" + strongTop.curEok.toFixed(1) + "억</span></div>"
+        hiHtml += "<div class='ratioHiName'>" + strongTop.name + "</div>"
+        hiHtml += "<div class='ratioHiMeta'><span class='ratioHiRate'>" + fmtHiRate(strongTop.pct, isHighPrice) + "</span><span class='ratioHiPy'>" + strongTop.py + "</span></div>"
+        hiHtml += "</div>"
+
+        hiHtml += "<div class='ratioHiCard weak' onclick='openThemeDetailCard(event, " + weakTop.dataIdx + ")'>"
+        hiHtml += "<div class='ratioHiTop'><span class='ratioHiBadge'>조정 대표</span><span class='ratioHiPrice'>" + weakTop.curEok.toFixed(1) + "억</span></div>"
+        hiHtml += "<div class='ratioHiName'>" + weakTop.name + "</div>"
+        hiHtml += "<div class='ratioHiMeta'><span class='ratioHiRate'>" + fmtHiRate(weakTop.pct, isHighPrice) + "</span><span class='ratioHiPy'>" + weakTop.py + "</span></div>"
+        hiHtml += "</div>"
+        hiHtml += "</div></div>"
+        htmlParts.push(hiHtml)
+      }
+
+      var sortItems = [
+        { id: "rearrangeStrong", label: "강세순", cls: "strong" },
+        { id: "rearrangeWeak", label: "조정순", cls: "weak" },
+        { id: "rearrangeRank", label: "랭크순", cls: "" },
+        { id: "rearrangeName", label: "이름순", cls: "" }
+      ]
+      var sortBarHtml = "<div class='ratioSortRow'>"
+      for(var si = 0 ; si < sortItems.length ; si++){
+        var sIt = sortItems[si]
+        var sAct = (activeSortMode === sIt.id) ? " active" : ""
+        sortBarHtml += "<button type='button' class='ratioSortBtn " + sIt.cls + sAct + "' onclick='rearrangeList(\"" + sIt.id + "\")'>" + sIt.label + "</button>"
+      }
+      sortBarHtml += "</div>"
+      htmlParts.push(sortBarHtml)
+    }
 
     var requirePreviewLimit = !login_status
     var previewLimit = 5

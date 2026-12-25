@@ -22,7 +22,9 @@ function showRearrangeBar(){
     rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
   }
   else if(selectedTheme == "hPriceRatio" || selectedTheme == "ratioFrom202107" || selectedTheme == "valueUndervalued" || selectedTheme == "nearHigh"){
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
+    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeStrong' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeStrong'>강세순</label></div>"
+    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeWeak' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeWeak'>조정순</label></div>"
+    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
     rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
   }
   else {
@@ -45,6 +47,8 @@ function showAPTRearrangeBar(){
 
   if(rearrangeSelection && $('#' + rearrangeSelection).length){
     $('#' + rearrangeSelection).prop("checked", true)
+  } else if($('#rearrangeStrong').length){
+    $('#rearrangeStrong').prop("checked", true)
   } else {
     $('#rearrangeRank').prop("checked", true)
   }
@@ -84,7 +88,18 @@ function closeRearrange(){
 }
 
 function rearrangeList(e){
-  rearrangeSelection = e.id
+  rearrangeSelection = (typeof e === "string") ? e : e.id
+
+  if(rearrangeSelection == "rearrangeStrong" || rearrangeSelection == "rearrangeWeak"){
+    if(selectedTheme == 'hPriceRatio' || selectedTheme == 'valueUndervalued' || selectedTheme == 'nearHigh'){
+      RatioListUp(aptData, selectedTheme)
+    }
+    else if(selectedTheme == 'ratioFrom202107'){
+      Ratio2ListUp(aptData, selectedTheme)
+    }
+    return
+  }
+
   var key = "가치 총점"
   var type = "desc"
 
