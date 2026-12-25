@@ -5479,11 +5479,6 @@ function showNotice() {
         <li><div class='notice'>${t('ui.notice.bullet_11', '문의사항, 오류수정, 개선제안은 이메일 또는 카카오톡을 통해 문의해 주세요.')}</div></li>
         <li><div class='notice'>${connectionStatus}</div></li>
         </ul>
-        <div style='margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1; text-align: center;'>
-          <button type='button' onClick='openFloorplan3dTest()' style='width: 100%; padding: 10px 14px; border: none; border-radius: 8px; background: linear-gradient(135deg, #E43B46, #f97316); color: #ffffff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(228, 59, 70, 0.28); cursor: pointer;'>
-            <i class='fa-solid fa-cubes' style='margin-right: 6px;'></i>3D 평면도(Floorplan 3D) 테스트 열기
-          </button>
-        </div>
       `;
 
   footerHtml += `
