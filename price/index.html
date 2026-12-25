@@ -104,7 +104,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
   <!-- 2026-10-22: 카드 캡처 라이브러리 비동기 로딩(defer)으로 초기 렌더링 블로킹 방지 -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script defer src="../js/modal_snapshot_capture.js?v=20261226_01"></script>
+  <script defer src="../js/modal_snapshot_capture.js?v=20261226_02"></script>
   <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
   <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
@@ -2419,8 +2419,8 @@
     else {
       footerHtml += "<div><button type='button' class='goLink' disabled>연결된 외부 링크가 없어요</button></div>"
     }
-    footerHtml += "<div class='toShare rr-share-btn rr-share-icon-only' style='width:36px;height:36px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.06);' title='공유하기' onClick='share(shareTitle_detail, shareText_detail, shareURL_detail)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
-    footerHtml += "<div class='footerIconBtn tShare base-modal-capture-btn' title='단지 실거래 이미지 저장' onClick='captureServiceModalDetail(this, event, { modalId: \"baseModal\", serviceLabel: \"리얼랭커스 Price\", filePrefix: \"리얼랭커스Price\", headerSubLabel: \"단지 실거래 분석\" })'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg></div>"
+    footerHtml += "<div class='toShare rr-share-btn' style='width:36px;height:36px;border-radius:10px;background:#ffffff;border:1px solid #cbd5e1;color:#334155;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.06);' title='공유하기' onClick='share(shareTitle_detail, shareText_detail, shareURL_detail)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
+    footerHtml += "<div class='footerIconBtn tShare base-modal-capture-btn' title='단지 실거래 이미지 저장' onClick='captureServiceModalDetail(this, event, { modalId: \"baseModal\", serviceLabel: \"리얼랭커스 Price\", filePrefix: \"리얼랭커스Price\", headerSubLabel: \"단지 실거래 분석\", includeMap: true, maxTableRows: 5 })'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg></div>"
     footerHtml += "</div>"
 
     $('#baseModalLabel').html(titleHtml);

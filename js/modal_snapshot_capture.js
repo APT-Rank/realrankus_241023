@@ -1,7 +1,8 @@
 /**
  * [2026-12-26] Price / Theme / OP 단지 상세 모달 공용 스냅샷 캡처 모듈
  * - 버튼 디자인 및 동작: 리얼랭커스 본 서비스(#baseModal .base-modal-capture-btn / captureBaseModalDetail)와 100% 동일
- * - 딥클론 스테이지 방식: 헤더(닫기 X 제거) + 본문 카드(Chart.js 캔버스 PNG 변환, 스크롤 영역 펼침, CORS 타일 지도 카드 제외) + 상/하단 워터마크 합성
+ * - 캡처 순간 지도(#detail_map) 및 Chart.js 그래프를 3x 고해상도로 렌더링해 선명하게 저장
+ * - 타이틀(.modal-header) 라운딩 제거, 실거래가 테이블 행 수 제한(maxTableRows) 지원
  */
 (function (global) {
   function injectCaptureBtnStyles() {
@@ -31,6 +32,34 @@
 
   injectCaptureBtnStyles();
 
+  async function captureLiveDetailMapHiRes(liveMapEl) {
+    if (!liveMapEl) return null;
+    var rect = liveMapEl.getBoundingClientRect();
+    var w = Math.round(rect.width || liveMapEl.clientWidth || 0);
+    var h = Math.round(rect.height || liveMapEl.clientHeight || 0);
+    if (w < 40 || h < 40) return null;
+
+    try {
+      var mapScale = Math.max(3, window.devicePixelRatio || 2);
+      var mapCanvas = await html2canvas(liveMapEl, {
+        scale: mapScale,
+        width: w,
+        height: h,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#f1f5f9",
+        logging: false
+      });
+      if (!mapCanvas || mapCanvas.width <= 0 || mapCanvas.height <= 0) return null;
+      var dataUrl = mapCanvas.toDataURL("image/png");
+      if (!dataUrl || dataUrl === "data:,") return null;
+      return { dataUrl: dataUrl, width: w, height: h };
+    } catch (e) {
+      console.warn("지도 고해상도 캡처 경고:", e);
+      return null;
+    }
+  }
+
   async function captureServiceModalDetail(btnEl, event, opts) {
     if (event) {
       if (event.stopPropagation) event.stopPropagation();
@@ -47,6 +76,8 @@
     var serviceLabel = opts.serviceLabel || "리얼랭커스";
     var filePrefix = opts.filePrefix || "리얼랭커스";
     var headerSubLabel = opts.headerSubLabel || "단지 상세 분석";
+    var includeMap = opts.includeMap !== false;
+    var maxTableRows = Number(opts.maxTableRows) || 0;
 
     var modalRoot = document.getElementById(modalId);
     if (!modalRoot) return;
@@ -67,6 +98,15 @@
           setTimeout(resolve, 45);
         });
       });
+
+      // 지도 포함 옵션이 켜져 있으면 라이브 #detail_map 을 3x 고해상도로 먼저 스냅샷 추출
+      var capturedMapInfo = null;
+      if (includeMap) {
+        var liveMapEl = liveBody.querySelector("#detail_map");
+        if (liveMapEl) {
+          capturedMapInfo = await captureLiveDetailMapHiRes(liveMapEl);
+        }
+      }
 
       var contentRect = liveModalContent.getBoundingClientRect();
       var contentWidth = Math.round(contentRect.width);
@@ -92,9 +132,12 @@
       stageContent.style.cssText =
         "width:100%; border:none; border-radius:0; box-shadow:none; background-color:#eef2f6; overflow:visible;";
 
-      // 1. 헤더 복제 (닫기 X 제거)
+      // 1. 헤더 복제 (닫기 X 제거, 상단 라운딩 완전 제거)
       var clonedHeader = liveHeader.cloneNode(true);
       clonedHeader.querySelectorAll(".btn-close").forEach(function (el) { el.remove(); });
+      clonedHeader.style.borderRadius = "0";
+      clonedHeader.style.borderTopLeftRadius = "0";
+      clonedHeader.style.borderTopRightRadius = "0";
       stageContent.appendChild(clonedHeader);
 
       // 2. 본문 복제
@@ -103,28 +146,54 @@
       clonedBody.style.cssText =
         "padding:10px 10px 6px 10px; overflow:visible; max-height:none; height:auto; background-color:#eef2f6;";
 
-      // 캡처 제외 요소 제거 (가격예측 배너, html2canvas-ignore, CORS 타일 지도 카드)
+      // 캡처 제외 요소 제거 (가격예측 배너, html2canvas-ignore)
       clonedBody.querySelectorAll('[data-html2canvas-ignore="true"], .baseModalPredTopBanner').forEach(function (el) {
         el.remove();
       });
-      clonedBody.querySelectorAll("#detail_map, #part_map_wrap").forEach(function (mapEl) {
-        var parentCard = mapEl.closest(".card");
-        if (parentCard && parentCard.parentNode) {
-          parentCard.remove();
-        } else if (mapEl.parentNode) {
-          mapEl.remove();
-        }
-      });
 
-      // 스크롤 제한 영역 펼치기 (테이블/평형 리스트 전체 캡처)
+      var pendingImages = [];
+
+      // 지도 영역 처리: 3x 고해상도 이미지로 교체 (실패 시 또는 미포함 시 지도 카드 제거)
+      var clonedMapEl = clonedBody.querySelector("#detail_map");
+      if (clonedMapEl) {
+        if (includeMap && capturedMapInfo && capturedMapInfo.dataUrl) {
+          var mapImg = document.createElement("img");
+          mapImg.src = capturedMapInfo.dataUrl;
+          mapImg.style.cssText =
+            "display:block; width:100%; height:" + capturedMapInfo.height + "px; object-fit:cover; border-radius:2px;";
+          clonedMapEl.parentNode.replaceChild(mapImg, clonedMapEl);
+          pendingImages.push(new Promise(function (res) {
+            if (mapImg.complete) res();
+            else { mapImg.onload = res; mapImg.onerror = res; }
+          }));
+        } else {
+          var parentCard = clonedMapEl.closest(".card");
+          if (parentCard && parentCard.parentNode) {
+            parentCard.remove();
+          } else if (clonedMapEl.parentNode) {
+            clonedMapEl.remove();
+          }
+        }
+      }
+
+      // 거래 리스트 행 수 제한 (예: Price 서비스 최근 5개만 캡처)
+      if (maxTableRows > 0) {
+        clonedBody.querySelectorAll("table tbody").forEach(function (tbody) {
+          var rows = tbody.querySelectorAll("tr");
+          for (var r = maxTableRows; r < rows.length; r++) {
+            rows[r].remove();
+          }
+        });
+      }
+
+      // 스크롤 제한 영역 펼치기 (테이블/평형 리스트 깔끔하게 표시)
       clonedBody.querySelectorAll(".table-responsive, .card-wrapper").forEach(function (el) {
         el.style.maxHeight = "none";
         el.style.height = "auto";
         el.style.overflow = "visible";
       });
 
-      // 원본 Chart.js <canvas> -> 고해상도 <img> 치환
-      var pendingImages = [];
+      // 원본 Chart.js <canvas> -> 캡처 순간 3x 고해상도 <img> 치환
       var origCanvases = liveBody.querySelectorAll("canvas");
       var cloneCanvases = clonedBody.querySelectorAll("canvas");
       for (var i = 0; i < origCanvases.length && i < cloneCanvases.length; i++) {
@@ -132,12 +201,24 @@
         var cloneC = cloneCanvases[i];
         cloneC.removeAttribute("id");
         if (origC.width > 0 && origC.height > 0) {
+          var chartInst = (typeof Chart !== "undefined" && typeof Chart.getChart === "function") ? Chart.getChart(origC) : null;
+          var prevDpr = null;
+          var prevAnim = null;
           try {
+            var cRect = origC.getBoundingClientRect();
+            var cssW = cRect.width > 0 ? cRect.width : (origC.clientWidth || origC.width);
+            var cssH = cRect.height > 0 ? cRect.height : (origC.clientHeight || origC.height);
+
+            if (chartInst && chartInst.options) {
+              prevDpr = chartInst.options.devicePixelRatio;
+              prevAnim = chartInst.options.animation;
+              chartInst.options.devicePixelRatio = Math.max(3, window.devicePixelRatio || 2);
+              chartInst.options.animation = false;
+              chartInst.resize();
+            }
+
             var dataUrl = origC.toDataURL("image/png");
             if (dataUrl && dataUrl !== "data:,") {
-              var cRect = origC.getBoundingClientRect();
-              var cssW = cRect.width > 0 ? cRect.width : (origC.clientWidth || origC.width);
-              var cssH = cRect.height > 0 ? cRect.height : (origC.clientHeight || origC.height);
               var img = document.createElement("img");
               img.src = dataUrl;
               img.style.cssText =
@@ -150,6 +231,14 @@
             }
           } catch (cErr) {
             console.warn("차트 캔버스 복제 경고:", cErr);
+          } finally {
+            if (chartInst && chartInst.options) {
+              try {
+                chartInst.options.devicePixelRatio = prevDpr;
+                chartInst.options.animation = prevAnim;
+                chartInst.resize();
+              } catch (_) {}
+            }
           }
         }
       }
@@ -168,7 +257,7 @@
 
       var captureW = Math.ceil(stageWrap.scrollWidth || contentWidth);
       var captureH = Math.ceil(stageWrap.scrollHeight || 600);
-      var baseScale = Math.min(window.devicePixelRatio || 2, 2);
+      var baseScale = Math.min(Math.max(window.devicePixelRatio || 2, 2.5), 3);
       var maxCanvasDim = 14000;
       var maxCanvasArea = 16000000;
       var scaleByDim = Math.min(maxCanvasDim / captureW, maxCanvasDim / captureH);

@@ -7728,29 +7728,39 @@ async function captureBaseModalDetail(btnEl, event) {
     stageWrap.id = "baseModalCaptureStage";
     stageWrap.style.cssText =
       "position:fixed; left:-10000px; top:0; width:" + contentWidth + "px; " +
-      "background-color:#ffffff; z-index:-1; pointer-events:none; overflow:visible; box-sizing:border-box;";
+      "background-color:#eef2f6; z-index:-1; pointer-events:none; overflow:visible; box-sizing:border-box;";
+
+    // #baseModal ID를 유지한 래퍼로 감싸 최신 #baseModal UI CSS(공유하기 헤더, 쿨그레이 배경, 3px 플랫 카드)가 100% 동일 적용되도록 보장
+    var stageModalShell = document.createElement("div");
+    stageModalShell.id = "baseModal";
+    stageModalShell.className = "modal show";
+    stageModalShell.style.cssText =
+      "position:static; display:block; width:100%; height:auto; overflow:visible; background:transparent;";
 
     var stageContent = document.createElement("div");
     stageContent.className = "modal-content";
     stageContent.style.cssText =
-      "width:100%; border:none; border-radius:0; box-shadow:none; background-color:#ffffff; overflow:visible;";
+      "width:100%; border:none; border-radius:0; box-shadow:none; background-color:#eef2f6; overflow:visible;";
 
-    // 1. 모달 헤더 복제 (#baseModal > div > div > div.modal-header) 및 우측 닫기(X) 버튼 제거
+    // 1. 모달 헤더 복제 (#baseModal > div > div > div.modal-header) 및 우측 닫기(X) 버튼 제거, 상단 라운딩 제거
     var clonedHeader = liveHeader.cloneNode(true);
     clonedHeader.querySelectorAll(".btn-close").forEach(function (closeBtn) {
       closeBtn.remove();
     });
+    clonedHeader.style.borderRadius = "0";
+    clonedHeader.style.borderTopLeftRadius = "0";
+    clonedHeader.style.borderTopRightRadius = "0";
     stageContent.appendChild(clonedHeader);
 
     // 2. 본문 영역 생성
     var stageBody = document.createElement("div");
     stageBody.className = "modal-body";
     stageBody.style.cssText =
-      "padding:10px 10px 4px 10px; overflow:visible; max-height:none; height:auto; background-color:#ffffff;";
+      "padding:10px 10px 4px 10px; overflow:visible; max-height:none; height:auto; background-color:#eef2f6;";
 
     var pendingImages = [];
 
-    // 원본 Chart.js <canvas> 픽셀을 고해상도 <img>로 변환하여 복제본 빈 캔버스 현상 원천 차단
+    // 원본 Chart.js <canvas> 픽셀을 캡처 순간 3x 고해상도 <img>로 변환하여 복제본 빈 캔버스 및 저해상도 현상 원천 차단
     function replaceCanvasesWithImages(origRoot, cloneRoot) {
       if (!origRoot || !cloneRoot) return;
       cloneRoot.querySelectorAll(".detail-chart-loading").forEach(function (wrap) {
@@ -7767,12 +7777,24 @@ async function captureBaseModalDetail(btnEl, event) {
         var cloneC = cloneCanvases[i];
         cloneC.removeAttribute("id");
         if (origC.width > 0 && origC.height > 0) {
+          var chartInst = (typeof Chart !== "undefined" && typeof Chart.getChart === "function") ? Chart.getChart(origC) : null;
+          var prevDpr = null;
+          var prevAnim = null;
           try {
+            var cRect = origC.getBoundingClientRect();
+            var cssW = cRect.width > 0 ? cRect.width : (origC.clientWidth || origC.width);
+            var cssH = cRect.height > 0 ? cRect.height : (origC.clientHeight || origC.height);
+
+            if (chartInst && chartInst.options) {
+              prevDpr = chartInst.options.devicePixelRatio;
+              prevAnim = chartInst.options.animation;
+              chartInst.options.devicePixelRatio = Math.max(3, window.devicePixelRatio || 2);
+              chartInst.options.animation = false;
+              chartInst.resize();
+            }
+
             var dataUrl = origC.toDataURL("image/png");
             if (dataUrl && dataUrl !== "data:,") {
-              var cRect = origC.getBoundingClientRect();
-              var cssW = cRect.width > 0 ? cRect.width : (origC.clientWidth || origC.width);
-              var cssH = cRect.height > 0 ? cRect.height : (origC.clientHeight || origC.height);
               var img = document.createElement("img");
               img.src = dataUrl;
               img.style.cssText =
@@ -7791,6 +7813,14 @@ async function captureBaseModalDetail(btnEl, event) {
             }
           } catch (cErr) {
             console.warn("차트 캔버스 복제 경고:", cErr);
+          } finally {
+            if (chartInst && chartInst.options) {
+              try {
+                chartInst.options.devicePixelRatio = prevDpr;
+                chartInst.options.animation = prevAnim;
+                chartInst.resize();
+              } catch (_) {}
+            }
           }
         }
       }
@@ -7852,7 +7882,8 @@ async function captureBaseModalDetail(btnEl, event) {
     });
 
     stageContent.appendChild(stageBody);
-    stageWrap.appendChild(stageContent);
+    stageModalShell.appendChild(stageContent);
+    stageWrap.appendChild(stageModalShell);
     document.body.appendChild(stageWrap);
 
     if (pendingImages.length > 0) {
@@ -7862,10 +7893,10 @@ async function captureBaseModalDetail(btnEl, event) {
     var captureW = Math.max(Math.ceil(stageWrap.offsetWidth), 1);
     var captureH = Math.max(Math.ceil(stageWrap.offsetHeight), 1);
 
-    // 모바일/고해상도 환경 메모리 한계(16MP) 안전 범위 내 스케일 산정
-    var maxCanvasDim = 10000;
+    // 모바일/고해상도 환경 메모리 한계(16MP) 안전 범위 내 고해상도 스케일 산정
+    var maxCanvasDim = 14000;
     var maxCanvasArea = 16000000;
-    var baseScale = 2;
+    var baseScale = Math.min(Math.max(window.devicePixelRatio || 2, 2.5), 3);
     var scaleByDim = Math.min(maxCanvasDim / captureW, maxCanvasDim / captureH);
     var scaleByArea = Math.sqrt(maxCanvasArea / (captureW * captureH));
     var captureScale = Math.max(1, Math.min(baseScale, scaleByDim, scaleByArea));
@@ -7882,7 +7913,7 @@ async function captureBaseModalDetail(btnEl, event) {
       scrollY: 0,
       useCORS: true,
       allowTaint: false,
-      backgroundColor: "#ffffff",
+      backgroundColor: "#eef2f6",
       logging: false,
       ignoreElements: function (el) {
         if (!el) return false;
