@@ -1724,7 +1724,17 @@
   .mf-hourly-actions {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+  }
+  .mf-hourly-actions .tShare {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
   }
   .mf-shortcut-bar {
     display: flex;
@@ -1750,31 +1760,24 @@
   }
   .mf-chart-snap-btn {
     display: inline-flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-width: 62px;
-    padding: 7px 10px;
-    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
     border: none;
     background: #162235;
     color: #ffffff;
-    font-size: 0.78em;
-    font-weight: 700;
-    line-height: 1.15;
+    font-size: 15px;
     cursor: pointer;
-    white-space: nowrap;
     transition: background-color 0.14s ease, transform 0.12s ease;
-  }
-  .mf-chart-snap-btn i {
-    font-size: 1.15em;
   }
   .mf-chart-snap-btn:hover {
     background: #1e293b;
   }
   .mf-chart-snap-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.94);
   }
   #mfSnapshotModal .modal-dialog {
     width: 100%;

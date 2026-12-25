@@ -1218,7 +1218,7 @@ function show_daily_info(){
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Real_Estate' onClick='goScroll(13)'><label class='btn btn-outline-danger' id='label_Real_Estate' for='shortcut_Real_Estate'>#부동산</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Mind' onClick='goScroll(14)'><label class='btn btn-outline-danger' id='label_Mind' for='shortcut_Mind'>#심리지표</label></div>"
   shortcut_html +="</div>"
-  shortcut_html +="<div class='mf-shortcut-snap-side'><button type='button' class='mf-chart-snap-btn' title='차트 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"chart\")'><i class='fa-solid fa-camera'></i><span>스냅샷</span></button></div>"
+  shortcut_html +="<div class='mf-shortcut-snap-side'><button type='button' class='mf-chart-snap-btn' title='차트 스냅샷 저장' aria-label='차트 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"chart\")'><i class='fa-solid fa-camera'></i></button></div>"
   shortcut_html +="</div>"  
   
   $('#shortcut').append(shortcut_html);
