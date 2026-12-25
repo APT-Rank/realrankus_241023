@@ -95,7 +95,7 @@
   <script src="/js/ad_oprank.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="/css/style_common.css?v=20261221_12" rel="stylesheet"/>
-  <link href="/css/style_op.css?v=20261218_5" rel="stylesheet"/>
+  <link href="/css/style_op.css?v=20261226_01" rel="stylesheet"/>
   <link href="/css/slider_op.css" rel="stylesheet"/>
   <link rel="stylesheet" href="/op/op_v2.css?v=20261103_1">
 
@@ -1281,7 +1281,7 @@
       if(stationPoint_1h != 0){
         var stations_1h = aptData.data[index]["1시간거점역이름"]
         stations_1h = stations_1h.replace("[", "").replace("]", "").replace(/\'/g, "")
-        detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_1h + "</div></div><hr style='margin-top: 2px'>";
+        detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_1h + "</div></div><div class='popDivider'></div>";
       }
 
       detailHtml += "<div class='comment2'>가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 구글 대중교통 이동 시간 정보를 사용합니다.</div>"

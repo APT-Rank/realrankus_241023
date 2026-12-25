@@ -967,4 +967,98 @@
     .comment, .stationList{
       font-size: 0.8em;
     }
-  }  
+  }
+
+  /* 2026-12-26: 오피스텔(OP) #exampleModal 단지 상세 모달 리얼랭커스 본 서비스와 톤앤매너 통일 */
+  #exampleModal .modal-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
+    color: #ffffff !important;
+    border-bottom: 0 !important;
+  }
+
+  #exampleModal .modal-header .popupTitle,
+  #exampleModal .modal-header .popupTitle h1,
+  #exampleModal .modal-header .popupTitle span {
+    color: #ffffff !important;
+  }
+
+  #exampleModal .modal-header .popupSubtitle {
+    color: rgba(255, 255, 255, 0.78) !important;
+  }
+
+  #exampleModal .modal-header .btn-close {
+    filter: invert(1) brightness(2);
+    opacity: 0.85;
+  }
+
+  #exampleModal .modal-body {
+    background-color: #eef2f6 !important;
+  }
+
+  #exampleModal .card {
+    box-shadow: none !important;
+    border-radius: 3px !important;
+    border: 1px solid #dce3ec !important;
+  }
+
+  #exampleModal .card > .card-header {
+    background-color: #f7f9fc !important;
+    border-bottom: 1px solid #e4e9f0 !important;
+  }
+
+  #exampleModal .card > .card-header:first-child {
+    border-top-left-radius: 2px !important;
+    border-top-right-radius: 2px !important;
+  }
+
+  #exampleModal .card > .card-body:last-child,
+  #exampleModal .card > .accordion:last-child,
+  #exampleModal .card > .accordion:last-child .accordion-item,
+  #exampleModal .card > .accordion:last-child .accordion-button {
+    border-bottom-left-radius: 2px !important;
+    border-bottom-right-radius: 2px !important;
+  }
+
+  #exampleModal .popDivider {
+    width: 100%;
+    height: 1px;
+    background-color: #e4e9f0;
+    margin: 10px 0 8px 0;
+  }
+
+  #exampleModal .card hr {
+    border: 0 !important;
+    height: 1px !important;
+    background-color: #e4e9f0 !important;
+    opacity: 1 !important;
+  }
+
+  #exampleModal .table-responsive {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #exampleModal .table thead th {
+    background-color: #f7f9fc !important;
+    border-top: 1px solid #dce3ec !important;
+    border-bottom: 1px solid #dce3ec !important;
+  }
+
+  #exampleModal .table tbody td {
+    border-bottom: 1px solid #f1f4f8 !important;
+  }
+
+  #exampleModal #detail_map {
+    border-radius: 2px !important;
+  }
+
+  #exampleModal #rankSimul,
+  #exampleModal .goLink,
+  #exampleModal .goLink_HGNN {
+    box-shadow: none !important;
+    border-radius: 3px !important;
+  }
+
+  #exampleModal .modal-footer {
+    border-top: 1px solid #dce3ec !important;
+  }
