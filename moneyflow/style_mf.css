@@ -1732,9 +1732,20 @@
     min-width: 32px !important;
     padding: 0 !important;
     border-radius: 50% !important;
+    border: none !important;
+    background: #162235 !important;
+    color: #ffffff !important;
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
+    transition: background-color 0.14s ease, transform 0.12s ease;
+  }
+  .mf-hourly-actions .tShare:hover {
+    background: #1e293b !important;
+    color: #ffffff !important;
+  }
+  .mf-hourly-actions .tShare:active {
+    transform: scale(0.94);
   }
   .mf-shortcut-bar {
     display: flex;
