@@ -350,12 +350,16 @@
     }
   }
 
-  /* 2026-12-26: 거래량/리스트 스냅샷 버튼을 우측 하단 플로팅에서 #titleBar 공유하기(#share1) 우측(#share2)으로 이동 */
+  /* 2026-12-26: 거래량/리스트 스냅샷 버튼을 #titleBar 공유하기(#share1) 우측(#share2)에 고정 배치해 확장/수축 시 위치 점프 없이 부드럽게 애니메이션 */
   #share2 {
     position: relative;
+    height: 100%;
   }
   .btn_capture_volume_floating {
-    position: relative;
+    position: absolute;
+    left: 7px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 36px;
     height: 36px;
     border-radius: 18px;
@@ -374,7 +378,7 @@
     outline: none;
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
-    transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
   }
   .btn_capture_volume_floating[style*="display: block"] {
     display: flex !important;
@@ -469,17 +473,13 @@
     text-align: right;
   }
   .btn_capture_volume_floating.is-capturing {
-    position: absolute !important;
-    left: 7px;
-    top: 50%;
-    transform: translateY(-50%) !important;
     width: 178px !important;
-    height: 36px !important;
     background-color: rgba(15, 23, 42, 0.9) !important;
     pointer-events: none !important;
     cursor: default !important;
     z-index: 1060 !important;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+    transform: translateY(-50%) !important;
   }
   .btn_capture_volume_floating.is-capturing .btn_icon_wrap {
     opacity: 0;
@@ -489,14 +489,14 @@
   .btn_capture_volume_floating.is-capturing .btn_progress_wrap {
     opacity: 1;
     pointer-events: auto;
-    transition: opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s;
+    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
   }
   .btn_capture_volume_floating:hover {
-    transform: scale(1.06);
+    transform: translateY(-50%) scale(1.06);
     background-color: rgba(255, 255, 255, 0.16);
   }
   .btn_capture_volume_floating:active {
-    transform: scale(0.94);
+    transform: translateY(-50%) scale(0.94);
     background-color: rgba(255, 255, 255, 0.24);
   }
 
