@@ -350,20 +350,21 @@
     }
   }
 
-  /* 2026-10-27: 거래량 캡처 플로팅 버튼 - 라운드 박스(Pill) 기반 자연스러운 좌우 확장/수축 애니메이션 */
+  /* 2026-12-26: 거래량/리스트 스냅샷 버튼을 우측 하단 플로팅에서 #titleBar 공유하기(#share1) 우측(#share2)으로 이동 */
+  #share2 {
+    position: relative;
+  }
   .btn_capture_volume_floating {
-    position: fixed;
-    right: max(20px, calc(50% - 400px + 20px));
-    bottom: 66px;
-    width: 52px;
-    height: 52px;
-    border-radius: 26px; /* 52px 높이의 절반 고정: 52x52일 땐 원형, 가로 확장 시 양 끝이 반원인 매끄러운 캡슐 (타원 왜곡 방지) */
-    background-color: #E43B46;
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background-color: transparent;
     color: #ffffff;
     display: none;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    box-shadow: none;
     cursor: pointer;
     z-index: 1050;
     overflow: hidden;
@@ -468,11 +469,17 @@
     text-align: right;
   }
   .btn_capture_volume_floating.is-capturing {
+    position: absolute !important;
+    left: 7px;
+    top: 50%;
+    transform: translateY(-50%) !important;
     width: 178px !important;
+    height: 36px !important;
+    background-color: rgba(15, 23, 42, 0.9) !important;
     pointer-events: none !important;
     cursor: default !important;
-    transform: none !important;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.26) !important;
+    z-index: 1060 !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28) !important;
   }
   .btn_capture_volume_floating.is-capturing .btn_icon_wrap {
     opacity: 0;
@@ -485,14 +492,12 @@
     transition: opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s;
   }
   .btn_capture_volume_floating:hover {
-    transform: scale(1.05);
-    background-color: #d32f3a;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    transform: scale(1.06);
+    background-color: rgba(255, 255, 255, 0.16);
   }
   .btn_capture_volume_floating:active {
-    transform: scale(0.95);
-    background-color: #b91c1c;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transform: scale(0.94);
+    background-color: rgba(255, 255, 255, 0.24);
   }
 
   /* 2026-10-22: 초기 레이아웃 시프트(CLS) 방지 및 스켈레톤 UI & 페이드인 전환 스타일 추가 */
@@ -599,8 +604,23 @@
       <div id="titleBar">
         <!--검색 버튼 표시-->
         <div id='share1' style='display:flex;align-items:center;justify-content:center;'></div>
-        <!--재정렬 버튼 표시-->
-        <div id="share2" style='display:flex;align-items:center;justify-content:center;'></div>
+        <!--공유하기 우측 스냅샷 버튼 표시-->
+        <div id="share2" style='display:flex;align-items:center;justify-content:center;'>
+          <button type="button" id="btn_capture_volume_floating" class="btn_capture_volume_floating" title="거래량 2열 캡처" onClick="captureVolumeList2Col(this)">
+            <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
+            <span class="btn_progress_wrap">
+              <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+              <span class="volume-capture-status">이미지 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
+            </span>
+          </button>
+          <button type="button" id="btn_capture_filter_floating" class="btn_capture_volume_floating" title="리스트 캡처" onClick="captureFilterList(this)">
+            <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
+            <span class="btn_progress_wrap">
+              <div class="spinner-border spinner-border-sm text-white" role="status"></div>
+              <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
+            </span>
+          </button>
+        </div>
         <!--타이틀 표시-->
         <div id="title" onClick='scrollUp()'><img src="./apt-rank_price_blank.png" height="34px" /></div>
         <!-- <div id="title" onClick='sendTo()'>리얼랭커스</div> -->
@@ -807,24 +827,6 @@
           <div id="clostText_floating">검색닫기</div>
         </div>
       </div>
-
-      <!-- 2026-10-27: 거래량 리스트 2열 캡처 플로팅 카메라 버튼 (라운드 박스 / 캡슐 애니메이션) -->
-      <button type="button" id="btn_capture_volume_floating" class="btn_capture_volume_floating" title="거래량 2열 캡처" onClick="captureVolumeList2Col(this)">
-        <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
-        <span class="btn_progress_wrap">
-          <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-          <span class="volume-capture-status">이미지 생성 중 (<span class="volume-capture-pct">0%</span>)</span>
-        </span>
-      </button>
-
-      <!-- 2026-11-04: 신고가/상승/하락/신저가 리스트 캡처 플로팅 카메라 버튼 -->
-      <button type="button" id="btn_capture_filter_floating" class="btn_capture_volume_floating" title="리스트 캡처" onClick="captureFilterList(this)">
-        <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
-        <span class="btn_progress_wrap">
-          <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-          <span class="volume-capture-status">이미지 저장 중 (<span class="volume-capture-pct">0%</span>)</span>
-        </span>
-      </button>
     </div>
   </div>
 
@@ -1117,7 +1119,7 @@
     // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼(#share1) + 우측 빈 div(#share2)로 중앙 로고 정렬 유지
     share1Html = "<div class='tShare rr-share-btn rr-share-icon-only' style='position:relative;top:0px;color:#ffffff;' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
     $('#share1').html(share1Html).show();
-    $('#share2').html("<div></div>").show();
+    $('#share2').show();
 
     if (checkMobile() == "ios") { blank_height = "3em" }
     else { blank_height = "3em" }
