@@ -7867,7 +7867,10 @@ async function captureBaseModalDetail(btnEl, event) {
             useCORS: true,
             allowTaint: false,
             backgroundColor: "#f1f5f9",
-            logging: false
+            logging: false,
+            ignoreElements: function (el) {
+              return !!(el && el.parentElement === liveRadarHalf && el.id !== "dual_radar_map");
+            }
           });
           var rightCanvas = await html2canvas(liveFlyHalf, {
             scale: dualScale,
@@ -7876,7 +7879,10 @@ async function captureBaseModalDetail(btnEl, event) {
             useCORS: true,
             allowTaint: false,
             backgroundColor: "#e5ddd0",
-            logging: false
+            logging: false,
+            ignoreElements: function (el) {
+              return !!(el && el.parentElement === liveFlyHalf && el.id !== "dual_fly_preview_img");
+            }
           });
 
           if (leftCanvas && rightCanvas && leftCanvas.width > 0 && rightCanvas.width > 0) {
@@ -7923,19 +7929,18 @@ async function captureBaseModalDetail(btnEl, event) {
 
             var dualDataUrl = compCanvas.toDataURL("image/png");
             if (dualDataUrl && dualDataUrl !== "data:,") {
-              var dualWrapCard = liveDualMapCard.cloneNode(true);
-              dualWrapCard.removeAttribute("id");
-              var clonedSplitBox = dualWrapCard.querySelector("#dual_map_split_box");
-              if (clonedSplitBox) {
-                var dualImg = document.createElement("img");
-                dualImg.src = dualDataUrl;
-                dualImg.style.cssText = "display:block; width:100%; height:" + splitH + "px; object-fit:cover;";
-                clonedSplitBox.parentNode.replaceChild(dualImg, clonedSplitBox);
-                pendingImages.push(new Promise(function (res) {
-                  if (dualImg.complete) res();
-                  else { dualImg.onload = res; dualImg.onerror = res; }
-                }));
-              }
+              // 2026-12-26: 스냅샷에서는 리얼레이더맵/리얼Fly맵 뱃지 및 하단 설명 텍스트 제외하고 순수 지도/3D 이미지만 깔끔하게 포함
+              var dualWrapCard = document.createElement("div");
+              dualWrapCard.className = "card";
+              dualWrapCard.style.cssText = "overflow:hidden; padding:0;";
+              var dualImg = document.createElement("img");
+              dualImg.src = dualDataUrl;
+              dualImg.style.cssText = "display:block; width:100%; height:" + splitH + "px; object-fit:cover;";
+              dualWrapCard.appendChild(dualImg);
+              pendingImages.push(new Promise(function (res) {
+                if (dualImg.complete) res();
+                else { dualImg.onload = res; dualImg.onerror = res; }
+              }));
               stageBody.appendChild(dualWrapCard);
             }
           }

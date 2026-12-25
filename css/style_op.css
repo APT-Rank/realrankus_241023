@@ -1085,3 +1085,24 @@
   #exampleModal #footer > .modal-footer.is-detail-footer > .footerIconBtn {
     flex: 0 0 36px !important;
   }
+
+  /* 2026-12-26: OP 모달 스냅샷 버튼 남색 계열 컬러 적용 */
+  #exampleModal .base-modal-capture-btn {
+    background-color: #eef2f8 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 2px rgba(30, 41, 59, 0.08) !important;
+  }
+
+  #exampleModal .base-modal-capture-btn:hover {
+    background-color: #e2e8f0 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+    box-shadow: 0 3px 8px rgba(30, 41, 59, 0.14) !important;
+  }
+
+  #exampleModal .base-modal-capture-btn:active {
+    background-color: #1e293b !important;
+    border-color: #1e293b !important;
+    color: #ffffff !important;
+  }

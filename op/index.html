@@ -96,7 +96,7 @@
   <script src="/js/ad_oprank.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="/css/style_common.css?v=20261221_12" rel="stylesheet"/>
-  <link href="/css/style_op.css?v=20261226_03" rel="stylesheet"/>
+  <link href="/css/style_op.css?v=20261226_04" rel="stylesheet"/>
   <link href="/css/slider_op.css" rel="stylesheet"/>
   <link rel="stylesheet" href="/op/op_v2.css?v=20261103_1">
 
@@ -454,12 +454,13 @@
   var regionSelection = false;
 
   // 2026-10-26: Keep OP notice dismissal separate from RealRankus on the shared host.
+  var OP_NOTICE_VERSION = '202612';
   function hasDismissedOpNotice(){
     var opNoticeVersion = $.cookie('popCookie_op');
-    if(opNoticeVersion == '202609') return true;
+    if(opNoticeVersion == OP_NOTICE_VERSION) return true;
     // Migrate the previous shared OP cookie once, without mistaking RealRankus' cookie for it.
-    if(opNoticeVersion == undefined && $.cookie('popCookie') == '202609'){
-      $.cookie('popCookie_op', '202609', { expires: 45, path: '/' });
+    if(opNoticeVersion == undefined && $.cookie('popCookie') == OP_NOTICE_VERSION){
+      $.cookie('popCookie_op', OP_NOTICE_VERSION, { expires: 45, path: '/' });
       return true;
     }
     return false;
@@ -1588,7 +1589,7 @@
       footerHtml += "<div><button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버 부동산 보기</button></div>";
     }
     footerHtml += "<div class='footerIconBtn is-neutral tShare' title='공유하기' onClick='share(shareTitle, shareText, shareURL)'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>";
-    footerHtml += "<div class='footerIconBtn tShare base-modal-capture-btn' title='오피스텔 분석 이미지 저장' onClick='captureServiceModalDetail(this, event, { modalId: \"exampleModal\", serviceLabel: \"리얼랭커스 OP\", filePrefix: \"리얼랭커스OP\", headerSubLabel: \"오피스텔 입지 분석\", includeMap: true })'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg></div>";
+    footerHtml += "<div class='footerIconBtn tShare base-modal-capture-btn' title='오피스텔 분석 이미지 저장' onClick='captureServiceModalDetail(this, event, { modalId: \"exampleModal\", serviceLabel: \"오피스텔랭크\", domainLabel: \"realrankus.com/op\", filePrefix: \"오피스텔랭크\", headerSubLabel: \"오피스텔 입지 분석\", includeMap: true })'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg></div>";
     footerHtml += "</div>";
 
     $('#exampleModalLabel').html(titleHtml);
@@ -2128,15 +2129,12 @@
 
     $('#flexCheckDefault').change(function(){
       if($(this).is(':checked')){
-        //console.log("CHECKED!!")
-        // 수정일: 2026-10-26 — OP 공지 확인 상태를 전용 쿠키에 45일간 저장합니다.
-        $.cookie('popCookie_op', '202612', { expires: 45, path: '/' });
-        //console.log($.cookie('popCookie'))
+        // 수정일: 2026-12-26 — OP 공지 확인 상태를 OP_NOTICE_VERSION 기준으로 45일간 저장합니다.
+        $.cookie('popCookie_op', OP_NOTICE_VERSION, { expires: 45, path: '/' });
       }
       else{
-        //console.log("UN-CHECKED!!")
-        $.removeCookie('popCookie_op', null, { path: '/' });
-        if($.cookie('popCookie') == '202612') $.removeCookie('popCookie', null, { path: '/' });
+        $.removeCookie('popCookie_op', { path: '/' });
+        if($.cookie('popCookie') == OP_NOTICE_VERSION) $.removeCookie('popCookie', { path: '/' });
       }
     })
 
