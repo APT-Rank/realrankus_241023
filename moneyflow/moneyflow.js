@@ -1200,7 +1200,7 @@ var menu_current_position = []
 
 function show_daily_info(){
   sanitizeHourlyMarket();
-  shortcut_html = ""  
+  shortcut_html = "<div class='mf-shortcut-bar'>"
   shortcut_html += "<div id='shortcut_menu_pro'>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Money_Flow' onClick='goScroll(0)' checked><label class='btn btn-outline-danger' id='label_Money_Flow' for='shortcut_Money_Flow'>#MoneyFlow</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_KO_Stock' onClick='goScroll(1)'><label class='btn btn-outline-danger' id='label_KO_Stock' for='shortcut_KO_Stock'>#국내 증시</label></div>"
@@ -1217,7 +1217,8 @@ function show_daily_info(){
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Income' onClick='goScroll(12)'><label class='btn btn-outline-danger' id='label_Income' for='shortcut_Income'>#소득</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Real_Estate' onClick='goScroll(13)'><label class='btn btn-outline-danger' id='label_Real_Estate' for='shortcut_Real_Estate'>#부동산</label></div>"
     shortcut_html +="<div><input type='radio' class='btnRadioMenu' name='shortcut_menu_list' autocomplete='off' id='shortcut_Mind' onClick='goScroll(14)'><label class='btn btn-outline-danger' id='label_Mind' for='shortcut_Mind'>#심리지표</label></div>"
-    shortcut_html +="<div class='mf-chart-snap-slot'><button type='button' class='mf-chart-snap-btn' title='차트 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"chart\")'><i class='fa-solid fa-camera'></i> 스냅샷</button></div>"
+  shortcut_html +="</div>"
+  shortcut_html +="<div class='mf-shortcut-snap-side'><button type='button' class='mf-chart-snap-btn' title='차트 스냅샷 저장' onClick='openMoneyflowSnapshotModalPC(\"chart\")'><i class='fa-solid fa-camera'></i><span>스냅샷</span></button></div>"
   shortcut_html +="</div>"  
   
   $('#shortcut').append(shortcut_html);
