@@ -1870,17 +1870,18 @@ async function captureSelectedMoneyflowSnapshots() {
 
     setMfSnapSubmitProgress("이미지 합성 중...");
 
-    // 개별 캡처 캔버스 세로 합성 + 하단 워터마크 바
+    // 개별 캡처 캔버스 세로 합성 + 최상단 MoneyFlow 타이틀바 + 하단 워터마크 바
     var maxW = 0;
     for (var p = 0; p < partCanvases.length; p++) {
       if (partCanvases[p].width > maxW) maxW = partCanvases[p].width;
     }
+    var headerH = Math.round(42 * captureScale);
     var padX = Math.round(12 * captureScale);
     var padTop = Math.round(12 * captureScale);
     var gapY = Math.round(10 * captureScale);
     var footerH = Math.round(28 * captureScale);
 
-    var totalH = padTop;
+    var totalH = headerH + padTop;
     for (var q = 0; q < partCanvases.length; q++) {
       totalH += partCanvases[q].height + (q < partCanvases.length - 1 ? gapY : 0);
     }
@@ -1895,7 +1896,17 @@ async function captureSelectedMoneyflowSnapshots() {
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
 
-    var curY = padTop;
+    // 최상단 네이비 MoneyFlow 헤더 바
+    ctx.fillStyle = "#162235";
+    ctx.fillRect(0, 0, finalCanvas.width, headerH);
+    var hdrFontPx = Math.round(18 * captureScale);
+    ctx.font = "700 " + hdrFontPx + "px 'Roboto', 'Noto Sans KR', sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("MoneyFlow", Math.round(finalCanvas.width / 2), Math.round(headerH / 2));
+
+    var curY = headerH + padTop;
     for (var r = 0; r < partCanvases.length; r++) {
       var pc = partCanvases[r];
       var dx = padX + Math.round((maxW - pc.width) / 2);
