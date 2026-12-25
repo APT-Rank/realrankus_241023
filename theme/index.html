@@ -76,7 +76,8 @@
   <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
   <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js" integrity="sha256-VazP97ZCwtekAsvgPBSUwPFKdrwD3unUfSGVYrahUqU=" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.min.js"  crossorigin="anonymous"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+  <script defer src="../js/modal_snapshot_capture.js?v=20261226_01"></script>
   <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>  
   <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>  
   <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
@@ -3774,6 +3775,7 @@
       footerHtml += "<button type='button' class='goLink' onclick='openNaver(\"" + searchCode + "\")'>네이버부동산</button></div>"
     }
     footerHtml += "<div class='toShare rr-pill-right rr-share-btn' onClick='if(window.RRThemePro && typeof RRThemePro.shareComplexShortUrl===\"function\"){RRThemePro.shareComplexShortUrl(" + index + ", this);}else{share(shareTitle, shareText, shareURL);}' title='단지 공유' aria-label='단지 공유'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
+    footerHtml += "<div class='footerIconBtn tShare base-modal-capture-btn' title='단지 테마 분석 이미지 저장' aria-label='단지 테마 분석 이미지 저장' onClick='captureServiceModalDetail(this, event, { modalId: \"exampleModal\", serviceLabel: \"리얼랭커스 테마검색\", filePrefix: \"리얼랭커스Theme\", headerSubLabel: \"테마 단지 분석\" })'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/><circle cx='12' cy='13' r='4'/></svg></div>"
     footerHtml += "</div>"
 
     //shareURL = "https://www.realrankus.com/theme" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&theme=" + selectedTheme + "&complex=" + index
