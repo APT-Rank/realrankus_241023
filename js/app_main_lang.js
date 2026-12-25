@@ -7847,6 +7847,46 @@ async function captureBaseModalDetail(btnEl, event) {
       }
     }
 
+    // 3-b. 리얼레이더맵 / 리얼Fly맵 좌우 분할 카드(#dualMapTestCard) 고해상도(3x) 캡처 포함
+    var liveDualMapCard = aptDetailEl.querySelector("#dualMapTestCard");
+    if (liveDualMapCard) {
+      var dualRect = liveDualMapCard.getBoundingClientRect();
+      var dualW = Math.round(dualRect.width || liveDualMapCard.clientWidth || 0);
+      var dualH = Math.round(dualRect.height || liveDualMapCard.clientHeight || 0);
+      if (dualW >= 40 && dualH >= 40) {
+        try {
+          var dualCanvas = await html2canvas(liveDualMapCard, {
+            scale: Math.max(3, window.devicePixelRatio || 2),
+            width: dualW,
+            height: dualH,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: "#ffffff",
+            logging: false
+          });
+          if (dualCanvas && dualCanvas.width > 0 && dualCanvas.height > 0) {
+            var dualDataUrl = dualCanvas.toDataURL("image/png");
+            if (dualDataUrl && dualDataUrl !== "data:,") {
+              var dualWrapCard = document.createElement("div");
+              dualWrapCard.className = "card";
+              dualWrapCard.style.cssText = "overflow:hidden; padding:0;";
+              var dualImg = document.createElement("img");
+              dualImg.src = dualDataUrl;
+              dualImg.style.cssText = "display:block; width:100%; height:" + dualH + "px; object-fit:cover;";
+              dualWrapCard.appendChild(dualImg);
+              stageBody.appendChild(dualWrapCard);
+              pendingImages.push(new Promise(function (res) {
+                if (dualImg.complete) res();
+                else { dualImg.onload = res; dualImg.onerror = res; }
+              }));
+            }
+          }
+        } catch (dualErr) {
+          console.warn("리얼레이더맵/리얼Fly맵 카드 캡처 경고:", dualErr);
+        }
+      }
+    }
+
     // 4. 입지 평가 카드 복제 (#aptDetail > div:nth-child(5) ~ div:nth-child(8): 주거, 교통, 인프라, 교육)
     var evalCards = Array.prototype.slice.call(
       aptDetailEl.querySelectorAll(':scope > [data-capture-card="eval"]')

@@ -1062,3 +1062,26 @@
   #exampleModal .modal-footer {
     border-top: 1px solid #dce3ec !important;
   }
+
+  /* 2026-12-26: OP #exampleModal 하단 좌측 버튼 + 우측 공유/스냅샷 버튼 균일 간격(8px) 정렬 */
+  #exampleModal #footer > .modal-footer {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  #exampleModal #footer > .modal-footer > * {
+    margin: 0 !important;
+  }
+
+  #exampleModal #footer > .modal-footer > :first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  #exampleModal #footer > .modal-footer > .footerIconBtn {
+    flex: 0 0 36px !important;
+  }

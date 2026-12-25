@@ -74,6 +74,7 @@
     opts = opts || {};
     var modalId = opts.modalId || "baseModal";
     var serviceLabel = opts.serviceLabel || "리얼랭커스";
+    var domainLabel = opts.domainLabel || "realrankus.com";
     var filePrefix = opts.filePrefix || "리얼랭커스";
     var headerSubLabel = opts.headerSubLabel || "단지 상세 분석";
     var includeMap = opts.includeMap !== false;
@@ -146,8 +147,8 @@
       clonedBody.style.cssText =
         "padding:10px 10px 6px 10px; overflow:visible; max-height:none; height:auto; background-color:#eef2f6;";
 
-      // 캡처 제외 요소 제거 (가격예측 배너, html2canvas-ignore)
-      clonedBody.querySelectorAll('[data-html2canvas-ignore="true"], .baseModalPredTopBanner').forEach(function (el) {
+      // 캡처 제외 요소 제거 (가격예측 배너, 테마 퀵액션 버튼, html2canvas-ignore)
+      clonedBody.querySelectorAll('[data-html2canvas-ignore="true"], .baseModalPredTopBanner, .modalQuickActions').forEach(function (el) {
         el.remove();
       });
 
@@ -361,7 +362,7 @@
       var fontDomain = (11 * realScale) + "px " + fontFamily;
 
       ctx.font = fontDomain;
-      var domainWidth = ctx.measureText("realrankus.com").width;
+      var domainWidth = ctx.measureText(domainLabel).width;
       ctx.font = fontSep;
       var sepWidth = ctx.measureText("|").width;
       ctx.font = fontBrand;
@@ -381,7 +382,7 @@
 
       ctx.font = fontDomain;
       ctx.fillStyle = "#64748b";
-      ctx.fillText("realrankus.com", rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
+      ctx.fillText(domainLabel, rightStartX + brandWidth + 4 * realScale + sepWidth + 4 * realScale, textY);
 
       var titleEl = liveHeader.querySelector(".popupTitle h1") || liveHeader.querySelector(".popupTitle");
       var rawAptName = (titleEl && titleEl.textContent) ? titleEl.textContent : "단지";
