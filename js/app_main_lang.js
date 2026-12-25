@@ -3633,7 +3633,7 @@ function showDetail(index, forceMapCenter) {
         stations_1h = stations_1h = aptData.data[index]["Key_stations_1h"];
       }
       stations_1h = stations_1h.replace("[", "").replace("]", "").replace(/\'/g, "");
-      detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_1h}</div></div><hr style='margin-top: 2px'>`;
+      detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_1h}</div></div><div class='popDivider'></div>`;
     }
 
     if (Number(selectedMonth) < 202411) {
