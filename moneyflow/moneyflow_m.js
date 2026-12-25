@@ -1601,6 +1601,51 @@ var MF_SNAPSHOT_CHART_ITEMS_M = [
 
 var isMfSnapshotting_m = false;
 var currentMfSnapMode_m = "hourly";
+var mfSnapHistoryPushed_m = false;
+var mfSnapClosingByPop_m = false;
+var mfSnapIgnoreNextPop_m = false;
+var mfSnapEventsBound_m = false;
+
+function bindMfSnapshotHistoryEvents() {
+  if (mfSnapEventsBound_m) return;
+  mfSnapEventsBound_m = true;
+
+  window.addEventListener("popstate", function (ev) {
+    if (mfSnapIgnoreNextPop_m) {
+      mfSnapIgnoreNextPop_m = false;
+      return;
+    }
+    var modalEl = document.getElementById("mfSnapshotModal");
+    if (modalEl && modalEl.classList.contains("show")) {
+      mfSnapHistoryPushed_m = false;
+      mfSnapClosingByPop_m = true;
+      $("#mfSnapshotModal").modal("hide");
+      mfSnapClosingByPop_m = false;
+      if (ev && typeof ev.stopImmediatePropagation === "function") {
+        ev.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  $(document).on("hidden.bs.modal", "#mfSnapshotModal", function () {
+    if (!mfSnapClosingByPop_m && mfSnapHistoryPushed_m) {
+      mfSnapHistoryPushed_m = false;
+      mfSnapIgnoreNextPop_m = true;
+      try {
+        window.history.back();
+      } catch (_) {
+        mfSnapIgnoreNextPop_m = false;
+      }
+    }
+  });
+}
+
+function setMfSnapSubmitProgress(text) {
+  var $submitBtn = $("#mfSnapSubmitBtn");
+  if (!$submitBtn.length) return;
+  $submitBtn.addClass("is-capturing");
+  $submitBtn.html("<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span><span>" + text + "</span>");
+}
 
 function updateMfSnapshotSelectionUI() {
   var $checks = $("#mfSnapshotBody .mf-snap-chk");
@@ -1618,7 +1663,8 @@ function updateMfSnapshotSelectionUI() {
   }
 
   var $submitBtn = $("#mfSnapSubmitBtn");
-  if ($submitBtn.length) {
+  if ($submitBtn.length && !isMfSnapshotting_m) {
+    $submitBtn.removeClass("is-capturing");
     $submitBtn.prop("disabled", checkedCount === 0);
     $submitBtn.text(checkedCount > 0 ? ("선택한 " + checkedCount + "개 스냅샷 저장") : "저장할 항목을 선택하세요");
   }
@@ -1635,6 +1681,8 @@ function openMoneyflowSnapshotModal() {
   var bodyEl = document.getElementById("mfSnapshotBody");
   var titleEl = document.getElementById("mfSnapshotModalLabel");
   if (!bodyEl) return;
+
+  bindMfSnapshotHistoryEvents();
 
   var isChartTab = $('#menu_select_chart').is(':checked');
 
@@ -1675,8 +1723,8 @@ function openMoneyflowSnapshotModal() {
   for (var i = 0; i < items.length; i++) {
     var item = items[i];
     var val = isChartTab ? item.id : String(item.idx);
-    // 오늘의 지수: 전체 기본 체크 / 차트: 현재 ScrollSpy 활성 항목 기본 체크
-    var defaultChecked = isChartTab ? (i === activeSpyIdx) : true;
+    // 오늘의 지수: 국내 증시(0) ~ 통화/외환(8) 기본 체크 / 차트: 현재 ScrollSpy 활성 항목 기본 체크
+    var defaultChecked = isChartTab ? (i === activeSpyIdx) : (i <= 8);
     html += "<label class='mf-snap-chk-card" + (defaultChecked ? " is-checked" : "") + "'>";
     html +=   "<input type='checkbox' class='mf-snap-chk' value='" + val + "' data-label='" + item.label + "' " + (defaultChecked ? "checked" : "") + " onChange='updateMfSnapshotSelectionUI()' />";
     html +=   "<span class='mf-snap-chk-box' aria-hidden='true'><i class='fa-solid fa-check'></i></span>";
@@ -1685,16 +1733,18 @@ function openMoneyflowSnapshotModal() {
   }
   html += "</div>";
 
-  html += "<div id='mfSnapStatusBar' class='mf-snap-status' style='display:none;'><span class='spinner-border spinner-border-sm' role='status'></span><span id='mfSnapStatusText'>스냅샷 이미지를 생성 중입니다...</span></div>";
   html += "<button type='button' id='mfSnapSubmitBtn' class='mf-snap-submit-btn' onClick='captureSelectedMoneyflowSnapshots()'>스냅샷 저장</button>";
 
   bodyEl.innerHTML = html;
   updateMfSnapshotSelectionUI();
 
-  if (typeof openModal === "function") {
-    openModal("mfSnapshotModal");
-  } else {
-    $("#mfSnapshotModal").modal("show");
+  $("#mfSnapshotModal").modal("show");
+  if (!mfSnapHistoryPushed_m && window.history && typeof window.history.pushState === "function") {
+    try {
+      var basePath = (window.location.pathname || "") + (window.location.search || "");
+      window.history.pushState({ mfSnapshotModal: true }, "", basePath + "#mfSnapshotModal");
+      mfSnapHistoryPushed_m = true;
+    } catch (_) {}
   }
 }
 
@@ -1719,20 +1769,22 @@ async function captureSelectedMoneyflowSnapshots() {
   }
 
   isMfSnapshotting_m = true;
-  var $statusBar = $("#mfSnapStatusBar");
-  var $statusText = $("#mfSnapStatusText");
   var $controls = $("#mfSnapshotBody input, #mfSnapshotBody button");
   $controls.prop("disabled", true);
-  $statusBar.show();
+  setMfSnapSubmitProgress("스냅샷 준비 중...");
 
   try {
     var mode = currentMfSnapMode_m;
 
     if (mode === "chart") {
       if (typeof chartDataLoaded !== "undefined" && !chartDataLoaded && typeof loadChartDataInBackground === "function") {
-        $statusText.text("차트 데이터를 불러오는 중입니다...");
+        setMfSnapSubmitProgress("차트 데이터 불러오는 중...");
         await loadChartDataInBackground();
       }
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
     }
 
     // 선택된 DOM 요소 수집
@@ -1764,8 +1816,8 @@ async function captureSelectedMoneyflowSnapshots() {
     var partCanvases = [];
 
     for (var k = 0; k < targetEls.length; k++) {
-      $statusText.text(targetEls[k].label + " 캡처 중 (" + (k + 1) + "/" + targetEls.length + ")");
-      await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 30); }); });
+      setMfSnapSubmitProgress(targetEls[k].label + " 캡처 중 (" + (k + 1) + "/" + targetEls.length + ")");
+      await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 80); }); });
 
       var partCanvas = await html2canvas(targetEls[k].el, {
         scale: captureScale,
@@ -1773,8 +1825,32 @@ async function captureSelectedMoneyflowSnapshots() {
         allowTaint: false,
         backgroundColor: "#f1f5f9",
         logging: false,
+        ignoreElements: function (el) {
+          if (!el) return false;
+          if (el.id === "mfSnapshotModal") return true;
+          if (el.classList && el.classList.contains("modal-backdrop")) return true;
+          return false;
+        },
         onclone: function (clonedDoc, clonedEl) {
+          // 모달 백드롭/오버레이 완전 제거 및 불투명도 100%(투명도 0%) 강제 고정
+          var overlays = clonedDoc.querySelectorAll(".modal-backdrop, #mfSnapshotModal");
+          overlays.forEach(function (node) { node.style.display = "none"; });
+
           clonedEl.style.setProperty("margin", "0", "important");
+          clonedEl.style.setProperty("opacity", "1", "important");
+          clonedEl.style.setProperty("filter", "none", "important");
+          clonedEl.style.setProperty("animation", "none", "important");
+          clonedEl.style.setProperty("transition", "none", "important");
+
+          var allNodes = clonedEl.querySelectorAll("*");
+          for (var n = 0; n < allNodes.length; n++) {
+            var node = allNodes[n];
+            var cs = clonedDoc.defaultView ? clonedDoc.defaultView.getComputedStyle(node) : null;
+            if (cs && cs.display === "none") continue;
+            node.style.setProperty("opacity", "1", "important");
+            node.style.setProperty("animation", "none", "important");
+            node.style.setProperty("transition", "none", "important");
+          }
         }
       });
       if (partCanvas && partCanvas.width > 0 && partCanvas.height > 0) {
@@ -1786,7 +1862,7 @@ async function captureSelectedMoneyflowSnapshots() {
       throw new Error("캡처된 이미지가 없습니다.");
     }
 
-    $statusText.text("최종 스냅샷 이미지를 합성 중입니다...");
+    setMfSnapSubmitProgress("이미지 합성 중...");
 
     // 개별 캡처 캔버스 세로 합성 + 하단 워터마크 바
     var maxW = 0;
@@ -1808,6 +1884,7 @@ async function captureSelectedMoneyflowSnapshots() {
     finalCanvas.width = maxW + padX * 2;
     finalCanvas.height = totalH;
     var ctx = finalCanvas.getContext("2d");
+    ctx.globalAlpha = 1;
 
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
@@ -1876,9 +1953,8 @@ async function captureSelectedMoneyflowSnapshots() {
       alert("스냅샷 저장 중 오류가 발생했습니다.");
     }
   } finally {
+    isMfSnapshotting_m = false;
     $controls.prop("disabled", false);
     updateMfSnapshotSelectionUI();
-    $statusBar.hide();
-    isMfSnapshotting_m = false;
   }
 }
