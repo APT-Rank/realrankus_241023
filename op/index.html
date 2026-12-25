@@ -96,7 +96,7 @@
   <script src="/js/ad_oprank.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="/css/style_common.css?v=20261221_12" rel="stylesheet"/>
-  <link href="/css/style_op.css?v=20261226_02" rel="stylesheet"/>
+  <link href="/css/style_op.css?v=20261226_03" rel="stylesheet"/>
   <link href="/css/slider_op.css" rel="stylesheet"/>
   <link rel="stylesheet" href="/op/op_v2.css?v=20261103_1">
 
@@ -1547,7 +1547,7 @@
     detailHtml += "</div></div></div>"
 
     //Footer에 네이버 부동산 버튼
-    footerHtml += "<div class='modal-footer'>"
+    footerHtml += "<div class='modal-footer is-detail-footer'>"
     //footerHtml += "<div></div>"
     shareTitle = "[리얼랭커스]\n"
     shareTitle += selectedMonth.substr(0, 4) + "년 " + Number(selectedMonth.substr(4, 2)).toString() + "월 오피스텔 입지 데이터\n"
@@ -1972,7 +1972,7 @@
     shareText += "\n\n"
     shareURL = "https://www.realrankus.com/op/" + "?reg=" + selectedRegion +"&sub=" + selectedSubRegion + "&mon=" + selectedMonth
 
-    footerHtml += "<div class='modal-footer'>"
+    footerHtml += "<div class='modal-footer is-detail-footer'>"
     //footerHtml += "<div></div>"
 
     footerHtml += "<div><button type='button' class='goApt' data-dismiss='modal' onClick='show_apt(selectedMonth, linked, regionValue)'>" + shortName + " 오피스텔 보기</button></div>"

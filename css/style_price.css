@@ -1754,8 +1754,8 @@
     border-top: 1px solid #dce3ec !important;
   }
 
-  /* 2026-12-26: Price #baseModal 하단 좌측 버튼 + 우측 공유/스냅샷 버튼 균일 간격(8px) 정렬 */
-  #baseModal #footer > .modal-footer {
+  /* 2026-12-26: Price #baseModal 단지 상세 하단에만 균일 flex 정렬 적용 (공지/안내 모달 grid 보호) */
+  #baseModal #footer > .modal-footer.is-detail-footer {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
@@ -1764,16 +1764,16 @@
     padding: 10px 12px !important;
   }
 
-  #baseModal #footer > .modal-footer > * {
+  #baseModal #footer > .modal-footer.is-detail-footer > * {
     margin: 0 !important;
   }
 
-  #baseModal #footer > .modal-footer > :first-child {
+  #baseModal #footer > .modal-footer.is-detail-footer > :first-child {
     flex: 1 1 auto !important;
     min-width: 0 !important;
   }
 
-  #baseModal #footer > .modal-footer > .toShare,
-  #baseModal #footer > .modal-footer > .base-modal-capture-btn {
+  #baseModal #footer > .modal-footer.is-detail-footer > .toShare,
+  #baseModal #footer > .modal-footer.is-detail-footer > .base-modal-capture-btn {
     flex: 0 0 36px !important;
   }
