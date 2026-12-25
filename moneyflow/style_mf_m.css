@@ -1958,95 +1958,102 @@
   flex-direction: column;
   gap: 10px;
 }
+.mf-snap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .mf-snap-desc {
   font-size: 12.5px;
   font-weight: 600;
   color: #475569;
 }
-.mf-snap-hourly-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 11px 13px;
-  border-radius: 10px;
+.mf-snap-select-all {
+  padding: 4px 10px;
+  border-radius: 999px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
-}
-.mf-snap-hourly-btn.is-current {
-  border-color: #d12145;
-  background: #fff5f6;
-}
-.mf-snap-hourly-btn:active {
-  transform: scale(0.985);
-}
-.mf-snap-hourly-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.mf-snap-hourly-left i {
-  color: #d12145;
-}
-.mf-snap-hourly-tag {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-  background: #f1f5f9;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-.mf-snap-hourly-btn.is-current .mf-snap-hourly-tag {
-  color: #d12145;
-  background: #ffe4e8;
-}
-.mf-snap-group-label {
+  color: #334155;
   font-size: 11.5px;
   font-weight: 700;
-  color: #64748b;
-  margin-top: 2px;
+  cursor: pointer;
 }
-.mf-snap-grid {
+.mf-snap-select-all:active {
+  background: #f1f5f9;
+}
+.mf-snap-chk-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
-.mf-snap-item {
-  padding: 10px 6px;
+.mf-snap-chk-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
   border-radius: 9px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #1e293b;
-  font-size: 12.2px;
+  color: #334155;
+  font-size: 12.5px;
   font-weight: 700;
-  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.mf-snap-chk-card .mf-snap-chk {
+  display: none;
+}
+.mf-snap-chk-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.mf-snap-chk-card.is-checked {
+  border-color: #d12145;
+  background: #fff5f6;
+  color: #0f172a;
+}
+.mf-snap-chk-card.is-checked .mf-snap-chk-box {
+  border-color: #d12145;
+  background: #d12145;
+  color: #ffffff;
+}
+.mf-snap-chk-text {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
-.mf-snap-item.is-current {
-  border-color: #d12145;
-  background: #fff5f6;
-  color: #d12145;
-}
-.mf-snap-item.is-loading {
-  border-color: #0f172a;
-  background: #0f172a;
+.mf-snap-submit-btn {
+  width: 100%;
+  margin-top: 2px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #d12145;
   color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: opacity 0.14s ease, transform 0.12s ease;
 }
-.mf-snap-item:active {
-  transform: scale(0.96);
+.mf-snap-submit-btn:active {
+  transform: scale(0.985);
 }
-.mf-snap-item:disabled,
-.mf-snap-hourly-btn:disabled {
-  opacity: 0.65;
+.mf-snap-submit-btn:disabled {
+  background: #94a3b8;
+  opacity: 0.7;
   cursor: not-allowed;
 }
 .mf-snap-status {
