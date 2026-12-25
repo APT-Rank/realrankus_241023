@@ -4008,8 +4008,9 @@ var mfSnapIgnoreNextPop_pc = false;
 var mfSnapEventsBound_pc = false;
 
 function bindMfSnapshotHistoryEventsPC() {
-  if (mfSnapEventsBound_pc) return;
+  if (mfSnapEventsBound_pc || window.__rrMfSnapHistoryBound) return;
   mfSnapEventsBound_pc = true;
+  window.__rrMfSnapHistoryBound = true;
 
   window.addEventListener("popstate", function (ev) {
     if (mfSnapIgnoreNextPop_pc) {

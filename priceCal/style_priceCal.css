@@ -2424,7 +2424,7 @@ body.pc-mobile .pc-sticky-bar {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 42px;
+  bottom: calc(3em + env(safe-area-inset-bottom, 0px));
   z-index: 550;
   background: rgba(22, 34, 53, 0.96);
   color: #ffffff;

@@ -1413,4 +1413,51 @@ strong, b {
   width: 100%;
 }
 
+/* 2026-12-26: 전 서비스 공통 #loginModal / #noticeModal 다크 헤더 및 z-index 일관성 보강 */
+#loginModal {
+  z-index: 1110 !important;
+}
+#noticeModal {
+  z-index: 1105 !important;
+}
+#loginModal .modal-content,
+#noticeModal .modal-content {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.32);
+}
+#loginModal .modal-header,
+#noticeModal .modal-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 16px;
+}
+#loginModal .modal-title,
+#noticeModal .modal-title,
+#loginModal .popupTitle,
+#noticeModal .popupTitle {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+#loginModal .modal-header .btn-close,
+#noticeModal .modal-header .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+  opacity: 0.85;
+}
+#noticeModal .modal-body {
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+#noticeModal .modal-body .popupTitle {
+  color: #0f172a;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+
 

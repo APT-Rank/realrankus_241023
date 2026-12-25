@@ -463,7 +463,7 @@ function drawPriceRateChart(dateArray, salesArray, rentArray){
       },
       stacked: false,
       scales:{
-        yAxes:{
+        y:{
           display: true,
           min: 50,
           max: 150,

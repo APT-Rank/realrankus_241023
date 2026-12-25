@@ -28,19 +28,19 @@
     <!-- End Google Tag Manager -->
 
     <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-218993952-1"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEV7JMPP7S"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
       }
       gtag("js", new Date());
-      gtag("config", "UA-218993952-1");
+      gtag("config", "G-TEV7JMPP7S");
 
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("serviceWorker_biz.js").then(function (reg) {
-          console.log("Service Worker Registered!", reg);
-        });
+          // Service Worker Registered
+        }).catch(function () {});
       }
     </script>
 
@@ -57,7 +57,8 @@
     <meta name="robots" content="index,follow" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#162235" />
     <meta name="apple-mobile-web-app-title" content="분양가 GENERATOR" />
     <link rel="apple-touch-icon" href="https://www.realrankus.com/biz/apt-rank-biz-152x152.png" />
     <link rel="manifest" href="manifest_biz.json" />
@@ -70,23 +71,26 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous" />
     <link rel="shortcut icon" href="https://www.realrankus.com/biz/apt-rank-biz.png" />
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
+    <script src="../js/vendor/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
     <script src="https://developers.kakao.com/sdk/js/kakao.js"></script>
     <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>
 
-    <script src="../js/menu_select_box.js?ver=1.3" type="text/javascript"></script>
-    <script src="../js/share.js?v=20261222_01" type="text/javascript"></script>
-  <script src="../js/share_hub_client.js?v=20261222_02" type="text/javascript"></script>
+    <script src="../js/menu_select_box.js?ver=1.32" type="text/javascript"></script>
+    <script src="../js/share.js?v=20261226_01" type="text/javascript"></script>
+    <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
+    <script src="../js/pred_ticket_manager.js?v=20261222_01" type="text/javascript"></script>
     <script src="../js/distance.js" type="text/javascript"></script>
     <script src="./nearby_findings.js" type="text/javascript"></script>
     <script src="./priceCal_core.js?v=20261205_6" type="text/javascript"></script>
     <script src="./priceCal_report.js?v=20261205_18" type="text/javascript"></script>
     <script src="./priceCal_search.js?v=20261205_2" type="text/javascript"></script>
 
-    <link href="../css/style_common.css?v=20261221_12" rel="stylesheet" />
+    <link href="../css/style_common.css?v=20261226_01" rel="stylesheet" />
     <link href="./style_priceCal.css?v=20261205_8" rel="stylesheet" />
     <style>
       /* Bootstrap Offcanvas/Modal 열릴 때 스크롤바 소실 및 body padding-right 주입으로 인한 화면 흔들림 방지 */
@@ -446,7 +450,7 @@
 
     <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasProfile" aria-labelledby="offcanvasProfileLabel">
       <div class="offcanvas-header">
-        <h5 id="offcanvasProfileLabel"></h5><i class="fa-solid fa-xmark"></i>
+        <h5 id="offcanvasRightLabel"></h5><i class="fa-solid fa-xmark"></i>
       </div>
       <div class="offcanvas-body"></div>
     </div>

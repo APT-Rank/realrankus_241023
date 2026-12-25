@@ -6,9 +6,9 @@
   body{
     -ms-overflow-style: none;
     background-color: #ddd;    
-    font-family: 'Spoqa Han Sans Neo', sans-serif;
-    padding-top: constant(safe-area-inset-top, 15px);
-    padding-top: env(safe-area-inset-top, 15px);    
+    font-family: 'Pretendard Variable', 'Noto Sans KR', 'Spoqa Han Sans Neo', sans-serif;
+    padding-top: constant(safe-area-inset-top, 0px);
+    padding-top: env(safe-area-inset-top, 0px);
     min-height: 100vh;
     min-height: -webkit-fill-available; 
   }

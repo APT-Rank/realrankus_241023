@@ -1607,8 +1607,9 @@ var mfSnapIgnoreNextPop_m = false;
 var mfSnapEventsBound_m = false;
 
 function bindMfSnapshotHistoryEvents() {
-  if (mfSnapEventsBound_m) return;
+  if (mfSnapEventsBound_m || window.__rrMfSnapHistoryBound) return;
   mfSnapEventsBound_m = true;
+  window.__rrMfSnapHistoryBound = true;
 
   window.addEventListener("popstate", function (ev) {
     if (mfSnapIgnoreNextPop_m) {

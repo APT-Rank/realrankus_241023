@@ -1878,7 +1878,7 @@ function setOffcanvasMenu() {
         </div>
         <div id="offcanvas_footer_link">
           <div class="offcanvas_footer_icon"><i class="fa-solid fa-circle-exclamation"></i></div>
-          <div id="offcanvas_footer1" onClick="showNotice()">${tSafe('ui.menu.notice', '공지사항 / 업데이트')}</div>
+          <div id="offcanvas_footer1" onClick="openGlobalNotice()">${tSafe('ui.menu.notice', '공지사항 / 업데이트')}</div>
 
           <div class="offcanvas_footer_icon"><i class="fa-solid fa-mug-saucer"></i></div>
           <div id="offcanvas_footer4" onClick="openOuterLink('https://cafe.naver.com/aptrankkr')">${tSafe('ui.menu.cafe', '네이버 카페')}</div>
@@ -2002,6 +2002,107 @@ function setOffcanvasMenu() {
 }
 
 /**
+ * @function openGlobalNotice
+ * @description Offcanvas '공지사항 / 업데이트' 클릭 시 전 서비스에서 안전하게 공지 모달을 엽니다.
+ * - 메인(index.html / en/index.html)은 기존 showNotice() 유지
+ * - 서브 서비스(price, op, biz, cityclass, moneyflow, theme, newsinfo, priceCal)는
+ *   Bootstrap 5 Offcanvas 안전 닫기 + #noticeModal 동적 보장 + notice_aptrank.js 자동 로드로 크래시/충돌 차단
+ */
+function openGlobalNotice() {
+  try {
+    var rightOc = typeof getOffcanvasInstanceSafe === "function" ? getOffcanvasInstanceSafe("offcanvasRight") : null;
+    if (rightOc && typeof rightOc.hide === "function") rightOc.hide();
+    var profOc = typeof getOffcanvasInstanceSafe === "function" ? getOffcanvasInstanceSafe("offcanvasProfile") : null;
+    if (profOc && typeof profOc.hide === "function") profOc.hide();
+  } catch (_) {}
+
+  var menuName = typeof currentMenu !== "undefined" ? String(currentMenu || "") : "";
+  if (menuName === "aptrank" && typeof window.showNotice === "function" && document.getElementById("noticeModal")) {
+    try {
+      window.showNotice();
+      return;
+    } catch (_) {}
+  }
+
+  function renderAndOpenNotice() {
+    var modalEl = document.getElementById("noticeModal");
+    if (!modalEl) {
+      var wrapper = document.createElement("div");
+      wrapper.innerHTML =
+        '<div class="modal fade" id="noticeModal" tabindex="-1" aria-labelledby="noticeModalLabel" aria-hidden="true">' +
+          '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">' +
+            '<div class="modal-content" id="noticeModaloutline">' +
+              '<div class="modal-header">' +
+                '<h5 class="modal-title" id="noticeModalLabel">공지사항 / 업데이트</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>' +
+              '</div>' +
+              '<div class="modal-body" id="noticeDetail"></div>' +
+              '<div id="noticeFooter"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      if (wrapper.firstElementChild) {
+        document.body.appendChild(wrapper.firstElementChild);
+        modalEl = document.getElementById("noticeModal");
+      }
+    }
+    if (!modalEl) return;
+
+    var labelEl = document.getElementById("noticeModalLabel");
+    var detailEl = document.getElementById("noticeDetail");
+    var footerEl = document.getElementById("noticeFooter");
+    if (labelEl) {
+      labelEl.innerHTML = "<div class='popupTitle'>리얼랭커스에서 알려드립니다</div>";
+    }
+    var parts = [];
+    var noticeKeys = ["notice_202612", "notice_202611", "notice_202610", "notice_202609", "notice_202608", "notice_202607", "notice_202606"];
+    for (var i = 0; i < noticeKeys.length; i++) {
+      if (typeof window[noticeKeys[i]] === "string" && window[noticeKeys[i]]) {
+        parts.push(window[noticeKeys[i]]);
+      }
+    }
+    if (detailEl) {
+      detailEl.innerHTML = parts.length
+        ? parts.join("")
+        : "<div class='notice' style='padding:12px 4px;line-height:1.6;'>리얼랭커스 최신 데이터 및 기능 업데이트 내역은 메인 페이지 공지사항과 네이버 카페에서 확인하실 수 있습니다.</div>";
+    }
+    if (footerEl) {
+      footerEl.innerHTML =
+        "<div style='padding:10px 14px;border-top:1px solid #e2e8f0;background:#fff;text-align:right;'>" +
+          "<button type='button' class='btn btn-sm btn-dark' data-bs-dismiss='modal'>닫기</button>" +
+        "</div>";
+    }
+    if (typeof openModal === "function") {
+      openModal("noticeModal");
+    } else if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  }
+
+  if (typeof window.notice_202612 === "string") {
+    renderAndOpenNotice();
+    return;
+  }
+
+  if (window.__rrNoticeScriptLoading) {
+    renderAndOpenNotice();
+    return;
+  }
+  window.__rrNoticeScriptLoading = true;
+  var script = document.createElement("script");
+  script.src = "/js/notice_aptrank.js?v=20261202_01";
+  script.onload = function () {
+    window.__rrNoticeScriptLoading = false;
+    renderAndOpenNotice();
+  };
+  script.onerror = function () {
+    window.__rrNoticeScriptLoading = false;
+    renderAndOpenNotice();
+  };
+  document.head.appendChild(script);
+}
+
+/**
  * @function switchLanguage
  * @description Preserves the current page query parameters (state) and redirects to the alternative language index.html.
  */
@@ -2009,10 +2110,10 @@ function switchLanguage() {
   const currentParams = window.location.search;  
   if (isEn) {
     localStorage.setItem('selectedLanguage', 'ko');
-    window.location.href = '../index.html' + currentParams;
+    window.location.href = '/index.html' + currentParams;
   } else {
     localStorage.setItem('selectedLanguage', 'en');
-    window.location.href = './en/index.html' + currentParams;
+    window.location.href = '/en/index.html' + currentParams;
   }
 }
 
