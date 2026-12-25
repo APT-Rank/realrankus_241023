@@ -8234,9 +8234,10 @@ function buildBaseModalAptOgBlob(ctx) {
       c.fillStyle = "#475569";
       c.fillText(metaParts.join("  /  "), 64, 206);
 
-      // Left column: Rank + Total Score card
+      // Left column: Rank only card (no total score)
       var grade = String(ctx.complexGrade || "B");
-      var gradeBg = grade === "S" ? "#a70000" : (grade === "A" ? "#e43b46" : (grade === "B" ? "#2563eb" : "#475569"));
+      var gradeTier = grade.charAt(0).toUpperCase();
+      var gradeBg = gradeTier === "S" ? "#a70000" : (gradeTier === "A" ? "#e43b46" : (gradeTier === "B" ? "#2563eb" : "#475569"));
       rrect(64, 240, 510, 140, 18);
       c.fillStyle = "#f8fafc";
       c.fill();
@@ -8252,16 +8253,16 @@ function buildBaseModalAptOgBlob(ctx) {
       c.font = "700 15px " + FONT;
       c.fillText("RANK", 149, 294);
       c.fillStyle = "#ffffff";
-      c.font = "900 44px " + FONT;
+      c.font = "900 42px " + FONT;
       c.fillText(grade, 149, 340);
       c.textAlign = "left";
 
       c.fillStyle = "#64748b";
       c.font = "700 17px " + FONT;
-      c.fillText(en ? "Total Location Score" : "입지 가치 총점 (" + (ctx.sortName || "균형") + ")", 234, 296);
+      c.fillText(en ? ("Location Rank (" + (ctx.sortName || "Balanced") + ")") : ("종합 입지 등급 (" + (ctx.sortName || "균형잡힌") + ")"), 234, 298);
       c.fillStyle = "#0f172a";
       c.font = "900 44px " + FONT;
-      c.fillText((ctx.aptValue ? ctx.aptValue.toFixed(1) : "-") + (en ? " pts" : "점"), 234, 346);
+      c.fillText("Rank " + grade, 234, 346);
 
       // Left bottom: Recent Sales box
       rrect(64, 400, 510, 118, 18);
