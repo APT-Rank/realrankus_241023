@@ -3,7 +3,7 @@
  * - 2026-12-21: add 7-year MoneyFlow blended forecast chart and yearly strip / add wave curve fluctuations, short/mid/long zone shading, SVG legend lines, and x-axis zoom / disable chart zoom and pan when prediction modal is locked / show 5-year milestone points and prevent right-edge clipping of 7-year points / replace dashed lines with 3-tier fading solid lines for 7-year forecast / keep zoom reset button on title row without layout shift and dampen mobile pinch zoom speed / add tooltip toggle checkbox (default OFF) at top-right of chart / dynamically update right-edge scenario labels to match zoomed/panned chart edge / allow vertical touch scroll over chart via pan-y and zoom-gated horizontal pan
  * - 2026-12-23: resolve share1Html ReferenceError, iOS regex lookbehind SyntaxError, and missing load guards
  * - 2026-12-24: guard pushState history against base href and Chromium intervention across all modal services + unify handleRealRankusBack
- * - 2026-12-26: 랭커스톡 +1장 보상 연동 및 12시간 자동충전 안내 문구 반영
+ * - 2026-12-26: 랭커스톡 +1장 보상 연동, 12시간 자동충전 안내 문구 반영 및 잠금 해제 후 공유하기 버튼 상단 티켓 충전 말풍선 추가
  */
 /*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
@@ -361,6 +361,12 @@
       "        </div>",
       "      </div>",
       "    </div>",
+      "    <div id='predShareNudge' class='predShareNudge' role='status' data-html2canvas-ignore='true' style='display:none;'>",
+      "      <span class='predShareNudgeIcon'><i class='fa-solid fa-ticket'></i></span>",
+      "      <span id='predShareNudgeText' class='predShareNudgeText'></span>",
+      "      <button type='button' id='predShareNudgeClose' class='predShareNudgeClose' aria-label='닫기'><i class='fa-solid fa-xmark'></i></button>",
+      "      <span class='predShareNudgeArrow' aria-hidden='true'></span>",
+      "    </div>",
       "    <button type='button' id='predLinkShareFab' class='predLinkShareFab' title='가격예측 단축 링크 공유하기 (+3회 충전)' aria-label='단축 링크 공유하기' data-html2canvas-ignore='true'>",
       "      <span class='btn_icon_wrap'><i class='fa-solid fa-share-nodes'></i></span>",
       "      <span class='btn_progress_wrap'>",
@@ -464,13 +470,31 @@
     var linkShareFab = document.getElementById("predLinkShareFab");
     if (linkShareFab) {
       linkShareFab.addEventListener("click", function () {
+        dismissPredShareNudge(true);
         sharePricePredictionShortLink(linkShareFab);
       });
     }
     var shareFab = document.getElementById("predShareFab");
     if (shareFab) {
       shareFab.addEventListener("click", function () {
+        dismissPredShareNudge(true);
         sharePricePredictionKakaoCard(shareFab);
+      });
+    }
+    var shareNudgeEl = document.getElementById("predShareNudge");
+    var shareNudgeCloseBtn = document.getElementById("predShareNudgeClose");
+    if (shareNudgeCloseBtn) {
+      shareNudgeCloseBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        dismissPredShareNudge(true);
+      });
+    }
+    if (shareNudgeEl) {
+      shareNudgeEl.addEventListener("click", function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest("#predShareNudgeClose")) return;
+        dismissPredShareNudge(true);
+        if (shareFab) sharePricePredictionKakaoCard(shareFab);
+        else if (linkShareFab) sharePricePredictionShortLink(linkShareFab);
       });
     }
     var unlockActionBtn = document.getElementById("predUnlockActionBtn");
@@ -596,6 +620,7 @@
     var wasOpen = overlay.classList.contains("is-open");
     var closingToken = predModalHistoryToken;
     predModalHistoryToken = null;
+    dismissPredShareNudge(false);
     if (pred3dMountTimer) {
       clearTimeout(pred3dMountTimer);
       pred3dMountTimer = null;
@@ -1506,6 +1531,153 @@
     mask.style.display = "flex";
   }
 
+  // 2026-12-26: 가격예측 잠금 해제 후 하단 공유하기 버튼 상단 티켓 충전 안내 말풍선
+  var PRED_SHARE_NUDGE_KEY = "rr_pred_share_nudge_v1";
+  var shareNudgeShowTimer = null;
+  var shareNudgeHideTimer = null;
+  var shareNudgeSessionShown = { normal: false, empty: false };
+
+  function readShareNudgeStore() {
+    try {
+      var raw = localStorage.getItem(PRED_SHARE_NUDGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeShareNudgeStore(obj) {
+    try {
+      localStorage.setItem(PRED_SHARE_NUDGE_KEY, JSON.stringify(obj || {}));
+    } catch (e) {}
+  }
+
+  function getShareNudgeKstDate() {
+    var d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+  }
+
+  function clearShareNudgeTimers() {
+    if (shareNudgeShowTimer) {
+      clearTimeout(shareNudgeShowTimer);
+      shareNudgeShowTimer = null;
+    }
+    if (shareNudgeHideTimer) {
+      clearTimeout(shareNudgeHideTimer);
+      shareNudgeHideTimer = null;
+    }
+  }
+
+  function dismissPredShareNudge(markDismissed) {
+    clearShareNudgeTimers();
+    var el = document.getElementById("predShareNudge");
+    if (el) {
+      el.classList.remove("is-open");
+      setTimeout(function () {
+        if (el && !el.classList.contains("is-open")) {
+          el.style.display = "none";
+        }
+      }, 190);
+    }
+    if (markDismissed) {
+      var store = readShareNudgeStore();
+      store.dismissedDate = getShareNudgeKstDate();
+      writeShareNudgeStore(store);
+    }
+  }
+
+  function buildPredShareNudgeSpec() {
+    if (!window.PredTicketManager || typeof window.PredTicketManager.getStatus !== "function") return null;
+    var st = window.PredTicketManager.getStatus();
+    if (!st || !st.loggedIn || st.unlimited) return null;
+    if (st.total >= st.totalMax) return null;
+    if (st.dailyRewardTimes >= st.dailyRewardMax) return null;
+    if (predState.payload && typeof window.PredTicketManager.isFreeShareMatch === "function") {
+      var areaObj = getSelectedAreaObj();
+      var areaLbl = areaObj ? (areaObj.label || "") : "";
+      if (window.PredTicketManager.isFreeShareMatch(predState.payload.complex_code, areaLbl)) return null;
+    }
+
+    var today = getShareNudgeKstDate();
+    var store = readShareNudgeStore();
+    if (store.dismissedDate === today) return null;
+
+    var en = typeof window.LANG !== "undefined" && window.LANG === "en";
+    var shareAmt = window.PredTicketManager.SHARE_REWARD || 3;
+
+    if (st.total > 0) {
+      shareNudgeSessionShown.empty = false;
+      if (shareNudgeSessionShown.normal || store.normalDate === today) return null;
+      return {
+        kind: "normal",
+        variant: "is-normal",
+        html: en
+          ? "Share this forecast to receive <strong>" + shareAmt + " tickets</strong> when a friend visits."
+          : "공유 후 지인이 접속하면 티켓 <strong>" + shareAmt + "장</strong>이 충전돼요.",
+      };
+    }
+
+    var emptyDayCount = store.emptyDate === today ? (Number(store.emptyDayCount) || 0) : 0;
+    if (shareNudgeSessionShown.empty || emptyDayCount >= 2) return null;
+    return {
+      kind: "empty",
+      variant: "is-empty",
+      html: en
+        ? "Last ticket used. Share this forecast to receive <strong>" + shareAmt + " tickets</strong> when a friend visits."
+        : "마지막 티켓을 사용했어요. 공유 후 지인이 접속하면 <strong>" + shareAmt + "장</strong>이 충전돼요.",
+    };
+  }
+
+  function schedulePredShareNudge() {
+    clearShareNudgeTimers();
+    if (predState.isLocked) {
+      dismissPredShareNudge(false);
+      return;
+    }
+    var spec = buildPredShareNudgeSpec();
+    if (!spec) return;
+
+    shareNudgeShowTimer = setTimeout(function () {
+      var overlay = document.getElementById("pricePredictionModal");
+      var el = document.getElementById("predShareNudge");
+      var textEl = document.getElementById("predShareNudgeText");
+      var shareFab = document.getElementById("predShareFab");
+      var linkFab = document.getElementById("predLinkShareFab");
+      if (!overlay || !overlay.classList.contains("is-open") || predState.isLocked || !el || !textEl) return;
+      if ((shareFab && shareFab.classList.contains("is-sharing")) || (linkFab && linkFab.classList.contains("is-sharing"))) return;
+
+      var latest = buildPredShareNudgeSpec();
+      if (!latest) return;
+
+      el.classList.remove("is-normal", "is-empty");
+      el.classList.add(latest.variant);
+      textEl.innerHTML = latest.html;
+      el.style.display = "flex";
+
+      var today = getShareNudgeKstDate();
+      var store = readShareNudgeStore();
+      if (latest.kind === "normal") {
+        shareNudgeSessionShown.normal = true;
+        store.normalDate = today;
+      } else {
+        var prevEmptyDate = store.emptyDate;
+        shareNudgeSessionShown.empty = true;
+        store.emptyDate = today;
+        store.emptyDayCount = (prevEmptyDate === today ? (Number(store.emptyDayCount) || 0) : 0) + 1;
+      }
+      writeShareNudgeStore(store);
+
+      requestAnimationFrame(function () {
+        el.classList.add("is-open");
+      });
+
+      shareNudgeHideTimer = setTimeout(function () {
+        dismissPredShareNudge(false);
+      }, 6000);
+    }, 1200);
+  }
+
   function setPredLockState(locked, skipRerender) {
     var dialog = document.querySelector("#pricePredictionModal .predModalDialog");
     var gate = document.getElementById("predUnlockGate");
@@ -1522,8 +1694,10 @@
     if (!gate) return;
     if (!locked) {
       gate.style.display = "none";
+      schedulePredShareNudge();
       return;
     }
+    dismissPredShareNudge(false);
 
     var titleEl = document.getElementById("predUnlockTitle");
     var descEl = document.getElementById("predUnlockDesc");
@@ -3165,7 +3339,7 @@
       cloneDialog.classList.add("is-capture-clone");
 
       // 캡처 불필요 컨트롤 제거 (닫기 X, 크게 보기, 카메라/공유 플로팅 버튼, 미리보기/조회권/잠금 오버레이, 모바일 평형상세정보 토글)
-      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predLinkShareFab", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predUnlockGate", "#predChartBlurMask", "#predDetailToggleBtn"].forEach(function (sel) {
+      ["#predModalCloseBtn", "#pred3dFullBtn", "#predCaptureFab", "#predShareFab", "#predLinkShareFab", "#predShareNudge", "#predModalModeTag", "#predTicketHeaderChip", "#predFreeShareBanner", "#predUnlockGate", "#predChartBlurMask", "#predDetailToggleBtn"].forEach(function (sel) {
         var el = cloneDialog.querySelector(sel);
         if (el && el.parentNode) el.parentNode.removeChild(el);
       });
