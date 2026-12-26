@@ -2693,6 +2693,11 @@
       const m = String(label).match(/\d+/);
       return m ? Number(m[0]) : 500;
     };
+    const formatAgeAxisLabel = (label, isMob) => {
+      if (!isMob || label === "미상") return label;
+      const m = String(label).match(/^(\d{2})/);
+      return m ? `${m[1]}대` : label;
+    };
     const ageEntries = Object.entries(ageGenderCounts)
       .sort((a, b) => {
         const oa = parseAgeOrder(a[0]);
@@ -2702,6 +2707,10 @@
       })
       .slice(0, 8);
     if (chDemo) {
+      const mob = isMobileViewport();
+      const rawAgeLabels = ageEntries.map(([k]) => k);
+      const axisAgeLabels = rawAgeLabels.map((k) => formatAgeAxisLabel(k, mob));
+      const ageTotals = ageEntries.map(([, v]) => v.total);
       chDemo.setOption({
         backgroundColor: "transparent",
         tooltip: {
@@ -2709,10 +2718,12 @@
           axisPointer: { type: "shadow" },
           formatter: (params) => {
             if (!Array.isArray(params) || !params.length) return "";
-            const label = params[0].axisValue;
-            const total = params.reduce((s, p) => s + (Number(p.value) || 0), 0);
-            const lines = [`<strong>${escapeHtml(label)}</strong> (총 ${total.toLocaleString()}명)`];
-            params.forEach((p) => {
+            const idx = params[0].dataIndex;
+            const fullLabel = rawAgeLabels[idx] || params[0].axisValue;
+            const validParams = params.filter((p) => p.seriesName !== "합계");
+            const total = validParams.reduce((s, p) => s + (Number(p.value) || 0), 0);
+            const lines = [`<strong>${escapeHtml(fullLabel)}</strong> (총 ${total.toLocaleString()}명)`];
+            validParams.forEach((p) => {
               const val = Number(p.value) || 0;
               if (val > 0) {
                 const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
@@ -2722,15 +2733,28 @@
             return lines.join("<br/>");
           },
         },
-        legend: { show: false },
-        grid: { left: 44, right: 16, top: 14, bottom: 26 },
-        xAxis: { type: "category", data: ageEntries.map(([k]) => k), axisLabel: { color: "#475569", fontSize: 11 } },
-        yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
+        legend: { show: false, data: ["남성", "여성", "미상"] },
+        grid: { left: mob ? 36 : 44, right: 12, top: 24, bottom: 26 },
+        xAxis: {
+          type: "category",
+          data: axisAgeLabels,
+          axisLabel: {
+            color: "#475569",
+            fontSize: mob ? 10.5 : 11,
+            interval: 0,
+          },
+        },
+        yAxis: {
+          type: "value",
+          axisLabel: { color: "#475569", fontSize: mob ? 10 : 11 },
+          splitLine: { lineStyle: { color: "#eef2f6" } },
+        },
         series: [
           {
             name: "남성",
             type: "bar",
             stack: "demo",
+            barMaxWidth: 28,
             data: ageEntries.map(([, v]) => v.남성),
             itemStyle: { color: "#3b82f6" },
           },
@@ -2738,6 +2762,7 @@
             name: "여성",
             type: "bar",
             stack: "demo",
+            barMaxWidth: 28,
             data: ageEntries.map(([, v]) => v.여성),
             itemStyle: { color: "#f43f5e" },
           },
@@ -2745,26 +2770,62 @@
             name: "미상",
             type: "bar",
             stack: "demo",
+            barMaxWidth: 28,
             data: ageEntries.map(([, v]) => v.미상),
             itemStyle: { color: "#94a3b8", borderRadius: [4, 4, 0, 0] },
+          },
+          {
+            name: "합계",
+            type: "bar",
+            stack: "demo",
+            barMaxWidth: 28,
+            silent: true,
+            tooltip: { show: false },
+            data: ageEntries.map(() => 0),
+            itemStyle: { color: "transparent" },
+            label: {
+              show: true,
+              position: "top",
+              color: "#334155",
+              fontSize: mob ? 10 : 11,
+              fontWeight: 700,
+              formatter: (p) => {
+                const tot = ageTotals[p.dataIndex] || 0;
+                return tot > 0 ? tot.toLocaleString() : "";
+              },
+            },
           },
         ],
       }, true);
 
       const demoLegendEl = document.getElementById("legendUserDemo");
       if (demoLegendEl) {
+        demoLegendEl.replaceChildren();
         const demoTotal = (genderTotals.남성 || 0) + (genderTotals.여성 || 0) + (genderTotals.미상 || 0);
         const legendItems = [
-          { label: "남성", count: genderTotals.남성 || 0, color: "#3b82f6" },
-          { label: "여성", count: genderTotals.여성 || 0, color: "#f43f5e" },
-          { label: "미상", count: genderTotals.미상 || 0, color: "#94a3b8" },
+          { name: "남성", count: genderTotals.남성 || 0, color: "#3b82f6" },
+          { name: "여성", count: genderTotals.여성 || 0, color: "#f43f5e" },
+          { name: "미상", count: genderTotals.미상 || 0, color: "#94a3b8" },
         ];
-        demoLegendEl.innerHTML = legendItems
-          .map((item) => {
-            const pct = demoTotal > 0 ? ((item.count / demoTotal) * 100).toFixed(1) : "0.0";
-            return `<span class="chart-legend-item" style="cursor:default;"><span class="chart-legend-dot" style="background:${item.color};"></span><span>${item.label} ${item.count.toLocaleString()}명 (${pct}%)</span></span>`;
-          })
-          .join("");
+        legendItems.forEach((item) => {
+          const pct = demoTotal > 0 ? ((item.count / demoTotal) * 100).toFixed(1) : "0.0";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", "true");
+          const sw = document.createElement("span");
+          sw.className = "chart-legend-swatch";
+          sw.style.backgroundColor = item.color;
+          sw.setAttribute("aria-hidden", "true");
+          const lbl = document.createElement("span");
+          lbl.textContent = `${item.name} ${item.count.toLocaleString()}명 (${pct}%)`;
+          btn.append(sw, lbl);
+          btn.addEventListener("click", () => {
+            chDemo.dispatchAction({ type: "legendToggleSelect", name: item.name });
+            const selected = (chDemo.getOption().legend && chDemo.getOption().legend[0] && chDemo.getOption().legend[0].selected) || {};
+            btn.setAttribute("aria-pressed", String(selected[item.name] !== false));
+          });
+          demoLegendEl.appendChild(btn);
+        });
       }
     }
 
