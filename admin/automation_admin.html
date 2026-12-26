@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>리얼랭커스 자동화 실행 센터 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261224_01" />
+
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-firestore.js"></script>
+  <script src="./js/admin_auth.js"></script>
+  <script defer src="./js/admin_nav.js?v=20261226_01"></script>
+
+  <style>
+    .auto-content-stack { display: grid; gap: 16px; }
+    .auto-tab-panel { display: none; gap: 16px; }
+    .auto-tab-panel.active { display: grid; }
+    .auto-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .auto-toolbar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .auto-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .auto-tab-badge {
+      margin-left: auto;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dashboard-sidebar .tab-btn.active .auto-tab-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    /* PC Agent Status Cards */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .agent-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .agent-info { min-width: 0; display: grid; gap: 3px; }
+    .agent-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .agent-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .agent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .agent-pill.online {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+    .agent-pill.offline {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .agent-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+    .agent-pill.online .agent-dot {
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    /* Automation Job Cards */
+    .job-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .job-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .job-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .job-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .job-icon-kakao { background: #fef9c3; color: #854d0e; }
+    .job-icon-brief { background: #eff6ff; color: #1d4ed8; }
+    .job-icon-price { background: #fff1f2; color: #e43b46; }
+    .job-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .job-desc {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+    .job-target-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .job-script-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #475569;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .job-options {
+      display: grid;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px dashed var(--border-strong);
+      font-size: 12px;
+      color: #334155;
+      font-weight: 600;
+    }
+    .job-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .job-last-row {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .job-run-btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--brand-red);
+      color: #fff;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .job-run-btn:hover { filter: brightness(0.95); }
+    .job-run-btn:active { transform: scale(0.98); }
+    .job-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .job-run-btn.secondary { background: #0f172a; }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-badge.queued { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+    .status-badge.running { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .status-badge.success { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .status-badge.failed { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .status-badge.idle { background: #f1f5f9; color: #64748b; }
+
+    /* Cards & Log Table */
+    .auto-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .auto-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .auto-card h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .auto-log-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .auto-log-table th, .auto-log-table td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border-subtle); }
+    .auto-log-table th { color: var(--text-muted); font-weight: 700; background: #f8fafc; white-space: nowrap; }
+    .auto-log-table td { color: var(--text-primary); vertical-align: middle; }
+    .auto-btn-danger-outline {
+      background: #fff;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-md);
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .auto-btn-danger-outline:hover { background: #fef2f2; border-color: #fca5a5; }
+    .auto-btn-danger-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+    .auto-action-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .auto-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: #334155;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .auto-icon-btn:hover { background: #f8fafc; }
+    .auto-icon-btn.danger {
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+    .auto-icon-btn.danger:hover { background: #fef2f2; border-color: #f87171; }
+
+    /* Modal */
+    .auto-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .auto-modal-backdrop.is-open { display: flex; }
+    .auto-modal-dialog {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+      display: grid;
+    }
+    .auto-modal-dialog.wide { max-width: 680px; }
+    .auto-modal-head {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .auto-modal-head h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sheet-close-btn {
+      appearance: none;
+      border: 0;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .sheet-close-btn:hover { background: #e2e8f0; }
+    .auto-modal-body {
+      padding: 14px 18px;
+      display: grid;
+      gap: 10px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .confirm-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 8px;
+      font-size: 13px;
+      align-items: baseline;
+    }
+    .confirm-key { color: var(--text-muted); font-weight: 700; font-size: 12px; }
+    .confirm-val { color: var(--text-primary); font-weight: 600; word-break: break-word; }
+    .confirm-warn {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.45;
+      display: none;
+    }
+    .confirm-warn.is-visible { display: block; }
+    .auto-modal-foot {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .auto-btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .auto-btn-primary { background: var(--brand-red); color: #fff; }
+    .auto-btn-outline { background: #fff; color: #0f172a; border: 1px solid var(--border-strong); }
+    .mobile-auto-sheet-body { display: none; }
+    .btn-label-short { display: none; }
+
+    @media (max-width: 1120px) {
+      .job-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      #filterBar .subpage-filter-bar-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px 16px 6px;
+      }
+      #filterBar .auto-toolbar-left { display: none; }
+      #filterBar .auto-toolbar-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .mobile-auto-sheet-body {
+        display: grid;
+        gap: 10px;
+        width: 100%;
+      }
+      .sheet-agent-list {
+        display: grid;
+        gap: 8px;
+      }
+      .sheet-agent-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #f8fafc;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-sidebar .tabs-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .agent-grid { grid-template-columns: 1fr; gap: 8px; }
+      .agent-card { padding: 12px 13px; border-radius: 12px; }
+      .job-card { padding: 14px 13px; border-radius: 12px; }
+      .auto-card { padding: 14px 13px; border-radius: 12px; }
+      .auto-card h2 { font-size: 14px; }
+      .auto-log-head { flex-wrap: nowrap; gap: 8px; }
+      .auto-log-head h2 { white-space: nowrap; font-size: 14px; gap: 6px; }
+      .btn-label-full { display: none; }
+      .btn-label-short { display: inline; }
+      .auto-btn-danger-outline { padding: 6px 9px; font-size: 11.5px; }
+
+      .auto-log-table, .auto-log-table tbody { display: block; width: 100%; }
+      .auto-log-table thead { display: none; }
+      .auto-log-table tbody tr {
+        position: relative;
+        display: grid;
+        gap: 4px;
+        padding: 11px 4px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .auto-log-table tbody tr.auto-log-row { padding-right: 74px; }
+      .auto-log-table tbody td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        font-size: 12.5px;
+        word-break: break-all;
+      }
+      .auto-log-table tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 56px;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .auto-log-table tbody td.auto-log-action-cell {
+        position: absolute;
+        top: 50%;
+        right: 2px;
+        transform: translateY(-50%);
+        width: auto;
+      }
+      .auto-log-table tbody td.auto-log-action-cell::before { display: none; }
+      .auto-log-table tbody td.auto-log-empty {
+        display: block;
+        text-align: center;
+        padding: 20px 8px;
+      }
+      .auto-log-table tbody td.auto-log-empty::before { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+  </div>
+
+  <div id="dashboardApp" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title" draggable="false" onclick="window.location.href='./dashboard.html'" title="관제센터 초기 화면으로 이동">리얼랭커스 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" data-shared-hamburger="1" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop" aria-hidden="true"></div>
+
+    <section class="subpage-filter-bar" id="filterBar" aria-label="자동화 PC 연결 상태 및 새로고침">
+      <div class="subpage-filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-gears" style="color:var(--brand-red);"></i> PC 에이전트 연결 상태</span>
+          <button type="button" class="sheet-close-btn" id="btnCloseMobileFilter" aria-label="닫기">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="mobile-auto-sheet-body">
+          <div class="sheet-agent-list" id="sheetAgentList">
+            <div class="sheet-agent-row">
+              <span><strong>매크로 PC</strong> (카카오톡 배포)</span>
+              <span class="agent-pill offline" id="sheetAgentMacro"><span class="agent-dot"></span>확인 중</span>
+            </div>
+            <div class="sheet-agent-row">
+              <span><strong>실거래가 PC</strong> (실거래가 수집)</span>
+              <span class="agent-pill offline" id="sheetAgentPrice"><span class="agent-dot"></span>확인 중</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auto-toolbar-left">
+          <span class="auto-toolbar-pill"><i class="fa-solid fa-gears" style="color:var(--brand-red);"></i> 원격 자동화 실행 센터</span>
+          <span id="autoToolbarSummary" class="num">PC 연결 상태 확인 중...</span>
+        </div>
+        <div class="status-meta auto-toolbar-right">
+          <span><span class="live-dot"></span><span id="autoUpdatedText" class="num">실시간 연결 중...</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshAuto">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="자동화 실행 메뉴">
+          <div class="tabs-bar" id="autoMainTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="run" role="tab" aria-selected="true">
+              <i class="fa-solid fa-play"></i>
+              <span>자동화 실행</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="logs" role="tab" aria-selected="false">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>실행 이력</span>
+              <span class="auto-tab-badge num" id="tabBadgeAutoLogs">0</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="dashboard-main-col">
+          <div class="dashboard-content auto-content-stack" id="autoContent" aria-busy="true">
+            <div class="dashboard-skeleton" id="autoSkeleton" role="status" aria-live="polite">
+              <div class="skeleton-message">자동화 PC 연결 상태와 실행 이력을 불러오는 중입니다...</div>
+              <div class="skeleton-kpis cols-2" aria-hidden="true">
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+              </div>
+              <div class="skeleton-panels" aria-hidden="true">
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+              </div>
+            </div>
+
+            <div class="auto-tab-panel active" id="autoTab-run">
+              <section class="agent-grid">
+                <div class="agent-card">
+                  <div class="agent-info">
+                    <div class="agent-name"><i class="fa-solid fa-desktop" style="color:#4f46e5;"></i> 매크로 PC (pc_macro)</div>
+                    <div class="agent-meta num" id="agentMacroMeta">최근 신호 확인 중...</div>
+                  </div>
+                  <span class="agent-pill offline" id="agentMacroPill"><span class="agent-dot"></span>오프라인</span>
+                </div>
+                <div class="agent-card">
+                  <div class="agent-info">
+                    <div class="agent-name"><i class="fa-solid fa-server" style="color:#e43b46;"></i> 실거래가 PC (pc_price)</div>
+                    <div class="agent-meta num" id="agentPriceMeta">최근 신호 확인 중...</div>
+                  </div>
+                  <span class="agent-pill offline" id="agentPricePill"><span class="agent-dot"></span>오프라인</span>
+                </div>
+              </section>
+
+              <section class="job-grid">
+                <article class="job-card" data-job="kakao_price">
+                  <div class="job-card-head">
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                      <span class="job-icon-wrap job-icon-kakao"><i class="fa-solid fa-comment"></i></span>
+                      <div>
+                        <h3 class="job-title">카카오톡 실거래가 배포</h3>
+                        <p class="job-desc">실거래가 브리핑 텍스트를 생성하고 5초 뒤 카카오톡 오픈채팅방으로 자동 배포합니다.</p>
+                      </div>
+                    </div>
+                    <span class="status-badge idle" id="jobStatus-kakao_price">대기</span>
+                  </div>
+                  <div class="job-target-row">
+                    <span>담당: <strong>매크로 PC</strong></span>
+                    <span class="job-script-path" title="D:\real_estate_data\82_Macro\Generate_Macro_Text.py">Generate_Macro_Text.py</span>
+                  </div>
+                  <div class="job-options">
+                    <label><input type="checkbox" id="optPriceHoliday" /> 휴일 다음날 모드 (--holiday)</label>
+                    <label><input type="checkbox" id="optPriceNoSend" /> 텍스트만 생성하고 카톡 전송 안 함 (--no-send)</label>
+                  </div>
+                  <div class="job-last-row">
+                    <span>최근 실행</span>
+                    <span class="num" id="jobLast-kakao_price">기록 없음</span>
+                  </div>
+                  <button type="button" class="job-run-btn" data-run-job="kakao_price">
+                    <i class="fa-solid fa-play"></i> 실거래가 카톡 배포 실행
+                  </button>
+                </article>
+
+                <article class="job-card" data-job="kakao_briefing">
+                  <div class="job-card-head">
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                      <span class="job-icon-wrap job-icon-brief"><i class="fa-solid fa-newspaper"></i></span>
+                      <div>
+                        <h3 class="job-title">리얼랭커스 브리핑 배포</h3>
+                        <p class="job-desc">준비된 리얼랭커스 브리핑 본문(breifing_text.csv)을 카카오톡 채팅방에 자동 배포합니다.</p>
+                      </div>
+                    </div>
+                    <span class="status-badge idle" id="jobStatus-kakao_briefing">대기</span>
+                  </div>
+                  <div class="job-target-row">
+                    <span>담당: <strong>매크로 PC</strong></span>
+                    <span class="job-script-path" title="D:\real_estate_data\82_Macro\python_kakaoTalk_breifing.py">python_kakaoTalk_breifing.py</span>
+                  </div>
+                  <div class="job-last-row">
+                    <span>최근 실행</span>
+                    <span class="num" id="jobLast-kakao_briefing">기록 없음</span>
+                  </div>
+                  <button type="button" class="job-run-btn secondary" data-run-job="kakao_briefing">
+                    <i class="fa-solid fa-play"></i> 브리핑 카톡 배포 실행
+                  </button>
+                </article>
+
+                <article class="job-card" data-job="real_price_collect">
+                  <div class="job-card-head">
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                      <span class="job-icon-wrap job-icon-price"><i class="fa-solid fa-database"></i></span>
+                      <div>
+                        <h3 class="job-title">실거래가 수집 실행</h3>
+                        <p class="job-desc">실거래가 전용 PC에서 전국 실거래가 최신 데이터를 수집하고 집계 파일을 갱신합니다.</p>
+                      </div>
+                    </div>
+                    <span class="status-badge idle" id="jobStatus-real_price_collect">대기</span>
+                  </div>
+                  <div class="job-target-row">
+                    <span>담당: <strong>실거래가 PC</strong></span>
+                    <span class="job-script-path" title="C:\Real_Estate\02_01_Complex_sales_price\00_real_price_RUN_V3.py">00_real_price_RUN_V3.py</span>
+                  </div>
+                  <div class="job-last-row">
+                    <span>최근 실행</span>
+                    <span class="num" id="jobLast-real_price_collect">기록 없음</span>
+                  </div>
+                  <button type="button" class="job-run-btn" data-run-job="real_price_collect">
+                    <i class="fa-solid fa-play"></i> 실거래가 수집 실행
+                  </button>
+                </article>
+              </section>
+
+              <section class="auto-card">
+                <div class="auto-card-head">
+                  <h2><i class="fa-solid fa-terminal" style="color:#4f46e5;"></i> 최근 실행 로그</h2>
+                  <span id="liveLogMeta" class="num" style="font-size:12px; color:var(--text-muted);">대기 중</span>
+                </div>
+                <div class="live-log-box" id="liveLogBox">실행된 자동화 작업 로그가 여기에 실시간으로 표시됩니다.</div>
+              </section>
+            </div>
+
+            <div class="auto-tab-panel" id="autoTab-logs">
+              <section class="auto-card">
+                <div class="auto-card-head auto-log-head">
+                  <h2><i class="fa-solid fa-clock-rotate-left"></i> 실행 이력 (최근 30건)</h2>
+                  <button type="button" id="btnClearFinishedLogs" class="auto-btn-danger-outline" disabled>
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span class="btn-label-full">완료/실패 이력 정리</span>
+                    <span class="btn-label-short">이력 정리</span>
+                  </button>
+                </div>
+                <div style="overflow-x:auto;">
+                  <table class="auto-log-table">
+                    <thead>
+                      <tr>
+                        <th>요청 일시</th>
+                        <th>작업</th>
+                        <th>담당 PC</th>
+                        <th>상태</th>
+                        <th>소요</th>
+                        <th>요청자</th>
+                        <th style="width:84px; text-align:center;">관리</th>
+                      </tr>
+                    </thead>
+                    <tbody id="autoLogBody">
+                      <tr><td colspan="7" class="auto-log-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 PC 연결 상태 바">
+      <button type="button" class="mobile-floating-summary" id="btnMobileFilterToggle" aria-expanded="false" aria-controls="filterBar">
+        <i class="fa-solid fa-gears" style="color:#f87171;"></i>
+        <span id="mobileFilterSummary">PC 상태 확인 중...</span>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
+  </div>
+
+  <!-- 최종 실행 확인 모달 -->
+  <div class="auto-modal-backdrop" id="runConfirmModal" role="dialog" aria-modal="true" aria-labelledby="runConfirmHeading">
+    <div class="auto-modal-dialog">
+      <div class="auto-modal-head">
+        <h3 id="runConfirmHeading"><i class="fa-solid fa-play" style="color:var(--brand-red);"></i> 자동화 실행 확인</h3>
+        <button type="button" class="sheet-close-btn" id="btnCloseRunModal" aria-label="닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="auto-modal-body">
+        <div class="confirm-row">
+          <span class="confirm-key">작업명</span>
+          <span class="confirm-val" id="confirmJobTitle">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-key">담당 PC</span>
+          <span class="confirm-val" id="confirmJobAgent">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-key">스크립트</span>
+          <span class="confirm-val num" id="confirmJobScript" style="font-size:12px;">-</span>
+        </div>
+        <div class="confirm-row" id="confirmJobOptionRow" style="display:none;">
+          <span class="confirm-key">실행 옵션</span>
+          <span class="confirm-val" id="confirmJobOption">-</span>
+        </div>
+        <div class="confirm-warn" id="confirmOfflineWarn"></div>
+      </div>
+      <div class="auto-modal-foot">
+        <button type="button" class="auto-btn auto-btn-outline" id="btnCancelRun">취소</button>
+        <button type="button" class="auto-btn auto-btn-primary" id="btnConfirmRun">실행 요청</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 로그 상세 보기 모달 -->
+  <div class="auto-modal-backdrop" id="jobLogModal" role="dialog" aria-modal="true" aria-labelledby="jobLogHeading">
+    <div class="auto-modal-dialog wide">
+      <div class="auto-modal-head">
+        <h3 id="jobLogHeading"><i class="fa-solid fa-terminal" style="color:#4f46e5;"></i> 실행 로그 상세</h3>
+        <button type="button" class="sheet-close-btn" id="btnCloseLogModal" aria-label="닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="auto-modal-body">
+        <div id="jobLogMeta" style="font-size:12px; color:var(--text-secondary); font-weight:600;">-</div>
+        <div class="live-log-box" id="jobLogContent" style="max-height:52vh;">로그가 없습니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox"></div>
+
+  <script>
+    (function () {
+      var firebaseConfig = {
+        apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+        authDomain: "aptrank-cc61b.firebaseapp.com",
+        databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+        projectId: "aptrank-cc61b",
+        storageBucket: "aptrank-cc61b.appspot.com",
+        messagingSenderId: "987401326011",
+        appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
+        measurementId: "G-LSBHV7N1ND"
+      };
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+
+      var JOB_DEFS = {
+        kakao_price: {
+          title: '카카오톡 실거래가 배포',
+          targetAgent: 'pc_macro',
+          agentLabel: '매크로 PC (pc_macro)',
+          scriptPath: 'D:\\real_estate_data\\82_Macro\\Generate_Macro_Text.py',
+          isGuiMacro: true
+        },
+        kakao_briefing: {
+          title: '리얼랭커스 브리핑 배포',
+          targetAgent: 'pc_macro',
+          agentLabel: '매크로 PC (pc_macro)',
+          scriptPath: 'D:\\real_estate_data\\82_Macro\\python_kakaoTalk_breifing.py',
+          isGuiMacro: true
+        },
+        real_price_collect: {
+          title: '실거래가 수집 실행',
+          targetAgent: 'pc_price',
+          agentLabel: '실거래가 PC (pc_price)',
+          scriptPath: 'C:\\Real_Estate\\02_01_Complex_sales_price\\00_real_price_RUN_V3.py',
+          isGuiMacro: false
+        }
+      };
+
+      var AGENT_ONLINE_TTL_MS = 75000;
+      var agentStates = { pc_macro: null, pc_price: null };
+      var latestJobs = [];
+      var currentUserEmail = '';
+      var pendingRun = null;
+      var unsubAgents = null;
+      var unsubJobs = null;
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        var box = document.getElementById('toastBox');
+        if (!box) return;
+        var el = document.createElement('div');
+        el.className = 'toast-item';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2800);
+      }
+
+      function setAutoLoading(isLoading) {
+        var skel = document.getElementById('autoSkeleton');
+        var content = document.getElementById('autoContent');
+        if (skel) skel.hidden = !isLoading;
+        if (content) content.setAttribute('aria-busy', String(!!isLoading));
+      }
+
+      function toMillis(val) {
+        if (!val) return 0;
+        if (typeof val === 'number') return val;
+        if (val.toMillis) return val.toMillis();
+        if (typeof val === 'string') {
+          var t = Date.parse(val);
+          return isNaN(t) ? 0 : t;
+        }
+        return 0;
+      }
+
+      function formatTime(ms) {
+        if (!ms) return '-';
+        return new Date(ms).toLocaleString('ko-KR', {
+          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+      }
+
+      function formatDuration(startMs, endMs) {
+        if (!startMs || !endMs || endMs < startMs) return '-';
+        var sec = Math.round((endMs - startMs) / 1000);
+        if (sec < 60) return sec + '초';
+        var min = Math.floor(sec / 60);
+        var rem = sec % 60;
+        return min + '분 ' + rem + '초';
+      }
+
+      function isAgentOnline(agentId) {
+        var st = agentStates[agentId];
+        if (!st) return false;
+        var hb = toMillis(st.lastHeartbeatMs || st.lastHeartbeatAt);
+        return hb > 0 && (Date.now() - hb) <= AGENT_ONLINE_TTL_MS;
+      }
+
+      function renderAgentStatus() {
+        var macroOn = isAgentOnline('pc_macro');
+        var priceOn = isAgentOnline('pc_price');
+
+        function applyAgentUI(agentId, pillId, sheetPillId, metaId, online) {
+          var st = agentStates[agentId] || {};
+          var hb = toMillis(st.lastHeartbeatMs || st.lastHeartbeatAt);
+          var pill = document.getElementById(pillId);
+          var sheetPill = document.getElementById(sheetPillId);
+          var meta = document.getElementById(metaId);
+          var html = '<span class="agent-dot"></span>' + (online ? '온라인' : '오프라인');
+          if (pill) {
+            pill.className = 'agent-pill ' + (online ? 'online' : 'offline');
+            pill.innerHTML = html;
+          }
+          if (sheetPill) {
+            sheetPill.className = 'agent-pill ' + (online ? 'online' : 'offline');
+            sheetPill.innerHTML = html;
+          }
+          if (meta) {
+            var hostText = st.hostname ? st.hostname + ' / ' : '';
+            meta.textContent = hb ? (hostText + '최근 신호 ' + formatTime(hb)) : '에이전트 미연결 (로컬 PC에서 실행 필요)';
+          }
+        }
+
+        applyAgentUI('pc_macro', 'agentMacroPill', 'sheetAgentMacro', 'agentMacroMeta', macroOn);
+        applyAgentUI('pc_price', 'agentPricePill', 'sheetAgentPrice', 'agentPriceMeta', priceOn);
+
+        var summary = '매크로 PC ' + (macroOn ? '온라인' : '오프라인') + ' / 실거래가 PC ' + (priceOn ? '온라인' : '오프라인');
+        var tb = document.getElementById('autoToolbarSummary');
+        if (tb) tb.textContent = summary;
+        var mob = document.getElementById('mobileFilterSummary');
+        if (mob) mob.textContent = '매크로 ' + (macroOn ? 'ON' : 'OFF') + ' / 실거래가 ' + (priceOn ? 'ON' : 'OFF');
+      }
+
+      function statusBadgeHtml(status) {
+        var map = {
+          queued: { cls: 'queued', label: '대기중' },
+          running: { cls: 'running', label: '실행중' },
+          success: { cls: 'success', label: '완료' },
+          failed: { cls: 'failed', label: '실패' }
+        };
+        var item = map[status] || { cls: 'idle', label: status || '대기' };
+        var spin = status === 'running' ? '<i class="fa-solid fa-spinner fa-spin"></i>' : '';
+        return '<span class="status-badge ' + item.cls + '">' + spin + item.label + '</span>';
+      }
+
+      function renderJobsUI() {
+        var badge = document.getElementById('tabBadgeAutoLogs');
+        if (badge) badge.textContent = String(latestJobs.length);
+
+        var latestByType = {};
+        var finishedCount = 0;
+        latestJobs.forEach(function (j) {
+          if (!latestByType[j.jobType]) latestByType[j.jobType] = j;
+          if (j.status === 'success' || j.status === 'failed') finishedCount++;
+        });
+
+        Object.keys(JOB_DEFS).forEach(function (jobType) {
+          var stEl = document.getElementById('jobStatus-' + jobType);
+          var lastEl = document.getElementById('jobLast-' + jobType);
+          var btn = document.querySelector('[data-run-job="' + jobType + '"]');
+          var j = latestByType[jobType];
+          if (!j) {
+            if (stEl) { stEl.className = 'status-badge idle'; stEl.textContent = '대기'; }
+            if (lastEl) lastEl.textContent = '기록 없음';
+            if (btn) btn.disabled = false;
+            return;
+          }
+          if (stEl) stEl.outerHTML = statusBadgeHtml(j.status).replace('<span ', '<span id="jobStatus-' + jobType + '" ');
+          var reqMs = toMillis(j.createdAtMs || j.createdAt);
+          var dur = formatDuration(toMillis(j.startedAtMs || j.startedAt), toMillis(j.finishedAtMs || j.finishedAt));
+          if (lastEl) lastEl.textContent = formatTime(reqMs) + (dur !== '-' ? ' (' + dur + ')' : '');
+          if (btn) btn.disabled = (j.status === 'queued' || j.status === 'running');
+        });
+
+        // Update live log box with newest job
+        var liveBox = document.getElementById('liveLogBox');
+        var liveMeta = document.getElementById('liveLogMeta');
+        if (latestJobs.length > 0) {
+          var newest = latestJobs[0];
+          var def = JOB_DEFS[newest.jobType] || { title: newest.jobType };
+          if (liveMeta) {
+            liveMeta.textContent = def.title + ' / ' + (newest.status || '-') + ' / ' + formatTime(toMillis(newest.createdAtMs || newest.createdAt));
+          }
+          if (liveBox) {
+            var txt = newest.outputTail || newest.errorMessage || (newest.status === 'queued' ? '로컬 PC 에이전트가 작업을 수신 대기 중입니다...' : '실행 중입니다...');
+            liveBox.textContent = txt;
+          }
+        }
+
+        // Update log table
+        var btnClear = document.getElementById('btnClearFinishedLogs');
+        if (btnClear) btnClear.disabled = finishedCount === 0;
+
+        var tbody = document.getElementById('autoLogBody');
+        if (!tbody) return;
+        if (latestJobs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="auto-log-empty" style="color:#94a3b8;">아직 실행 이력이 없습니다.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = latestJobs.map(function (j) {
+          var def = JOB_DEFS[j.jobType] || { title: j.jobType || '-', agentLabel: j.targetAgent || '-' };
+          var reqMs = toMillis(j.createdAtMs || j.createdAt);
+          var dur = formatDuration(toMillis(j.startedAtMs || j.startedAt), toMillis(j.finishedAtMs || j.finishedAt));
+          var agentShort = j.targetAgent === 'pc_price' ? '실거래가 PC' : '매크로 PC';
+          return '<tr class="auto-log-row">' +
+            '<td data-label="일시" class="num" style="white-space:nowrap;">' + escapeHtml(formatTime(reqMs)) + '</td>' +
+            '<td data-label="작업" style="font-weight:700;">' + escapeHtml(def.title) + '</td>' +
+            '<td data-label="담당 PC">' + escapeHtml(agentShort) + '</td>' +
+            '<td data-label="상태">' + statusBadgeHtml(j.status) + '</td>' +
+            '<td data-label="소요" class="num">' + escapeHtml(dur) + '</td>' +
+            '<td data-label="요청자" style="color:#64748b;">' + escapeHtml(j.requestedBy || '-') + '</td>' +
+            '<td class="auto-log-action-cell" style="text-align:center;">' +
+              '<div class="auto-action-btns">' +
+                '<button type="button" class="auto-icon-btn" data-view-log="' + escapeHtml(j.id) + '" aria-label="로그 보기" title="로그 보기"><i class="fa-solid fa-terminal"></i></button>' +
+                '<button type="button" class="auto-icon-btn danger" data-del-job="' + escapeHtml(j.id) + '" aria-label="이력 삭제" title="이력 삭제"><i class="fa-solid fa-trash-can"></i></button>' +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function subscribeRealtime() {
+        if (unsubAgents) unsubAgents();
+        if (unsubJobs) unsubJobs();
+        setAutoLoading(true);
+        var db = firebase.firestore();
+        var loadedAgents = false;
+        var loadedJobs = false;
+        function maybeDone() {
+          if (loadedAgents && loadedJobs) {
+            setAutoLoading(false);
+            var upd = document.getElementById('autoUpdatedText');
+            if (upd) upd.textContent = '실시간 감시 중';
+          }
+        }
+
+        unsubAgents = db.collection('automation_agents').onSnapshot(function (snap) {
+          agentStates = { pc_macro: null, pc_price: null };
+          snap.forEach(function (doc) {
+            agentStates[doc.id] = doc.data() || {};
+          });
+          renderAgentStatus();
+          loadedAgents = true;
+          maybeDone();
+        }, function (err) {
+          console.warn('[automation_admin] agents snapshot error:', err);
+          loadedAgents = true;
+          maybeDone();
+        });
+
+        unsubJobs = db.collection('automation_jobs').orderBy('createdAtMs', 'desc').limit(30).onSnapshot(function (snap) {
+          var arr = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            d.id = doc.id;
+            arr.push(d);
+          });
+          latestJobs = arr;
+          renderJobsUI();
+          loadedJobs = true;
+          maybeDone();
+        }, function (err) {
+          console.warn('[automation_admin] jobs snapshot error:', err);
+          loadedJobs = true;
+          maybeDone();
+        });
+      }
+
+      function switchTab(tab) {
+        document.querySelectorAll('#autoMainTabs .tab-btn').forEach(function (b) {
+          var active = b.getAttribute('data-tab') === tab;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.auto-tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'autoTab-' + tab);
+        });
+      }
+
+      document.querySelectorAll('#autoMainTabs .tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      function setMobileSheetOpen(isOpen) {
+        var bar = document.getElementById('filterBar');
+        var backdrop = document.getElementById('mobileFilterBackdrop');
+        var fab = document.getElementById('mobileFloatingFilter');
+        var toggleBtn = document.getElementById('btnMobileFilterToggle');
+        if (bar) bar.classList.toggle('is-sheet-open', !!isOpen);
+        if (backdrop) backdrop.classList.toggle('is-open', !!isOpen);
+        if (fab) fab.classList.toggle('is-sheet-open', !!isOpen);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      var btnMobileFilterToggle = document.getElementById('btnMobileFilterToggle');
+      if (btnMobileFilterToggle) {
+        btnMobileFilterToggle.addEventListener('click', function () {
+          var bar = document.getElementById('filterBar');
+          setMobileSheetOpen(!(bar && bar.classList.contains('is-sheet-open')));
+        });
+      }
+      document.getElementById('btnCloseMobileFilter').addEventListener('click', function () { setMobileSheetOpen(false); });
+      document.getElementById('mobileFilterBackdrop').addEventListener('click', function () { setMobileSheetOpen(false); });
+      document.getElementById('btnRefreshAuto').addEventListener('click', subscribeRealtime);
+      document.getElementById('btnMobileRefresh').addEventListener('click', subscribeRealtime);
+      document.getElementById('btnMobileScrollTop').addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Confirm modal
+      function closeRunModal() {
+        pendingRun = null;
+        document.getElementById('runConfirmModal').classList.remove('is-open');
+      }
+
+      function openRunModal(jobType) {
+        var def = JOB_DEFS[jobType];
+        if (!def) return;
+        var args = [];
+        var optLabels = [];
+        if (jobType === 'kakao_price') {
+          if (document.getElementById('optPriceHoliday').checked) {
+            args.push('--holiday');
+            optLabels.push('휴일 다음날 모드');
+          }
+          if (document.getElementById('optPriceNoSend').checked) {
+            args.push('--no-send');
+            optLabels.push('텍스트만 생성 (전송 안 함)');
+          }
+        }
+        pendingRun = { jobType: jobType, args: args };
+        document.getElementById('confirmJobTitle').textContent = def.title;
+        document.getElementById('confirmJobAgent').textContent = def.agentLabel;
+        document.getElementById('confirmJobScript').textContent = def.scriptPath;
+
+        var optRow = document.getElementById('confirmJobOptionRow');
+        if (optLabels.length > 0) {
+          optRow.style.display = 'grid';
+          document.getElementById('confirmJobOption').textContent = optLabels.join(', ');
+        } else {
+          optRow.style.display = 'none';
+        }
+
+        var warnEl = document.getElementById('confirmOfflineWarn');
+        var online = isAgentOnline(def.targetAgent);
+        var warnings = [];
+        if (!online) {
+          warnings.push('현재 ' + def.agentLabel + ' 에이전트가 오프라인 상태입니다. 요청을 등록하면 PC에서 에이전트가 켜지는 즉시 실행됩니다.');
+        }
+        if (def.isGuiMacro) {
+          warnings.push('카카오톡 배포 매크로는 해당 PC의 화면 잠금이 해제되어 있고 카카오톡 PC앱이 로그인된 상태여야 정상 전송됩니다.');
+        }
+        if (warnings.length > 0) {
+          warnEl.textContent = warnings.join(' ');
+          warnEl.classList.add('is-visible');
+        } else {
+          warnEl.classList.remove('is-visible');
+        }
+        document.getElementById('runConfirmModal').classList.add('is-open');
+      }
+
+      document.querySelectorAll('[data-run-job]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openRunModal(btn.getAttribute('data-run-job'));
+        });
+      });
+
+      document.getElementById('btnConfirmRun').addEventListener('click', function () {
+        if (!pendingRun) return;
+        var req = pendingRun;
+        var def = JOB_DEFS[req.jobType];
+        closeRunModal();
+        var nowMs = Date.now();
+        firebase.firestore().collection('automation_jobs').add({
+          jobType: req.jobType,
+          jobTitle: def.title,
+          targetAgent: def.targetAgent,
+          args: req.args,
+          status: 'queued',
+          requestedBy: currentUserEmail || 'admin',
+          createdAtMs: nowMs,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          startedAtMs: 0,
+          finishedAtMs: 0,
+          exitCode: null,
+          outputTail: '',
+          errorMessage: ''
+        }).then(function () {
+          showToast('"' + def.title + '" 실행 요청이 등록되었습니다.');
+        }).catch(function (err) {
+          alert('실행 요청 등록 실패: ' + (err && err.message ? err.message : err));
+        });
+      });
+
+      document.getElementById('btnCancelRun').addEventListener('click', closeRunModal);
+      document.getElementById('btnCloseRunModal').addEventListener('click', closeRunModal);
+      document.getElementById('runConfirmModal').addEventListener('click', function (e) {
+        if (e.target === this) closeRunModal();
+      });
+
+      // Log detail modal & delete
+      function closeLogModal() {
+        document.getElementById('jobLogModal').classList.remove('is-open');
+      }
+      document.getElementById('btnCloseLogModal').addEventListener('click', closeLogModal);
+      document.getElementById('jobLogModal').addEventListener('click', function (e) {
+        if (e.target === this) closeLogModal();
+      });
+
+      document.getElementById('autoLogBody').addEventListener('click', function (e) {
+        var viewBtn = e.target.closest('[data-view-log]');
+        if (viewBtn) {
+          var id = viewBtn.getAttribute('data-view-log');
+          var found = latestJobs.find(function (x) { return x.id === id; });
+          if (!found) return;
+          var def = JOB_DEFS[found.jobType] || { title: found.jobType };
+          document.getElementById('jobLogMeta').textContent =
+            def.title + ' / 상태: ' + (found.status || '-') + ' / 요청: ' + formatTime(toMillis(found.createdAtMs || found.createdAt));
+          document.getElementById('jobLogContent').textContent =
+            found.outputTail || found.errorMessage || '(출력된 로그가 없습니다)';
+          document.getElementById('jobLogModal').classList.add('is-open');
+          return;
+        }
+        var delBtn = e.target.closest('[data-del-job]');
+        if (delBtn) {
+          var delId = delBtn.getAttribute('data-del-job');
+          if (!delId || !confirm('이 실행 이력을 삭제하시겠습니까?')) return;
+          firebase.firestore().collection('automation_jobs').doc(delId).delete()
+            .then(function () { showToast('실행 이력이 삭제되었습니다.'); })
+            .catch(function (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err)); });
+        }
+      });
+
+      document.getElementById('btnClearFinishedLogs').addEventListener('click', function () {
+        if (!confirm('완료 또는 실패 상태의 실행 이력을 모두 삭제하시겠습니까?')) return;
+        var db = firebase.firestore();
+        var targets = latestJobs.filter(function (j) { return j.status === 'success' || j.status === 'failed'; });
+        if (targets.length === 0) return;
+        var batch = db.batch();
+        targets.forEach(function (j) {
+          batch.delete(db.collection('automation_jobs').doc(j.id));
+        });
+        batch.commit()
+          .then(function () { showToast('완료/실패 이력 ' + targets.length + '건을 정리했습니다.'); })
+          .catch(function (err) { alert('정리 실패: ' + (err && err.message ? err.message : err)); });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          setMobileSheetOpen(false);
+          closeRunModal();
+          closeLogModal();
+        }
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', function () {
+        firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
+      });
+
+      setInterval(renderAgentStatus, 15000);
+
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (!user || !isAllowedAdminUser(user)) {
+          window.location.replace('./index.html');
+          return;
+        }
+        currentUserEmail = user.email || user.uid;
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashboardApp').style.display = 'block';
+        document.getElementById('adminEmailBadge').textContent = currentUserEmail;
+        if (window.RRAdminNav && typeof window.RRAdminNav.syncLayoutVars === 'function') {
+          window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
+        }
+        subscribeRealtime();
+      });
+    })();
+  </script>
+</body>
+</html>
