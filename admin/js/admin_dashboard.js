@@ -2544,7 +2544,8 @@
     const shareVisitorsByUid = buildShareVisitorsByUid(state.cache.predShares);
 
     const providerCounts = {};
-    const ageCounts = {};
+    const ageGenderCounts = {};
+    const genderTotals = { 남성: 0, 여성: 0, 미상: 0 };
 
     let initializedHolders = 0;
     let idleTicketHolders = 0;
@@ -2583,8 +2584,20 @@
         : prov || "기타";
       providerCounts[provLabel] = (providerCounts[provLabel] || 0) + 1;
 
-      const age = p.age && p.age !== "정보 없음" ? String(p.age) : "미상";
-      ageCounts[age] = (ageCounts[age] || 0) + 1;
+      const age = p.age && p.age !== "정보 없음" ? String(p.age).trim() : "미상";
+      const rawG = String(p.gender || "").trim().toLowerCase();
+      const genderKey =
+        rawG === "m" || rawG === "male" || rawG === "남" || rawG === "남성" || rawG === "남자"
+          ? "남성"
+          : rawG === "f" || rawG === "female" || rawG === "여" || rawG === "여성" || rawG === "여자"
+          ? "여성"
+          : "미상";
+      if (!ageGenderCounts[age]) {
+        ageGenderCounts[age] = { 남성: 0, 여성: 0, 미상: 0, total: 0 };
+      }
+      ageGenderCounts[age][genderKey] += 1;
+      ageGenderCounts[age].total += 1;
+      genderTotals[genderKey] += 1;
 
       const shareVisitors = shareVisitorsByUid[uid] || 0;
       const t = u.pred_ticket && typeof u.pred_ticket === "object" ? u.pred_ticket : null;
@@ -2673,18 +2686,86 @@
       renderChartLegend("legendUserProvider", chProv, chProv.getOption().series[0].data);
     }
 
-    // Age bar
+    // Age / Gender stacked bar
     const chDemo = getOrCreateChart("chartUserDemo");
-    const ageEntries = Object.entries(ageCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const parseAgeOrder = (label) => {
+      if (label === "미상") return 999;
+      const m = String(label).match(/\d+/);
+      return m ? Number(m[0]) : 500;
+    };
+    const ageEntries = Object.entries(ageGenderCounts)
+      .sort((a, b) => {
+        const oa = parseAgeOrder(a[0]);
+        const ob = parseAgeOrder(b[0]);
+        if (oa !== ob) return oa - ob;
+        return b[1].total - a[1].total;
+      })
+      .slice(0, 8);
     if (chDemo) {
       chDemo.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "axis" },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          formatter: (params) => {
+            if (!Array.isArray(params) || !params.length) return "";
+            const label = params[0].axisValue;
+            const total = params.reduce((s, p) => s + (Number(p.value) || 0), 0);
+            const lines = [`<strong>${escapeHtml(label)}</strong> (총 ${total.toLocaleString()}명)`];
+            params.forEach((p) => {
+              const val = Number(p.value) || 0;
+              if (val > 0) {
+                const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+                lines.push(`${p.marker} ${escapeHtml(p.seriesName)}: ${val.toLocaleString()}명 (${pct}%)`);
+              }
+            });
+            return lines.join("<br/>");
+          },
+        },
+        legend: { show: false },
         grid: { left: 44, right: 16, top: 14, bottom: 26 },
         xAxis: { type: "category", data: ageEntries.map(([k]) => k), axisLabel: { color: "#475569", fontSize: 11 } },
         yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
-        series: [{ type: "bar", data: ageEntries.map(([, v]) => v), itemStyle: { color: "#10b981", borderRadius: [4, 4, 0, 0] } }],
+        series: [
+          {
+            name: "남성",
+            type: "bar",
+            stack: "demo",
+            data: ageEntries.map(([, v]) => v.남성),
+            itemStyle: { color: "#3b82f6" },
+          },
+          {
+            name: "여성",
+            type: "bar",
+            stack: "demo",
+            data: ageEntries.map(([, v]) => v.여성),
+            itemStyle: { color: "#f43f5e" },
+          },
+          {
+            name: "미상",
+            type: "bar",
+            stack: "demo",
+            data: ageEntries.map(([, v]) => v.미상),
+            itemStyle: { color: "#94a3b8", borderRadius: [4, 4, 0, 0] },
+          },
+        ],
       }, true);
+
+      const demoLegendEl = document.getElementById("legendUserDemo");
+      if (demoLegendEl) {
+        const demoTotal = (genderTotals.남성 || 0) + (genderTotals.여성 || 0) + (genderTotals.미상 || 0);
+        const legendItems = [
+          { label: "남성", count: genderTotals.남성 || 0, color: "#3b82f6" },
+          { label: "여성", count: genderTotals.여성 || 0, color: "#f43f5e" },
+          { label: "미상", count: genderTotals.미상 || 0, color: "#94a3b8" },
+        ];
+        demoLegendEl.innerHTML = legendItems
+          .map((item) => {
+            const pct = demoTotal > 0 ? ((item.count / demoTotal) * 100).toFixed(1) : "0.0";
+            return `<span class="chart-legend-item" style="cursor:default;"><span class="chart-legend-dot" style="background:${item.color};"></span><span>${item.label} ${item.count.toLocaleString()}명 (${pct}%)</span></span>`;
+          })
+          .join("");
+      }
     }
 
     // Ticket donut (실제 열람 유저 기준, 12시간 자동충전 반영 상호배타 구간)
