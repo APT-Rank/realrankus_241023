@@ -2346,26 +2346,42 @@
     // 2026-12-26: 기존 history + 현재 거래 + R2 일간 오버레이 동일 면적 거래 병합 (중복 제거, 위쪽=신규 거래, 아래쪽=오래된 거래)
     var mergedHistoryRows = [];
     var seenHistoryMap = {};
-    function pushHistoryRow(dVal, pVal, fVal) {
-      var dStr = String(dVal || "").trim();
+    var currentDealKey = "";
+    function normalizeDateKey(dVal) {
+      var s = String(dVal || "").trim();
+      var m = s.match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+      if (!m) return null;
+      var mm = m[2].length === 1 ? ("0" + m[2]) : m[2];
+      var dd = m[3].length === 1 ? ("0" + m[3]) : m[3];
+      return { fmt: m[1] + "-" + mm + "-" + dd, norm: m[1] + mm + dd };
+    }
+    function pushHistoryRow(dVal, pVal, fVal, isCurrent) {
+      var dn = normalizeDateKey(dVal);
       var pNum = Number(String(pVal || "").replace(/,/g, ""));
       var fStr = String(fVal != null ? fVal : "").trim();
-      if (!dStr || !(pNum > 0)) return;
-      var dNorm = dStr.replace(/[^\d]/g, "");
-      if (dNorm.length < 8) return;
-      var k = dNorm + "|" + Math.round(pNum) + "|" + fStr;
-      if (seenHistoryMap[k]) return;
+      if (!dn || !(pNum > 0)) return;
+      var k = dn.norm + "|" + Math.round(pNum) + "|" + fStr;
+      if (isCurrent) currentDealKey = k;
+      if (seenHistoryMap[k]) {
+        if (isCurrent) {
+          for (var si = 0; si < mergedHistoryRows.length; si++) {
+            if (mergedHistoryRows[si].k === k) mergedHistoryRows[si].isCurrent = true;
+          }
+        }
+        return;
+      }
       seenHistoryMap[k] = true;
-      mergedHistoryRows.push({ d: dStr, dNorm: dNorm, p: pNum, f: fStr });
+      mergedHistoryRows.push({ k: k, d: dn.fmt, dNorm: dn.norm, p: pNum, f: fStr, isCurrent: Boolean(isCurrent) });
     }
 
+    // 신규(현재 선택) 거래 1건을 최상단 기준으로 먼저 반영
+    if (!canceled) {
+      pushHistoryRow(dealed_date, deal_price_num, deal_floor, true);
+    }
     if (Array.isArray(dealed_history_date)) {
       for (var hi = 0; hi < dealed_history_date.length; hi++) {
-        pushHistoryRow(dealed_history_date[hi], dealed_history_price && dealed_history_price[hi], dealed_history_floor && dealed_history_floor[hi]);
+        pushHistoryRow(dealed_history_date[hi], dealed_history_price && dealed_history_price[hi], dealed_history_floor && dealed_history_floor[hi], false);
       }
-    }
-    if (!canceled) {
-      pushHistoryRow(dealed_date, deal_price_num, deal_floor);
     }
     var curOv = window._rrCurrentPriceOverlay;
     if (curOv && curOv.complexes && naver_code && curOv.complexes[naver_code]) {
@@ -2374,12 +2390,13 @@
         var orow = ovRecent[oi];
         if (!orow) continue;
         if (apt_m > 0 && orow.e > 0 && Math.abs(Number(orow.e) - Number(apt_m)) > 0.15) continue;
-        pushHistoryRow(orow.d, orow.p, orow.f);
+        pushHistoryRow(orow.d, orow.p, orow.f, false);
       }
     }
 
     mergedHistoryRows.sort(function (a, b) {
       if (b.dNorm !== a.dNorm) return b.dNorm.localeCompare(a.dNorm);
+      if (Boolean(b.isCurrent) !== Boolean(a.isCurrent)) return b.isCurrent ? 1 : -1;
       if (b.p !== a.p) return b.p - a.p;
       return (Number(b.f) || 0) - (Number(a.f) || 0);
     });
@@ -2387,9 +2404,11 @@
     var history_length = Math.min(mergedHistoryRows.length, 30);
     for (var k = 0; k < history_length; k++) {
       var hr = mergedHistoryRows[k];
-      detailHtml += "<tr>"
-      detailHtml += "<td>" + hr.d + "</td>"
-      detailHtml += "<td>" + Korean_price(hr.p) + "</td>"
+      var rowStyle = hr.isCurrent ? " style='background-color:#fff5f5; font-weight:700;'" : "";
+      var newTag = hr.isCurrent ? " <span style='display:inline-block; margin-left:4px; padding:1px 4px; border-radius:3px; background:#E43B46; color:#fff; font-size:0.75em; font-weight:700;'>신규</span>" : "";
+      detailHtml += "<tr" + rowStyle + ">"
+      detailHtml += "<td>" + hr.d + newTag + "</td>"
+      detailHtml += "<td" + (hr.isCurrent ? " style='color:#E43B46;'" : "") + ">" + Korean_price(hr.p) + "</td>"
       detailHtml += "<td>" + (hr.f !== "" ? (hr.f + "층") : "—") + "</td>"
       detailHtml += "</tr>"
     }
@@ -2540,14 +2559,38 @@
     $('#footer .modal-footer').css({ 'grid-template-columns': 'minmax(0, 1fr) 36px 36px', 'gap': '8px', 'align-items': 'center', 'text-align': 'center' })
     //}
 
-    graph_history_date_short = graph_history_date.slice(-48, -1)
-    graph_history_price_short = graph_history_price.slice(-48, -1)
-    graph_history_price_short_num = []
-    for (var j = 0; j < graph_history_price_short.length; j++) {
-      graph_history_price_short_num.push((graph_history_price_short[j] / 10000).toFixed(2))
+    // 2026-12-26: 그래프 끝점에 신규 거래 1건 반영 (slice(-48, -1)로 누락되던 당월 신규 거래 포함)
+    graph_history_date_short = Array.isArray(graph_history_date) ? graph_history_date.slice(-48, -1) : []
+    graph_history_price_short = Array.isArray(graph_history_price) ? graph_history_price.slice(-48, -1) : []
+
+    if (!canceled && deal_price_num > 0 && dealed_date) {
+      var dealYm = String(dealed_date).slice(0, 7);
+      if (graph_history_date_short.length === 0) {
+        graph_history_date_short.push(dealYm);
+        graph_history_price_short.push(deal_price_num);
+      } else {
+        var lastGraphYm = String(graph_history_date_short[graph_history_date_short.length - 1] || "");
+        if (dealYm > lastGraphYm) {
+          graph_history_date_short.push(dealYm);
+          graph_history_price_short.push(deal_price_num);
+        } else {
+          var existingIdx = graph_history_date_short.indexOf(dealYm);
+          if (existingIdx >= 0) {
+            graph_history_price_short[existingIdx] = deal_price_num;
+          } else {
+            graph_history_date_short.push(dealYm);
+            graph_history_price_short.push(deal_price_num);
+          }
+        }
+      }
     }
 
-    priceMax = Math.max(...graph_history_price_short_num) * 1
+    graph_history_price_short_num = []
+    for (var j = 0; j < graph_history_price_short.length; j++) {
+      graph_history_price_short_num.push((Number(graph_history_price_short[j] || 0) / 10000).toFixed(2))
+    }
+
+    priceMax = graph_history_price_short_num.length > 0 ? Math.max(...graph_history_price_short_num) * 1 : 0
     drawPriceChart(graph_history_date_short, graph_history_price_short_num, priceMax)
   }
 
