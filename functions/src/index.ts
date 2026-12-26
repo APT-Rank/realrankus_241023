@@ -5,3 +5,8 @@ setGlobalOptions({ region: 'asia-northeast3' });
 export { generateReportAI } from './report/geminiReportAI';
 export { confirmReportPayment } from './payment/confirmPayment';
 export { sendTopicPush, sendUserPush } from './push/pushService';
+export {
+  ingestDailyDeals,
+  flushPendingFavoritePushes,
+  flushPendingFavoritePushesNow,
+} from './push/dailyDealPush';

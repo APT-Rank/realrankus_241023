@@ -1534,6 +1534,8 @@ function renderRadarModalView(aptData) {
       lastSalesPrice: last_sales_price,
       lastSalesDate: last_sales_date,
       lastSalesArea: last_sales_area,
+      recentDeals: aptData["_recent_deals"] || [],
+      overlayUpdatedAt: aptData["_overlay_updated_at"] || "",
       hasPredEntry: Boolean(hasAnySaleForPred && searchCode),
       canUsePred: true,
       predDefaultAreaIdx: predDefaultAreaIdx,

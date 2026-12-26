@@ -7820,3 +7820,117 @@
   box-shadow: none !important;
   border-radius: 3px !important;
 }
+
+/* 2026-12-26: 상세 모달 일간 실거래 오버레이 최근 개별 거래 내역 */
+.rrRecentDealsWrap {
+  margin-top: 10px;
+  border-top: 1px solid #dce3ec;
+  padding-top: 8px;
+}
+.rrRecentDealsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  font-size: 0.78rem;
+}
+.rrRecentDealsTitle {
+  font-weight: 700;
+  color: #1e293b;
+}
+.rrRecentDealsTitle small {
+  font-weight: 600;
+  color: #64748b;
+}
+.rrRecentDealsUpdated {
+  font-size: 0.7rem;
+  color: #64748b;
+}
+.rrRecentDealsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+}
+.rrRecentDealsTable thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-top: 1px solid #dce3ec;
+  border-bottom: 1px solid #dce3ec;
+  text-align: center;
+}
+.rrRecentDealsTable tbody td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #f1f4f8;
+  color: #334155;
+  text-align: center;
+  vertical-align: middle;
+}
+.rrRecentDealsTable .col-rd-date {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rrRecentDealsTable .col-rd-area {
+  text-align: left;
+  white-space: nowrap;
+}
+.rrRecentDealsTable .rdAreaMain {
+  font-weight: 600;
+  color: #1e293b;
+}
+.rrRecentDealsTable .rdAreaSub {
+  margin-left: 4px;
+  font-size: 0.69rem;
+  color: #94a3b8;
+}
+.rrRecentDealsTable .col-rd-floor {
+  color: #64748b;
+  white-space: nowrap;
+}
+.rrRecentDealsTable .col-rd-price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rrRecentDealsTable .col-rd-price strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+.rrRecentDealExtra.is-collapsed {
+  display: none;
+}
+.rrDealBadge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.rrDealBadge.is-direct {
+  background: #fef3c7;
+  color: #b45309;
+}
+.rrDealBadge.is-byg {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.rrRecentDealsMoreBtn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid #dce3ec;
+  border-radius: 3px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rrRecentDealsMoreBtn:hover {
+  background: #eef2f7;
+  color: #0f172a;
+}

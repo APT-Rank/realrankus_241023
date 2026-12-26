@@ -510,6 +510,54 @@
     .ver-box-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 14px; color: var(--text-primary); }
     .ver-check-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #334155; }
     .ver-check-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+    .auto-push-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .auto-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .auto-status-pill.is-on {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+    .auto-status-pill.is-off {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .auto-push-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .auto-push-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 768px) {
+      .auto-push-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
 
     @media (max-width: 1024px) {
       #filterBar .subpage-filter-bar-inner {
@@ -826,6 +874,11 @@
               <i class="fa-solid fa-paper-plane"></i>
               <span>푸시 발송</span>
             </button>
+            <button type="button" class="tab-btn" data-tab="auto" role="tab" aria-selected="false">
+              <i class="fa-solid fa-sliders"></i>
+              <span>자동 발송 설정</span>
+              <span class="push-tab-badge num" id="tabBadgeAutoPush">OFF</span>
+            </button>
             <button type="button" class="tab-btn" data-tab="version" role="tab" aria-selected="false">
               <i class="fa-solid fa-rocket"></i>
               <span>업데이트 안내</span>
@@ -959,6 +1012,65 @@
           </div>
           <div id="pushResult" class="push-result"></div>
         </div>
+      </section>
+            </div>
+
+            <div class="push-tab-panel" id="pushTab-auto">
+      <section class="push-card">
+        <h2><i class="fa-solid fa-sliders" style="color:#e43b46;"></i> 실거래가 자동 푸시 및 예약 발송 설정</h2>
+        <div class="auto-push-status-bar">
+          <span class="auto-status-pill is-off" id="autoPushMasterBadge">자동 푸시 OFF</span>
+          <span class="auto-status-pill is-off" id="autoPushScheduleBadge">예약 발송 OFF (08:30)</span>
+          <span class="auto-status-pill" id="autoPushPendingBadge">대기 큐 0건</span>
+          <span id="autoPushLastFlushText" style="margin-left:auto; font-size:11.5px; color:var(--text-muted);">최근 예약 발송: 없음</span>
+        </div>
+
+        <div class="auto-push-grid">
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-solid fa-house-signal" style="color:#e43b46;"></i> 관심단지 신규 실거래 자동 푸시</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="autoPushEnabledCheck" /> 관심단지 실거래 자동 푸시 활성화</label>
+            </div>
+            <div class="push-field">
+              <label for="autoPushDeliveryMode">발송 방식</label>
+              <select id="autoPushDeliveryMode">
+                <option value="night_queue_only">주간 즉시 발송 · 야간(21~08시) 보류분만 예약 발송</option>
+                <option value="always_schedule">모든 신규 실거래를 예약 시각에 모아 일괄 발송</option>
+              </select>
+            </div>
+            <p class="auto-push-hint">
+              OFF 상태에서는 DESKTOP-U3CHENN 일간 수집 시 중복 방지 원장만 기록하고 실제 푸시는 발송하지 않습니다.
+            </p>
+          </div>
+
+          <div class="ver-box">
+            <div class="ver-box-head">
+              <span><i class="fa-regular fa-clock" style="color:#2563eb;"></i> 예약(보류) 일괄 발송 스케줄</span>
+            </div>
+            <div class="ver-check-row">
+              <label><input type="checkbox" id="autoScheduleEnabledCheck" /> 지정 시각 자동 발송 활성화</label>
+            </div>
+            <div class="push-field">
+              <label for="autoScheduleTimeInput">일괄 발송 시각 (KST · 5분 단위)</label>
+              <input type="time" id="autoScheduleTimeInput" value="08:30" step="300" />
+            </div>
+            <p class="auto-push-hint">
+              기본값은 OFF입니다. 활성화하면 매일 지정한 KST 시각에 대기 중인 관심단지 실거래 알림을 1회 일괄 발송합니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="push-actions" style="margin-top:14px;">
+          <button type="button" id="btnSaveAutoPushConfig" class="push-btn push-btn-primary">
+            <i class="fa-solid fa-floppy-disk"></i> 자동 발송 설정 저장
+          </button>
+          <button type="button" id="btnFlushPendingNow" class="push-btn push-btn-outline" disabled>
+            <i class="fa-solid fa-paper-plane"></i> 대기 알림 지금 발송 (<span id="btnFlushPendingCount">0</span>건)
+          </button>
+        </div>
+        <div id="autoPushSaveResult" class="push-result" style="margin-top:10px;"></div>
       </section>
             </div>
 
@@ -1398,7 +1510,8 @@
         return Promise.all([
           loadTokenStats(),
           loadPushLogs(),
-          loadVersionConfig()
+          loadVersionConfig(),
+          loadAutoPushConfig()
         ]).finally(function () {
           setPushLoading(false);
           if (upd) {
@@ -1438,6 +1551,148 @@
         applyTopicSampleMessage(document.getElementById('pushCategory').value);
         refreshAllPushData();
       });
+
+      function updateAutoPushBadges(cfg, pendingCount) {
+        var masterOn = Boolean(cfg && cfg.autoPushEnabled);
+        var schedOn = Boolean(cfg && cfg.scheduleEnabled);
+        var timeStr = (cfg && cfg.scheduleTimeKst) || '08:30';
+        var tabBadge = document.getElementById('tabBadgeAutoPush');
+        var masterBadge = document.getElementById('autoPushMasterBadge');
+        var schedBadge = document.getElementById('autoPushScheduleBadge');
+        var pendingBadge = document.getElementById('autoPushPendingBadge');
+        var flushBtn = document.getElementById('btnFlushPendingNow');
+        var flushCntEl = document.getElementById('btnFlushPendingCount');
+        var lastEl = document.getElementById('autoPushLastFlushText');
+
+        if (tabBadge) {
+          tabBadge.textContent = (masterOn || schedOn) ? (schedOn ? timeStr : 'ON') : 'OFF';
+        }
+        if (masterBadge) {
+          masterBadge.className = 'auto-status-pill ' + (masterOn ? 'is-on' : 'is-off');
+          masterBadge.textContent = '자동 푸시 ' + (masterOn ? 'ON' : 'OFF');
+        }
+        if (schedBadge) {
+          schedBadge.className = 'auto-status-pill ' + (schedOn ? 'is-on' : 'is-off');
+          schedBadge.textContent = '예약 발송 ' + (schedOn ? 'ON (' + timeStr + ')' : 'OFF (' + timeStr + ')');
+        }
+        if (typeof pendingCount === 'number') {
+          if (pendingBadge) pendingBadge.textContent = '대기 큐 ' + pendingCount.toLocaleString() + '건';
+          if (flushCntEl) flushCntEl.textContent = pendingCount.toLocaleString();
+          if (flushBtn) flushBtn.disabled = pendingCount <= 0;
+        }
+        if (lastEl && cfg) {
+          if (cfg.lastFlushedAt && cfg.lastFlushedAt.toDate) {
+            lastEl.textContent = '최근 예약 발송: ' + cfg.lastFlushedAt.toDate().toLocaleString('ko-KR');
+          } else if (cfg.lastFlushedDateKst) {
+            lastEl.textContent = '최근 예약 발송: ' + cfg.lastFlushedDateKst;
+          } else {
+            lastEl.textContent = '최근 예약 발송: 없음';
+          }
+        }
+      }
+
+      function loadAutoPushConfig() {
+        var db = firebase.firestore();
+        return Promise.all([
+          db.collection('app_config').doc('daily_deal_push').get(),
+          db.collection('pending_favorite_pushes').where('status', '==', 'pending').get().catch(function () { return { size: 0 }; })
+        ]).then(function (results) {
+          var doc = results[0];
+          var pendingSnap = results[1] || { size: 0 };
+          var d = (doc && doc.exists && doc.data()) || {};
+          var cfg = {
+            autoPushEnabled: Boolean(d.autoPushEnabled),
+            scheduleEnabled: Boolean(d.scheduleEnabled),
+            scheduleTimeKst: (typeof d.scheduleTimeKst === 'string' && /^\d{2}:\d{2}$/.test(d.scheduleTimeKst)) ? d.scheduleTimeKst : '08:30',
+            deliveryMode: d.deliveryMode === 'always_schedule' ? 'always_schedule' : 'night_queue_only',
+            lastFlushedDateKst: d.lastFlushedDateKst || '',
+            lastFlushedAt: d.lastFlushedAt || null
+          };
+          var elMaster = document.getElementById('autoPushEnabledCheck');
+          var elSched = document.getElementById('autoScheduleEnabledCheck');
+          var elTime = document.getElementById('autoScheduleTimeInput');
+          var elMode = document.getElementById('autoPushDeliveryMode');
+          if (elMaster) elMaster.checked = cfg.autoPushEnabled;
+          if (elSched) elSched.checked = cfg.scheduleEnabled;
+          if (elTime) elTime.value = cfg.scheduleTimeKst;
+          if (elMode) elMode.value = cfg.deliveryMode;
+          updateAutoPushBadges(cfg, Number(pendingSnap.size || 0));
+        }).catch(function (err) {
+          console.warn('[push_admin] auto push config load failed:', err);
+        });
+      }
+
+      var btnSaveAutoPush = document.getElementById('btnSaveAutoPushConfig');
+      if (btnSaveAutoPush) {
+        btnSaveAutoPush.addEventListener('click', function () {
+          var res = document.getElementById('autoPushSaveResult');
+          var masterOn = Boolean(document.getElementById('autoPushEnabledCheck').checked);
+          var schedOn = Boolean(document.getElementById('autoScheduleEnabledCheck').checked);
+          var timeVal = String(document.getElementById('autoScheduleTimeInput').value || '08:30').trim();
+          var modeVal = String(document.getElementById('autoPushDeliveryMode').value || 'night_queue_only');
+
+          if (!/^\d{2}:\d{2}$/.test(timeVal)) {
+            res.className = 'push-result err';
+            res.textContent = '올바른 시각(HH:MM)을 선택해 주세요.';
+            return;
+          }
+
+          btnSaveAutoPush.disabled = true;
+          res.className = 'push-result';
+          res.style.display = 'none';
+
+          var adminUser = firebase.auth().currentUser;
+          var payload = {
+            autoPushEnabled: masterOn,
+            scheduleEnabled: schedOn,
+            scheduleTimeKst: timeVal,
+            deliveryMode: modeVal,
+            updatedBy: (adminUser && (adminUser.email || adminUser.uid)) || 'admin',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+
+          firebase.firestore().collection('app_config').doc('daily_deal_push').set(payload, { merge: true })
+            .then(function () {
+              updateAutoPushBadges(payload);
+              res.className = 'push-result ok';
+              res.textContent = '자동 발송 설정이 저장되었습니다. (' +
+                '자동 푸시 ' + (masterOn ? 'ON' : 'OFF') + ' / 예약 발송 ' + (schedOn ? 'ON · ' + timeVal + ' KST' : 'OFF') + ')';
+              showToast('자동 푸시 설정이 저장되었습니다.');
+            })
+            .catch(function (err) {
+              res.className = 'push-result err';
+              res.textContent = '저장 실패: ' + (err && err.message ? err.message : err);
+            })
+            .finally(function () {
+              btnSaveAutoPush.disabled = false;
+            });
+        });
+      }
+
+      var btnFlushPendingNow = document.getElementById('btnFlushPendingNow');
+      if (btnFlushPendingNow) {
+        btnFlushPendingNow.addEventListener('click', function () {
+          if (!confirm('대기 큐에 쌓여 있는 관심단지 실거래 알림을 지금 즉시 발송하시겠습니까?')) return;
+          var res = document.getElementById('autoPushSaveResult');
+          btnFlushPendingNow.disabled = true;
+          res.className = 'push-result';
+          res.style.display = 'none';
+
+          var fn = firebase.app().functions('asia-northeast3').httpsCallable('flushPendingFavoritePushesNow');
+          fn({})
+            .then(function (result) {
+              var d = (result && result.data) || {};
+              res.className = 'push-result ok';
+              res.textContent = '대기 알림 수동 발송 완료! (처리 ' + Number(d.processed || 0) + '건 / 성공 ' + Number(d.sentCount || 0) + '건 / 실패 ' + Number(d.failureCount || 0) + '건)';
+              return Promise.all([loadAutoPushConfig(), loadPushLogs()]);
+            })
+            .catch(function (err) {
+              res.className = 'push-result err';
+              res.textContent = '수동 발송 실패: ' + (err && err.message ? err.message : err);
+              return loadAutoPushConfig();
+            });
+        });
+      }
 
       function loadVersionConfig() {
         var defaultMsg = '최신 버전으로 업데이트하고 더 편리하게 이용해 보세요.';

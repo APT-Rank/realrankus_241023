@@ -552,11 +552,190 @@ $(document).ready(function () {
   }
 
   // 2026-12-09: R2 커스텀 도메인(data.realrankus.com) 우선 조회 + 과거 월 GitHub 자동 폴백 + 메모리 LRU 캐시
+  // 2026-12-26: 최신 월(thisMonth) 조회 시 R2 일간 실거래 오버레이(price/overlay/{region}.json) 병렬 병합 추가
   var R2_MONTHLY_DATA_BASE = "https://data.realrankus.com/data/monthly";
+  var R2_PRICE_OVERLAY_BASE = "https://data.realrankus.com/price/overlay";
   var REGION_LRU_MAX = 25;
   var _regionDataCache = window._rrRegionDataCache || (window._rrRegionDataCache = new Map());
   var _regionInFlightMap = window._rrRegionInFlightMap || (window._rrRegionInFlightMap = new Map());
   var _partnershipLoadedOnce = false;
+
+  function fetchDailyOverlaySafe(region) {
+    if (!region || !/^\d{10}_/.test(String(region))) return Promise.resolve(null);
+    var url = R2_PRICE_OVERLAY_BASE + "/" + region + ".json";
+    return fetch(url, { cache: "no-cache" })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function parseSalesEntryDateNum(entry) {
+    if (!entry || entry === "거래 정보 없음") return 0;
+    var m = String(entry).match(/\((\d{4})-(\d{2})-(\d{2})\)/);
+    if (!m) return 0;
+    return Number(m[1] + m[2] + m[3]) || 0;
+  }
+
+  function parseLastSalesDateNum(lastSalesStr, fallbackDateNum) {
+    var parts = String(lastSalesStr || "").split(",");
+    var dStr = String(parts[0] || "").trim();
+    var m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      var n = Number(m[1] + m[2] + m[3]);
+      if (n > 18000101) return n;
+    }
+    var fb = Number(fallbackDateNum || 0);
+    return fb > 18000101 ? fb : 0;
+  }
+
+  function parseRentEokFromEntry(entry) {
+    if (!entry || entry === "거래 정보 없음") return 0;
+    var m = String(entry).match(/^([\d.]+)억/);
+    return m ? Number(m[1]) || 0 : 0;
+  }
+
+  function applyDailyPriceOverlay(monthlyJson, overlayJson) {
+    if (
+      !monthlyJson ||
+      !Array.isArray(monthlyJson.data) ||
+      !overlayJson ||
+      !overlayJson.complexes ||
+      typeof overlayJson.complexes !== "object"
+    ) {
+      return monthlyJson;
+    }
+
+    var complexesMap = overlayJson.complexes;
+    var overlayUpdatedAt = String(overlayJson.updatedAt || "");
+
+    for (var i = 0; i < monthlyJson.data.length; i++) {
+      var item = monthlyJson.data[i];
+      if (!item) continue;
+      var code = String(item["검색코드"] || "").replace(/\.0$/, "").trim();
+      if (!code) continue;
+      var ov = complexesMap[code];
+      if (!ov) continue;
+
+      if (Array.isArray(ov.recentDeals) && ov.recentDeals.length > 0) {
+        item._recent_deals = ov.recentDeals;
+        item._overlay_updated_at = overlayUpdatedAt;
+      }
+
+      // 1. 평형별(areaLabel 키 매칭) 최신 실거래가 · 평단가 · 전세가율 · 월별 그래프 갱신
+      var areaInfoRaw = String(item["area_info"] || "");
+      var areaArr = areaInfoRaw ? areaInfoRaw.split(",") : [];
+      var salesArr = String(item["sales_info"] || "").split(",");
+      var pricePerArr = String(item["price_per"] || "").split(",");
+      var rentInfoArr = String(item["rent_info"] || "").split(",");
+      var rentRatioArr = String(item["rent_ratio"] || "").split(",");
+      var fAreaArr = String(item["f_area_info"] || "").split(",");
+      var fSalesPriceArr = String(item["f_sales_price"] || "").split(",");
+      var fSalesDateArr = String(item["f_sales_date"] || "").split(",");
+      var fChanged = false;
+      var areaChanged = false;
+
+      var dateList = Array.isArray(item["매매실거래날짜목록"]) ? item["매매실거래날짜목록"] : null;
+      var hist = item["sales_history_price"];
+      var isSingleHist = Array.isArray(hist) && hist.length > 0 && !Array.isArray(hist[0]);
+      var histMatrix = Array.isArray(hist) ? (isSingleHist ? [hist] : hist) : null;
+
+      if (ov.areas && typeof ov.areas === "object" && areaArr.length > 0) {
+        for (var k = 0; k < areaArr.length; k++) {
+          var aLabel = String(areaArr[k] || "").trim();
+          var aOv = ov.areas[aLabel];
+          if (!aOv) continue;
+
+          // 1-a. 평형별 최신 매매가 (최신 날짜 우선 — 중복/역전 방지)
+          var curDateNum = parseSalesEntryDateNum(salesArr[k]);
+          if (Number(aOv.dateNum) >= curDateNum && Number(aOv.price) > 0 && aOv.date) {
+            var eokVal = Number(aOv.price) / 10000;
+            salesArr[k] = String(eokVal) + "억 (" + aOv.date + ")";
+            if (Number(aOv.pricePer) > 0 && k < pricePerArr.length) {
+              pricePerArr[k] = String(aOv.pricePer);
+            }
+            if (k < rentInfoArr.length && k < rentRatioArr.length) {
+              var rentEok = parseRentEokFromEntry(rentInfoArr[k]);
+              if (rentEok > 0 && eokVal > 0) {
+                rentRatioArr[k] = String(Math.round((rentEok / eokVal) * 10000) / 100);
+              }
+            }
+            areaChanged = true;
+
+            // f_area_info / f_sales_price / f_sales_date 필터 배열 동기화
+            if (aOv.py && fAreaArr.length > 0 && fSalesPriceArr.length === fAreaArr.length) {
+              var fIdx = fAreaArr.indexOf(String(aOv.py));
+              if (fIdx >= 0) {
+                var curFDate = Number(fSalesDateArr[fIdx] || 0);
+                if (Number(aOv.dateNum) >= curFDate) {
+                  fSalesPriceArr[fIdx] = String(Math.round(eokVal * 100) / 100);
+                  if (fIdx < fSalesDateArr.length) {
+                    fSalesDateArr[fIdx] = String(Number(aOv.dateNum).toFixed(1));
+                  }
+                  fChanged = true;
+                }
+              }
+            }
+          }
+
+          // 1-b. 매매가변동 월별 평균 그래프 (전월·당월 슬롯 Replace + 신규월 Upsert)
+          if (dateList && histMatrix && histMatrix[k] && aOv.monthlyAvg && typeof aOv.monthlyAvg === "object") {
+            var ymKeys = Object.keys(aOv.monthlyAvg).sort();
+            for (var m = 0; m < ymKeys.length; m++) {
+              var ym = ymKeys[m];
+              var avgPrice = Number(aOv.monthlyAvg[ym]);
+              if (!(avgPrice > 0)) continue;
+              var mIdx = dateList.indexOf(ym);
+              if (mIdx < 0 && dateList.length > 0 && ym > String(dateList[dateList.length - 1])) {
+                // 월 초 새 월간 배포 전 신규 월(예: 202701) 슬롯 추가 (전 평형 동일 길이 유지)
+                dateList.push(ym);
+                for (var h = 0; h < histMatrix.length; h++) {
+                  if (Array.isArray(histMatrix[h])) {
+                    var lastVal = histMatrix[h].length > 0 ? histMatrix[h][histMatrix[h].length - 1] : 0;
+                    histMatrix[h].push(lastVal);
+                  }
+                }
+                mIdx = dateList.length - 1;
+              }
+              if (mIdx >= 0 && mIdx < histMatrix[k].length) {
+                histMatrix[k][mIdx] = avgPrice;
+              }
+            }
+          }
+        }
+      }
+
+      if (areaChanged) {
+        item["sales_info"] = salesArr.join(",");
+        item["price_per"] = pricePerArr.join(",");
+        item["rent_ratio"] = rentRatioArr.join(",");
+      }
+      if (fChanged) {
+        item["f_sales_price"] = fSalesPriceArr.join(",");
+        item["f_sales_date"] = fSalesDateArr.join(",");
+      }
+
+      // 2. 단지 대표 최신 실거래가 (목록/지도/정렬/상세 상단 요약)
+      if (ov.latest && Number(ov.latest.price) > 0 && ov.latest.date) {
+        var curLatestNum = parseLastSalesDateNum(item["last_sales"], item["매매실거래년"]);
+        if (Number(ov.latest.dateNum) >= curLatestNum) {
+          item["매매실거래년"] = Number(ov.latest.dateNum);
+          item["매매실거래가"] = Number(ov.latest.price);
+          item["last_sales"] =
+            ov.latest.date + "," + Number(ov.latest.price).toFixed(1) + "," + String(ov.latest.areaLabel || "");
+          if (Number(ov.latest.pricePer) > 0) {
+            item["last_price_per"] = String(ov.latest.pricePer);
+          }
+        }
+      }
+    }
+
+    return monthlyJson;
+  }
+  window.rrApplyDailyPriceOverlay = applyDailyPriceOverlay;
 
   function fetchMonthlyJsonWithFallback(month, filename, querySuffix) {
     var suffix = querySuffix || "";
@@ -604,10 +783,15 @@ $(document).ready(function () {
     var key = month + "/" + region;
     if (_regionInFlightMap.has(key)) return _regionInFlightMap.get(key);
 
-    var req = fetchMonthlyJsonWithFallback(month, region + ".json", update_ver)
-      .then(function (json) {
-        setCachedRegionData(month, region, json);
-        return json;
+    var isLatestMonth = String(month) === String(thisMonth);
+    var monthlyPromise = fetchMonthlyJsonWithFallback(month, region + ".json", update_ver);
+    var overlayPromise = isLatestMonth ? fetchDailyOverlaySafe(region) : Promise.resolve(null);
+
+    var req = Promise.all([monthlyPromise, overlayPromise])
+      .then(function (results) {
+        var merged = applyDailyPriceOverlay(results[0], results[1]);
+        setCachedRegionData(month, region, merged);
+        return merged;
       })
       .finally(function () {
         _regionInFlightMap.delete(key);
@@ -3777,6 +3961,8 @@ function showDetail(index, forceMapCenter) {
       lastSalesPrice: last_sales_price,
       lastSalesDate: last_sales_date,
       lastSalesArea: last_sales_area,
+      recentDeals: aptData.data[index]["_recent_deals"] || [],
+      overlayUpdatedAt: aptData.data[index]["_overlay_updated_at"] || "",
       hasPredEntry: hasPredEntry,
       canUsePred: canUsePricePredictionFeature(),
       predDefaultAreaIdx: predDefaultAreaIdx,

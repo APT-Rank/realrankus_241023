@@ -276,10 +276,97 @@
       html += "</tr>";
     }
     html += "</tbody></table></div>";
-    html += "<div class='comment2'>&nbsp&nbsp" + tr(opts, "ui.report.sales_info_guide", "실거래가 정보는 네이버 부동산으로 취득합니다.") + "</div>";
+
+    // 2026-12-26: 일간 실거래 오버레이 기반 최근 개별 실거래 내역 (위쪽=신규 거래, 아래쪽=오래된 거래)
+    var recentDeals = Array.isArray(opts.recentDeals)
+      ? opts.recentDeals.slice().sort(function (a, b) {
+          var da = String((a && a.d) || "").replace(/[^\d]/g, "");
+          var db = String((b && b.d) || "").replace(/[^\d]/g, "");
+          if (db !== da) return db.localeCompare(da);
+          var pa = Number((a && a.p) || 0);
+          var pb = Number((b && b.p) || 0);
+          if (pb !== pa) return pb - pa;
+          return Number((b && b.f) || 0) - Number((a && a.f) || 0);
+        })
+      : [];
+    if (recentDeals.length > 0) {
+      var maxInitial = 5;
+      var updatedShort = "";
+      if (opts.overlayUpdatedAt) {
+        var um = String(opts.overlayUpdatedAt).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (um) updatedShort = um[1].slice(2) + "." + um[2] + "." + um[3];
+      }
+      html += "<div class='rrRecentDealsWrap'>";
+      html += "<div class='rrRecentDealsHead'>";
+      html += "<span class='rrRecentDealsTitle'><i class='fa-solid fa-clock-rotate-left'></i> " + (en ? "Recent Transactions" : "최근 실거래 내역") + " <small>(" + recentDeals.length + (en ? "" : "건") + ")</small></span>";
+      if (updatedShort) {
+        html += "<span class='rrRecentDealsUpdated'>" + (en ? "Updated " : "일간 반영 ") + updatedShort + "</span>";
+      }
+      html += "</div>";
+      html += "<table class='rrRecentDealsTable'><thead><tr>";
+      html += "<th scope='col' class='col-rd-date'>" + (en ? "Date" : "계약일") + "</th>";
+      html += "<th scope='col' class='col-rd-area'>" + (en ? "Size" : "평형(전용)") + "</th>";
+      html += "<th scope='col' class='col-rd-floor'>" + (en ? "Flr" : "층") + "</th>";
+      html += "<th scope='col' class='col-rd-price'>" + (en ? "Price" : "거래가") + "</th>";
+      html += "</tr></thead><tbody>";
+
+      for (var rdIdx = 0; rdIdx < recentDeals.length; rdIdx++) {
+        var rd = recentDeals[rdIdx] || {};
+        var rdDate = String(rd.d || "");
+        var rdDateFmt = rdDate.length >= 10 ? rdDate.slice(2).replace(/-/g, ".") : rdDate;
+        var rdAreaMain = String(rd.a || "").split("(")[0].trim();
+        if (en) rdAreaMain = rdAreaMain.replace(/평/g, "py");
+        var rdExclu = rd.e ? Number(rd.e).toFixed(1) + "㎡" : "";
+        var rdFloor = rd.f ? (en ? (rd.f + "F") : (rd.f + "층")) : "—";
+        var rdPriceNum = Number(rd.p || 0);
+        var rdPriceFmt = en
+          ? ((Math.round(rdPriceNum / 100) / 100 * 100).toLocaleString() + "M")
+          : ((Math.round(rdPriceNum / 100) / 100).toFixed(2) + "억");
+        var badges = "";
+        if (rd.k === "분양권") {
+          badges += "<span class='rrDealBadge is-byg'>" + (en ? "Pre" : "분양권") + "</span>";
+        }
+        if (rd.t === "직거래") {
+          badges += "<span class='rrDealBadge is-direct'>" + (en ? "Direct" : "직거래") + "</span>";
+        }
+        var hiddenCls = rdIdx >= maxInitial ? " rrRecentDealExtra is-collapsed" : "";
+        html += "<tr class='" + hiddenCls.trim() + "'>";
+        html += "<td class='col-rd-date'>" + rdDateFmt + "</td>";
+        html += "<td class='col-rd-area'><span class='rdAreaMain'>" + rdAreaMain + "</span>" + (rdExclu ? "<span class='rdAreaSub'>" + rdExclu + "</span>" : "") + "</td>";
+        html += "<td class='col-rd-floor'>" + rdFloor + "</td>";
+        html += "<td class='col-rd-price'><strong>" + rdPriceFmt + "</strong>" + badges + "</td>";
+        html += "</tr>";
+      }
+      html += "</tbody></table>";
+      if (recentDeals.length > maxInitial) {
+        var moreText = en ? ("Show all " + recentDeals.length + " deals") : ("최근 거래 전체 보기 (" + recentDeals.length + "건)");
+        var lessText = en ? "Collapse" : "접기";
+        html += "<button type='button' class='rrRecentDealsMoreBtn' data-more-label='" + moreText + "' data-less-label='" + lessText + "' onclick='window.rrToggleRecentDeals(this)'>" + moreText + " <i class='fa-solid fa-angle-down'></i></button>";
+      }
+      html += "</div>";
+    }
+
+    var guideText = recentDeals.length > 0
+      ? (en ? "Updated daily with MOLIT transactions & Naver Real Estate." : "실거래가 정보는 국토교통부 일간 실거래 및 네이버 부동산 기준으로 갱신됩니다.")
+      : tr(opts, "ui.report.sales_info_guide", "실거래가 정보는 네이버 부동산으로 취득합니다.");
+    html += "<div class='comment2'>&nbsp&nbsp" + guideText + "</div>";
     html += "</div></div></div></div>";
     return html;
   }
+
+  window.rrToggleRecentDeals = function (btn) {
+    if (!btn) return;
+    var wrap = btn.closest ? btn.closest(".rrRecentDealsWrap") : null;
+    if (!wrap) return;
+    var extras = wrap.querySelectorAll(".rrRecentDealExtra");
+    var expanding = btn.getAttribute("data-expanded") !== "true";
+    for (var i = 0; i < extras.length; i++) {
+      extras[i].classList.toggle("is-collapsed", !expanding);
+    }
+    btn.setAttribute("data-expanded", expanding ? "true" : "false");
+    var label = expanding ? (btn.getAttribute("data-less-label") || "접기") : (btn.getAttribute("data-more-label") || "전체 보기");
+    btn.innerHTML = label + " <i class='fa-solid fa-angle-" + (expanding ? "up" : "down") + "'></i>";
+  };
 
   // =========================================================================
   // 3. 매매가변동 카드 HTML + 단일 시리즈 계산/렌더링/토글 공용 컨트롤러
