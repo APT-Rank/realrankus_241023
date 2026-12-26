@@ -450,17 +450,48 @@
       );
     }).join("");
 
+    var mSortDefs = [
+      { key: "score", label: "총점순" },
+      { key: "pop", label: "인구순" },
+      { key: "years", label: "노후도순" },
+      { key: "py", label: "평단가순" },
+      { key: "supply", label: "공급순" },
+      { key: "unsold", label: "미분양순" },
+      { key: "pir", label: "PIR순" }
+    ];
+    var mSortHtml = "<div class='b2b-mobile-sort-bar'>" + mSortDefs.map(function (s) {
+      var active = app.koreaSort.key === s.key;
+      var dirTxt = active ? (app.koreaSort.dir === "desc" ? " ↓" : " ↑") : "";
+      return "<button type='button' class='b2b-m-sort-pill" + (active ? " active" : "") + "' onclick=\"B2BApp.sortTable('" + s.key + "')\">" + s.label + dirTxt + "</button>";
+    }).join("") + "</div>";
+
     document.getElementById("dataList").innerHTML =
       headerTitle +
       "<div class='b2b-table-wrap'><table class='b2b-korea-table'><thead><tr>" + thHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>" +
+      mSortHtml +
       "<div class='b2b-mobile-card-list'>" + mobileCards + "</div>";
+    var mBar = document.getElementById("b2bMiniSummaryBar");
+    if (mBar) { mBar.classList.remove("is-visible"); mBar.innerHTML = ""; }
   }
 
   function renderAISummaryCard(ev, aiResult, isLoading) {
+    var modelInfo = getActiveModelInfo();
+    var miniBar = document.getElementById("b2bMiniSummaryBar");
+    if (miniBar) {
+      if (ev && ev.hasBaseData) {
+        miniBar.innerHTML =
+          "<span class='b2b-mini-left'><span class='b2b-dot-inline' style='background:" + gradeColor(ev.grade) + "'></span>" +
+          esc(ev.name) + " " + ev.totalScore.toFixed(1) + "점 (" + esc(ev.grade) + ")</span>" +
+          "<span class='b2b-mini-right'>" + esc(modelInfo.label) + "</span>";
+      } else {
+        miniBar.classList.remove("is-visible");
+        miniBar.innerHTML = "";
+      }
+    }
+
     var slot = document.getElementById("b2bAiSummarySlot");
     if (!slot) return;
     var rule = root.B2BEngine.generateRuleSummary(ev);
-    var modelInfo = getActiveModelInfo();
     var isPinned = app.pinnedLinks.indexOf(ev.link) !== -1;
 
     var contentHtml = "";
@@ -1031,6 +1062,20 @@
       populateGunguSelect(app.selectedSubRegion);
       loadInterestRates();
 
+      // 모바일 스크롤 시 1줄 총평 미니 바 토글 (biz/index_m.html 기준)
+      if (!root.__b2bMiniScrollBound) {
+        root.__b2bMiniScrollBound = true;
+        window.addEventListener("scroll", function () {
+          var bar = document.getElementById("b2bMiniSummaryBar");
+          if (!bar || !bar.innerHTML) return;
+          var sumEl = document.getElementById("b2bAiSummarySlot");
+          if (!sumEl) { bar.classList.remove("is-visible"); return; }
+          var rect = sumEl.getBoundingClientRect();
+          if (rect.bottom < 140) bar.classList.add("is-visible");
+          else bar.classList.remove("is-visible");
+        }, { passive: true });
+      }
+
       if (typeof countUp === "function" && brandConfig.pageName) {
         try { countUp(brandConfig.pageName); } catch (e) {}
       }
@@ -1200,9 +1245,24 @@
   app.getActiveModelLabel = function () {
     return getActiveModelInfo().label;
   };
+  app.scrollToSummary = function () {
+    var sumEl = document.getElementById("b2bAiSummarySlot");
+    if (sumEl) {
+      var top = sumEl.getBoundingClientRect().top + window.pageYOffset - 144;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   app.toggleMobileMap = function () {
     var mapEl = document.getElementById("map_area");
-    if (mapEl) mapEl.classList.toggle("m-collapsed");
+    if (!mapEl) return;
+    var collapsed = mapEl.classList.toggle("m-collapsed");
+    var btn = document.getElementById("b2bMobileMapToggleBtn");
+    if (btn) {
+      var sp = btn.querySelector("span");
+      if (sp) sp.textContent = collapsed ? "지도 펼치기" : "지도 접기";
+    }
   };
 
   root.B2BApp = app;

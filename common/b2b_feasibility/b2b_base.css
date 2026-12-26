@@ -1253,67 +1253,473 @@ body.b2b-exporting .biz-period-bar {
 .b2b-footer img { height: 22px; border-radius: 3px; background: #fff; padding: 1px 4px; }
 .b2b-mobile-bar { display: none; }
 
+.b2b-mobile-sort-bar { display: none; }
+.b2b-mini-summary-bar { display: none; }
+
 /* ====== Tablet (<=1279px) ====== */
 @media (max-width: 1279px) {
-  #b2bMainShell { height: auto; min-height: calc(100vh - 54px); }
-  .b2b-workspace { grid-template-columns: 1fr; overflow: visible; }
-  #map_area { height: auto; }
-  #contentBox { height: auto; overflow: visible; padding-right: 0; }
-  #b2bDetailScrollArea { overflow: visible; padding: 0; }
-  #svg_map { height: 400px; }
-  #svg_map svg { max-height: 400px; }
+  #b2bMainShell { display: block; height: auto; min-height: 0; }
+  .b2b-workspace { display: block; flex: none; height: auto; overflow: visible; }
+  #map_area { display: block; height: auto; overflow: visible; margin-bottom: 10px; }
+  .biz-map-stage { display: block; flex: none; height: auto; overflow: visible; }
+  #contentBox,
+  #contentBox #dataList,
+  #b2bDetailScrollArea {
+    display: block;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding-right: 0;
+  }
+  #svg_map { display: flex; flex: none; width: 100%; height: 420px; }
+  #svg_map svg { width: 100%; height: 100%; max-height: none; }
   #subRegion_line2, #subRegion_line3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .subRegion_info2 { grid-column: span 1; }
   .biz-period-bar { left: 50%; bottom: 18px; max-width: calc(100vw - 24px); }
 }
 
-/* ====== Mobile (<=767px) ====== */
+/* ====== Mobile (<=767px) — biz/index_m.html 기준 최적화 ====== */
 @media (max-width: 767px) {
-  body { padding-bottom: 112px; }
-  .biz-period-bar { bottom: 62px; left: 50%; max-width: calc(100vw - 16px); padding: 6px 10px; gap: 6px; }
-  .biz-period-label, .biz-period-status { display: none; }
-  .b2b-header { height: 50px; padding: 0 10px; }
-  .b2b-header-ref, .b2b-hbtn span, .b2b-user-email { display: none; }
-  .b2b-hbtn { padding: 0 9px; }
-  .b2b-workspace { padding: 8px 8px 18px; gap: 8px; }
+  html, body {
+    overflow-x: hidden;
+    background-color: #E2E8F0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 1) 최상단 고정 브랜드 헤더 (44px, biz/index_m.html #titleBar_theme 기준) */
+  .b2b-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    z-index: 600;
+    box-shadow: none;
+  }
+  .b2b-header-left { min-width: 0; flex: 1; }
+  .b2b-brand-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .b2b-brand-title img { max-height: 20px; }
+  .b2b-header-ref, .b2b-hbtn span, .b2b-user-email, .b2b-hide-mobile { display: none !important; }
+  .b2b-header-right { gap: 6px; flex-shrink: 0; }
+  .b2b-hbtn { padding: 0 9px; height: 30px; font-size: 0.8rem; }
+  .b2b-logout-btn { padding: 3px 8px; font-size: 0.7rem; }
+
+  /* 2) 상단 고정 지역 선택 + 업데이트 + 주요 버튼 바 (biz/index_m.html #themeSelections + #update_info 기준) */
+  .b2b-toolbar {
+    position: fixed;
+    top: 44px;
+    left: 0;
+    right: 0;
+    z-index: 590;
+    background: var(--brand-header-bg);
+    border: none;
+    border-radius: 0;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.24);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 4px 8px 6px;
+    margin: 0;
+  }
+  .b2b-region-selects {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 0.85fr 1.45fr;
+    gap: 6px;
+  }
+  .b2b-region-selects select {
+    min-width: 0;
+    width: 100%;
+    height: 34px;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 8px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border: none;
+    border-radius: 3px;
+  }
+  .b2b-active-chips {
+    display: none;
+  }
+  .b2b-toolbar-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    align-items: center;
+  }
+  #update_info {
+    grid-column: 1 / -1;
+    order: 2;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.85);
+    text-align: center;
+    margin: 0;
+    line-height: 1.25;
+  }
+  #update_info span { color: rgba(255, 255, 255, 0.72); }
+  .b2b-tool-btn {
+    width: 100%;
+    height: 29px;
+    justify-content: center;
+    font-size: 0.72rem;
+    padding: 0 6px;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+  }
+  .b2b-tool-btn.outline {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+  }
+  .b2b-tool-btn.active {
+    background: #FFFFFF;
+    border-color: #FFFFFF;
+    color: var(--brand-primary);
+  }
+
+  /* 3) 스크롤 시 노출되는 1줄 총평 미니 바 (biz/index_m.html #bizMiniSummaryBar 기준) */
+  .b2b-mini-summary-bar {
+    position: fixed;
+    top: 138px;
+    left: 0;
+    right: 0;
+    z-index: 580;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    background: rgba(255, 255, 255, 0.97);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #CBD5E1;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+    font-size: 0.75rem;
+  }
+  .b2b-mini-summary-bar.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .b2b-mini-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: #0F172A;
+    white-space: nowrap;
+  }
+  .b2b-mini-right {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 4) 본문 여백 (고정 헤더 44px + 고정 툴바 94px = 138px) */
+  #b2bMainShell {
+    display: block;
+    padding-top: 138px;
+    height: auto;
+    min-height: 0;
+  }
+  .b2b-workspace {
+    display: block;
+    padding: 6px 6px 12px;
+  }
+
+  /* 5) 지도 영역 (biz/index_m.html 기준: 모바일 풀폭 대형 지도 + 테마 선택기 숨김) */
+  #map_area {
+    display: block;
+    padding: 6px 4px 8px;
+    margin-bottom: 6px;
+    border-radius: 3px;
+  }
+  #map_area.m-collapsed { padding-bottom: 8px; }
   #map_area.m-collapsed .biz-map-stage,
   #map_area.m-collapsed #legend_area { display: none; }
-  #svg_map { height: 280px; }
-  #svg_map svg { max-height: 280px; }
-  .b2b-region-selects { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .b2b-region-selects select { min-width: 0; width: 100%; }
-  .b2b-summary-card { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .b2b-summary-body { height: auto; overflow: visible; }
-  .b2b-summary-score-box { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border-color); padding: 0 0 10px; }
-  .b2b-ai-cols { grid-template-columns: 1fr; }
-  #subRegion_line2, #subRegion_line3 { grid-template-columns: 1fr; }
-  .subRegion_info2 { grid-column: span 1; }
+  #bizPaletteSwitcher { display: none !important; }
+  .b2b-map-topbar {
+    justify-content: space-between;
+    margin-bottom: 4px;
+    padding: 0 4px;
+  }
+  .b2b-map-metric-badge { font-size: 0.7rem; padding: 2px 7px; }
+  .go_Korea { width: 32px; height: 32px; font-size: 0.82rem; top: 4px; left: 4px; }
+  #standatd_interest {
+    font-size: 0.64rem;
+    padding: 4px 7px;
+    gap: 2px 6px;
+    top: 4px;
+    right: 4px;
+  }
+  .biz-map-stage {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  #svg_map {
+    display: flex;
+    width: 100%;
+    height: clamp(360px, 95vw, 460px);
+  }
+  #svg_map svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  #legend_area {
+    margin-top: 4px;
+    grid-template-columns: 12px repeat(6, 1fr) 12px;
+    gap: 2px;
+  }
+  .ledend_text { font-size: 0.64rem; white-space: nowrap; }
+
+  #b2bAiSummarySlot { margin-bottom: 6px; }
+  #subRegion_line2 { margin-bottom: 6px; }
+
+  /* 6) 종합 평가 카드 */
+  .b2b-summary-card {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+    padding: 10px;
+    gap: 8px;
+  }
+  .b2b-summary-body { height: auto; overflow: visible; gap: 6px; }
+  .b2b-summary-score-box {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 0 8px;
+    gap: 10px;
+  }
+  .b2b-score-ring { width: 62px; height: 62px; flex-shrink: 0; }
+  .b2b-score-ring .score-num { font-size: 1.12rem; }
+  .b2b-score-ring .score-grade { font-size: 0.65rem; }
+  .b2b-summary-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .b2b-summary-actions { width: 100%; display: flex; gap: 6px; }
+  .b2b-summary-actions button { flex: 1; justify-content: center; height: 32px; font-size: 0.74rem; }
+  .b2b-ai-headline { font-size: 0.84rem; line-height: 1.45; }
+  .b2b-ai-cols { grid-template-columns: 1fr; gap: 6px; }
+  .b2b-ai-strategy { font-size: 0.75rem; padding: 7px 9px; line-height: 1.5; }
+  .b2b-ai-cta-line { padding: 7px 9px; font-size: 0.74rem; line-height: 1.45; }
+
+  /* 7) 세부 지표 카드 (biz/style_biz_m.css 기준 꽉 찬 폭) */
+  #subRegion_line2, #subRegion_line3 {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .subRegion_info, .subRegion_info2 {
+    grid-column: span 1;
+    padding: 9px 8px;
+    overflow: hidden;
+  }
+  .subRegion_title {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-bottom: 5px;
+  }
+  .subRegion_name { font-size: 0.84rem; }
+  .biz-card-legend { font-size: 0.66rem; gap: 6px; }
+  .b2b-mini-table {
+    font-size: 0.7rem;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .b2b-mini-table th, .b2b-mini-table td {
+    padding: 5px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .graph { height: 185px; }
+  .b2b-kpi-strip { gap: 4px; }
+  .b2b-kpi-label { font-size: 0.66rem; }
+  .b2b-kpi-val { font-size: 0.82rem; }
+  .biz-ts-head { font-size: 0.68rem; padding: 4px 2px; }
+  .biz-ts-val { font-size: 0.78rem; }
+  .biz-ts-sub { font-size: 0.66rem; }
+  .aptRankList {
+    grid-template-columns: 1.7fr repeat(5, 0.56fr);
+    font-size: 0.7rem;
+    padding: 6px 4px;
+  }
+
+  /* 8) 전국/후보지 모바일 카드 리스트 + 정렬 바 */
   .b2b-table-wrap { display: none; }
-  .b2b-mobile-card-list { display: flex; flex-direction: column; gap: 8px; }
-  .b2b-m-row-card { background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 3px; padding: 10px 12px; }
-  .b2b-m-rc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.88rem; }
+  .b2b-screener-head { padding: 8px 10px; gap: 6px; }
+  .b2b-screener-actions { width: 100%; display: flex; gap: 6px; }
+  .b2b-screener-actions button { flex: 1; justify-content: center; height: 32px; font-size: 0.72rem; }
+  .b2b-mobile-sort-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0 6px;
+  }
+  .b2b-mobile-sort-bar::-webkit-scrollbar { display: none; }
+  .b2b-m-sort-pill {
+    flex-shrink: 0;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .b2b-m-sort-pill.active {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #FFFFFF;
+  }
+  .b2b-mobile-card-list { display: flex; flex-direction: column; gap: 6px; }
+  .b2b-m-row-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 10px 12px;
+    transition: background-color 0.12s ease;
+  }
+  .b2b-m-row-card:active { background: #F1F5F9; }
+  .b2b-m-rc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 0.88rem; }
   .b2b-m-rc-score { color: #FFFFFF; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
-  .b2b-m-rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.74rem; }
+  .b2b-m-rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 0.74rem; }
   .b2b-m-rc-grid span { display: block; color: #64748B; font-size: 0.66rem; }
 
-  /* Mobile Bottom Sheet Control Panel */
+  /* 9) 하단 플로팅 시계열 기간 바 */
+  .biz-period-bar {
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    max-width: calc(100vw - 14px);
+    padding: 5px 8px;
+    gap: 5px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .biz-period-bar::-webkit-scrollbar { display: none; }
+  .biz-period-label, .biz-period-status { display: none; }
+  .biz-period-btn {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    font-size: 0.72rem;
+  }
+
+  /* 10) 상세 설정 바텀시트 */
   .b2b-control-panel {
-    top: auto; right: 0; left: 0; bottom: -90vh; width: 100vw; height: 84vh;
-    border-radius: 3px 3px 0 0; transition: bottom 0.25s ease;
+    top: auto;
+    right: 0;
+    left: 0;
+    bottom: -92vh;
+    width: 100vw;
+    max-width: 100vw;
+    height: 86dvh;
+    border-radius: 8px 8px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    transition: bottom 0.24s ease;
   }
   .b2b-control-panel.open { bottom: 0; right: 0; }
+  .b2b-cp-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+  .b2b-cp-tabs::-webkit-scrollbar { display: none; }
+  .b2b-tab-btn { flex: 0 0 auto; white-space: nowrap; padding: 10px 12px; font-size: 0.76rem; }
+  .b2b-control-panel input[type="range"] { height: 26px; }
+  .b2b-control-panel input[type="number"],
+  .b2b-control-panel select { font-size: 14px; height: 34px; }
 
+  /* 11) 모달 / 로그인 / 푸터 */
+  #b2bDetailModal .modal-dialog { margin: 10px; max-height: calc(100dvh - 20px); }
+  #b2bDetailModal .modal-header { padding: 12px 14px; }
+  #b2bDetailModal .modal-body { padding: 12px 14px; font-size: 0.84rem; }
+  .b2b-auth-card { width: calc(100vw - 24px); max-width: 400px; }
+  .b2b-auth-field input { font-size: 16px; height: 44px; }
+
+  .b2b-footer {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    padding: 12px 10px 18px;
+    font-size: 0.7rem;
+  }
+
+  /* 12) 하단 고정 액션바 */
   .b2b-mobile-bar {
-    position: fixed; bottom: 0; left: 0; right: 0; height: 56px; z-index: 700;
-    background: #FFFFFF; border-top: 1px solid var(--border-color);
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(54px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 700;
+    background: #FFFFFF;
+    border-top: 1px solid var(--border-color);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     box-shadow: 0 -2px 10px rgba(15,23,42,0.08);
   }
   .b2b-mobile-bar button {
-    border: none; background: transparent; color: #334155; font-size: 0.7rem; font-weight: 700;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
   }
+  .b2b-mobile-bar button:active { background: #F1F5F9; }
   .b2b-mobile-bar button i { font-size: 1rem; color: var(--brand-primary); }
+}
+
+/* ====== Extra Small Mobile (<=420px) ====== */
+@media (max-width: 420px) {
+  .b2b-kpi-strip.cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .biz-ts-summary:not(.biz-ts-summary-2):not(.biz-ts-summary-3) { grid-template-columns: repeat(2, 1fr); }
+  .b2b-tool-btn { font-size: 0.68rem; padding: 0 5px; }
 }
 
 .modal-content { border-radius: 3px !important; }
