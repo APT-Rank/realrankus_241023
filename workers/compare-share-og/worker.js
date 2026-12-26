@@ -91,6 +91,24 @@ const SERVICE_CONFIG = {
     fallbackThumb: "/biz/thumbnail_biz2.png",
     shortPrefix: "/b/",
   },
+  doosan: {
+    originPath: "/doosanenc.marketing/index.html",
+    baseHref: "/doosanenc.marketing/",
+    windowVar: "__SHARED_FEASIBILITY__",
+    defaultTitle: "두산건설 분양성 검토 리포트",
+    defaultDesc: "전국 시군구 8대 지표 기반 분양성 종합 평가 리포트",
+    fallbackThumb: "/biz/thumbnail_biz2.png",
+    shortPrefix: "/ds/",
+  },
+  ktestate: {
+    originPath: "/ktestate/index.html",
+    baseHref: "/ktestate/",
+    windowVar: "__SHARED_FEASIBILITY__",
+    defaultTitle: "KT estate 분양성 검토 리포트",
+    defaultDesc: "전국 시군구 8대 지표 기반 분양성 종합 평가 리포트",
+    fallbackThumb: "/biz/thumbnail_biz2.png",
+    shortPrefix: "/kt/",
+  },
   cityclass: {
     originPath: "/cityclass/index.html",
     mobileOriginPath: "/cityclass/index_m.html",
@@ -492,6 +510,16 @@ export default {
     const bizPage = url.pathname.match(/^\/b\/([a-zA-Z0-9]{5,12})\/?$/);
     if (request.method === "GET" && bizPage) {
       return handleShortPage(request, env, "biz", bizPage[1], false);
+    }
+
+    const dsPage = url.pathname.match(/^\/ds\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && dsPage) {
+      return handleShortPage(request, env, "doosan", dsPage[1], false);
+    }
+
+    const ktPage = url.pathname.match(/^\/kt\/([a-zA-Z0-9]{5,12})\/?$/);
+    if (request.method === "GET" && ktPage) {
+      return handleShortPage(request, env, "ktestate", ktPage[1], false);
     }
 
     const ccPage = url.pathname.match(/^\/cc\/([a-zA-Z0-9]{5,12})\/?$/);

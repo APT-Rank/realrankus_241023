@@ -37,7 +37,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-B2B-Tenant, X-B2B-Email",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -681,6 +681,14 @@ export default {
       );
     }
 
+    if (request.method === "POST" && url.pathname === "/api/b2b-feasibility-summary") {
+      return handleB2BFeasibilitySummary(request, env, origin);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/b2b-pdf-report") {
+      return handleB2BPdfReport(request, env, origin);
+    }
+
     if (request.method !== "POST" || (url.pathname !== "/api/ai-diagnosis" && url.pathname !== "/api/real-report")) {
       return jsonResponse({ error: "NOT_FOUND" }, 404, origin);
     }
@@ -1210,6 +1218,337 @@ export default {
     });
   },
 };
+
+// =========================================================================
+// [B2B 분양성 검토 AI 최종 평가 요약] POST /api/b2b-feasibility-summary
+// =========================================================================
+const B2B_SUMMARY_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    headline: { type: "STRING", description: "임원 보고용 분양성 종합 1줄 총평 (45자 이내, 가운데 점 사용 금지)" },
+    verdictTag: { type: "STRING", description: "핵심 판정 키워드 (예: 적극 검토, 조건부 검토, 보수적 접근, 진입 신중)" },
+    strengths: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "데이터 근거 기반 핵심 기회/강점 요인 2~3개 (각 55자 이내, 가운데 점 사용 금지)"
+    },
+    risks: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "데이터 근거 기반 주요 리스크/주의 요인 2~3개 (각 55자 이내, 가운데 점 사용 금지)"
+    },
+    strategy: { type: "STRING", description: "분양가 포지셔닝, 상품 평형, 분양 타이밍 관점의 실무 전략 제언 (100자 이내, 가운데 점 사용 금지)" }
+  },
+  required: ["headline", "verdictTag", "strengths", "risks", "strategy"]
+};
+
+async function b2bSha256Hex(text) {
+  const buf = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleB2BFeasibilitySummary(request, env, origin) {
+  const tenant = String(request.headers.get("X-B2B-Tenant") || "").trim().toLowerCase();
+  const email = String(request.headers.get("X-B2B-Email") || "").trim().toLowerCase();
+  if (!["doosanenc", "ktestate"].includes(tenant) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ ok: false, error: "B2B_AUTH_REQUIRED" }, 401, origin);
+  }
+
+  const apiKey = String(env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    return jsonResponse({ ok: false, error: "GEMINI_API_KEY_NOT_CONFIGURED" }, 500, origin);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "INVALID_JSON" }, 400, origin);
+  }
+
+  if (!body || !body.regionName || !body.metricsSummary) {
+    return jsonResponse({ ok: false, error: "MISSING_FIELDS" }, 400, origin);
+  }
+
+  const modelId = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const cacheHash = await b2bSha256Hex(JSON.stringify({
+    link: body.link,
+    dataMonth: body.dataMonth,
+    totalScore: Number(body.totalScore).toFixed(2),
+    regPenaltyPct: body.regPenaltyPct,
+    appliedSettings: body.appliedSettings || null,
+    metricsSummary: body.metricsSummary
+  }));
+  const r2Key = `b2b_feasibility_cache/${cacheHash}.json`;
+
+  // R2 캐시 조회 (forceRefresh가 아닌 경우)
+  if (env.PRED_BUCKET && !body.forceRefresh) {
+    try {
+      const obj = await env.PRED_BUCKET.get(r2Key);
+      if (obj) {
+        const cached = await obj.json();
+        if (cached && cached.summary) {
+          return jsonResponse({ ok: true, cached: true, model: cached.model || modelId, summary: cached.summary }, 200, origin);
+        }
+      }
+    } catch {}
+  }
+
+  const prompt = [
+    "당신은 대한민국 대형 건설사 분양팀/개발사업부의 수석 부동산 시장 분석가입니다.",
+    "아래 제공된 정량 데이터와 사용자가 설정한 가중치/세부기준만을 근거로 해당 지역의 아파트 신규 분양 사업성(분양성)을 냉철하고 객관적으로 평가하세요.",
+    "규칙: 1) 제공되지 않은 수치를 절대 추측하거나 생성하지 마세요. 2) 텍스트에 가운데 점(·) 문자를 절대 사용하지 마세요. 3) 사용자가 높은 비중을 둔 지표나 변경한 세부기준(예: 공급 평가기간, 적정공급 계수, 비활성화 지표)을 평가 관점에 적극 반영하세요.",
+    "",
+    `[분석 대상] ${body.regionName} (기준: ${body.dataMonth || "최신"}, 모델: ${body.isCustomModel ? "사용자 커스텀 설정" : "표준 분양성 모델"})`,
+    `[종합 결과] ${Number(body.totalScore).toFixed(1)}점 (${body.grade}), 규제 감점: ${body.regPenaltyPct || 0}% (${(body.activeRegs || []).join(", ") || "없음"})`,
+    body.appliedSettings ? `[적용된 상세 설정]\n${JSON.stringify(body.appliedSettings, null, 2)}` : "",
+    "[세부 지표 요약]",
+    JSON.stringify(body.metricsSummary, null, 2),
+    "",
+    "위 데이터와 상세 설정을 바탕으로 경영진과 분양팀이 즉시 의사결정에 활용할 수 있는 간결한 한국어 JSON 요약을 작성하세요."
+  ].filter(Boolean).join("\n");
+
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+  const geminiReqBody = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.25,
+      maxOutputTokens: 4096,
+      thinkingConfig: { thinkingLevel: "low" },
+      responseMimeType: "application/json",
+      responseSchema: B2B_SUMMARY_SCHEMA
+    }
+  };
+
+  try {
+    let geminiRes;
+    if (env.GEMINI_PROXY) {
+      const doId = env.GEMINI_PROXY.idFromName("gemini-us-west-v1");
+      const stub = env.GEMINI_PROXY.get(doId, { locationHint: "wnam" });
+      geminiRes = await stub.fetch("https://gemini-proxy.internal/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ geminiUrl, apiKey, geminiReqBody })
+      });
+    } else {
+      geminiRes = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(geminiReqBody)
+      });
+    }
+
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      return jsonResponse({ ok: false, error: "GEMINI_API_ERROR", detail: errText.slice(0, 300) }, 502, origin);
+    }
+
+    const data = await geminiRes.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const summary = JSON.parse(rawText);
+
+    if (env.PRED_BUCKET) {
+      await env.PRED_BUCKET.put(r2Key, JSON.stringify({
+        model: modelId,
+        createdAt: new Date().toISOString(),
+        regionName: body.regionName,
+        summary
+      }), { httpMetadata: { contentType: "application/json; charset=utf-8" } }).catch(() => {});
+    }
+
+    return jsonResponse({ ok: true, cached: false, model: modelId, summary }, 200, origin);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: "AI_GENERATION_FAILED", detail: err.message || String(err) }, 500, origin);
+  }
+}
+
+// =========================================================================
+// [분양성 검토 PDF 심층 리포트 AI 생성] POST /api/b2b-pdf-report
+// =========================================================================
+const B2B_CARD_DETAIL_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    summary: { type: "STRING", description: "해당 지표 핵심 진단 1문장 (55자 이내)" },
+    detailParagraph: { type: "STRING", description: "제공된 수치와 추이를 근거로 한 심층 분석 문단 (180~260자, 3~4문장)" },
+    keyPoints: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "핵심 데이터 근거 및 체크포인트 3개 (각 65자 이내)"
+    },
+    implication: { type: "STRING", description: "신규 분양 사업성 및 전략 관점의 실무 시사점 (90~130자)" }
+  },
+  required: ["summary", "detailParagraph", "keyPoints", "implication"]
+};
+
+function makeB2BCardDetailSchema(topicDesc) {
+  return {
+    type: "OBJECT",
+    description: topicDesc,
+    properties: B2B_CARD_DETAIL_SCHEMA.properties,
+    required: B2B_CARD_DETAIL_SCHEMA.required
+  };
+}
+
+const B2B_PDF_REPORT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    executiveDetail: {
+      type: "OBJECT",
+      properties: {
+        marketOverview: { type: "STRING", description: "해당 지역 부동산 시장 전반(인구, 가격, 거래, 수급, 평단가, 노후도, 규제)에 대한 현황 진단 (220~300자)" },
+        feasibilityJudgment: { type: "STRING", description: "현재 적용된 가중치와 세부기준에 따른 분양성 종합 판단 및 핵심 근거 (220~300자)" },
+        actionPlan: { type: "STRING", description: "적정 분양가 포지셔닝, 주력 평형 구성, 분양 시기 및 리스크 대응 실행 전략 (220~300자)" }
+      },
+      required: ["marketOverview", "feasibilityJudgment", "actionPlan"]
+    },
+    cardAnalyses: {
+      type: "OBJECT",
+      properties: {
+        pop: makeB2BCardDetailSchema("인구/세대 카드 전용 분석: 총인구, 선택기간 인구증감률 기반 실수요만 분석. 주택노후도/평단가 금지"),
+        sales_rate: makeB2BCardDetailSchema("매매/전세 카드 전용 분석: 매매모멘텀 및 전세모멘텀(구간상승률, 흐름, 점수)만 분석. 주택노후도 분석 절대 금지"),
+        PIRBP: makeB2BCardDetailSchema("PIR / K-HAI 카드 전용 분석: PIR(소득대비 주택가격비율)과 K-HAI(주택구입잠재력지수) 및 1년대비 변화만 분석. 평단가 분석 절대 금지"),
+        deal: makeB2BCardDetailSchema("거래량 카드 전용 분석: 당월 거래량, 장기평균, 평균대비 비율 및 시장 유동성만 분석"),
+        enter_volume: makeB2BCardDetailSchema("공급물량 카드 전용 분석: 적정공급 대비 평가공급 물량, 과잉/부족 여부 및 입주 충격만 분석"),
+        non_sales: makeB2BCardDetailSchema("미분양 카드 전용 분석: 당월 미분양, 6개월 평균, 연속 증감 추이와 청약 리스크만 분석"),
+        rent_ratio: makeB2BCardDetailSchema("전세가율 추이 카드 전용 분석: 10년 평균 전세가율 대비 당월 전세가율과 실수요 지지력/갭투자 여건만 분석"),
+        aptrank: makeB2BCardDetailSchema("아파트 입지평가 TOP 7 카드 전용 분석: 지역 내 핵심 단지의 주거/교통/인프라/교육 입지 경쟁력과 신축 분양 선호도만 분석"),
+        kb_index: makeB2BCardDetailSchema("KB부동산 매매/전세 지수 카드 전용 분석: 매매 및 전세 가격 지수 추이와 중장기 가격 사이클 관점만 분석. 규제현황 분석 절대 금지")
+      },
+      required: ["pop", "sales_rate", "PIRBP", "deal", "enter_volume", "non_sales", "rent_ratio", "aptrank", "kb_index"]
+    }
+  },
+  required: ["executiveDetail", "cardAnalyses"]
+};
+
+async function handleB2BPdfReport(request, env, origin) {
+  const tenant = String(request.headers.get("X-B2B-Tenant") || "").trim().toLowerCase();
+  const email = String(request.headers.get("X-B2B-Email") || "").trim().toLowerCase();
+  if (!["doosanenc", "ktestate"].includes(tenant) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ ok: false, error: "B2B_AUTH_REQUIRED" }, 401, origin);
+  }
+
+  const apiKey = String(env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    return jsonResponse({ ok: false, error: "GEMINI_API_KEY_NOT_CONFIGURED" }, 500, origin);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ ok: false, error: "INVALID_JSON" }, 400, origin);
+  }
+
+  if (!body || !body.regionName || !body.metricsSummary) {
+    return jsonResponse({ ok: false, error: "MISSING_FIELDS" }, 400, origin);
+  }
+
+  const modelId = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const cacheHash = await b2bSha256Hex(JSON.stringify({
+    v: 2,
+    link: body.link,
+    dataMonth: body.dataMonth,
+    totalScore: Number(body.totalScore).toFixed(2),
+    regPenaltyPct: body.regPenaltyPct,
+    appliedSettings: body.appliedSettings || null,
+    metricsSummary: body.metricsSummary
+  }));
+  const r2Key = `b2b_pdf_report_cache/${cacheHash}.json`;
+
+  if (env.PRED_BUCKET && !body.forceRefresh) {
+    try {
+      const obj = await env.PRED_BUCKET.get(r2Key);
+      if (obj) {
+        const cached = await obj.json();
+        if (cached && cached.report) {
+          return jsonResponse({ ok: true, cached: true, model: cached.model || modelId, report: cached.report }, 200, origin);
+        }
+      }
+    } catch {}
+  }
+
+  const prompt = [
+    "당신은 대한민국 대형 건설사 분양팀/개발사업부의 수석 부동산 시장 분석가입니다.",
+    "임원 보고용 PDF 분양성 검토 리포트에 들어갈 [종합 심층 의견]과 [9개 카드별 매우 상세한 전문 분석 텍스트]를 작성하세요.",
+    "필수 규칙:",
+    "1) 반드시 아래 제공된 정량 데이터와 사용자가 설정한 가중치/세부기준만 근거로 작성하고, 없는 수치를 절대 추측하거나 꾸며내지 마세요.",
+    "2) 모든 텍스트에 가운데 점(·) 문자를 절대 사용하지 마세요.",
+    "3) 각 카드 분석은 단순 수치 나열이 아니라 분양 사업성 관점(청약 수요, 분양가 저항선, 입주 충격, 교체수요, 미분양 위험 등)에서 전문적으로 서술하세요.",
+    "4) 사용자가 높은 비중을 둔 지표나 변경한 세부기준을 종합 판단과 카드별 시사점에 적극 반영하세요.",
+    "5) [매우 중요 - 키 매핑 엄수] cardAnalyses의 각 키는 반드시 아래 지정된 지표만 분석하세요. 다른 지표(주택노후도, 평단가, 규제현황 등)의 내용을 섞거나 잘못 배치하지 마세요:",
+    "   - pop: 오직 [인구] 데이터(총인구, 증감률)만 분석",
+    "   - sales_rate: 오직 [매매모멘텀]과 [전세모멘텀] 데이터만 분석 (주택노후도 내용 절대 금지)",
+    "   - PIRBP: 오직 [PIR_KHAI] 데이터(PIR, K-HAI)만 분석 (평단가 내용 절대 금지)",
+    "   - deal: 오직 [거래량] 데이터만 분석",
+    "   - enter_volume: 오직 [공급물량] 데이터만 분석",
+    "   - non_sales: 오직 [미분양] 데이터만 분석",
+    "   - rent_ratio: 오직 [전세가율] 데이터만 분석",
+    "   - aptrank: 지역 내 핵심 아파트 입지 경쟁력(주거/교통/인프라/교육) 관점만 분석",
+    "   - kb_index: 오직 KB부동산 매매/전세 지수 및 가격 흐름 관점만 분석 (규제현황 내용 절대 금지)",
+    "",
+    `[분석 대상] ${body.regionName} (기준: ${body.dataMonth || "최신"}, 모델: ${body.modelLabel || "표준 분양성 모델"})`,
+    `[종합 결과] ${Number(body.totalScore).toFixed(1)}점 (${body.grade}), 규제 감점: ${body.regPenaltyPct || 0}% (${(body.activeRegs || []).join(", ") || "없음"})`,
+    body.appliedSettings ? `[적용된 상세 설정]\n${JSON.stringify(body.appliedSettings, null, 2)}` : "",
+    "[9개 영역 정량 데이터 요약]",
+    JSON.stringify(body.metricsSummary, null, 2),
+    "",
+    "위 데이터를 바탕으로 경영진 보고서 수준의 한국어 JSON 리포트를 작성하세요."
+  ].filter(Boolean).join("\n");
+
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+  const geminiReqBody = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.25,
+      maxOutputTokens: 8192,
+      thinkingConfig: { thinkingLevel: "low" },
+      responseMimeType: "application/json",
+      responseSchema: B2B_PDF_REPORT_SCHEMA
+    }
+  };
+
+  try {
+    let geminiRes;
+    if (env.GEMINI_PROXY) {
+      const doId = env.GEMINI_PROXY.idFromName("gemini-us-west-v1");
+      const stub = env.GEMINI_PROXY.get(doId, { locationHint: "wnam" });
+      geminiRes = await stub.fetch("https://gemini-proxy.internal/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ geminiUrl, apiKey, geminiReqBody })
+      });
+    } else {
+      geminiRes = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(geminiReqBody)
+      });
+    }
+
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      return jsonResponse({ ok: false, error: "GEMINI_API_ERROR", detail: errText.slice(0, 300) }, 502, origin);
+    }
+
+    const data = await geminiRes.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const report = JSON.parse(rawText);
+
+    if (env.PRED_BUCKET) {
+      await env.PRED_BUCKET.put(r2Key, JSON.stringify({
+        model: modelId,
+        createdAt: new Date().toISOString(),
+        regionName: body.regionName,
+        report
+      }), { httpMetadata: { contentType: "application/json; charset=utf-8" } }).catch(() => {});
+    }
+
+    return jsonResponse({ ok: true, cached: false, model: modelId, report }, 200, origin);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: "PDF_REPORT_GENERATION_FAILED", detail: err.message || String(err) }, 500, origin);
+  }
+}
 
 export class GeminiProxyDO {
   constructor(state, env) {
