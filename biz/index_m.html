@@ -1484,8 +1484,8 @@ function ListUp(listData){
                     "</div>" +
                     "<div class='biz-mini-metrics'>" +
                       "매매 <strong style='color:" + set_text_color(sales_score[1][2]) + "'>" + sales_score[1][2] + "</strong>" +
-                      " · 거래 <strong style='color:" + set_text_color(deal_score[0][1]) + "'>" + deal_score[0][1] + "</strong>" +
-                      " · 공급 <strong style='color:" + set_text_color(supply_score[1]) + "'>" + supply_status + "</strong>" +
+                      " / 거래 <strong style='color:" + set_text_color(deal_score[0][1]) + "'>" + deal_score[0][1] + "</strong>" +
+                      " / 공급 <strong style='color:" + set_text_color(supply_score[1]) + "'>" + supply_status + "</strong>" +
                     "</div>";
                 }
 
@@ -1978,12 +1978,12 @@ function ListUp(listData){
               addon_html += "<div class='subRegion_title'>"
                 if(login_status){
                   addon_html += "<div class='subRegion_name'>" + "<span style='color:" + set_color(non_sales_score, non_sales_status) +"'>●</span>" + " 미분양" + non_sales_add_text + "<span style='font-size: 0.8em'> (" + non_sales_score.toFixed(2) + "점)</span></div>"
-                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소·유지</span></div>"
+                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소/유지</span></div>"
                   addon_html += "<div class='subRegion_qna' data-bs-toggle='modal' data-bs-target='#exampleModal' onClick='showNotice(\"non_sales\")'><i class='fa-solid fa-circle-question'></i></div>"
                 }
                 else{
                   addon_html += "<div class='subRegion_name'>미분양" + non_sales_add_text + "</div>"
-                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소·유지</span></div>"
+                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소/유지</span></div>"
                   addon_html += "<div class='subRegion_qna'></div>"
                 }                
               addon_html += "</div>"

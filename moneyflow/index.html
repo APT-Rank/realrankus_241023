@@ -533,14 +533,14 @@
         }
 
         // 2단계: 핵심 차트 데이터(daily + moneyflow) 병렬 비동기 로드 + 실시간 진행률(%) 갱신
-        renderPcLoader(22, "시장·통화량 데이터 수신 중...");
+        renderPcLoader(22, "시장/통화량 데이터 수신 중...");
         var progDaily = 0;
         var progMf = 0;
         function updatePhase2Progress() {
           // 22% ~ 92% 구간을 실제 다운로드 비율로 표시 (daily 가중치 70%, moneyflow 30%)
           var ratio = (progDaily * 0.7) + (progMf * 0.3);
           var pct = 22 + Math.round(ratio * 70);
-          renderPcLoader(pct, "시장·통화량 데이터 수신 중...");
+          renderPcLoader(pct, "시장/통화량 데이터 수신 중...");
         }
 
         var pDaily = fetchJsonWithProgress(daily_url, function(r) {

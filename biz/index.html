@@ -164,9 +164,9 @@
     <!-- <div id='help' data-bs-toggle='modal' data-bs-target='#exampleModal' onClick='showNotice()'><i class="fa-solid fa-circle-question"></i></div> -->
     <div id="title_blank">
       <div id="bizPaletteSwitcher" class="biz-palette-switcher" role="group" aria-label="지도 컬러 테마">
-        <button type="button" class="biz-palette-btn active" data-palette="basic" onclick="bizSetPalette('basic')" title="기본 · 직관형 신호등">기본</button>
-        <button type="button" class="biz-palette-btn" data-palette="soft" onclick="bizSetPalette('soft')" title="소프트 · 모던 파이낸셜">소프트</button>
-        <button type="button" class="biz-palette-btn" data-palette="editorial" onclick="bizSetPalette('editorial')" title="틸·코랄 · 에디토리얼">틸·코랄</button>
+        <button type="button" class="biz-palette-btn active" data-palette="basic" onclick="bizSetPalette('basic')" title="기본 / 직관형 신호등">기본</button>
+        <button type="button" class="biz-palette-btn" data-palette="soft" onclick="bizSetPalette('soft')" title="소프트 / 모던 파이낸셜">소프트</button>
+        <button type="button" class="biz-palette-btn" data-palette="editorial" onclick="bizSetPalette('editorial')" title="틸, 코랄 / 에디토리얼">틸/코랄</button>
       </div>
       <button type="button" id="bizCaptureBtn" class="biz-header-capture-btn" onclick="captureBizView(event)" data-html2canvas-ignore="true" title="현재 화면 이미지 저장 (A4 가로)">
         <span class="btn_icon_wrap"><i class="fa-solid fa-camera"></i></span>
@@ -1947,12 +1947,12 @@ function ListUp(listData){
               addon_html += "<div class='subRegion_title'>"
                 if(login_status){
                   addon_html += "<div class='subRegion_name'>" + "<span style='color:" + set_color(non_sales_score, non_sales_status) +"'>●</span>" + " 미분양" + non_sales_add_text + "<span style='font-size: 0.8em'> (" + non_sales_score.toFixed(2) + "점)</span></div>"
-                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소·유지</span></div>"
+                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소/유지</span></div>"
                   addon_html += "<div class='subRegion_qna' data-bs-toggle='modal' data-bs-target='#exampleModal' onClick='showNotice(\"non_sales\")'><i class='fa-solid fa-circle-question'></i></div>"
                 }
                 else{
                   addon_html += "<div class='subRegion_name'>미분양" + non_sales_add_text + "</div>"
-                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소·유지</span></div>"
+                  addon_html += "<div class='biz-card-legend'><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(225,29,72,0.62)'></span>증가</span><span class='biz-card-legend-item'><span class='biz-legend-dot' style='background:rgba(148,163,184,0.65)'></span>감소/유지</span></div>"
                   addon_html += "<div class='subRegion_qna'></div>"
                 }
               addon_html += "</div>"

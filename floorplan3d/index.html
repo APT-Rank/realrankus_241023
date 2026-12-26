@@ -1426,7 +1426,7 @@
     <div class="pov-loader-card">
       <div class="pov-spinner"></div>
       <div class="pov-loader-title" id="pov-loader-title">창문뷰 시네마틱 렌더링 준비 중...</div>
-      <div class="pov-loader-sub" id="pov-loader-sub">360° 실사 조망 · 우물천장 · Bloom 적용 중</div>
+      <div class="pov-loader-sub" id="pov-loader-sub">360° 실사 조망 / 우물천장 / Bloom 적용 중</div>
     </div>
   </div>
   <div id="label-layer" class="label-layer"></div>
@@ -1560,7 +1560,7 @@
       <div class="meta-grid" id="meta-grid"></div>
       <div class="room-list" id="room-list"></div>
       <div class="panel-disclaimer">
-        ※ 본 입체도면은 평면도를 기반으로 자동 생성된 참고용 모델로, 실제 구조·마감과는 다를 수 있습니다.
+        ※ 본 입체도면은 평면도를 기반으로 자동 생성된 참고용 모델로, 실제 구조, 마감과는 다를 수 있습니다.
       </div>
     </div>
     </div>
@@ -1575,7 +1575,7 @@
     ※ 평면도를 기반으로 자동 생성된 입체도면으로 실제와 다를 수 있습니다.
   </div>
 
-  <div class="status-bar" id="status-bar">마우스 좌클릭: 회전 · 우클릭: 이동 · 휠: 줌</div>
+  <div class="status-bar" id="status-bar">마우스 좌클릭: 회전 / 우클릭: 이동 / 휠: 줌</div>
 
   <script type="module">
     import * as THREE from "three";
@@ -2409,7 +2409,7 @@
       night: "야간"
     };
 
-    function showPovLoader(title, sub = "360° 실사 조망 · 우물천장 · Bloom 적용 중") {
+    function showPovLoader(title, sub = "360° 실사 조망 / 우물천장 / Bloom 적용 중") {
       const el = document.getElementById("pov-loader");
       const tEl = document.getElementById("pov-loader-title");
       const sEl = document.getElementById("pov-loader-sub");
@@ -3745,7 +3745,7 @@
       const showFurniture = false;
 
       document.getElementById("wall-scale-val").textContent = isPov
-        ? `100% (${ceilH.toFixed(2)}m · 창문뷰 고정)`
+        ? `100% (${ceilH.toFixed(2)}m / 창문뷰 고정)`
         : `${Math.round(wallScale * 100)}% (${(ceilH * wallScale).toFixed(2)}m)`;
 
       // Architectural concrete plinth slab (top at -0.11m so balcony/bath/entrance tiles are never buried)
@@ -4942,7 +4942,7 @@
       const tierNum = data.metadata?.quality_tier;
       const variant = data.metadata?.plan_variant || "";
       const tierLabel = tierNum === 3
-        ? `Tier 3 (3D+2D 융합 · ${variant || "확장"})`
+        ? `Tier 3 (3D+2D 융합 / ${variant || "확장"})`
         : tierNum === 2
           ? `Tier 2 (확장형 2D)`
           : tierNum === 1
@@ -4980,7 +4980,7 @@
 
       // Entering Window POV: paint loading overlay first, then run heavy full-height rebuild + 360° pano + Bloom warm-up
       if (isPov && prevMode !== "pov") {
-        showPovLoader("창문뷰 시네마틱 렌더링 중...", "360° 실사 조망 · 우물천장 · Bloom 효과 적용 중");
+        showPovLoader("창문뷰 시네마틱 렌더링 중...", "360° 실사 조망 / 우물천장 / Bloom 효과 적용 중");
         requestAnimationFrame(() => {
           if (token !== povTransitionToken) return;
           _applyCameraInternal(mode, prevMode, token);
@@ -5055,7 +5055,7 @@
         camera.position.set(dirVec.x * fitIsoDist, targetY + dirVec.y * fitIsoDist, dirVec.z * fitIsoDist);
         controls.target.set(0, targetY, 0);
         document.getElementById("status-bar").textContent =
-          "조감도 뷰 · 마우스 좌클릭: 회전 · 우클릭: 이동 · 휠: 줌";
+          "조감도 뷰 / 마우스 좌클릭: 회전 / 우클릭: 이동 / 휠: 줌";
       } else if (mode === "top") {
         const topFov = isMobile ? 42 : 40;
         camera.fov = topFov;
@@ -5071,7 +5071,7 @@
         controls.maxPolarAngle = Math.PI / 2 - 0.05;
         camera.position.set(0, fitTopDist, 0.01);
         controls.target.set(0, 0, 0);
-        document.getElementById("status-bar").textContent = "평면도 뷰 · 드래그: 회전/이동 · 휠: 줌";
+        document.getElementById("status-bar").textContent = "평면도 뷰 / 드래그: 회전, 이동 / 휠: 줌";
       } else if (mode === "pov") {
         // 인간 시야각(FOV 60°) + 제자리 1인칭 고개 돌리기 (상하 시야각 ±34° 제한, 벽 뚫림 방지)
         camera.fov = 60;
@@ -5162,7 +5162,7 @@
         });
 
         document.getElementById("status-bar").textContent =
-          "집 투어 (1인칭) · 바닥 클릭/WASD 이동 · 드래그 시선 회전 · 공간 칩/자동투어";
+          "집 투어 (1인칭) / 바닥 클릭, WASD 이동 / 드래그 시선 회전 / 공간 칩, 자동투어";
       }
       if (!isPov && prevMode === "pov") {
         applyLighting(currentLightMode);
@@ -5291,7 +5291,7 @@
 
         const varText = activeVar === "EXPN" ? "확장형" : (activeVar === "BASE" ? "일반형" : "");
         const url = `${R2_BASE_URL}/${cpx.code}/${targetFileName}?v=8`;
-        loadFloorplanUrl(url, `${cpx.name} · ${t.id} ${varText} (전용 ${t.excl || "-"}㎡)`, preserveCamera);
+        loadFloorplanUrl(url, `${cpx.name} / ${t.id} ${varText} (전용 ${t.excl || "-"}㎡)`, preserveCamera);
       };
 
       typeGrid.querySelectorAll(".type-btn").forEach(btn => {
@@ -5310,7 +5310,7 @@
         const cat = await res.json();
         catalogComplexes = cat.complexes || [];
         document.getElementById("catalog-count").textContent =
-          `${cat.complex_count.toLocaleString()}단지 · ${cat.type_count.toLocaleString()}평형`;
+          `${cat.complex_count.toLocaleString()}단지 / ${cat.type_count.toLocaleString()}평형`;
         renderCatalogList("");
 
         const urlJson = new URLSearchParams(window.location.search).get("json");
@@ -5791,7 +5791,7 @@
         ctx.font = `800 22px ${FONT}`;
         ctx.fillText(cpxName, cx + 18, cy + 16);
         // Red pill badge for type + variant
-        const badgeTxt = `${typeId} · ${vTag}`;
+        const badgeTxt = `${typeId} / ${vTag}`;
         ctx.font = `700 13px ${FONT}`;
         const btw = ctx.measureText(badgeTxt).width + 20;
         _rrect(ctx, cx + cwCard - 18 - btw, cy + 15, btw, 26, 13);
@@ -5822,7 +5822,7 @@
           ["전용면적", `${exM2}㎡ (${pyeong}평)`],
           ["방 / 욕실", `${roomsCnt}룸 / ${bathsCnt}욕실`],
           ["외곽 크기", `${dimW}m × ${dimD}m`],
-          ["시점 / 채광", `${viewLabel} · ${moodLabel}`]
+          ["시점 / 채광", `${viewLabel} / ${moodLabel}`]
         ];
         const c2H = 60 + specs.length * 32 + 10;
         drawCard(cx, cy, cwCard, c2H);
@@ -5891,7 +5891,7 @@
         ctx.fillStyle = "#64748b";
         ctx.font = `500 11.5px ${FONT}`;
         ctx.fillText("※ 본 입체도면은 평면도를 기반으로 자동 생성된 참고용 모델로,", cx + 16, cy + 15);
-        ctx.fillText("   실제 구조·치수·마감과는 다소 차이가 있을 수 있습니다.", cx + 16, cy + 35);
+        ctx.fillText("   실제 구조, 치수, 마감과는 다소 차이가 있을 수 있습니다.", cx + 16, cy + 35);
         // Bottom footer bar (white, matching RealRankus report style)
         const botY = H - BOT_H;
         ctx.fillStyle = "#ffffff";

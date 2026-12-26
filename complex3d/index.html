@@ -2660,7 +2660,7 @@
           </label>
           <label class="infra-toggle-item" style="grid-column: span 2; border-top: 1px dashed rgba(0,0,0,0.08); margin-top: 2px; padding-top: 4px;">
             <input type="checkbox" id="layer-radius-rings" checked>
-            <span class="infra-tag">⭕ <b>생활권 반경원</b> <small style="display:inline; margin-left:auto; color:#E43B46; font-size:10px; font-weight:700;">250m·500m·1km</small></span>
+            <span class="infra-tag">⭕ <b>생활권 반경원</b> <small style="display:inline; margin-left:auto; color:#E43B46; font-size:10px; font-weight:700;">250m / 500m / 1km</small></span>
           </label>
           <label class="infra-toggle-item" style="border-top: 1px dashed rgba(0,0,0,0.08); margin-top: 2px; padding-top: 4px;">
             <input type="checkbox" id="layer-dong-labels" checked>
@@ -2686,7 +2686,7 @@
 
       <div class="panel-card">
         <div class="panel-title">
-          <span>🗺️ 바닥 스킨 · 색상</span>
+          <span>🗺️ 바닥 스킨 / 색상</span>
         </div>
         <div class="btn-group-custom" style="grid-template-columns: repeat(3, 1fr);">
           <button class="btn-custom active" data-map="normal">일반 지도</button>
@@ -2858,7 +2858,7 @@
         </label>
       </div>
       <div class="pov-mode-tabs">
-        <button id="pov-tab-focus" class="pov-tab-btn active" title="해당 세대 외관 및 일조/그림자 확인"><i class="fa-solid fa-sun me-1"></i>외관·일조</button>
+        <button id="pov-tab-focus" class="pov-tab-btn active" title="해당 세대 외관 및 일조/그림자 확인"><i class="fa-solid fa-sun me-1"></i>외관/일조</button>
         <button id="pov-tab-outward" class="pov-tab-btn" title="세대 발코니에서 밖을 내다보는 1인칭 조망"><i class="fa-solid fa-panorama me-1"></i>창밖 조망</button>
       </div>
       -->
@@ -2872,7 +2872,7 @@
           </label>
         </div>
         <div class="pov-mode-tabs">
-          <button id="pov-tab-focus" class="pov-tab-btn active" title="해당 세대 외관 및 일조/그림자 확인"><i class="fa-solid fa-sun"></i>외관·일조</button>
+          <button id="pov-tab-focus" class="pov-tab-btn active" title="해당 세대 외관 및 일조/그림자 확인"><i class="fa-solid fa-sun"></i>외관/일조</button>
           <button id="pov-tab-outward" class="pov-tab-btn" title="세대 발코니에서 밖을 내다보는 1인칭 조망"><i class="fa-solid fa-panorama"></i>창밖 조망</button>
         </div>
       </div>
@@ -3154,7 +3154,7 @@
             return apartmentNeighborModelsPromise;
           }
 
-          LoadingManager.update(45, "동·호수별 입체 세대 모델 구축 중...");
+          LoadingManager.update(45, "동/호수별 입체 세대 모델 구축 중...");
 
           // Resolve region code if not yet known
           if (!region && typeof window.resolveRegionCode === 'function') {
@@ -3284,7 +3284,7 @@
               stops.push(color + ' ' + (i / steps * 100) + '%');
             }
             timeSlider.style.background = 'linear-gradient(to right, ' + stops.join(', ') + ')';
-            timeSlider.title = '진남색: 야간(달궤적) · 주황: 일출/일몰 · 노랑/금빛: 일조 시간대';
+            timeSlider.title = '진남색: 야간(달궤적) / 주황: 일출, 일몰 / 노랑, 금빛: 일조 시간대';
           }
           updateComplexViewTimeSliderGradient();
           syncTimeSliderNightThumb(parseFloat(timeSlider.value));
@@ -4338,7 +4338,7 @@
                 return color + ' ' + (index / (info.values.length - 1) * 100) + '%';
               });
               slider.style.background = 'linear-gradient(to right, ' + stops.join(', ') + ')';
-              slider.title = '진남색: 야간 · 회색: 주간 음영(일조 없음) · 노랑~빨강: 직달일조';
+              slider.title = '진남색: 야간 / 회색: 주간 음영(일조 없음) / 노랑~빨강: 직달일조';
               slider.title = '회색은 직달일조 없음, 노랑~빨강은 표본 기준 일조 정도입니다.';
               renderedDirectSunlightTimelineKey = info.key || null;
             }
@@ -5536,7 +5536,7 @@
               }
             }
             if (sunStatusBadge) {
-              sunStatusBadge.textContent = isNightMode ? '달 위치' : info.dirText + ' · ' + info.altitudeDeg + '°';
+              sunStatusBadge.textContent = isNightMode ? '달 위치' : info.dirText + ' / ' + info.altitudeDeg + '°';
             }
           };
 
