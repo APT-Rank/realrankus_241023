@@ -120,6 +120,7 @@
 
   function isTestQuotaMode() {
     try {
+      if (localStorage.getItem("rr_master_as_normal_user") === "1") return true;
       var sp = new URLSearchParams(window.location.search || "");
       return sp.get("testQuota") === "1";
     } catch (e) {

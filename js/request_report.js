@@ -102,6 +102,9 @@ var age_description = [
 if (typeof window.isRealRankusAdminUser !== 'function') {
   window.isRealRankusAdminUser = function () {
     try {
+      if (localStorage.getItem('rr_master_as_normal_user') === '1') {
+        return false;
+      }
       var qs = new URLSearchParams(window.location.search || '');
       if (qs.get('as_user') === '1' || qs.get('admin') === '0' || qs.get('guest') === '1') {
         return false;

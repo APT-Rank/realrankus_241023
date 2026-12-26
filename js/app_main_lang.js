@@ -5705,6 +5705,23 @@ function showNotice() {
         </ul>
       `;
 
+  // 2026-12-26: 마스터 계정 본인에게만 공지사항 하단에 '일반유저 테스트 계정 <-> 마스터 계정' 전환 버튼 표시
+  if (typeof window.isRealRankusMasterActual === "function" && window.isRealRankusMasterActual()) {
+    var isMasterTestMode = typeof window.isRealRankusTestUserMode === "function" && window.isRealRankusTestUserMode();
+    var switchStatusText = isMasterTestMode ? "현재: 일반유저 테스트 모드" : "현재: 마스터 계정";
+    var switchBtnLabel = isMasterTestMode ? "마스터 계정으로 전환" : "일반유저 테스트 계정으로 전환";
+    var switchBtnBg = isMasterTestMode ? "#E43B46" : "#1e293b";
+    var switchBtnIcon = isMasterTestMode ? "fa-solid fa-crown" : "fa-solid fa-user-check";
+    detailHtml += `
+        <div style='margin-top: 12px; padding-top: 12px; border-top: 1px solid #dce3ec;'>
+          <div style='font-size: 11.5px; color: #64748b; text-align: center; margin-bottom: 6px; font-weight: 600;'>${switchStatusText}</div>
+          <button type='button' onclick='toggleRealRankusMasterTestMode()' style='width: 100%; padding: 9px 12px; border: none; border-radius: 3px; background: ${switchBtnBg}; color: #ffffff; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;'>
+            <i class='${switchBtnIcon}'></i><span>${switchBtnLabel}</span>
+          </button>
+        </div>
+      `;
+  }
+
   footerHtml += `
         <div class='modal-footer'>
         <div id='footerCheck'><input class='form-check-input' type='checkbox' value='' id='flexCheckDefault'><label class='form-check-label' for='flexCheckDefault'><span class='notice'>${t('ui.notice.cookie_checkbox', '다음 업데이트까지 보지 않기')}</span></label></div>
@@ -8779,3 +8796,52 @@ async function shareBaseModalComplex(btnEl, ev) {
     }
   });
 }
+
+// 2026-12-26: 마스터 계정 전용 일반유저 테스트 모드 전환 유틸리티 (공지사항 모달 하단 버튼 전용)
+window.isRealRankusMasterActual = function () {
+  try {
+    var host = (window.location && window.location.hostname ? window.location.hostname : "").toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1") {
+      return true;
+    }
+    var user = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+    if (!user) return false;
+    var uid = String(user.uid || "").trim();
+    var email = String(user.email || "").trim().toLowerCase();
+    if (!email && Array.isArray(user.providerData)) {
+      for (var p = 0; p < user.providerData.length; p++) {
+        if (user.providerData[p] && user.providerData[p].email) {
+          email = String(user.providerData[p].email).trim().toLowerCase();
+          break;
+        }
+      }
+    }
+    var masterUids = ["HbfdqhikSZfwzW44MO7Mzng8Fsi2"];
+    var masterEmails = ["aptranking@gmail.com", "anitooni@gmail.com", "anitooni82@naver.com"];
+    if (uid && masterUids.indexOf(uid) !== -1) return true;
+    if (email && masterEmails.indexOf(email) !== -1) return true;
+  } catch (e) {}
+  return false;
+};
+
+window.isRealRankusTestUserMode = function () {
+  try {
+    if (!window.isRealRankusMasterActual()) return false;
+    return localStorage.getItem("rr_master_as_normal_user") === "1";
+  } catch (e) {
+    return false;
+  }
+};
+
+window.toggleRealRankusMasterTestMode = function () {
+  if (!window.isRealRankusMasterActual()) return;
+  try {
+    var nextTestMode = localStorage.getItem("rr_master_as_normal_user") !== "1";
+    if (nextTestMode) {
+      localStorage.setItem("rr_master_as_normal_user", "1");
+    } else {
+      localStorage.removeItem("rr_master_as_normal_user");
+    }
+  } catch (e) {}
+  window.location.reload();
+};
