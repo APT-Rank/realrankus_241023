@@ -60,12 +60,16 @@
     }
     .push-tab-badge {
       margin-left: auto;
-      padding: 1px 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
       border-radius: 999px;
       background: var(--bg-surface-2);
       color: var(--text-secondary);
       font-size: 11px;
       font-weight: 700;
+      line-height: 1.2;
     }
     .dashboard-sidebar .tab-btn.active .push-tab-badge {
       background: rgba(255, 255, 255, 0.2);
@@ -145,12 +149,13 @@
     .push-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
     .push-btn {
       border: none; border-radius: var(--radius-md); padding: 10px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1.2;
       transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
     }
+    .push-btn i { display: inline-flex; align-items: center; line-height: 1; }
     .push-btn:active { transform: scale(0.98); }
-    .push-btn-primary { background: var(--brand-red); color: #fff; }
-    .push-btn-primary:hover { filter: brightness(0.95); }
+    .push-btn-primary { background: #0f172a; color: #fff; }
+    .push-btn-primary:hover { background: #1e293b; }
     .push-btn-secondary { background: #0f172a; color: #fff; }
     .push-btn-secondary:hover { background: #1e293b; }
     .push-btn-outline { background: #fff; color: #0f172a; border: 1px solid var(--border-strong); }
@@ -509,7 +514,8 @@
     .ver-box { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 15px; background: #f8fafc; display: grid; gap: 11px; }
     .ver-box-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 14px; color: var(--text-primary); }
     .ver-check-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #334155; }
-    .ver-check-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+    .ver-check-row label { display: inline-flex; align-items: center; gap: 7px; margin: 0; line-height: 1.3; cursor: pointer; }
+    .ver-check-row input[type="checkbox"] { margin: 0; width: 15px; height: 15px; flex-shrink: 0; accent-color: #0f172a; }
     .auto-push-status-bar {
       display: flex;
       align-items: center;
@@ -869,7 +875,7 @@
     <main class="main-wrap">
       <div class="dashboard-shell">
         <aside class="dashboard-sidebar" aria-label="푸시 발송 메뉴">
-          <div class="tabs-bar" id="pushMainTabs" role="tablist">
+          <div class="tabs-bar" id="pushMainTabs" data-cols="2" role="tablist">
             <button type="button" class="tab-btn active" data-tab="send" role="tab" aria-selected="true">
               <i class="fa-solid fa-paper-plane"></i>
               <span>푸시 발송</span>
@@ -1017,7 +1023,7 @@
 
             <div class="push-tab-panel" id="pushTab-auto">
       <section class="push-card">
-        <h2><i class="fa-solid fa-sliders" style="color:#e43b46;"></i> 실거래가 자동 푸시 및 예약 발송 설정</h2>
+        <h2>실거래가 자동 푸시 및 예약 발송 설정</h2>
         <div class="auto-push-status-bar">
           <span class="auto-status-pill is-off" id="autoPushMasterBadge">자동 푸시 OFF</span>
           <span class="auto-status-pill is-off" id="autoPushScheduleBadge">예약 발송 OFF (08:30)</span>
@@ -1028,7 +1034,7 @@
         <div class="auto-push-grid">
           <div class="ver-box">
             <div class="ver-box-head">
-              <span><i class="fa-solid fa-house-signal" style="color:#e43b46;"></i> 관심단지 신규 실거래 자동 푸시</span>
+              <span>관심단지 신규 실거래 자동 푸시</span>
             </div>
             <div class="ver-check-row">
               <label><input type="checkbox" id="autoPushEnabledCheck" /> 관심단지 실거래 자동 푸시 활성화</label>
@@ -1036,7 +1042,7 @@
             <div class="push-field">
               <label for="autoPushDeliveryMode">발송 방식</label>
               <select id="autoPushDeliveryMode">
-                <option value="night_queue_only">주간 즉시 발송 · 야간(21~08시) 보류분만 예약 발송</option>
+                <option value="night_queue_only">주간 즉시 발송 / 야간(21~08시) 보류분만 예약 발송</option>
                 <option value="always_schedule">모든 신규 실거래를 예약 시각에 모아 일괄 발송</option>
               </select>
             </div>
@@ -1047,13 +1053,13 @@
 
           <div class="ver-box">
             <div class="ver-box-head">
-              <span><i class="fa-regular fa-clock" style="color:#2563eb;"></i> 예약(보류) 일괄 발송 스케줄</span>
+              <span>예약(보류) 일괄 발송 스케줄</span>
             </div>
             <div class="ver-check-row">
               <label><input type="checkbox" id="autoScheduleEnabledCheck" /> 지정 시각 자동 발송 활성화</label>
             </div>
             <div class="push-field">
-              <label for="autoScheduleTimeInput">일괄 발송 시각 (KST · 5분 단위)</label>
+              <label for="autoScheduleTimeInput">일괄 발송 시각 (KST / 5분 단위)</label>
               <input type="time" id="autoScheduleTimeInput" value="08:30" step="300" />
             </div>
             <p class="auto-push-hint">
@@ -1656,7 +1662,7 @@
               updateAutoPushBadges(payload);
               res.className = 'push-result ok';
               res.textContent = '자동 발송 설정이 저장되었습니다. (' +
-                '자동 푸시 ' + (masterOn ? 'ON' : 'OFF') + ' / 예약 발송 ' + (schedOn ? 'ON · ' + timeVal + ' KST' : 'OFF') + ')';
+                '자동 푸시 ' + (masterOn ? 'ON' : 'OFF') + ' / 예약 발송 ' + (schedOn ? 'ON (' + timeVal + ' KST)' : 'OFF') + ')';
               showToast('자동 푸시 설정이 저장되었습니다.');
             })
             .catch(function (err) {

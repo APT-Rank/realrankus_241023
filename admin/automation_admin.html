@@ -242,11 +242,11 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      background: var(--brand-red);
+      background: #0f172a;
       color: #fff;
-      transition: filter 0.15s ease, transform 0.12s ease;
+      transition: background-color 0.15s ease, transform 0.12s ease;
     }
-    .job-run-btn:hover { filter: brightness(0.95); }
+    .job-run-btn:hover { background: #1e293b; }
     .job-run-btn:active { transform: scale(0.98); }
     .job-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .job-run-btn.secondary { background: #0f172a; }
@@ -455,7 +455,8 @@
       justify-content: center;
       gap: 6px;
     }
-    .auto-btn-primary { background: var(--brand-red); color: #fff; }
+    .auto-btn-primary { background: #0f172a; color: #fff; }
+    .auto-btn-primary:hover { background: #1e293b; }
     .auto-btn-outline { background: #fff; color: #0f172a; border: 1px solid var(--border-strong); }
     .mobile-auto-sheet-body { display: none; }
     .btn-label-short { display: none; }
@@ -654,14 +655,14 @@
               <section class="agent-grid">
                 <div class="agent-card">
                   <div class="agent-info">
-                    <div class="agent-name"><i class="fa-solid fa-desktop" style="color:#4f46e5;"></i> 매크로 PC (pc_macro)</div>
+                    <div class="agent-name">매크로 PC (pc_macro)</div>
                     <div class="agent-meta num" id="agentMacroMeta">최근 신호 확인 중...</div>
                   </div>
                   <span class="agent-pill offline" id="agentMacroPill"><span class="agent-dot"></span>오프라인</span>
                 </div>
                 <div class="agent-card">
                   <div class="agent-info">
-                    <div class="agent-name"><i class="fa-solid fa-server" style="color:#e43b46;"></i> 실거래가 PC (pc_price)</div>
+                    <div class="agent-name">실거래가 PC (pc_price)</div>
                     <div class="agent-meta num" id="agentPriceMeta">최근 신호 확인 중...</div>
                   </div>
                   <span class="agent-pill offline" id="agentPricePill"><span class="agent-dot"></span>오프라인</span>
