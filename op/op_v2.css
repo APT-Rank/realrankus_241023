@@ -107,7 +107,7 @@ body.v2-region-loading #v2RegionLoading, #v2Workspace.v2-region-loading #v2Regio
 html, body { background: #f4f6f9; color: var(--v2-ink); }
 #titleBar { z-index: 1040; background: var(--v2-accent); box-shadow: 0 2px 10px rgba(26, 36, 54, .12); }
 #help { grid-column:5; }
-#rearrangeCard, #rearrangeRegionCard { z-index:1050; }
+#rearrangeCard, #rearrangeRegionCard { z-index:1050; --rr-sort-accent:#1e293b; }
 body:has(#rearrangeNew:checked) #dataList .aptYear,
 body:has(#rearrangeNew:checked) #dataList .apt_year { color:#0047ab !important; font-weight:600 !important; }
 #title { font-family: 'Spoqa Han Sans Neo', sans-serif; letter-spacing: -.035em; }

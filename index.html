@@ -156,7 +156,7 @@
   <script defer src="./js/sort.js?v=20261218_06" type="text/javascript"></script>
   <script defer src="./js/search.js?v=20261218_08" type="text/javascript"></script>
   <script defer src="./js/unfied_search.js?v=20261225_01" type="text/javascript"></script>
-  <script defer src="./js/rearrange.js?v=20261218_06" type="text/javascript"></script>
+  <script defer src="./js/rearrange.js?v=20261226_01" type="text/javascript"></script>
   <script defer src="./js/share.js?v=20261226_01" type="text/javascript"></script>
   <script defer src="./js/request_report.js?v=20261223_01" type="text/javascript"></script>
   <script defer src="./js/report_generator_engine.js?v=20261221_14" type="text/javascript"></script>
@@ -171,7 +171,7 @@
   <script defer src="./js/map_control.js?v=20261221_01" type="text/javascript"></script>
   <script defer src="./js/distance.js?v=20260902" type="text/javascript"></script>
 
-  <link href="./css/style_common.css?v=20261226_01" rel="stylesheet" />
+  <link href="./css/style_common.css?v=20261226_02" rel="stylesheet" />
   <link href="./css/style.css?v=20261226_11" rel="stylesheet" />
   <link href="./css/price_prediction_modal.css?v=20261221_09" rel="stylesheet" />
   <link href="./css/ai_diagnosis_modal.css?v=20261222_01" rel="stylesheet" />
@@ -334,20 +334,20 @@
         </div>
         <div id="rearrangeContatiner">
           <div id="rearrangeNotice"></div>
-          <div class="rearrangeArea">
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeScore"
-                onClick="rearrangeAPTList(this)" /><label class="btn btn-outline-danger"
+          <div class="rearrangeArea" role="radiogroup" aria-label="단지 정렬 기준">
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeScore"
+                onClick="rearrangeAPTList(this)" checked /><label class="rr-sort-chip"
                 for="rearrangeScore">등급순</label></div>
 
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangePrice"
-                onClick="rearrangeAPTList(this)" /><label class="btn btn-outline-danger"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangePrice"
+                onClick="rearrangeAPTList(this)" /><label class="rr-sort-chip"
                 for="rearrangePrice">실거래가순</label></div>
 
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeNew"
-                onClick="rearrangeAPTList(this)" /><label class="btn btn-outline-danger" for="rearrangeNew">신축순</label>
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeNew"
+                onClick="rearrangeAPTList(this)" /><label class="rr-sort-chip" for="rearrangeNew">신축순</label>
             </div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeHouse"
-                onClick="rearrangeAPTList(this)" /><label class="btn btn-outline-danger"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeHouse"
+                onClick="rearrangeAPTList(this)" /><label class="rr-sort-chip"
                 for="rearrangeHouse">세대수순</label></div>
           </div>
         </div>
@@ -363,24 +363,24 @@
         </div>
         <div id="rearrangeContatiner">
           <div id="rearrangeRegionNotice"></div>
-          <div class="rearrangeArea">
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeRegionScore"
-                onClick="rearrangeRegionList(this)" /><label class="btn btn-outline-danger"
+          <div class="rearrangeArea" role="radiogroup" aria-label="시군구 정렬 기준">
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeRegionScore"
+                onClick="rearrangeRegionList(this)" checked /><label class="rr-sort-chip"
                 for="rearrangeRegionScore">총점순</label></div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeRegionRank"
-                onClick="rearrangeRegionList(this)" /><label class="btn btn-outline-danger"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeRegionRank"
+                onClick="rearrangeRegionList(this)" /><label class="rr-sort-chip"
                 for="rearrangeRegionRank">순위변동순</label></div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeRegionPop"
-                onClick="rearrangeRegionList(this)" /><label class="btn btn-outline-danger"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeRegionPop"
+                onClick="rearrangeRegionList(this)" /><label class="rr-sort-chip"
                 for="rearrangeRegionPop">인구순</label></div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off"
                 id="rearrangeRegionPopUpDown" onClick="rearrangeRegionList(this)" /><label
-                class="btn btn-outline-danger" for="rearrangeRegionPopUpDown">인구증감순</label></div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeRegionJob"
-                onClick="rearrangeRegionList(this)" /><label class="btn btn-outline-danger"
+                class="rr-sort-chip" for="rearrangeRegionPopUpDown">인구증감순</label></div>
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeRegionJob"
+                onClick="rearrangeRegionList(this)" /><label class="rr-sort-chip"
                 for="rearrangeRegionJob">일자리순</label></div>
-            <div><input type="radio" class="btn-check" name="btnRearrange" autocomplete="off" id="rearrangeRegionIncome"
-                onClick="rearrangeRegionList(this)" /><label class="btn btn-outline-danger"
+            <div class="rr-sort-item"><input type="radio" class="rr-sort-input" name="btnRearrange" autocomplete="off" id="rearrangeRegionIncome"
+                onClick="rearrangeRegionList(this)" /><label class="rr-sort-chip"
                 for="rearrangeRegionIncome">소득순</label></div>
           </div>
         </div>

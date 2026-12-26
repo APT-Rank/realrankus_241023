@@ -1,50 +1,48 @@
 var rearrangeSelection = "rearrangeRank"
 
+function buildThemeSortItem(id, label) {
+  return "<div class='rr-sort-item'><input type='radio' class='rr-sort-input' name='btnRearrange' autocomplete='off' id='" + id + "' onClick='rearrangeList(this)'><label class='rr-sort-chip' for='" + id + "'>" + label + "</label></div>";
+}
+
 function showRearrangeBar(){
   var rearrangeMenu = ""
   if(selectedTheme == "under100M" || selectedTheme == "under200M" || selectedTheme == "under300M"){
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangePrice' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangePrice'>공시가순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+    rearrangeMenu = buildThemeSortItem('rearrangeRank', '랭크순')
+      + buildThemeSortItem('rearrangePrice', '공시가순')
+      + buildThemeSortItem('rearrangeHouse', '세대수순')
+      + buildThemeSortItem('rearrangeName', '이름순')
   }
   else if(selectedTheme == "under5floor" || selectedTheme == "over30year" || selectedTheme == "rebuild"){
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRatioAsc' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRatioAsc'>저용적률순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeOld' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeOld'>오래된순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+    rearrangeMenu = buildThemeSortItem('rearrangeRank', '랭크순')
+      + buildThemeSortItem('rearrangeRatioAsc', '저용적률순')
+      + buildThemeSortItem('rearrangeHouse', '세대수순')
+      + buildThemeSortItem('rearrangeOld', '오래된순')
+      + buildThemeSortItem('rearrangeName', '이름순')
   }
   else if(selectedTheme == "newApt"){
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeEnter' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeEnter'>입주예정순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+    rearrangeMenu = buildThemeSortItem('rearrangeRank', '랭크순')
+      + buildThemeSortItem('rearrangeEnter', '입주예정순')
+      + buildThemeSortItem('rearrangeHouse', '세대수순')
+      + buildThemeSortItem('rearrangeName', '이름순')
   }
   else if(selectedTheme == "hPriceRatio" || selectedTheme == "ratioFrom202107" || selectedTheme == "valueUndervalued" || selectedTheme == "nearHigh"){
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeStrong' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeStrong'>강세순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeWeak' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeWeak'>조정순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+    rearrangeMenu = buildThemeSortItem('rearrangeStrong', '강세순')
+      + buildThemeSortItem('rearrangeWeak', '조정순')
+      + buildThemeSortItem('rearrangeRank', '랭크순')
+      + buildThemeSortItem('rearrangeName', '이름순')
   }
   else {
-    rearrangeMenu = "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeRank' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeRank'>랭크순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeSaleAsc' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeSaleAsc'>매매가순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeHouse' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeHouse'>세대수순</label></div>"
-    rearrangeMenu += "<div><input type='radio' class='btn-check' name='btnRearrange' autocomplete='off' id='rearrangeName' onClick='rearrangeList(this)'><label class='btn btn-outline-danger' for='rearrangeName'>이름순</label></div>"
+    rearrangeMenu = buildThemeSortItem('rearrangeRank', '랭크순')
+      + buildThemeSortItem('rearrangeSaleAsc', '매매가순')
+      + buildThemeSortItem('rearrangeHouse', '세대수순')
+      + buildThemeSortItem('rearrangeName', '이름순')
   }
 
-  $('.rearrangeArea').html(rearrangeMenu);
+  $('.rearrangeArea').attr({ role: 'radiogroup', 'aria-label': '테마 정렬 기준' }).html(rearrangeMenu);
   showAPTRearrangeBar()
 }
 
 function showAPTRearrangeBar(){
-  $(".btn-outline-danger").css('font-size', '0.85em')
-  $(".btn-outline-danger").css('padding', '6px 4px')
-  $(".btn-outline-danger").css('border', '1px solid white')
-  $('.rearrangeArea').css('grid-template-rows', '2.2em 2.2em')
-  $('.rearrangeArea').css('padding-top', '5px')
-
   if(rearrangeSelection && $('#' + rearrangeSelection).length){
     $('#' + rearrangeSelection).prop("checked", true)
   } else if($('#rearrangeStrong').length){

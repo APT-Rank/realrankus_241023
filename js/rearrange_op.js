@@ -21,12 +21,11 @@ function showRearrangeBar(){
       $("#rearrangeRank").prop("disabled", false)
     }
     
-    $(".btn-outline-primary").css('font-size', '0.85em')
-    $(".btn-outline-primary").css('padding', '6px, 4px, 6px, 4px')
-    $(".btn-outline-primary").css('border', '1px solid white')
-    $('.rearrangeArea').css('grid-template-rows', '2.2em 2.2em')
-    $('.rearrangeArea').css('padding-top', '5px')
-    $('#rearrangeScore').prop("checked", true)  
+    if (rearrangeAPTSelection && $('#' + rearrangeAPTSelection).length) {
+      $('#' + rearrangeAPTSelection).prop("checked", true)
+    } else {
+      $('#rearrangeScore').prop("checked", true)
+    }
 
     $("#rearrangeCard").stop(true, false).animate({
       opacity: 1.0,
@@ -63,12 +62,11 @@ function showRearrangeBar(){
   }
 
   function showRegionRearrangeBar(){
-    $(".btn-outline-primary").css('font-size', '0.85em')    
-    $(".btn-outline-primary").css('padding', '1px, 1px, 1px, 1px')
-    $(".btn-outline-primary").css('border', '1px solid white')
-    $('.rearrangeArea').css('grid-template-rows', '2em 2em')
-    $('.rearrangeArea').css('padding-top', '3px')
-    $('#rearrangeRegionScore').prop("checked", true)
+    if (rearrangeRegionSelection && $('#' + rearrangeRegionSelection).length) {
+      $('#' + rearrangeRegionSelection).prop("checked", true)
+    } else {
+      $('#rearrangeRegionScore').prop("checked", true)
+    }
 
     $("#rearrangeRegionCard").stop(true, false).animate({
       opacity: 1.0,
