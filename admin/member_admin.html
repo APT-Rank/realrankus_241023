@@ -731,6 +731,13 @@
             <option value="NORMAL">정상 회원</option>
             <option value="BLOCKED">댓글 차단 회원</option>
             <option value="MISSING_PROFILE">프로필 누락</option>
+            <option value="UNLOCKED_ANY">가격예측 열람 (1건+)</option>
+            <option value="UNLOCKED_3PLUS">열람 3건 이상</option>
+            <option value="UNLOCKED_4PLUS">열람 4건 이상</option>
+            <option value="LIVE_DEPLETED">현재 실시간 0회 (소진)</option>
+            <option value="RAW_DEPLETED">DB 저장 0회 (소진 경험)</option>
+            <option value="SHARE_REWARDED">공유 리워드 획득</option>
+            <option value="TALK_REWARDED">랭커스톡 리워드 획득</option>
             <option value="HAS_BONUS">보너스 조회권 보유</option>
             <option value="HAS_MEMO">관리자 메모 있음</option>
           </select>
@@ -803,9 +810,9 @@
               <div class="member-kpi-sub" id="kpiUnlockedSub">누적 열람 이력 보유</div>
             </div>
             <div class="member-kpi-card">
-              <div class="member-kpi-label"><span>보너스 조회권 보유</span><i class="fa-solid fa-gift" style="color:#0891b2;"></i></div>
+              <div class="member-kpi-label"><span>리워드 / 보너스 회원</span><i class="fa-solid fa-gift" style="color:#0891b2;"></i></div>
               <div class="member-kpi-val" id="kpiBonusUsers">-</div>
-              <div class="member-kpi-sub" id="kpiBonusSub">총 보너스 합계</div>
+              <div class="member-kpi-sub" id="kpiBonusSub">공유 / 랭커스톡 리워드 분리 집계</div>
             </div>
             <div class="member-kpi-card">
               <div class="member-kpi-label"><span>차단 / 프로필 누락</span><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i></div>
@@ -902,7 +909,7 @@
   <!-- 토스트 알림 -->
   <div class="member-toast" id="memberToast"></div>
 
-  <script src="./js/member_admin.js?v=20261221_01"></script>
+  <script src="./js/member_admin.js?v=20261226_01"></script>
 </body>
 
 </html>

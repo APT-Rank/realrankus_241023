@@ -17,11 +17,16 @@
   }
   const db = firebase.database();
 
+  const TICKET_BASE_MAX = 3;
+  const TICKET_REFILL_MS = 8 * 60 * 60 * 1000;
+
   const state = {
     adminEmail: "",
     mode: "active", // "active" | "withdrawn"
     rawActive: {},
     rawWithdrawn: {},
+    rawPredShares: {},
+    shareVisitorsByUid: {},
     activeList: [],
     withdrawnList: [],
     filteredList: [],
@@ -87,11 +92,74 @@
     return "UNKNOWN";
   }
 
-  function parseActiveRecord(uid, raw) {
+  function fmtRemainShort(ms) {
+    if (!ms || ms <= 0) return "";
+    const totalMin = Math.ceil(ms / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? `${h}시간 ${String(m).padStart(2, "0")}분` : `${m}분`;
+  }
+
+  function computeLiveTicketState(tk, now) {
+    const src = tk && typeof tk === "object" ? tk : {};
+    const hasRecord = !!(tk && typeof tk === "object");
+    const rawBaseCount = typeof src.baseCount === "number" && isFinite(src.baseCount)
+      ? Math.max(0, Math.min(TICKET_BASE_MAX, Math.floor(src.baseCount)))
+      : TICKET_BASE_MAX;
+    const bonusCount = typeof src.bonusCount === "number" && isFinite(src.bonusCount)
+      ? Math.max(0, Math.floor(src.bonusCount))
+      : 0;
+    const lastRefillAt = typeof src.lastRefillAt === "number" && isFinite(src.lastRefillAt) ? src.lastRefillAt : 0;
+
+    let baseCount = rawBaseCount;
+    let effectiveLastRefillAt = lastRefillAt;
+    let nextRefillInMs = 0;
+
+    if (hasRecord && rawBaseCount < TICKET_BASE_MAX && lastRefillAt > 0) {
+      const elapsed = Math.max(0, now - lastRefillAt);
+      const gained = Math.floor(elapsed / TICKET_REFILL_MS);
+      if (gained > 0) {
+        baseCount = Math.min(TICKET_BASE_MAX, rawBaseCount + gained);
+        effectiveLastRefillAt = baseCount >= TICKET_BASE_MAX ? now : lastRefillAt + gained * TICKET_REFILL_MS;
+      }
+      if (baseCount < TICKET_BASE_MAX) {
+        nextRefillInMs = Math.max(0, effectiveLastRefillAt + TICKET_REFILL_MS - now);
+      }
+    }
+
+    return {
+      hasRecord,
+      rawBaseCount,
+      baseCount,
+      bonusCount,
+      rawTotalTickets: rawBaseCount + bonusCount,
+      totalTickets: baseCount + bonusCount,
+      autoRefilledDelta: Math.max(0, baseCount - rawBaseCount),
+      lastRefillAt,
+      nextRefillInMs,
+    };
+  }
+
+  function buildShareVisitorsIndex(predShares) {
+    const map = Object.create(null);
+    const shares = predShares && typeof predShares === "object" ? predShares : {};
+    Object.keys(shares).forEach((sid) => {
+      const rec = shares[sid];
+      if (!rec || !rec.sharerUid) return;
+      const vCount = rec.visitors && typeof rec.visitors === "object" ? Object.keys(rec.visitors).length : 0;
+      if (vCount > 0) {
+        map[rec.sharerUid] = (map[rec.sharerUid] || 0) + vCount;
+      }
+    });
+    return map;
+  }
+
+  function parseActiveRecord(uid, raw, nowTs) {
+    const now = nowTs || Date.now();
     const data = raw && typeof raw === "object" ? raw : {};
     const p = data.profile && typeof data.profile === "object" ? data.profile : {};
     const st = data.status && typeof data.status === "object" ? data.status : {};
-    const tk = data.pred_ticket && typeof data.pred_ticket === "object" ? data.pred_ticket : {};
+    const tk = data.pred_ticket && typeof data.pred_ticket === "object" ? data.pred_ticket : null;
 
     const provider = normalizeProvider(p.provider);
     const name = String(p.user_name || "").trim();
@@ -110,14 +178,22 @@
     const blockEnd = String(st.block_end || "");
     const blockDays = Number(st.block_days || 0) || 0;
 
-    const baseCount = typeof tk.baseCount === "number" && isFinite(tk.baseCount) ? tk.baseCount : 3;
-    const bonusCount = typeof tk.bonusCount === "number" && isFinite(tk.bonusCount) ? tk.bonusCount : 0;
-    const totalTickets = baseCount + bonusCount;
-    const unlockedCount = tk.unlocked && typeof tk.unlocked === "object" ? Object.keys(tk.unlocked).length : 0;
-    const lastRefillAt = typeof tk.lastRefillAt === "number" && isFinite(tk.lastRefillAt) ? tk.lastRefillAt : 0;
-    const dailyRewardDate = String(tk.dailyRewardDate || "");
-    const dailyRewardTimes = Number(tk.dailyRewardTimes || 0) || 0;
-    const talkRewardDate = String(tk.talkRewardDate || "");
+    const liveTk = computeLiveTicketState(tk, now);
+    const unlockedCount = tk && tk.unlocked && typeof tk.unlocked === "object" ? Object.keys(tk.unlocked).length : 0;
+    const dailyRewardDate = tk ? String(tk.dailyRewardDate || "") : "";
+    const dailyRewardTimes = tk ? (Number(tk.dailyRewardTimes || 0) || 0) : 0;
+    const talkRewardDate = tk ? String(tk.talkRewardDate || "") : "";
+    const shareRewardTotal = tk ? (Number(tk.shareRewardTotal || 0) || 0) : 0;
+    const talkRewardTotal = tk ? (Number(tk.talkRewardTotal || 0) || 0) : 0;
+    const lastShareRewardAt = tk ? (Number(tk.lastShareRewardAt || 0) || 0) : 0;
+    const lastTalkRewardAt = tk ? (Number(tk.lastTalkRewardAt || 0) || 0) : 0;
+    const depletedCount = tk ? (Number(tk.depletedCount || 0) || 0) : 0;
+    const shareVisitors = state.shareVisitorsByUid[uid] || 0;
+
+    const shareRewarded = shareRewardTotal > 0 || shareVisitors > 0 || dailyRewardTimes > 0 || (tk && (Number(tk.unseenShareAdded) || 0) > 0);
+    const talkRewarded = talkRewardTotal > 0 || !!talkRewardDate || lastTalkRewardAt > 0;
+    const isLiveDepleted = liveTk.hasRecord && liveTk.totalTickets <= 0;
+    const isRawDepleted = liveTk.hasRecord && (liveTk.rawTotalTickets <= 0 || depletedCount > 0);
 
     const missingProfile = !nickname && !email && provider === "UNKNOWN";
 
@@ -138,16 +214,30 @@
       blockStart,
       blockEnd,
       blockDays,
-      baseCount,
-      bonusCount,
-      totalTickets,
+      rawBaseCount: liveTk.rawBaseCount,
+      baseCount: liveTk.baseCount,
+      bonusCount: liveTk.bonusCount,
+      rawTotalTickets: liveTk.rawTotalTickets,
+      totalTickets: liveTk.totalTickets,
+      autoRefilledDelta: liveTk.autoRefilledDelta,
+      nextRefillInMs: liveTk.nextRefillInMs,
       unlockedCount,
-      lastRefillAt,
+      lastRefillAt: liveTk.lastRefillAt,
       dailyRewardDate,
       dailyRewardTimes,
       talkRewardDate,
+      shareRewardTotal,
+      talkRewardTotal,
+      lastShareRewardAt,
+      lastTalkRewardAt,
+      shareVisitors,
+      shareRewarded,
+      talkRewarded,
+      depletedCount,
+      isLiveDepleted,
+      isRawDepleted,
       missingProfile,
-      hasTicketRecord: !!(data.pred_ticket && typeof data.pred_ticket === "object"),
+      hasTicketRecord: liveTk.hasRecord,
       raw: data,
     };
   }
@@ -257,7 +347,14 @@
       state.rawWithdrawn = {};
     });
 
-    Promise.all([pActive, pWithdrawn]).then(() => {
+    const pShares = db.ref("pred_shares").once("value").then((snap) => {
+      state.rawPredShares = snap.val() || {};
+    }).catch((err) => {
+      console.warn("[MemberAdmin] pred_shares read skipped:", err);
+      state.rawPredShares = {};
+    });
+
+    Promise.all([pActive, pWithdrawn, pShares]).then(() => {
       showReadError(errors);
       rebuildLists();
       renderKpis();
@@ -269,7 +366,9 @@
   }
 
   function rebuildLists() {
-    state.activeList = Object.keys(state.rawActive).map((uid) => parseActiveRecord(uid, state.rawActive[uid]));
+    const now = Date.now();
+    state.shareVisitorsByUid = buildShareVisitorsIndex(state.rawPredShares);
+    state.activeList = Object.keys(state.rawActive).map((uid) => parseActiveRecord(uid, state.rawActive[uid], now));
     state.withdrawnList = Object.keys(state.rawWithdrawn).map((uid) => parseWithdrawnRecord(uid, state.rawWithdrawn[uid]));
     document.getElementById("badgeActiveCount").textContent = fmtNum(state.activeList.length);
     document.getElementById("badgeWithdrawnCount").textContent = fmtNum(state.withdrawnList.length);
@@ -279,7 +378,9 @@
     const list = state.activeList;
     let naver = 0, kakao = 0, apple = 0;
     let unlockedUsers = 0, unlockedTotal = 0;
+    let unlocked3Plus = 0, unlocked4Plus = 0;
     let bonusUsers = 0, bonusTotal = 0;
+    let shareRewardUsers = 0, talkRewardUsers = 0, rewardedAnyUsers = 0;
     let blockedCount = 0, missingCount = 0;
 
     list.forEach((m) => {
@@ -289,22 +390,29 @@
       if (m.unlockedCount > 0) {
         unlockedUsers++;
         unlockedTotal += m.unlockedCount;
+        if (m.unlockedCount >= 3) unlocked3Plus++;
+        if (m.unlockedCount >= 4) unlocked4Plus++;
       }
       if (m.bonusCount > 0) {
         bonusUsers++;
         bonusTotal += m.bonusCount;
       }
+      if (m.shareRewarded) shareRewardUsers++;
+      if (m.talkRewarded) talkRewardUsers++;
+      if (m.shareRewarded || m.talkRewarded || m.bonusCount > 0) rewardedAnyUsers++;
       if (m.blocked) blockedCount++;
       if (m.missingProfile) missingCount++;
     });
+
+    const avgUnlocked = unlockedUsers > 0 ? (unlockedTotal / unlockedUsers).toFixed(2) : "0.00";
 
     document.getElementById("kpiTotal").textContent = fmtNum(list.length) + "명";
     document.getElementById("kpiProviders").textContent = `${fmtNum(naver)} / ${fmtNum(kakao)} / ${fmtNum(apple)}`;
     document.getElementById("kpiProviderSub").textContent = `미상 ${fmtNum(list.length - naver - kakao - apple)}명`;
     document.getElementById("kpiUnlockedUsers").textContent = fmtNum(unlockedUsers) + "명";
-    document.getElementById("kpiUnlockedSub").textContent = `누적 열람 ${fmtNum(unlockedTotal)}건`;
-    document.getElementById("kpiBonusUsers").textContent = fmtNum(bonusUsers) + "명";
-    document.getElementById("kpiBonusSub").textContent = `보너스 합계 +${fmtNum(bonusTotal)}회`;
+    document.getElementById("kpiUnlockedSub").textContent = `누적 ${fmtNum(unlockedTotal)}건(평균 ${avgUnlocked}) · 3건+ ${fmtNum(unlocked3Plus)} / 4건+ ${fmtNum(unlocked4Plus)}명`;
+    document.getElementById("kpiBonusUsers").textContent = fmtNum(rewardedAnyUsers) + "명";
+    document.getElementById("kpiBonusSub").textContent = `공유 ${fmtNum(shareRewardUsers)}명 · 톡 ${fmtNum(talkRewardUsers)}명 · 보유 ${fmtNum(bonusUsers)}명(+${fmtNum(bonusTotal)})`;
     document.getElementById("kpiIssues").textContent = `${fmtNum(blockedCount)} / ${fmtNum(missingCount)}`;
     document.getElementById("kpiWithdrawn").textContent = fmtNum(state.withdrawnList.length) + "명";
   }
@@ -359,6 +467,13 @@
         if (stFilter === "NORMAL" && (m.blocked || m.missingProfile)) return false;
         if (stFilter === "BLOCKED" && !m.blocked) return false;
         if (stFilter === "MISSING_PROFILE" && !m.missingProfile) return false;
+        if (stFilter === "UNLOCKED_ANY" && m.unlockedCount <= 0) return false;
+        if (stFilter === "UNLOCKED_3PLUS" && m.unlockedCount < 3) return false;
+        if (stFilter === "UNLOCKED_4PLUS" && m.unlockedCount < 4) return false;
+        if (stFilter === "LIVE_DEPLETED" && !m.isLiveDepleted) return false;
+        if (stFilter === "RAW_DEPLETED" && !m.isRawDepleted) return false;
+        if (stFilter === "SHARE_REWARDED" && !m.shareRewarded) return false;
+        if (stFilter === "TALK_REWARDED" && !m.talkRewarded) return false;
         if (stFilter === "HAS_BONUS" && m.bonusCount <= 0) return false;
         if (stFilter === "HAS_MEMO" && !m.adminMemo) return false;
       }
@@ -484,12 +599,29 @@
             </td>
             <td><span class="prov-badge prov-${m.provider}">${m.provider === "UNKNOWN" ? "미상" : m.provider}</span></td>
             <td>
-              <span class="ticket-pill">
-                <i class="fa-solid fa-ticket"></i> ${m.totalTickets}
-                <span style="font-weight:500; font-size:11px; color:#475569;">(${m.baseCount}+${m.bonusCount})</span>
-              </span>
+              <div style="display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+                <span class="ticket-pill" style="${m.isLiveDepleted ? "background:#fef2f2; color:#dc2626; border-color:#fecaca;" : ""}" title="실시간 8시간 자동충전 반영 (DB 저장값: 기본 ${m.rawBaseCount} + 보너스 ${m.bonusCount})">
+                  <i class="fa-solid fa-ticket"></i> ${m.totalTickets}
+                  <span style="font-weight:500; font-size:11px; color:${m.isLiveDepleted ? "#dc2626" : "#475569"};">(${m.baseCount}+${m.bonusCount})</span>
+                </span>
+                ${m.autoRefilledDelta > 0
+                  ? `<span style="font-size:10.5px; color:#059669; font-weight:600;">자동충전 +${m.autoRefilledDelta} (DB ${m.rawBaseCount})</span>`
+                  : (m.nextRefillInMs > 0
+                    ? `<span style="font-size:10.5px; color:#64748b;">${fmtRemainShort(m.nextRefillInMs)} 후 +1</span>`
+                    : "")}
+              </div>
             </td>
-            <td><strong>${fmtNum(m.unlockedCount)}</strong>건</td>
+            <td>
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <div><strong>${fmtNum(m.unlockedCount)}</strong>건</div>
+                ${(m.shareRewarded || m.talkRewarded)
+                  ? `<div style="display:flex; gap:3px; flex-wrap:wrap;">
+                      ${m.shareRewarded ? `<span style="font-size:10px; padding:1px 5px; border-radius:4px; background:#ecfdf5; color:#047857; font-weight:700;">공유${m.shareVisitors > 0 ? " " + m.shareVisitors : ""}</span>` : ""}
+                      ${m.talkRewarded ? `<span style="font-size:10px; padding:1px 5px; border-radius:4px; background:#eff6ff; color:#1d4ed8; font-weight:700;">톡${m.talkRewardTotal > 0 ? " " + m.talkRewardTotal : ""}</span>` : ""}
+                    </div>`
+                  : ""}
+              </div>
+            </td>
             <td>${statusHtml}</td>
             <td style="white-space:nowrap; color:#475569;">${fmtDateTime(m.lastRefillAt)}</td>
             <td><div class="memo-preview" title="${escHtml(m.adminMemo)}">${escHtml(m.adminMemo || "-")}</div></td>
@@ -580,8 +712,15 @@
               <div class="info-item-val">${m.blocked ? `차단 (${escHtml(m.blockStart)} ~ ${escHtml(m.blockEnd)})` : "정상"} · 피신고 ${m.accused}회</div>
             </div>
             <div>
-              <div class="info-item-label">가격예측 열람 이력</div>
-              <div class="info-item-val">누적 ${fmtNum(m.unlockedCount)}건 (최근 리필: ${fmtDateTime(m.lastRefillAt)})</div>
+              <div class="info-item-label">가격예측 열람 / 실시간 티켓</div>
+              <div class="info-item-val">
+                누적 <strong>${fmtNum(m.unlockedCount)}건</strong> · 실시간 <strong>${m.totalTickets}회</strong> (${m.baseCount}+${m.bonusCount})
+                ${m.autoRefilledDelta > 0 ? `<span style="color:#059669; font-size:11.5px;"> [DB ${m.rawBaseCount} → 자동충전 +${m.autoRefilledDelta}]</span>` : ""}
+                ${m.nextRefillInMs > 0 ? `<span style="color:#64748b; font-size:11.5px;"> · ${fmtRemainShort(m.nextRefillInMs)} 후 +1</span>` : ""}
+                <div style="font-size:11.5px; color:#64748b; margin-top:2px;">
+                  최근 리필/차감: ${fmtDateTime(m.lastRefillAt)} · 공유 리워드: ${m.shareRewarded ? `있음(유입 ${m.shareVisitors}명${m.shareRewardTotal ? " / 누적 " + m.shareRewardTotal + "회" : ""})` : "없음"} · 랭커스톡: ${m.talkRewarded ? `있음(${m.talkRewardTotal ? "누적 " + m.talkRewardTotal + "회" : (m.talkRewardDate || "기록됨")})` : "없음"}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -926,11 +1065,12 @@
 
     const lines = [];
     if (state.mode === "active") {
-      lines.push(["UID", "닉네임", "이름", "이메일", "연락처", "로그인수단", "성별", "출생연도", "기본조회권", "보너스조회권", "총조회권", "열람단지수", "차단여부", "피신고수", "최근활동", "관리자메모"].map(csvCell).join(","));
+      lines.push(["UID", "닉네임", "이름", "이메일", "연락처", "로그인수단", "성별", "출생연도", "실시간기본조회권", "DB기본조회권", "보너스조회권", "실시간총조회권", "열람단지수", "공유리워드", "랭커스톡리워드", "차단여부", "피신고수", "최근활동", "관리자메모"].map(csvCell).join(","));
       rows.forEach((m) => {
         lines.push([
           m.uid, m.nickname, m.name, m.email, m.mobile, m.provider, m.gender, m.birthyear,
-          m.baseCount, m.bonusCount, m.totalTickets, m.unlockedCount,
+          m.baseCount, m.rawBaseCount, m.bonusCount, m.totalTickets, m.unlockedCount,
+          m.shareRewarded ? "Y" : "N", m.talkRewarded ? "Y" : "N",
           m.blocked ? "차단" : "정상", m.accused, fmtDateTime(m.lastRefillAt), m.adminMemo
         ].map(csvCell).join(","));
       });

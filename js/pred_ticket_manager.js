@@ -182,7 +182,15 @@
       }
     });
 
-    return {
+    // 누적 통계 필드 보존 (기존 정책/차감 로직은 그대로 유지, Admin 정확 집계용)
+    var shareRewardTotal = typeof src.shareRewardTotal === "number" && isFinite(src.shareRewardTotal) ? Math.max(0, Math.floor(src.shareRewardTotal)) : 0;
+    var talkRewardTotal = typeof src.talkRewardTotal === "number" && isFinite(src.talkRewardTotal) ? Math.max(0, Math.floor(src.talkRewardTotal)) : 0;
+    var lastShareRewardAt = typeof src.lastShareRewardAt === "number" && isFinite(src.lastShareRewardAt) ? src.lastShareRewardAt : 0;
+    var lastTalkRewardAt = typeof src.lastTalkRewardAt === "number" && isFinite(src.lastTalkRewardAt) ? src.lastTalkRewardAt : 0;
+    var depletedCount = typeof src.depletedCount === "number" && isFinite(src.depletedCount) ? Math.max(0, Math.floor(src.depletedCount)) : 0;
+    var lastDepletedAt = typeof src.lastDepletedAt === "number" && isFinite(src.lastDepletedAt) ? src.lastDepletedAt : 0;
+
+    var out = {
       baseCount: baseCount,
       bonusCount: bonusCount,
       lastRefillAt: lastRefillAt,
@@ -190,7 +198,20 @@
       dailyRewardTimes: dailyRewardTimes,
       talkRewardDate: talkRewardDate,
       unlocked: unlocked,
+      shareRewardTotal: shareRewardTotal,
+      talkRewardTotal: talkRewardTotal,
+      lastShareRewardAt: lastShareRewardAt,
+      lastTalkRewardAt: lastTalkRewardAt,
+      depletedCount: depletedCount,
+      lastDepletedAt: lastDepletedAt,
     };
+    if (typeof src.updatedByAdminAt === "number" && isFinite(src.updatedByAdminAt)) {
+      out.updatedByAdminAt = src.updatedByAdminAt;
+    }
+    if (src.updatedByAdmin) {
+      out.updatedByAdmin = String(src.updatedByAdmin);
+    }
+    return out;
   }
 
   function formatRemainDuration(ms) {
@@ -760,6 +781,10 @@
       } else {
         st.bonusCount = Math.max(0, st.bonusCount - 1);
       }
+      if (st.baseCount + st.bonusCount <= 0) {
+        st.depletedCount = (Number(st.depletedCount) || 0) + 1;
+        st.lastDepletedAt = now;
+      }
       st.unlocked[unlockKey] = now;
       txResult = { allowed: true, reason: "consumed", wasFreeReview: false };
       if (window.RRAnalytics) window.RRAnalytics.trackFunnel("price_pred_run");
@@ -826,6 +851,8 @@
       var added = Math.min(room, TALK_REWARD);
       st.bonusCount += added;
       st.talkRewardDate = kst.dash;
+      st.talkRewardTotal = (Number(st.talkRewardTotal) || 0) + 1;
+      st.lastTalkRewardAt = now;
       txOutcome = { granted: true, reason: "granted", added: added };
       return st;
     }).then(function (res) {
@@ -1012,6 +1039,8 @@
           var room = Math.max(0, TOTAL_MAX - st.baseCount);
           st.bonusCount = Math.min(room, st.bonusCount + SHARE_REWARD);
           var actualAdded = Math.max(0, st.bonusCount - prevB);
+          st.shareRewardTotal = (Number(st.shareRewardTotal) || 0) + 1;
+          st.lastShareRewardAt = now;
           if (actualAdded > 0) {
             var prevUnseen = curr && typeof curr.unseenShareAdded === "number" ? Math.max(0, Math.floor(curr.unseenShareAdded)) : 0;
             st.unseenShareAdded = prevUnseen + actualAdded;

@@ -2481,15 +2481,87 @@
   // =========================================================================
   // TAB 5: Users & Prediction Tickets
   // =========================================================================
+  const PRED_TICKET_BASE_MAX = 3;
+  const PRED_TICKET_REFILL_MS = 8 * 60 * 60 * 1000;
+
+  function computeLivePredTicket(rawTicket, nowTs) {
+    const now = nowTs || Date.now();
+    const src = rawTicket && typeof rawTicket === "object" ? rawTicket : {};
+    const hasRecord = !!(rawTicket && typeof rawTicket === "object");
+    const rawBaseCount = typeof src.baseCount === "number" && isFinite(src.baseCount)
+      ? Math.max(0, Math.min(PRED_TICKET_BASE_MAX, Math.floor(src.baseCount)))
+      : PRED_TICKET_BASE_MAX;
+    const bonusCount = typeof src.bonusCount === "number" && isFinite(src.bonusCount)
+      ? Math.max(0, Math.floor(src.bonusCount))
+      : 0;
+    const lastRefillAt = typeof src.lastRefillAt === "number" && isFinite(src.lastRefillAt) ? src.lastRefillAt : 0;
+
+    let baseCount = rawBaseCount;
+    if (hasRecord && rawBaseCount < PRED_TICKET_BASE_MAX && lastRefillAt > 0) {
+      const elapsed = Math.max(0, now - lastRefillAt);
+      const gained = Math.floor(elapsed / PRED_TICKET_REFILL_MS);
+      if (gained > 0) {
+        baseCount = Math.min(PRED_TICKET_BASE_MAX, rawBaseCount + gained);
+      }
+    }
+
+    return {
+      hasRecord,
+      rawBaseCount,
+      baseCount,
+      bonusCount,
+      rawTotal: rawBaseCount + bonusCount,
+      liveTotal: baseCount + bonusCount,
+      autoRefilledDelta: Math.max(0, baseCount - rawBaseCount),
+    };
+  }
+
+  function buildShareVisitorsByUid(predShares) {
+    const map = Object.create(null);
+    const shares = predShares && typeof predShares === "object" ? predShares : {};
+    Object.keys(shares).forEach((sid) => {
+      const rec = shares[sid];
+      if (!rec || !rec.sharerUid) return;
+      const vCount = rec.visitors && typeof rec.visitors === "object" ? Object.keys(rec.visitors).length : 0;
+      if (vCount > 0) {
+        map[rec.sharerUid] = (map[rec.sharerUid] || 0) + vCount;
+      }
+    });
+    return map;
+  }
+
   function renderUsers(cur, prev) {
     const users = state.cache.users || {};
     const uids = Object.keys(users);
+    const now = Date.now();
+    const shareVisitorsByUid = buildShareVisitorsByUid(state.cache.predShares);
+
     const providerCounts = {};
     const ageCounts = {};
-    let ticketHolders = 0;
-    let ticketDepleted = 0;
-    let ticketRewarded = 0;
-    let ticketHealthy = 0;
+
+    let initializedHolders = 0;
+    let idleTicketHolders = 0;
+    let unlockedUsers = 0;
+    let unlockedTotal = 0;
+    let unlocked3Plus = 0;
+    let unlocked4Plus = 0;
+
+    // 열람 건수 구간 분포 (실열람 유저 기준)
+    const unlockBuckets = { "1건": 0, "2건": 0, "3건": 0, "4~6건": 0, "7건+": 0 };
+
+    // 실시간 잔여 상태 (실열람 유저 기준, 상호 배타적 4구간)
+    let liveDepleted = 0;        // 현재 0회
+    let liveCharging = 0;        // 현재 1~2회 (자동충전 진행중)
+    let liveFullBase = 0;        // 현재 3회 (기본 여유)
+    let liveWithBonus = 0;       // 현재 4회+ (보너스 보유)
+
+    // 소진 경험 & 리워드 출처 분리 (전체 회원 기준)
+    let everDepleted = 0;
+    let shareRewardUsers = 0;
+    let talkRewardUsers = 0;
+    let bothRewardUsers = 0;
+    let bonusHoldingUsers = 0;
+    let rewardedAnyUsers = 0;
 
     uids.forEach((uid) => {
       const u = users[uid] || {};
@@ -2507,22 +2579,57 @@
       const age = p.age && p.age !== "정보 없음" ? String(p.age) : "미상";
       ageCounts[age] = (ageCounts[age] || 0) + 1;
 
-      if (u.pred_ticket) {
-        ticketHolders++;
-        const t = u.pred_ticket;
-        const total = (Number(t.baseCount) || 0) + (Number(t.bonusCount) || 0);
-        const rewarded = (Number(t.dailyRewardTimes) || 0) > 0 || (Number(t.bonusCount) || 0) > 0;
-        if (rewarded) ticketRewarded++;
-        if (total <= 0) ticketDepleted++;
-        else ticketHealthy++;
+      const shareVisitors = shareVisitorsByUid[uid] || 0;
+      const t = u.pred_ticket && typeof u.pred_ticket === "object" ? u.pred_ticket : null;
+      const liveTk = computeLivePredTicket(t, now);
+      const unlockedCount = t && t.unlocked && typeof t.unlocked === "object" ? Object.keys(t.unlocked).length : 0;
+
+      const shareRewarded =
+        shareVisitors > 0 ||
+        (t && ((Number(t.shareRewardTotal) || 0) > 0 || (Number(t.dailyRewardTimes) || 0) > 0 || (Number(t.unseenShareAdded) || 0) > 0));
+      const talkRewarded =
+        !!(t && ((Number(t.talkRewardTotal) || 0) > 0 || !!t.talkRewardDate || (Number(t.lastTalkRewardAt) || 0) > 0));
+
+      if (shareRewarded) shareRewardUsers++;
+      if (talkRewarded) talkRewardUsers++;
+      if (shareRewarded && talkRewarded) bothRewardUsers++;
+      if (liveTk.bonusCount > 0) bonusHoldingUsers++;
+      if (shareRewarded || talkRewarded || liveTk.bonusCount > 0) rewardedAnyUsers++;
+
+      if (t) {
+        initializedHolders++;
+        const hadDepleted = liveTk.rawTotal <= 0 || (Number(t.depletedCount) || 0) > 0;
+        if (hadDepleted) everDepleted++;
+
+        if (unlockedCount > 0) {
+          unlockedUsers++;
+          unlockedTotal += unlockedCount;
+          if (unlockedCount >= 3) unlocked3Plus++;
+          if (unlockedCount >= 4) unlocked4Plus++;
+
+          if (unlockedCount === 1) unlockBuckets["1건"]++;
+          else if (unlockedCount === 2) unlockBuckets["2건"]++;
+          else if (unlockedCount === 3) unlockBuckets["3건"]++;
+          else if (unlockedCount <= 6) unlockBuckets["4~6건"]++;
+          else unlockBuckets["7건+"]++;
+
+          if (liveTk.liveTotal <= 0) liveDepleted++;
+          else if (liveTk.liveTotal <= 2) liveCharging++;
+          else if (liveTk.liveTotal === 3) liveFullBase++;
+          else liveWithBonus++;
+        } else {
+          idleTicketHolders++;
+        }
       }
     });
+
+    const avgUnlocked = unlockedUsers > 0 ? (unlockedTotal / unlockedUsers).toFixed(2) : "0.00";
 
     const kpis = [
       { label: "누적 전체 회원", val: fmtNum(uids.length), delta: { dir: "flat", text: "RTDB" }, sub: "users_moved 기준", icon: "fa-users", color: "#06b6d4" },
       { label: "기간 신규 가입 (DNU)", val: fmtNum(cur.totalSignups), delta: calcDelta(cur.totalSignups, prev.totalSignups), sub: `기간 활성 로그인 ${fmtNum(cur.totalLogins)}`, icon: "fa-user-plus", color: "#10b981" },
-      { label: "가격예측 이용 유저", val: fmtNum(ticketHolders), delta: { dir: "flat", text: fmtPct(uids.length ? (ticketHolders / uids.length) * 100 : 0) }, sub: `잔여 0회(소진) ${fmtNum(ticketDepleted)}명`, icon: "fa-ticket", color: "#f59e0b" },
-      { label: "공유 리워드 획득 유저", val: fmtNum(ticketRewarded), delta: { dir: "up", text: fmtPct(ticketHolders ? (ticketRewarded / ticketHolders) * 100 : 0) }, sub: "티켓→공유 전환율", icon: "fa-gift", color: "#8b5cf6" },
+      { label: "가격예측 실제 열람 유저", val: fmtNum(unlockedUsers) + "명", delta: { dir: "flat", text: `평균 ${avgUnlocked}건` }, sub: `누적 ${fmtNum(unlockedTotal)}건 · 3건+ ${fmtNum(unlocked3Plus)} / 4건+ ${fmtNum(unlocked4Plus)}명`, icon: "fa-ticket", color: "#f59e0b" },
+      { label: "리워드 획득 (공유 / 톡)", val: `${fmtNum(shareRewardUsers)} / ${fmtNum(talkRewardUsers)}`, delta: { dir: "up", text: fmtPct(unlockedUsers ? (rewardedAnyUsers / unlockedUsers) * 100 : 0) }, sub: `실시간 0회 ${fmtNum(liveDepleted)}명 · 소진경험 ${fmtNum(everDepleted)}명 (미열람 ${fmtNum(idleTicketHolders)}명 제외)`, icon: "fa-gift", color: "#8b5cf6" },
     ];
 
     document.getElementById("userKpiGrid").innerHTML = kpis
@@ -2573,13 +2680,19 @@
       }, true);
     }
 
-    // Ticket donut
+    // Ticket donut (실제 열람 유저 기준, 8시간 자동충전 반영 상호배타 구간)
     const chTicket = getOrCreateChart("chartUserTicket");
     if (chTicket) {
       const mob = isMobileViewport();
+      const ticketData = [
+        { name: "현재 0회(실시간 소진)", value: liveDepleted, itemStyle: { color: "#f43f5e" } },
+        { name: "1~2회(충전 진행중)", value: liveCharging, itemStyle: { color: "#f59e0b" } },
+        { name: "3회(기본 풀충전)", value: liveFullBase, itemStyle: { color: "#06b6d4" } },
+        { name: "4회+(보너스 보유)", value: liveWithBonus, itemStyle: { color: "#10b981" } },
+      ];
       chTicket.setOption({
         backgroundColor: "transparent",
-        tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
+        tooltip: { trigger: "item", formatter: "{b}: {c}명 ({d}%)" },
         legend: { show: false },
         series: [
           {
@@ -2589,15 +2702,84 @@
             itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
             label: { color: "#1e293b", fontSize: 11 },
             labelLayout: { hideOverlap: true },
-            data: [
-              { name: "티켓 보유(여유)", value: ticketHealthy, itemStyle: { color: "#06b6d4" } },
-              { name: "티켓 소진(0회)", value: ticketDepleted, itemStyle: { color: "#f43f5e" } },
-              { name: "공유 리워드 획득", value: ticketRewarded, itemStyle: { color: "#10b981" } },
-            ],
+            data: ticketData,
           },
         ],
       }, true);
       renderChartLegend("legendUserTicket", chTicket, chTicket.getOption().series[0].data);
+    }
+
+    // Unlock count distribution bar chart (1건 / 2건 / 3건 / 4~6건 / 7건+)
+    const chUnlockDist = getOrCreateChart("chartUserUnlockDist");
+    if (chUnlockDist) {
+      const bucketLabels = ["1건", "2건", "3건", "4~6건", "7건+"];
+      const bucketColors = ["#94a3b8", "#38bdf8", "#f59e0b", "#8b5cf6", "#ec4899"];
+      chUnlockDist.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          formatter: (params) => {
+            const p0 = Array.isArray(params) ? params[0] : params;
+            const v = Number(p0 && p0.value) || 0;
+            const pct = unlockedUsers > 0 ? ((v / unlockedUsers) * 100).toFixed(1) : "0.0";
+            return `${p0.name}: <strong>${fmtNum(v)}명</strong> (${pct}%)`;
+          },
+        },
+        grid: { left: 44, right: 16, top: 22, bottom: 28 },
+        xAxis: { type: "category", data: bucketLabels, axisLabel: { color: "#475569", fontSize: 11 } },
+        yAxis: { type: "value", axisLabel: { color: "#475569" }, splitLine: { lineStyle: { color: "#eef2f6" } } },
+        series: [
+          {
+            type: "bar",
+            barMaxWidth: 42,
+            label: { show: true, position: "top", color: "#334155", fontSize: 11, formatter: "{c}명" },
+            data: bucketLabels.map((lbl, idx) => ({
+              value: unlockBuckets[lbl] || 0,
+              itemStyle: { color: bucketColors[idx], borderRadius: [5, 5, 0, 0] },
+            })),
+          },
+        ],
+      }, true);
+    }
+
+    // Reward source separation & depletion comparison bar chart
+    const chRewardSrc = getOrCreateChart("chartUserRewardSource");
+    if (chRewardSrc) {
+      const rewardItems = [
+        { name: "공유 리워드", value: shareRewardUsers, color: "#10b981" },
+        { name: "랭커스톡 리워드", value: talkRewardUsers, color: "#3b82f6" },
+        { name: "현재 보너스 보유", value: bonusHoldingUsers, color: "#06b6d4" },
+        { name: "소진 경험(DB 0회)", value: everDepleted, color: "#f59e0b" },
+        { name: "실시간 0회(현재)", value: liveDepleted, color: "#f43f5e" },
+      ];
+      chRewardSrc.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          formatter: (params) => {
+            const p0 = Array.isArray(params) ? params[0] : params;
+            const v = Number(p0 && p0.value) || 0;
+            const pct = unlockedUsers > 0 ? ((v / unlockedUsers) * 100).toFixed(1) : "0.0";
+            return `${p0.name}: <strong>${fmtNum(v)}명</strong> (실열람 대비 ${pct}%)`;
+          },
+        },
+        grid: { left: 108, right: 44, top: 12, bottom: 20 },
+        xAxis: { type: "value", axisLabel: { color: "#475569", fontSize: 11 }, splitLine: { lineStyle: { color: "#eef2f6" } } },
+        yAxis: { type: "category", inverse: true, data: rewardItems.map((it) => it.name), axisLabel: { color: "#334155", fontSize: 11 } },
+        series: [
+          {
+            type: "bar",
+            barMaxWidth: 22,
+            label: { show: true, position: "right", color: "#334155", fontSize: 11, formatter: "{c}명" },
+            data: rewardItems.map((it) => ({
+              value: it.value,
+              itemStyle: { color: it.color, borderRadius: [0, 5, 5, 0] },
+            })),
+          },
+        ],
+      }, true);
     }
 
     // Daily Signups & Logins
