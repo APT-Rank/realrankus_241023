@@ -96,7 +96,7 @@
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261226_02" rel="stylesheet"/>
-  <link href="../css/style_theme.css?v=20261226_03" rel="stylesheet"/>
+  <link href="../css/style_theme.css?v=20261226_04" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -2376,70 +2376,207 @@
     load_parrtnership(region)
     $.ajaxSetup({ async: true });
 
+    // 2026-12-26: R2 일간 실거래 오버레이(price/overlay/{region}.json) 병렬 병합 유틸
+    var _themeOverlayCache = window._rrThemeOverlayCache || (window._rrThemeOverlayCache = {});
+    function fetchThemeDailyOverlaySafe(regionKey) {
+      var dfd = $.Deferred();
+      if (!regionKey || !/^\d{10}_/.test(String(regionKey))) {
+        dfd.resolve(null);
+        return dfd.promise();
+      }
+      if (Object.prototype.hasOwnProperty.call(_themeOverlayCache, regionKey)) {
+        dfd.resolve(_themeOverlayCache[regionKey]);
+        return dfd.promise();
+      }
+      var ovUrl = "https://data.realrankus.com/price/overlay/" + regionKey + ".json";
+      fetch(ovUrl, { cache: "no-cache" })
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(ov) {
+          _themeOverlayCache[regionKey] = ov;
+          dfd.resolve(ov);
+        })
+        .catch(function() {
+          dfd.resolve(null);
+        });
+      return dfd.promise();
+    }
+
+    function parseThemeDateNum(dStr) {
+      var m = String(dStr || "").match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})/);
+      return m ? (Number(m[1] + m[2] + m[3]) || 0) : 0;
+    }
+
+    function findOverlayAreaMatch(areasMap, pyVal, m2Val) {
+      if (!areasMap || typeof areasMap !== "object") return null;
+      var pyStr = String(pyVal || "").trim();
+      var m2Str = String(m2Val || "").trim();
+      var exactKey = pyStr + "(" + m2Str + ")";
+      if (areasMap[exactKey]) return areasMap[exactKey];
+      var targetNum = parseFloat(m2Str);
+      if (!(targetNum > 0)) return null;
+      var keys = Object.keys(areasMap);
+      var best = null;
+      var bestDiff = 999;
+      for (var i = 0; i < keys.length; i++) {
+        var m = keys[i].match(/\(([\d.]+)\)/);
+        if (!m) continue;
+        var val = parseFloat(m[1]);
+        var diff = Math.abs(val - targetNum);
+        if (diff < 0.06 && diff < bestDiff) {
+          bestDiff = diff;
+          best = areasMap[keys[i]];
+        }
+      }
+      return best;
+    }
+
+    function applyThemeDailyPriceOverlay(json, overlayJson, mode) {
+      if (!json || !Array.isArray(json.data) || !overlayJson || !overlayJson.complexes) return json;
+      var complexes = overlayJson.complexes;
+      var updatedAt = String(overlayJson.updatedAt || "");
+
+      for (var i = 0; i < json.data.length; i++) {
+        var item = json.data[i];
+        if (!item) continue;
+        var code = String(item["코드"] != null ? item["코드"] : (item["검색코드"] || "")).replace(/\.0$/, "").trim();
+        if (!code || !complexes[code]) continue;
+        var ov = complexes[code];
+
+        if (Array.isArray(ov.recentDeals) && ov.recentDeals.length > 0) {
+          item._recent_deals = ov.recentDeals;
+          item._overlay_updated_at = updatedAt;
+        }
+
+        if (mode === "ratio" || mode === "ratio2021") {
+          var pyArr = Array.isArray(item["전용면적(평)"]) ? item["전용면적(평)"] : [];
+          var m2Arr = Array.isArray(item["전용면적(m2)"]) ? item["전용면적(m2)"] : [];
+          var saleArr = Array.isArray(item["매매실거래가"]) ? item["매매실거래가"] : [];
+          var curInfoArr = Array.isArray(item["현재가정보"]) ? item["현재가정보"] : [];
+          var recentDateArr = Array.isArray(item["최근거래일"]) ? item["최근거래일"] : [];
+          var refArr = mode === "ratio"
+            ? (Array.isArray(item["최고가정보"]) ? item["최고가정보"] : [])
+            : (Array.isArray(item["2021년7월가격"]) ? item["2021년7월가격"] : []);
+          var diffArr = Array.isArray(item["차액"]) ? item["차액"] : [];
+          var rateArr = Array.isArray(item["등락률"]) ? item["등락률"] : [];
+
+          for (var k = 0; k < pyArr.length; k++) {
+            var aOv = findOverlayAreaMatch(ov.areas, pyArr[k], m2Arr[k]);
+            if (!aOv || !(Number(aOv.price) > 0) || !aOv.date) continue;
+
+            var curEntry = curInfoArr[k];
+            var curDateStr = (Array.isArray(curEntry) && curEntry[1]) ? curEntry[1] : (recentDateArr[k] || "");
+            var curDateNum = parseThemeDateNum(curDateStr);
+            if (Number(aOv.dateNum) < curDateNum) continue;
+
+            var newPrice = Number(aOv.price);
+            if (k < saleArr.length) saleArr[k] = newPrice;
+            if (k < curInfoArr.length) curInfoArr[k] = [newPrice, aOv.date];
+            if (k < recentDateArr.length) recentDateArr[k] = aOv.date;
+
+            if (k < refArr.length && Array.isArray(refArr[k])) {
+              var refPrice = Number(refArr[k][0] || 0);
+              if (mode === "ratio" && newPrice > refPrice) {
+                refArr[k] = [newPrice, aOv.date];
+                refPrice = newPrice;
+              }
+              if (refPrice > 0) {
+                if (k < diffArr.length) diffArr[k] = newPrice - refPrice;
+                if (k < rateArr.length) rateArr[k] = ((newPrice - refPrice) / refPrice) * 100;
+              }
+            }
+          }
+        } else {
+          if (ov.latest && Number(ov.latest.price) > 0) {
+            item["매매실거래가"] = Number(ov.latest.price);
+            var rentVal = parseFloat(item["전세실거래가"]) || 0;
+            if (rentVal > 0 && item["매매실거래가"] > 0) {
+              item["전세가율"] = Math.round((rentVal / item["매매실거래가"]) * 100) + "%";
+            }
+          }
+        }
+      }
+      return json;
+    }
+
+    if (!window.rrToggleThemeRecentDeals) {
+      window.rrToggleThemeRecentDeals = function(btn) {
+        if (!btn) return;
+        var wrap = btn.closest ? btn.closest(".rrRecentDealsWrap") : null;
+        if (!wrap) return;
+        var extras = wrap.querySelectorAll(".rrRecentDealExtra");
+        var expanding = btn.getAttribute("data-expanded") !== "true";
+        for (var i = 0; i < extras.length; i++) {
+          extras[i].classList.toggle("is-collapsed", !expanding);
+        }
+        btn.setAttribute("data-expanded", expanding ? "true" : "false");
+        var label = expanding ? (btn.getAttribute("data-less-label") || "접기") : (btn.getAttribute("data-more-label") || "전체 보기");
+        btn.innerHTML = label + " <i class='fa-solid fa-angle-" + (expanding ? "up" : "down") + "'></i>";
+      };
+    }
+
     if(type == "hPriceRatio" || type == "valueUndervalued" || type == "nearHigh"){
-      $.getJSON(url2, function(json) {
-        if (json && Array.isArray(json.data)) {
-          json.data.sort(function(a, b) {
-            return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
-          });
-        }
-        aptData = json;
-        sortData = deepCopy(aptData)
-        itemNum = json.data.length;
-        if (typeof rearrangeSelection !== "undefined") {
-          rearrangeSelection = (type === "valueUndervalued") ? "rearrangeWeak" : "rearrangeStrong";
-        }
-      })
-      .done(function(){
-        renderRatioThemeList(aptData, type)
-      })
-      .fail(function(jqXMLHttpRequest,status,error){
-        handleLoadFail();
-      })
-    }
-    else if(type == "ratioFrom202107"){
-      $.getJSON(url3, function(json) {
-        //console.log(json);
-        if (json && Array.isArray(json.data)) {
-          json.data.sort(function(a, b) {
-            return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
-          });
-        }
-        aptData = json;         
-        //sortData = $.extend({}, json);
-        sortData = deepCopy(aptData)
-        itemNum = json.data.length;
-        if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeStrong";
-      })
-      .done(function(){
-        Ratio2ListUp(aptData, type)
-      })
-      .fail(function(jqXMLHttpRequest,status,error){
-        handleLoadFail();
-      })
-    }
-    else{
-      $.getJSON(url, function(json) {          
+      $.when($.getJSON(url2), fetchThemeDailyOverlaySafe(region))
+        .done(function(res2, ovJson){
+          var json = Array.isArray(res2) ? res2[0] : res2;
+          applyThemeDailyPriceOverlay(json, ovJson, "ratio");
           if (json && Array.isArray(json.data)) {
             json.data.sort(function(a, b) {
               return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
             });
           }
           aptData = json;
-          //sortData = $.extend({}, json);          
-          //aptData_original = $.extend({}, json);
-          sortData = deepCopy(aptData)
-          aptData_original = deepCopy(aptData)
+          sortData = deepCopy(aptData);
+          itemNum = json.data.length;
+          if (typeof rearrangeSelection !== "undefined") {
+            rearrangeSelection = (type === "valueUndervalued") ? "rearrangeWeak" : "rearrangeStrong";
+          }
+          renderRatioThemeList(aptData, type);
+        })
+        .fail(function(){
+          handleLoadFail();
+        });
+    }
+    else if(type == "ratioFrom202107"){
+      $.when($.getJSON(url3), fetchThemeDailyOverlaySafe(region))
+        .done(function(res3, ovJson){
+          var json = Array.isArray(res3) ? res3[0] : res3;
+          applyThemeDailyPriceOverlay(json, ovJson, "ratio2021");
+          if (json && Array.isArray(json.data)) {
+            json.data.sort(function(a, b) {
+              return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
+            });
+          }
+          aptData = json;
+          sortData = deepCopy(aptData);
+          itemNum = json.data.length;
+          if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeStrong";
+          Ratio2ListUp(aptData, type);
+        })
+        .fail(function(){
+          handleLoadFail();
+        });
+    }
+    else{
+      $.when($.getJSON(url), fetchThemeDailyOverlaySafe(region))
+        .done(function(res1, ovJson){
+          var json = Array.isArray(res1) ? res1[0] : res1;
+          applyThemeDailyPriceOverlay(json, ovJson, "normal");
+          if (json && Array.isArray(json.data)) {
+            json.data.sort(function(a, b) {
+              return (parseFloat(b["가치 총점"]) || 0) - (parseFloat(a["가치 총점"]) || 0);
+            });
+          }
+          aptData = json;
+          sortData = deepCopy(aptData);
+          aptData_original = deepCopy(aptData);
           itemNum = json.data.length;
           if (typeof rearrangeSelection !== "undefined") rearrangeSelection = "rearrangeRank";
-      })
-      .done(function(){
-        ListUp(aptData, type)
-      })
-      .fail(function(jqXMLHttpRequest,status,error){
-        handleLoadFail();
-      })
-  }
+          ListUp(aptData, type);
+        })
+        .fail(function(){
+          handleLoadFail();
+        });
+    }
 }
 
   function showDistance(arr){    
@@ -3771,6 +3908,64 @@
 
       shareText += "ㆍ세대수 : " + houseText + "\n";
       shareText += "ㆍ리얼랭커스 등급 : " + setGrade(aptrank_value_score) + " 랭크\n\n";
+    }
+
+    // 2026-12-26: 일간 실거래 오버레이 기반 최근 실거래 내역 (위쪽=신규 거래, 아래쪽=오래된 거래)
+    var themeRecentDealsRaw = aptData.data[index]["_recent_deals"];
+    if (Array.isArray(themeRecentDealsRaw) && themeRecentDealsRaw.length > 0) {
+      var themeRecentDeals = themeRecentDealsRaw.slice().sort(function(a, b) {
+        var da = String((a && a.d) || "").replace(/[^\d]/g, "");
+        var db = String((b && b.d) || "").replace(/[^\d]/g, "");
+        if (db !== da) return db.localeCompare(da);
+        var pa = Number((a && a.p) || 0);
+        var pb = Number((b && b.p) || 0);
+        if (pb !== pa) return pb - pa;
+        return Number((b && b.f) || 0) - Number((a && a.f) || 0);
+      });
+      var maxInit = 5;
+      var updRaw = String(aptData.data[index]["_overlay_updated_at"] || "");
+      var updMatch = updRaw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      var updShort = updMatch ? (updMatch[1].slice(2) + "." + updMatch[2] + "." + updMatch[3]) : "";
+
+      detailHtml += "<div class='rrRecentDealsWrap'>";
+      detailHtml += "<div class='rrRecentDealsHead'>";
+      detailHtml += "<span class='rrRecentDealsTitle'><i class='fa-solid fa-clock-rotate-left'></i> 최근 실거래 내역 <small>(" + themeRecentDeals.length + "건)</small></span>";
+      if (updShort) {
+        detailHtml += "<span class='rrRecentDealsUpdated'>일간 반영 " + updShort + "</span>";
+      }
+      detailHtml += "</div>";
+      detailHtml += "<table class='rrRecentDealsTable'><thead><tr>";
+      detailHtml += "<th scope='col' class='col-rd-date'>계약일</th>";
+      detailHtml += "<th scope='col' class='col-rd-area'>평형(전용)</th>";
+      detailHtml += "<th scope='col' class='col-rd-floor'>층</th>";
+      detailHtml += "<th scope='col' class='col-rd-price'>거래가</th>";
+      detailHtml += "</tr></thead><tbody>";
+
+      for (var rdIdx = 0; rdIdx < themeRecentDeals.length; rdIdx++) {
+        var rd = themeRecentDeals[rdIdx] || {};
+        var rdDate = String(rd.d || "");
+        var rdDateFmt = rdDate.length >= 10 ? rdDate.slice(2).replace(/-/g, ".") : rdDate;
+        var rdAreaMain = String(rd.a || "").split("(")[0].trim();
+        var rdExclu = rd.e ? Number(rd.e).toFixed(1) + "㎡" : "";
+        var rdFloor = rd.f ? (rd.f + "층") : "—";
+        var rdPriceFmt = (Math.round(Number(rd.p || 0) / 100) / 100).toFixed(2) + "억";
+        var badges = "";
+        if (rd.k === "분양권") badges += "<span class='rrDealBadge is-byg'>분양권</span>";
+        if (rd.t === "직거래") badges += "<span class='rrDealBadge is-direct'>직거래</span>";
+        var hiddenCls = rdIdx >= maxInit ? " rrRecentDealExtra is-collapsed" : "";
+        detailHtml += "<tr class='" + hiddenCls.trim() + "'>";
+        detailHtml += "<td class='col-rd-date'>" + rdDateFmt + "</td>";
+        detailHtml += "<td class='col-rd-area'><span class='rdAreaMain'>" + rdAreaMain + "</span>" + (rdExclu ? "<span class='rdAreaSub'>" + rdExclu + "</span>" : "") + "</td>";
+        detailHtml += "<td class='col-rd-floor'>" + rdFloor + "</td>";
+        detailHtml += "<td class='col-rd-price'><strong>" + rdPriceFmt + "</strong>" + badges + "</td>";
+        detailHtml += "</tr>";
+      }
+      detailHtml += "</tbody></table>";
+      if (themeRecentDeals.length > maxInit) {
+        var moreTxt = "최근 거래 전체 보기 (" + themeRecentDeals.length + "건)";
+        detailHtml += "<button type='button' class='rrRecentDealsMoreBtn' data-more-label='" + moreTxt + "' data-less-label='접기' onclick='window.rrToggleThemeRecentDeals(this)'>" + moreTxt + " <i class='fa-solid fa-angle-down'></i></button>";
+      }
+      detailHtml += "</div>";
     }
 
     footerHtml += "<div class='modal-footer'>"

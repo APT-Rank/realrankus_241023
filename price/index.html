@@ -962,6 +962,30 @@
   var priceCharts = []
   var currentMenu = ""
 
+  // 2026-12-26: R2 일간 실거래 오버레이(price/overlay/{region}.json) 공용 로더
+  var _priceOverlayCache = window._rrPriceOverlayCache || (window._rrPriceOverlayCache = {});
+  function fetchPriceDailyOverlaySafe(regionKey) {
+    var dfd = $.Deferred();
+    if (!regionKey || !/^\d{10}_/.test(String(regionKey))) {
+      dfd.resolve(null);
+      return dfd.promise();
+    }
+    if (Object.prototype.hasOwnProperty.call(_priceOverlayCache, regionKey)) {
+      dfd.resolve(_priceOverlayCache[regionKey]);
+      return dfd.promise();
+    }
+    fetch("https://data.realrankus.com/price/overlay/" + regionKey + ".json", { cache: "no-cache" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (ov) {
+        _priceOverlayCache[regionKey] = ov;
+        dfd.resolve(ov);
+      })
+      .catch(function () {
+        dfd.resolve(null);
+      });
+    return dfd.promise();
+  }
+
   var shareText_all = ""
   var shareText_highest = ""
   var shareText_lowest = ""
@@ -1435,17 +1459,21 @@
     }
 
     var aptPromise;
+    var overlayPromise;
     if (currentRegionKey == "Korea") {
       aptPromise = $.Deferred().resolve(null).promise();
+      overlayPromise = $.Deferred().resolve(null).promise();
     } else {
       var apt_url = r2_base + "/price/recent/" + currentMonthKey + "/" + currentSubRegionKey + ".json?v=" + Math.random();
       aptPromise = $.getJSON(apt_url).then(function (json) {
         return json;
       });
+      overlayPromise = fetchPriceDailyOverlaySafe(currentSubRegionKey);
     }
 
-    $.when(countPromise, volPromise, adDeferred.promise(), aptPromise).done(function (countJson, volJson, _ad, aptJson) {
+    $.when(countPromise, volPromise, adDeferred.promise(), aptPromise, overlayPromise).done(function (countJson, volJson, _ad, aptJson, overlayJson) {
       if (reqId !== currentUpdateReqId) return;
+      window._rrCurrentPriceOverlay = overlayJson || null;
 
       count_data = countJson;
       updated_info = count_data['data'][1]['daily_count'];
@@ -2026,7 +2054,8 @@
       } else {
         adDef.resolve();
       }
-      $.when($.getJSON(url).then(function (j) { return j; }), adDef.promise()).done(function (json) {
+      $.when($.getJSON(url).then(function (j) { return j; }), adDef.promise(), fetchPriceDailyOverlaySafe(region)).done(function (json, _ad2, ovJson2) {
+        window._rrCurrentPriceOverlay = ovJson2 || null;
         renderAptData(json);
       });
     }
@@ -2314,21 +2343,54 @@
     detailHtml += "</thead>"
 
     detailHtml += "<tbody>"
-    reverse_dealed_history_date = [...dealed_history_date].reverse()
-    reverse_dealed_history_price = [...dealed_history_price].reverse()
-    reverse_dealed_history_floor = [...dealed_history_floor].reverse()
-    if (reverse_dealed_history_date.length > 30) {
-      history_length = 30
-    }
-    else {
-      history_length = reverse_dealed_history_date.length
+    // 2026-12-26: 기존 history + 현재 거래 + R2 일간 오버레이 동일 면적 거래 병합 (중복 제거, 위쪽=신규 거래, 아래쪽=오래된 거래)
+    var mergedHistoryRows = [];
+    var seenHistoryMap = {};
+    function pushHistoryRow(dVal, pVal, fVal) {
+      var dStr = String(dVal || "").trim();
+      var pNum = Number(String(pVal || "").replace(/,/g, ""));
+      var fStr = String(fVal != null ? fVal : "").trim();
+      if (!dStr || !(pNum > 0)) return;
+      var dNorm = dStr.replace(/[^\d]/g, "");
+      if (dNorm.length < 8) return;
+      var k = dNorm + "|" + Math.round(pNum) + "|" + fStr;
+      if (seenHistoryMap[k]) return;
+      seenHistoryMap[k] = true;
+      mergedHistoryRows.push({ d: dStr, dNorm: dNorm, p: pNum, f: fStr });
     }
 
+    if (Array.isArray(dealed_history_date)) {
+      for (var hi = 0; hi < dealed_history_date.length; hi++) {
+        pushHistoryRow(dealed_history_date[hi], dealed_history_price && dealed_history_price[hi], dealed_history_floor && dealed_history_floor[hi]);
+      }
+    }
+    if (!canceled) {
+      pushHistoryRow(dealed_date, deal_price_num, deal_floor);
+    }
+    var curOv = window._rrCurrentPriceOverlay;
+    if (curOv && curOv.complexes && naver_code && curOv.complexes[naver_code]) {
+      var ovRecent = curOv.complexes[naver_code].recentDeals || [];
+      for (var oi = 0; oi < ovRecent.length; oi++) {
+        var orow = ovRecent[oi];
+        if (!orow) continue;
+        if (apt_m > 0 && orow.e > 0 && Math.abs(Number(orow.e) - Number(apt_m)) > 0.15) continue;
+        pushHistoryRow(orow.d, orow.p, orow.f);
+      }
+    }
+
+    mergedHistoryRows.sort(function (a, b) {
+      if (b.dNorm !== a.dNorm) return b.dNorm.localeCompare(a.dNorm);
+      if (b.p !== a.p) return b.p - a.p;
+      return (Number(b.f) || 0) - (Number(a.f) || 0);
+    });
+
+    var history_length = Math.min(mergedHistoryRows.length, 30);
     for (var k = 0; k < history_length; k++) {
+      var hr = mergedHistoryRows[k];
       detailHtml += "<tr>"
-      detailHtml += "<td>" + reverse_dealed_history_date[k] + "</td>"
-      detailHtml += "<td>" + Korean_price(reverse_dealed_history_price[k]) + "</td>"
-      detailHtml += "<td>" + reverse_dealed_history_floor[k] + "층</td>"
+      detailHtml += "<td>" + hr.d + "</td>"
+      detailHtml += "<td>" + Korean_price(hr.p) + "</td>"
+      detailHtml += "<td>" + (hr.f !== "" ? (hr.f + "층") : "—") + "</td>"
       detailHtml += "</tr>"
     }
     detailHtml += "</tbody>"
