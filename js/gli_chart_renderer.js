@@ -912,11 +912,15 @@
                 return null;
             }
 
-            // 저평가 TOP 3 계산 (gapPct 오름차순)
-            const topUndervalued = enrichedPoints
+            // 저평가 TOP 3 계산 (150세대 이상 일반 아파트 우선 -> 일반 아파트 -> 나머지 폴백, 각 그룹 내 gapPct 오름차순)
+            const validGapPoints = enrichedPoints
                 .filter(pt => typeof pt.gapPct === 'number' && isFinite(pt.gapPct))
-                .sort((a, b) => a.gapPct - b.gapPct)
-                .slice(0, 3);
+                .sort((a, b) => a.gapPct - b.gapPct);
+            const isNonStandardApt = (name) => /주상복합|도시형|오피스텔/.test(String(name || ''));
+            const topTier1 = validGapPoints.filter(pt => !isNonStandardApt(pt.name) && (Number(pt.households) || 0) >= 150);
+            const topTier2 = validGapPoints.filter(pt => !isNonStandardApt(pt.name) && (Number(pt.households) || 0) < 150);
+            const topTier3 = validGapPoints.filter(pt => isNonStandardApt(pt.name));
+            const topUndervalued = [...topTier1, ...topTier2, ...topTier3].slice(0, 3);
 
             // 2. 워터마크 렌더링
             const watermarkDiv = document.createElement('div');
