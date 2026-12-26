@@ -1,4 +1,10 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-18: guard null oil metrics in MoneyFlow, Naver/defaultMap in CityClass, and Firestore path types in board.js / guard firebase SDK in board.js/share.js and harden apple redirect error handling
+ * - 2026-12-21: add auto-retry with backoff and styled retry pill for visit/likes/talk
+ * - 2026-12-26: 랭커스톡 작성 티켓 보상 +1장 동적 연동 반영
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / fix 8 comment bugs, block XSS, optimize rendering, and redesign clear white UI / remove blog registration and display area from comment modal / eliminate double dark backdrop on RankusTalk modals / replace Bootstrap comment modals with standalone slide-up/down overlay / add popstate Back-button stack, FocusTrap shield, and loginModal coordination / calm clear-white visit/Talk rotating marker badges with TTL Firebase cache
  * - 2026-12-08: stabilize complex visit and like loading
@@ -1032,7 +1038,8 @@ function setWriteBox() {
 	if (window.PredTicketManager && typeof window.PredTicketManager.getStatus === "function") {
 		var st = window.PredTicketManager.getStatus();
 		if (!st.unlimited && !st.hasTalkRewardToday) {
-			rewardHint = "<span class='rr-write-reward-pill'><i class='fa-solid fa-ticket'></i> +3회</span>";
+			var talkRewardAmt = (window.PredTicketManager && window.PredTicketManager.TALK_REWARD) || 1;
+			rewardHint = "<span class='rr-write-reward-pill'><i class='fa-solid fa-ticket'></i> +" + talkRewardAmt + "회</span>";
 		}
 	}
 
@@ -1614,11 +1621,12 @@ function write_comment_modal() {
 	if (window.PredTicketManager && typeof window.PredTicketManager.getStatus === "function") {
 		var tSt = window.PredTicketManager.getStatus();
 		if (!tSt.unlimited) {
+			var talkRewardAmt = (window.PredTicketManager && window.PredTicketManager.TALK_REWARD) || 1;
 			if (tSt.hasTalkRewardToday) {
-				talkRewardBannerHtml = "<div class='rr-reward-banner is-done'><i class='fa-solid fa-circle-check'></i> 오늘 랭커스톡 가격예측 조회권(+3회) 적립 완료</div>";
+				talkRewardBannerHtml = "<div class='rr-reward-banner is-done'><i class='fa-solid fa-circle-check'></i> 오늘 랭커스톡 가격예측 조회권(+" + talkRewardAmt + "회) 적립 완료</div>";
 			} else {
 				showRewardGuide = true;
-				talkRewardBannerHtml = "<div class='rr-reward-banner is-active'><i class='fa-solid fa-ticket'></i> 오늘 첫 랭커스톡(20자 이상) 작성 시 가격예측 조회권 +3회 지급! (최대 6회)</div>";
+				talkRewardBannerHtml = "<div class='rr-reward-banner is-active'><i class='fa-solid fa-ticket'></i> 오늘 첫 랭커스톡(20자 이상) 작성 시 가격예측 조회권 +" + talkRewardAmt + "회 지급! (최대 6회)</div>";
 			}
 		}
 	}
@@ -1739,7 +1747,8 @@ function handleTalkTicketRewardAfterPost(writtenText) {
 				toastr.success("랭커스톡 등록 완료! 가격예측 조회권 +" + r.added + "회가 지급되었습니다. (보유 " + r.status.total + "회)");
 				setWriteBox();
 			} else if (r.reason === "too_short" && r.status && !r.status.hasTalkRewardToday && !r.status.unlimited) {
-				toastr.info("랭커스톡이 등록되었습니다. (공백 제외 " + (r.minChars || 20) + "자 이상 작성 시 가격예측 조회권 +3회 지급)");
+				var talkRewardAmt = (window.PredTicketManager && window.PredTicketManager.TALK_REWARD) || 1;
+				toastr.info("랭커스톡이 등록되었습니다. (공백 제외 " + (r.minChars || 20) + "자 이상 작성 시 가격예측 조회권 +" + talkRewardAmt + "회 지급)");
 			} else if (r.reason === "already_full") {
 				toastr.info("랭커스톡이 등록되었습니다. (보유 조회권이 최대 6회로 가득 차 있습니다)");
 			}

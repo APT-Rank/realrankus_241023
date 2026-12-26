@@ -1,4 +1,11 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-21: add 7-year MoneyFlow blended forecast chart and yearly strip / add wave curve fluctuations, short/mid/long zone shading, SVG legend lines, and x-axis zoom / disable chart zoom and pan when prediction modal is locked / show 5-year milestone points and prevent right-edge clipping of 7-year points / replace dashed lines with 3-tier fading solid lines for 7-year forecast / keep zoom reset button on title row without layout shift and dampen mobile pinch zoom speed / add tooltip toggle checkbox (default OFF) at top-right of chart / dynamically update right-edge scenario labels to match zoomed/panned chart edge / allow vertical touch scroll over chart via pan-y and zoom-gated horizontal pan
+ * - 2026-12-23: resolve share1Html ReferenceError, iOS regex lookbehind SyntaxError, and missing load guards
+ * - 2026-12-24: guard pushState history against base href and Chromium intervention across all modal services + unify handleRealRankusBack
+ * - 2026-12-26: 랭커스톡 +1장 보상 연동 및 12시간 자동충전 안내 문구 반영
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용
  * - 2026-12-14: Remove AI GLI badge from price prediction modal header / 리얼플래너·레이더맵·fly맵·가격예측 공용 단축 URL + 동적 OG(30일 자동삭제) + 진행률 Pill 공유 확장 / 5대 서비스 공유 시 OS 앱 선택 공유창(navigator.share) 우선 실행 및 OG 미리보기 공유 모달 폴백 적용 / 가격예측 단축 공유 링크(/p/{id}, ?predCode=) 복원 시 launchPricePredictionModal 직접 호출 및 평형 매칭 수정 / 5대 서비스 전체 공유하기 버튼 로딩 문구를 '썸네일 생성 중입니다'로 통일 / 신규 5대 서비스 공유하기 이벤트 전체 RRAnalytics 및 Admin 대시보드 연동
@@ -346,7 +353,7 @@
       "                <i class='fa-solid fa-unlock-keyhole'></i> <span>가격예측 보기</span>",
       "              </button>",
       "              <button type='button' id='predUnlockTalkBtn' class='predUnlockTalkBtn' style='display:none;'>",
-      "                <i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +3회 받기</span>",
+      "                <i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +1회 받기</span>",
       "              </button>",
       "              <div id='predUnlockSubNote' class='predUnlockSubNote'></div>",
       "            </div>",
@@ -1540,11 +1547,12 @@
     var showTalkBtn = canOpenTalk && st.loggedIn && !st.unlimited && !st.hasTalkRewardToday && st.total < st.totalMax;
     if (talkBtn) {
       if (showTalkBtn) {
+        var talkRewardAmt = (window.PredTicketManager && window.PredTicketManager.TALK_REWARD) || 1;
         talkBtn.style.display = "inline-flex";
         talkBtn.classList.toggle("is-compact", mode === "unlock");
         talkBtn.innerHTML = mode === "exhausted"
-          ? "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +3회 받기</span>"
-          : "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 작성하고 +3회 무료 적립 (1일 1회)</span>";
+          ? "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 쓰고 즉시 +" + talkRewardAmt + "회 받기</span>"
+          : "<i class='fa-solid fa-pen-to-square'></i> <span>이 단지 랭커스톡 작성하고 +" + talkRewardAmt + "회 무료 적립 (1일 1회)</span>";
       } else {
         talkBtn.style.display = "none";
       }
@@ -1555,7 +1563,7 @@
       if (descEl) descEl.innerHTML = "로그인 시 가격예측 조회권 <strong>기본 3회</strong>가 무료로 제공됩니다.";
       if (timerEl) timerEl.style.display = "none";
       if (actionBtn) actionBtn.innerHTML = "<i class='fa-solid fa-right-to-bracket'></i> <span>로그인하고 무료 3회 받기</span>";
-      if (subNote) subNote.textContent = "8시간마다 1회 자동 충전 (최대 3회), 확인한 평형은 다음 업데이트 전까지 무료 재열람";
+      if (subNote) subNote.textContent = "12시간마다 1회 자동 충전 (최대 3회), 확인한 평형은 다음 업데이트 전까지 무료 재열람";
     } else if (mode === "unlock") {
       var countLabel = st.total > st.baseMax ? (st.total + "/" + st.totalMax) : (st.total + "/" + st.baseMax);
       if (titleEl) titleEl.textContent = "가격예측 결과 확인하기";
@@ -1576,7 +1584,7 @@
       if (timerEl && window.PredTicketManager) {
         var remainTxt = st.nextRefillInMs > 0
           ? "다음 무료 충전까지 <strong>" + window.PredTicketManager.formatRemainDuration(st.nextRefillInMs) + "</strong>"
-          : "8시간마다 1회 자동 충전";
+          : "12시간마다 1회 자동 충전";
         timerEl.innerHTML = "<i class='fa-regular fa-clock'></i> " + remainTxt + " &nbsp;|&nbsp; 오늘 공유 충전 " + st.dailyRewardTimes + "/" + st.dailyRewardMax + "회";
         timerEl.style.display = "inline-flex";
       }
@@ -1584,13 +1592,13 @@
       if (subNote) {
         subNote.textContent = (st.dailyRewardTimes >= st.dailyRewardMax)
           ? "오늘의 공유 충전 한도(3명/+9회)를 모두 받았습니다. 다음 자동 충전을 기다려 주세요."
-          : "8시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회";
+          : "12시간마다 1회 자동 충전 (최대 3회), 공유 적립 최대 보유 6회";
       }
     }
     gate.style.display = "flex";
   }
 
-  // 2026-12-07: 가격예측 모달을 닫지 않고 상위에 랭커스톡 작성 모달을 직결 오픈 -> 작성 즉시 +3회 충전 후 게이트 자동 전환
+  // 2026-12-07: 가격예측 모달을 닫지 않고 상위에 랭커스톡 작성 모달을 직결 오픈 -> 작성 즉시 +1회 충전 후 게이트 자동 전환
   async function openRankusTalkFromPredModal() {
     if (typeof window.ensureVerifiedAuth === "function") {
       var authRes = await window.ensureVerifiedAuth();

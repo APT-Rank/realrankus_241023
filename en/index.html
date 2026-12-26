@@ -1,5 +1,18 @@
 <!doctype html>
 <!--
+  [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+  - 2026-12-16: 전 서비스 OG 공유 타이틀 대괄호([...]) 말머리 제거, 레이더맵 '주변 환경'·평면도 '입체 평면도'로 통일
+  - 2026-12-17: recover missing RTDB profile and prevent MENU header fallback
+  - 2026-12-18: unify Naver/Kakao/Apple logout through Firebase signOut and clear Naver tokens / serve local jQuery, guard aptrank/theme/price/complex3d errors, and catch SW rejections / sanitize null indicators; polish Theme/BIZ/radarMap UI and update admin rules snippet / Improve newsinfo mobile dock/reader/encoding and unify partBox briefing strip across services / Backfill partBox when ad JSON loads after list render on RealRankus / Eliminate dong_filter flicker and add .stop() across jQuery UI animations
+  - 2026-12-19: Optimize dong_selector O(N), sort likes desc, keep report_banner 3rd, unify aptSearch template / Implement 3-tier responsive PC/narrow layout and fix #weight shadow z-index
+  - 2026-12-21: add auto-retry with backoff and styled retry pill for visit/likes/talk / Offcanvas 티켓 잔여 표시·안내 툴팁·내 정보 보기 버튼 및 2차 프로필 상단 티켓 카드 추가 / Offcanvas 헤더 레이아웃 보강 및 style_common/share/pred_ticket 캐시부스트 일괄 갱신(v=20261221_04) / 1차 Offcanvas 티켓 바를 메뉴 상단으로 이동 및 2차 오프캔버스 '← 내 정보' 뒤로가기 타이틀 적용 / 내 정보(2차 Offcanvas) 발행한 리포트 메뉴·개수 표시, 계정 정보 하단 축소 배치 및 최하단 로그아웃 추가 / Unify offcanvas transition, design back button, simplify my reports modal / Unify offcanvas history, independent report overlays with fade, profile menu styling, and global custom toast / Polish cover R logo, admin banner placement, profile nickname/logout, strategy report archive/fade, and add 2026-12-21 changelog headers
+  - 2026-12-22: redesign baseModal .tShare and footer icon buttons as modern squircles / upgrade baseModal footer share/copy/kakao/camera icons to crisp SVGs
+  - 2026-12-23: Unify PC/mobile share sheet, redesign share buttons across all services, and add strategy presets / 동별 저평가 아파트 찾기 UX 개선 및 단축링크·OG 썸네일 공유 인프라 구축 / 고/저평가 진단 캡처 이미지에 저평가 TOP3 텍스트 포함 및 저장 파일명 개선 / unify baseModal share button across web/app/iOS/Android using RRShareHub / resolve share1Html ReferenceError, iOS regex lookbehind SyntaxError, and missing load guards
+  - 2026-12-24: guard pushState history against base href and Chromium intervention across all modal services + unify handleRealRankusBack / Add dynamic 1200x630 OG card, thumbnail pill motion, and /a/ short URL for complex detail modal share
+  - 2026-12-25: fix recent search dedup/storage bugs and show 24h relative time + KST timestamp
+  - 2026-12-26: Style #baseModal cards flat with 3px radius, ShareHub header, and clean dividers / Show Rank only instead of total score in apartment share OG image / Upgrade modal snapshots with updated UI, 3x hi-res maps/charts, 5-row Price limit, flat header, and Price share outline / Refine Theme/Price/OP/RealRankus snapshots and unify Price/OP modal footer alignment / Composite dual radar/fly map card with Canvas 2D diagonal clip in baseModal snapshot / Update OP/Theme/Price snapshot labels, navy OP capture btn, clean dualMap capture, fix OP notice dismiss, unify noticeModal / Remove 3D floorplan test button from RealRankus notice modal / Unify all auxiliary/BIZ modals, add region snapshots, unify Price brand label, and fix notice cookies / Unify cross-service UI/UX consistency, Offcanvas notice/language/tickets, local jQuery, GA4, fonts, safe-area, and P0 bug fixes / Replace Bootstrap sort radios with custom Option-A glass/white check pill component across services / add daily R2 complex price overlay, recent deals modal list, and admin-controlled auto push foundation / add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / carry forward overlay monthly averages and fix pEnd off-by-one in price history summary / prioritize 150+ household standard apartments for undervalued TOP 3 / 티켓 자동충전 12시간 안내 문구 및 스크립트·CSS 캐시 버전 갱신
+-->
+<!--
   [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
   - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / isolate admin dashboard in /admin and add all-services analytics tracker
   - 2026-12-08: stabilize complex visit and like loading / streamline visit counter storage and reads / stabilize social login callbacks
@@ -172,9 +185,9 @@
   <script defer src="../js/map_control.js?v=20261221_01" type="text/javascript"></script>
   <script defer src="../js/distance.js?v=20260902" type="text/javascript"></script>
 
-  <link href="../css/style_common.css?v=20261226_02" rel="stylesheet" />
+  <link href="../css/style_common.css?v=20261226_04" rel="stylesheet" />
   <link href="../css/style.css?v=20261226_12" rel="stylesheet" />
-  <link href="../css/price_prediction_modal.css?v=20261221_09" rel="stylesheet" />
+  <link href="../css/price_prediction_modal.css?v=20261226_01" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
   <link href="../css/style_board.css?v=20261207_06" rel="stylesheet" />
   <link href="../css/jquery-ui.css" rel="stylesheet" />
@@ -795,10 +808,10 @@
   <!-- 2026-11-08: #complex_visit_info 방문자 집계 복원 및 #baseModal 단지 입지분석 이미지 캡처 기능 반영 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
   <script defer src="../js/complex_detail_sections.js?v=20261226_02"></script>
   <script defer src="../js/radar_modal_view.js?v=20261223_01"></script>
-  <script defer src="../js/pred_ticket_manager.js?v=20261226_03"></script>
+  <script defer src="../js/pred_ticket_manager.js?v=20261226_04"></script>
   <script defer src="../js/price_prediction_modal.js?v=20261226_02"></script>
   <script defer src="../js/modal_snapshot_capture.js?v=20261226_03"></script>
-  <script defer src="../js/app_main_lang.js?v=20261226_11"></script>
+  <script defer src="../js/app_main_lang.js?v=20261226_12"></script>
 </body>
 
 </html>

@@ -1,4 +1,9 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-23: Unify PC/mobile share sheet, redesign share buttons across all services, and add strategy presets
+ * - 2026-12-26: 가격예측 비로그인 안내 토스트 12시간 자동충전 문구 반영
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: open Price Prediction to all users and add slim AI forecast promo banner / add 5 non-honeycomb apartment facade patterns and single zero-flicker modal loader
  * - 2026-12-08: restore original parent/child loader flow with identical visual design / stabilize complex visit and like loading
@@ -3427,7 +3432,7 @@ function openPricePredictionModal(areaIdx, areaLabel) {
   var isFreeShared = window.PredTicketManager && typeof window.PredTicketManager.isFreeShareMatch === "function" && window.PredTicketManager.isFreeShareMatch(targetCode, areaLabel);
   if (!isFreeShared && (typeof login_status === "undefined" || !login_status)) {
     if (typeof toastr !== "undefined") {
-      toastr.info("로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (8시간마다 +1 충전)");
+      toastr.info("로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (12시간마다 +1 충전)");
     }
     if (typeof showLogin === "function") {
       showLogin();

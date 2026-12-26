@@ -1,6 +1,9 @@
 /*
- * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
- * - 2026-12-21: 1차 Offcanvas 상단 보유 티켓 바·안내 툴팁·[내 정보 보기] 버튼 추가 및 2차 전환 속도 통일, 2차 Offcanvas 반전 티켓 버튼·발행한 리포트(관리자 전용 카운트/열람, 일반 사용자 준비중)·즐겨찾기/알람 메뉴 추가
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-21: Offcanvas 티켓 잔여 표시·안내 툴팁·내 정보 보기 버튼 및 2차 프로필 상단 티켓 카드 추가 / 1차 Offcanvas 티켓 바를 메뉴 상단으로 이동 및 2차 오프캔버스 '← 내 정보' 뒤로가기 타이틀 적용 / 내 정보(2차 Offcanvas) 발행한 리포트 메뉴·개수 표시, 계정 정보 하단 축소 배치 및 최하단 로그아웃 추가 / Unify offcanvas transition, design back button, simplify my reports modal / Unify offcanvas history, independent report overlays with fade, profile menu styling, and global custom toast / Polish cover R logo, admin banner placement, profile nickname/logout, strategy report archive/fade, and add 2026-12-21 changelog headers / add floating badge close button, refresh profile report count on open, show saved timestamp for archived RealReport / replace undefined isReportsMenuAvailable with isUnlimitedUser
+ * - 2026-12-22: add app review prompt, granular FCM push settings, update bottom sheet, and admin push console
+ * - 2026-12-23: Unify PC/mobile share sheet, redesign share buttons across all services, and add strategy presets
+ * - 2026-12-26: add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / 랭커스톡 보상 1장·자동충전 12시간 조정, 상단 배너 하단 오버레이 툴팁 및 내 정보 보기 주석형 충전 타이머 추가
  */
 /*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
@@ -18,10 +21,10 @@
 
   var BASE_MAX = 3; // 기본 자동 충전 상한
   var TOTAL_MAX = 6; // 보너스 포함 최대 보유 상한
-  var REFILL_MS = 8 * 60 * 60 * 1000; // 8시간마다 1회 자동 충전
+  var REFILL_MS = 12 * 60 * 60 * 1000; // 12시간마다 1회 자동 충전
   var SHARE_REWARD = 3; // 지인 유입 1명당 +3회
   var DAILY_REWARD_MAX_TIMES = 3; // 1일 최대 3명 = +9회
-  var TALK_REWARD = 3; // 단지 랭커스톡 작성 시 +3회 (1일 1회, 미사용 소멸 없음, 최대 6회 상한)
+  var TALK_REWARD = 1; // 단지 랭커스톡 작성 시 +1회 (1일 1회, 미사용 소멸 없음, 최대 6회 상한)
   var TALK_MIN_CHARS = 20; // 도배 방지 최소 글자 수 (공백/줄바꿈 제외)
   var ADMIN_EMAILS = ["anitooni82@naver.com", "anitooni@gmail.com", "aptranking@gmail.com"];
   var DEFAULT_SHARE_WORKER_URL = "https://realrankus-pred-share.anitooni.workers.dev";
@@ -39,6 +42,10 @@
   var cachedMyReportsUid = "";
   var tickTimer = null;
   var freeShareGrant = null; // { searchCode, areaKey, shareId } - 공유 링크 진입 비로그인 무료 1건 허용
+  var nudgeShowTimer = null;
+  var nudgeHideTimer = null;
+  var nudgeSessionShown = { full: false, empty: false };
+  var NUDGE_STORAGE_KEY = "rr_pred_banner_nudge_v1";
 
   function isEnLang() {
     return typeof window.LANG !== "undefined" && window.LANG === "en";
@@ -322,7 +329,7 @@
       }
       if (!st.loggedIn) {
         el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + (en ? "3 Free" : "무료 3회") + "</span>";
-        el.title = en ? "Sign in to get 3 free forecast tickets" : "로그인 시 기본 3회 제공 (8시간마다 +1)";
+        el.title = en ? "Sign in to get 3 free forecast tickets" : "로그인 시 기본 3회 제공 (12시간마다 +1)";
         continue;
       }
       if (st.total <= 0) el.classList.add("is-empty");
@@ -335,14 +342,18 @@
           : st.total + "/" + BASE_MAX;
         el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + countLabel + timerTxt + "</span>";
         el.title = en
-          ? "Forecast tickets (auto +1 every 8h up to 3, max 6 with share rewards)"
-          : "가격예측 조회권 (8시간마다 +1 최대 3회 / 공유 적립 최대 6회)";
+          ? "Forecast tickets (auto +1 every 12h up to 3, max 6 with share rewards)"
+          : "가격예측 조회권 (12시간마다 +1 최대 3회 / 공유 적립 최대 6회)";
       } else {
         var shortLabel = st.total > BASE_MAX ? st.total + "/" + TOTAL_MAX : st.total + "/" + BASE_MAX;
         el.innerHTML = "<i class='fa-solid fa-ticket'></i> <span>" + shortLabel + "</span>";
         el.title = en ? "Remaining forecast tickets" : "보유 가격예측 조회권";
       }
     }
+
+    try {
+      syncNudgeRecoveryReset(st);
+    } catch (e) {}
 
     try {
       renderOffcanvasTicketRow(st);
@@ -391,8 +402,8 @@
         "    </ul>",
         "    <div class='ottSectionTitle'>" + (en ? "How to recharge" : "충전 방법") + "</div>",
         "    <ul>",
-        "      <li>" + (en ? "3 base tickets, auto +1 every 8 hours (up to 3)" : "기본 3장 제공, 8시간마다 +1장 자동 충전 (최대 3장)") + "</li>",
-        "      <li>" + (en ? "Post RankusTalk (20+ chars): +3 tickets (1/day)" : "단지 랭커스톡 작성(20자 이상): +3장 지급 (1일 1회)") + "</li>",
+        "      <li>" + (en ? "3 base tickets, auto +1 every 12 hours (up to 3)" : "기본 3장 제공, 12시간마다 +1장 자동 충전 (최대 3장)") + "</li>",
+        "      <li>" + (en ? "Post RankusTalk (20+ chars): +1 ticket (1/day)" : "단지 랭커스톡 작성(20자 이상): +1장 지급 (1일 1회)") + "</li>",
         "      <li>" + (en ? "Share forecast link/card & friend visits: +3 tickets (up to 3/day)" : "가격예측 카톡/링크 공유 후 지인 접속 시: +3장 지급 (1일 최대 3명)") + "</li>",
         "      <li>" + (en ? "Max holding limit: 6 tickets (earned tickets never expire)" : "최대 보유 한도: 6장 (적립 티켓 소멸 없음)") + "</li>",
         "    </ul>",
@@ -507,12 +518,22 @@
       ? "<span id='offcanvasMyReportsCount' class='optMenuBadge" + (cachedMyReportsCount > 0 ? " is-has-items" : "") + "'>" + (cachedMyReportsCount !== null ? (en ? cachedMyReportsCount : cachedMyReportsCount + "개") : "-") + "</span>"
       : "<span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>";
 
+    var ticketTimerCaptionHtml = (!st.unlimited && st.nextRefillInMs > 0)
+      ? "<div id='offcanvasMyTicketsCaption' class='optMenuTicketCaption" + (st.total <= 0 ? " is-empty" : "") + "'>"
+        + "<i class='fa-regular fa-clock'></i><span>"
+        + (en
+          ? "Next auto-refill in <strong>" + formatRemainDuration(st.nextRefillInMs) + "</strong> (+1)"
+          : "다음 자동충전까지 <strong>" + formatRemainDuration(st.nextRefillInMs) + "</strong> (+1장)")
+        + "</span></div>"
+      : "";
+
     var html = [
       "<div id='offcanvasProfileMyMenu' class='offcanvasProfileMyMenu'>",
       "  <button type='button' id='offcanvasMyTickets' class='optMenuBtn optMenuBtn--ticket" + (!st.unlimited && st.total <= 0 ? " is-empty" : "") + "' data-menu='tickets'>",
       "    <span class='optMenuLeft'><i class='fa-solid fa-ticket'></i><span>" + (en ? "My Forecast Tickets" : "보유 가격예측 티켓") + "</span></span>",
       "    <span id='offcanvasMyTicketsCount' class='" + ticketBadgeClass + "'>" + ticketBadgeText + "</span>",
       "  </button>",
+      ticketTimerCaptionHtml,
       "  <button type='button' id='offcanvasMyReports' class='optMenuBtn' data-menu='reports'>",
       "    <span class='optMenuLeft'><i class='fa-solid fa-file-lines'></i><span>" + (en ? "Issued Reports" : "발행한 리포트") + "</span></span>",
       "    " + reportsBadgeHtml,
@@ -773,7 +794,7 @@
         txResult = { allowed: false, reason: "exhausted", wasFreeReview: false };
         return st;
       }
-      // 기본 조회권(baseCount) 우선 차감 -> 8시간 자동 충전 타이머 즉시 가동
+      // 기본 조회권(baseCount) 우선 차감 -> 12시간 자동 충전 타이머 즉시 가동
       if (st.baseCount > 0) {
         var wasFull = st.baseCount >= BASE_MAX;
         st.baseCount -= 1;
@@ -807,7 +828,7 @@
     });
   }
 
-  // 2026-12-07: 단지 랭커스톡 원글 작성 시 당일 1회 +3회 지급 (미사용 소멸 없음, 최대 보유 6회 상한)
+  // 2026-12-07: 단지 랭커스톡 원글 작성 시 당일 1회 +1회 지급 (미사용 소멸 없음, 최대 보유 6회 상한)
   async function grantRankusTalkReward(commentText) {
     var cleanText = String(commentText || "").replace(/\s+/g, "");
     if (cleanText.length < TALK_MIN_CHARS) {
@@ -1131,6 +1152,262 @@
     }
   }
 
+  // 2026-12-26: 단지 상세 모달 상단 가격예측 배너 하단 오버레이 툴팁 (풀충전 / 0장 소진 넛지)
+  function readNudgeStore() {
+    try {
+      var raw = localStorage.getItem(NUDGE_STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeNudgeStore(obj) {
+    try {
+      localStorage.setItem(NUDGE_STORAGE_KEY, JSON.stringify(obj || {}));
+    } catch (e) {}
+  }
+
+  function syncNudgeRecoveryReset(st) {
+    if (!st || !st.loggedIn || st.unlimited) return;
+    if (st.total > 0) {
+      nudgeSessionShown.empty = false;
+      var store = readNudgeStore();
+      if (store.emptyCycleCount) {
+        store.emptyCycleCount = 0;
+        writeNudgeStore(store);
+      }
+    }
+  }
+
+  function clearNudgeTimers() {
+    if (nudgeShowTimer) {
+      clearTimeout(nudgeShowTimer);
+      nudgeShowTimer = null;
+    }
+    if (nudgeHideTimer) {
+      clearTimeout(nudgeHideTimer);
+      nudgeHideTimer = null;
+    }
+  }
+
+  function dismissBaseModalNudge(markDismissed) {
+    clearNudgeTimers();
+    var existing = document.getElementById("baseModalPredNudge");
+    if (existing) {
+      var kind = existing.getAttribute("data-nudge-kind") || "";
+      existing.classList.remove("is-open");
+      setTimeout(function () {
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      }, 180);
+      if (markDismissed && kind === "full") {
+        var store = readNudgeStore();
+        store.fullMutedUntil = getServerNow() + 24 * 60 * 60 * 1000;
+        writeNudgeStore(store);
+      }
+    }
+  }
+
+  function buildBaseModalNudgeSpec(st, opts) {
+    opts = opts || {};
+    if (!st || !st.loggedIn || st.unlimited) return null;
+    if (opts.searchCode && isFreeShareMatch(opts.searchCode, opts.areaLabel || "")) return null;
+
+    var en = isEnLang();
+    var now = getServerNow();
+    var today = getKstDateInfo(now).dash;
+    var store = readNudgeStore();
+
+    // 1) 풀충전 / 다량 보유 (기본 3장 이상 또는 보너스 포함 3장 이상)
+    if (st.total >= st.baseMax) {
+      if (nudgeSessionShown.full) return null;
+      if (store.fullDate === today) return null;
+      if (store.fullMutedUntil && now < Number(store.fullMutedUntil)) return null;
+
+      var isExactBaseFull = st.baseCount >= st.baseMax && st.bonusCount <= 0;
+      var fullHtml = isExactBaseFull
+        ? (en
+          ? "<strong>" + st.total + "</strong> tickets are ready. Check <strong>" + st.total + "</strong> price forecasts now."
+          : "티켓 <strong>" + st.total + "장</strong>이 가득 찼어요. 지금 바로 <strong>" + st.total + "회</strong> 가격예측을 확인해 보세요.")
+        : (en
+          ? "You have <strong>" + st.total + "</strong> tickets. Check <strong>" + st.total + "</strong> price forecasts now."
+          : "보유 티켓이 <strong>" + st.total + "장</strong>이에요. 지금 바로 <strong>" + st.total + "회</strong> 가격예측을 확인할 수 있어요.");
+
+      return {
+        kind: "full",
+        variant: "is-full",
+        iconClass: "fa-solid fa-ticket",
+        html: fullHtml,
+      };
+    }
+
+    // 2) 티켓 0장 (소진) - 이미 열람 완료한 단지·평형은 제외
+    if (st.total <= 0) {
+      if (opts.searchCode && isUnlocked(opts.searchCode, opts.areaLabel || "")) return null;
+      if (nudgeSessionShown.empty) return null;
+      var emptyDayCount = store.emptyDate === today ? (Number(store.emptyDayCount) || 0) : 0;
+      if (emptyDayCount >= 2) return null;
+
+      var canTalk = !st.hasTalkRewardToday;
+      var canShare = st.dailyRewardTimes < st.dailyRewardMax;
+      var talkAmt = TALK_REWARD || 1;
+      var shareAmt = SHARE_REWARD || 3;
+
+      if (canTalk && canShare) {
+        return {
+          kind: "empty",
+          variant: "is-empty",
+          iconClass: "fa-solid fa-bolt",
+          html: en
+            ? "<strong>0</strong> tickets remaining. Recharge via 20+ char RankusTalk (+" + talkAmt + ") or forecast share (+" + shareAmt + ")."
+            : "보유 티켓이 <strong>0장</strong>이에요. 랭커스톡 <strong>20자(+" + talkAmt + "장)</strong> 또는 예측 <strong>공유(+" + shareAmt + "장)</strong>로 충전할 수 있어요.",
+        };
+      }
+      if (!canTalk && canShare) {
+        return {
+          kind: "empty",
+          variant: "is-empty",
+          iconClass: "fa-solid fa-share-nodes",
+          html: en
+            ? "<strong>0</strong> tickets remaining. Share a forecast link to receive +" + shareAmt + " when a friend visits."
+            : "보유 티켓이 <strong>0장</strong>이에요. 가격예측 <strong>공유</strong> 후 지인이 접속하면 <strong>+" + shareAmt + "장</strong>이 충전돼요.",
+        };
+      }
+      if (canTalk && !canShare) {
+        return {
+          kind: "empty",
+          variant: "is-empty",
+          iconClass: "fa-solid fa-pen-to-square",
+          html: en
+            ? "<strong>0</strong> tickets remaining. Post a 20+ char RankusTalk to receive +" + talkAmt + " ticket."
+            : "보유 티켓이 <strong>0장</strong>이에요. 랭커스톡을 <strong>20자 이상</strong> 작성하면 <strong>+" + talkAmt + "장</strong>이 충전돼요.",
+        };
+      }
+      var remainText = st.nextRefillInMs > 0 ? formatRemainDuration(st.nextRefillInMs) : (en ? "12h" : "12시간");
+      return {
+        kind: "empty",
+        variant: "is-limit",
+        iconClass: "fa-regular fa-clock",
+        html: en
+          ? "Daily recharge limit reached. Next auto-refill in <strong>" + remainText + "</strong>."
+          : "오늘 추가 충전 한도를 모두 사용했어요. 다음 자동충전까지 <strong>" + remainText + "</strong> 남았어요.",
+      };
+    }
+
+    return null;
+  }
+
+  function scheduleBaseModalNudge(opts) {
+    opts = opts || {};
+    dismissBaseModalNudge(false);
+
+    var wrap = document.querySelector("#aptDetail .baseModalPredTopWrap");
+    var banner = wrap ? wrap.querySelector(".baseModalPredTopBanner") : null;
+    if (!wrap || !banner || banner.classList.contains("is-soon")) return;
+
+    var st = getStatus();
+    var spec = buildBaseModalNudgeSpec(st, opts);
+    if (!spec) return;
+
+    nudgeShowTimer = setTimeout(function () {
+      var curWrap = document.querySelector("#aptDetail .baseModalPredTopWrap");
+      var curBanner = curWrap ? curWrap.querySelector(".baseModalPredTopBanner") : null;
+      var modalEl = document.getElementById("baseModal");
+      if (!curWrap || !curBanner || !modalEl || !modalEl.classList.contains("show")) return;
+
+      var latestSt = getStatus();
+      var latestSpec = buildBaseModalNudgeSpec(latestSt, opts);
+      if (!latestSpec) return;
+
+      var tip = document.createElement("div");
+      tip.id = "baseModalPredNudge";
+      tip.className = "baseModalPredNudge " + latestSpec.variant;
+      tip.setAttribute("role", "status");
+      tip.setAttribute("data-nudge-kind", latestSpec.kind);
+      tip.setAttribute("data-html2canvas-ignore", "true");
+      tip.innerHTML = [
+        "<span class='baseModalPredNudgeArrow' aria-hidden='true'></span>",
+        "<span class='baseModalPredNudgeIcon'><i class='" + latestSpec.iconClass + "'></i></span>",
+        "<div class='baseModalPredNudgeText'>" + latestSpec.html + "</div>",
+        "<button type='button' class='baseModalPredNudgeClose' aria-label='닫기'><i class='fa-solid fa-xmark'></i></button>",
+      ].join("");
+
+      curWrap.appendChild(tip);
+
+      // 화살표 꼬리를 배너 내 티켓 배지 정중앙 아래로 정렬
+      try {
+        var badgeEl = curBanner.querySelector(".baseModalPredTopTicket");
+        var arrowEl = tip.querySelector(".baseModalPredNudgeArrow");
+        if (badgeEl && arrowEl) {
+          var wRect = curWrap.getBoundingClientRect();
+          var bRect = badgeEl.getBoundingClientRect();
+          if (wRect.width > 0 && bRect.width > 0) {
+            var centerX = Math.round(bRect.left + bRect.width / 2 - wRect.left - 6);
+            var clampedX = Math.max(24, Math.min(Math.round(wRect.width - 36), centerX));
+            arrowEl.style.left = clampedX + "px";
+          }
+        }
+      } catch (e) {}
+
+      // 노출 빈도 기록
+      var now = getServerNow();
+      var today = getKstDateInfo(now).dash;
+      var store = readNudgeStore();
+      if (latestSpec.kind === "full") {
+        nudgeSessionShown.full = true;
+        store.fullDate = today;
+      } else {
+        var prevEmptyDate = store.emptyDate;
+        nudgeSessionShown.empty = true;
+        store.emptyDate = today;
+        store.emptyDayCount = (prevEmptyDate === today ? (Number(store.emptyDayCount) || 0) : 0) + 1;
+        store.emptyCycleCount = (Number(store.emptyCycleCount) || 0) + 1;
+      }
+      writeNudgeStore(store);
+
+      requestAnimationFrame(function () {
+        tip.classList.add("is-open");
+      });
+
+      var closeBtn = tip.querySelector(".baseModalPredNudgeClose");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          dismissBaseModalNudge(true);
+        });
+      }
+
+      tip.addEventListener("click", function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest(".baseModalPredNudgeClose")) return;
+        dismissBaseModalNudge(true);
+        if (typeof window.openPricePredictionModal === "function" && typeof opts.areaIdx === "number" && opts.areaIdx >= 0) {
+          window.openPricePredictionModal(opts.areaIdx, opts.areaLabel || "");
+        } else if (curBanner) {
+          curBanner.click();
+        }
+      });
+
+      // 스크롤 또는 모달 닫힘 시 즉시 정리
+      var modalBody = modalEl.querySelector(".modal-body");
+      if (modalBody) {
+        var onBodyScroll = function () {
+          dismissBaseModalNudge(false);
+          modalBody.removeEventListener("scroll", onBodyScroll);
+        };
+        modalBody.addEventListener("scroll", onBodyScroll, { passive: true });
+      }
+      modalEl.addEventListener("hide.bs.modal", function onModalHide() {
+        dismissBaseModalNudge(false);
+        modalEl.removeEventListener("hide.bs.modal", onModalHide);
+      });
+
+      nudgeHideTimer = setTimeout(function () {
+        dismissBaseModalNudge(false);
+      }, 6000);
+    }, 600);
+  }
+
   function init() {
     // Firebase Auth 상태 변화에 따라 실시간 리스너 자동 연결
     var attachAuth = function () {
@@ -1152,7 +1429,7 @@
       setTimeout(attachAuth, 350);
     }
 
-    // 1분마다 8시간 충전 카운트다운 및 자동 충전 표시 갱신
+    // 1분마다 12시간 충전 카운트다운 및 자동 충전 표시 갱신
     if (!tickTimer) {
       tickTimer = setInterval(function () {
         if (activeUid) updateAllTicketBadges();
@@ -1182,6 +1459,8 @@
     claimReferralOnVisit: claimReferralOnVisit,
     sendKakaoImageCard: sendKakaoImageCard,
     updateAllTicketBadges: updateAllTicketBadges,
+    scheduleBaseModalNudge: scheduleBaseModalNudge,
+    dismissBaseModalNudge: dismissBaseModalNudge,
     formatRemainDuration: formatRemainDuration,
     formatRemainCompact: formatRemainCompact,
     bindRealtimeListener: bindRealtimeListener,

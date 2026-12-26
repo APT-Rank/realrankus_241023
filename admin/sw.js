@@ -1,9 +1,15 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-15: PWA 아이콘 R 로고 축소·ADMIN 확대 및 플랫 고반사 글래스 커버 효과 적용
+ * - 2026-12-20: remove legacy DB upload menu and admin_db_up.html / rebuild comment_admin as modern moderation center
+ * - 2026-12-26: add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / Admin PWA 서비스워커 캐시 버전 갱신(rr-admin-v9)
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin / add purple Admin PWA icon and fix mobile RankusTalk modal z-index stacking
  */
 /* RealRankus Admin PWA Service Worker (Network-First, Scope: /admin/) */
-const CACHE_NAME = "rr-admin-v8";
+const CACHE_NAME = "rr-admin-v9";
 const SHELL_ASSETS = [
   "./index.html",
   "./dashboard.html",

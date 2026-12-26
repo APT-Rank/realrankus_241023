@@ -1,3 +1,10 @@
+/*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-18: add member management with withdrawn archive and multi-admin accounts
+ * - 2026-12-20: fix mobile hamburger menu and optimize mobile layouts for growth/comment admin / unify member_admin UI to dashboard shell layout / add mobile floating filter sheet and scroll-top to growth/member/comment admin / show refresh button in mobile filter sheet and add Back button close support
+ * - 2026-12-21: apply unified ghost skeleton loading across growth, member, and comment pages
+ * - 2026-12-26: add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / 실시간 자동충전 주기 12시간 동기화 및 툴팁 안내 반영
+ */
 (function () {
   "use strict";
 
@@ -18,7 +25,7 @@
   const db = firebase.database();
 
   const TICKET_BASE_MAX = 3;
-  const TICKET_REFILL_MS = 8 * 60 * 60 * 1000;
+  const TICKET_REFILL_MS = 12 * 60 * 60 * 1000;
 
   const state = {
     adminEmail: "",
@@ -600,7 +607,7 @@
             <td><span class="prov-badge prov-${m.provider}">${m.provider === "UNKNOWN" ? "미상" : m.provider}</span></td>
             <td>
               <div style="display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
-                <span class="ticket-pill" style="${m.isLiveDepleted ? "background:#fef2f2; color:#dc2626; border-color:#fecaca;" : ""}" title="실시간 8시간 자동충전 반영 (DB 저장값: 기본 ${m.rawBaseCount} + 보너스 ${m.bonusCount})">
+                <span class="ticket-pill" style="${m.isLiveDepleted ? "background:#fef2f2; color:#dc2626; border-color:#fecaca;" : ""}" title="실시간 12시간 자동충전 반영 (DB 저장값: 기본 ${m.rawBaseCount} + 보너스 ${m.bonusCount})">
                   <i class="fa-solid fa-ticket"></i> ${m.totalTickets}
                   <span style="font-weight:500; font-size:11px; color:${m.isLiveDepleted ? "#dc2626" : "#475569"};">(${m.baseCount}+${m.bonusCount})</span>
                 </span>

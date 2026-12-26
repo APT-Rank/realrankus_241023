@@ -1,5 +1,16 @@
 <!DOCTYPE html>
 <!--
+  [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+  - 2026-12-15: PWA 아이콘 R 로고 축소·ADMIN 확대 및 플랫 고반사 글래스 커버 효과 적용
+  - 2026-12-18: sync bidirectional deletion between error types and debug detail logs / add member management with withdrawn archive and multi-admin accounts / sanitize null indicators; polish Theme/BIZ/radarMap UI and update admin rules snippet
+  - 2026-12-19: Show admin email badge on mobile header and refresh/return home on brand title click / Add Admin App & Growth Analytics page with Play/AppStore/GA4 sync workflow and RTDB acquisition/retention tracking
+  - 2026-12-20: Move Admin dashboard refresh button to right of lastUpdatedAt with dark inverted style / remove legacy DB upload menu and admin_db_up.html / show refresh button in mobile filter sheet and add Back button close support / revert refresh label override and pin refresh button to sheet bottom-right
+  - 2026-12-21: apply unified ghost skeleton loading across growth, member, and comment pages / prevent text selection and dragging on brand title
+  - 2026-12-22: add app review prompt, granular FCM push settings, update bottom sheet, and admin push console / unify shared nav bar, add push_admin submenus/self-test, and move app feedback inbox to comment_admin
+  - 2026-12-24: align mobile hamburger menu icons and labels
+  - 2026-12-26: add remote automation page and multi-PC Firestore queue agent / add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / 티켓 자동충전 주기 12시간 반영 및 스크립트 캐시 버전 갱신
+-->
+<!--
   [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
   - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add mobile-first UX and Naver OAuth login for admin dashboard / switch admin login and dashboard to modern clear white theme / eliminate mobile horizontal overflow and switch font to Noto Sans KR / fix mobile select height, chart legend spacing, and KO/EN region labels / add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin / add purple Admin PWA icon and fix mobile RankusTalk modal z-index stacking
   - 2026-12-09: surface RTDB permission errors, scope AdminMetrics writes, and complete rules snippet / improve error diagnostics and mobile charts / manage error logs and harden login tracking / add dashboard loading skeletons
@@ -536,7 +547,7 @@
             <div class="panel-head">
               <div>
                 <h3 class="panel-title">가격예측 티켓 실시간 상태</h3>
-                <p class="panel-desc">실제 열람 유저 기준 · 8시간 자동충전 반영 잔여 분포</p>
+                <p class="panel-desc">실제 열람 유저 기준 · 12시간 자동충전 반영 잔여 분포</p>
               </div>
             </div>
             <div id="chartUserTicket" class="chart-box short"></div>
@@ -701,7 +712,7 @@
 
   <div id="toastBox"></div>
 
-  <script src="./js/admin_dashboard.js?v=20261226_01"></script>
+  <script src="./js/admin_dashboard.js?v=20261226_02"></script>
 </body>
 
 </html>

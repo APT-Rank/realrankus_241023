@@ -1,4 +1,11 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-18: sync bidirectional deletion between error types and debug detail logs / add member management with withdrawn archive and multi-admin accounts / sanitize null indicators; polish Theme/BIZ/radarMap UI and update admin rules snippet
+ * - 2026-12-20: show refresh button in mobile filter sheet and add Back button close support
+ * - 2026-12-23: 동별 저평가 아파트 찾기 UX 개선 및 단축링크·OG 썸네일 공유 인프라 구축
+ * - 2026-12-26: add live auto-refill ticket calculation, unlock distribution, and share vs talk reward separation / 실시간 자동충전 주기 12시간 동기화
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker / add mobile-first UX and Naver OAuth login for admin dashboard / switch admin login and dashboard to modern clear white theme / eliminate mobile horizontal overflow and switch font to Noto Sans KR / fix mobile select height, chart legend spacing, and KO/EN region labels / add PWA install support, 2-line KO/EN regions, and mobile-optimized comment/DB admin
  * - 2026-12-09: surface RTDB permission errors, scope AdminMetrics writes, and complete rules snippet / improve error diagnostics and mobile charts / manage error logs and harden login tracking / add dashboard loading skeletons
@@ -2482,7 +2489,7 @@
   // TAB 5: Users & Prediction Tickets
   // =========================================================================
   const PRED_TICKET_BASE_MAX = 3;
-  const PRED_TICKET_REFILL_MS = 8 * 60 * 60 * 1000;
+  const PRED_TICKET_REFILL_MS = 12 * 60 * 60 * 1000;
 
   function computeLivePredTicket(rawTicket, nowTs) {
     const now = nowTs || Date.now();
@@ -2680,7 +2687,7 @@
       }, true);
     }
 
-    // Ticket donut (실제 열람 유저 기준, 8시간 자동충전 반영 상호배타 구간)
+    // Ticket donut (실제 열람 유저 기준, 12시간 자동충전 반영 상호배타 구간)
     const chTicket = getOrCreateChart("chartUserTicket");
     if (chTicket) {
       const mob = isMobileViewport();

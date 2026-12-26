@@ -1,7 +1,13 @@
 /*
- * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
- * - 2026-12-20: 단지 상세 모달 '랭크 시뮬레이션' 상단에 관리자 전용 매수/매도 전략 리포트 버튼 추가
- * - 2026-12-21: 리얼리포트 배너(.report_banner, #map_banner) 관리자 및 로컬 서버 전용 노출 가드 적용
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * - 2026-12-18: guard slider, regions, cpx find_year, and naver resize with 2026-12-18 comments / serve local jQuery, guard aptrank/theme/price/complex3d errors, and catch SW rejections / Eliminate dong_filter flicker and add .stop() across jQuery UI animations
+ * - 2026-12-19: Optimize dong_selector O(N), sort likes desc, keep report_banner 3rd, unify aptSearch template / Implement 3-tier responsive PC/narrow layout and fix #weight shadow z-index
+ * - 2026-12-21: add buy/sell strategy report prototype and upgrade RealReport 2.0 (2026-12-20 ~ 2026-12-21) / guard early sort/board/cityclass/report calls and expand Safari error whitelist
+ * - 2026-12-22: upgrade baseModal footer share/copy/kakao/camera icons to crisp SVGs
+ * - 2026-12-23: Unify PC/mobile share sheet, redesign share buttons across all services, and add strategy presets / 동별 저평가 아파트 찾기 UX 개선 및 단축링크·OG 썸네일 공유 인프라 구축 / 고/저평가 진단 캡처 이미지에 저평가 TOP3 텍스트 포함 및 저장 파일명 개선 / unify baseModal share button across web/app/iOS/Android using RRShareHub / resolve share1Html ReferenceError, iOS regex lookbehind SyntaxError, and missing load guards
+ * - 2026-12-24: Add dynamic 1200x630 OG card, thumbnail pill motion, and /a/ short URL for complex detail modal share
+ * - 2026-12-25: fix recent search dedup/storage bugs and show 24h relative time + KST timestamp
+ * - 2026-12-26: Style #baseModal cards flat with 3px radius, ShareHub header, and clean dividers / Show Rank only instead of total score in apartment share OG image / Upgrade modal snapshots with updated UI, 3x hi-res maps/charts, 5-row Price limit, flat header, and Price share outline / Refine Theme/Price/OP/RealRankus snapshots and unify Price/OP modal footer alignment / Composite dual radar/fly map card with Canvas 2D diagonal clip in baseModal snapshot / Update OP/Theme/Price snapshot labels, navy OP capture btn, clean dualMap capture, fix OP notice dismiss, unify noticeModal / Remove 3D floorplan test button from RealRankus notice modal / Unify all auxiliary/BIZ modals, add region snapshots, unify Price brand label, and fix notice cookies / add daily R2 complex price overlay, recent deals modal list, and admin-controlled auto push foundation / carry forward overlay monthly averages and fix pEnd off-by-one in price history summary / 상단 가격예측 배너 툴팁 래퍼·노출 트리거 연동 및 12시간 자동충전 안내 반영
  */
 /*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
@@ -3334,6 +3340,7 @@ function showDetail(index, forceMapCenter) {
       ? `${isEn ? "View" : "분석 보기"} <i class='fa-solid fa-angle-right'></i>`
       : tPredEntrySoon;
     detailHtml += `
+        <div class='baseModalPredTopWrap' data-html2canvas-ignore='true'>
         <button type='button' class='baseModalPredTopBanner${canUsePredGlobal ? "" : " is-soon"}' data-html2canvas-ignore='true' onclick="openPricePredictionModal(${predDefaultAreaIdx}, '${safeDefaultAreaArg}')">
           <div class='baseModalPredTopLeft'>
             <span class='baseModalPredTopIcon'><i class='fa-solid fa-chart-line'></i></span>
@@ -3348,6 +3355,7 @@ function showDetail(index, forceMapCenter) {
           </div>
           <span class='baseModalPredTopCta'>${topBannerCta}</span>
         </button>
+        </div>
       `;
   }
 
@@ -4140,6 +4148,13 @@ function showDetail(index, forceMapCenter) {
   $("#aptDetail").html(detailHtml);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
+    if (hasPredEntry && canUsePredGlobal && typeof window.PredTicketManager.scheduleBaseModalNudge === "function") {
+      window.PredTicketManager.scheduleBaseModalNudge({
+        searchCode: searchCode,
+        areaIdx: predDefaultAreaIdx,
+        areaLabel: predDefaultAreaDisplay,
+      });
+    }
   }
   checkComplex3dAvailability(searchCode);
   checkFloorplan3dAvailability(searchCode);
@@ -4646,8 +4661,8 @@ function openPricePredictionModal(areaIdx, areaLabel) {
     if (typeof toastr !== "undefined") {
       toastr.info(
         isEn
-          ? "Sign in to get 3 free price forecast tickets (auto +1 every 8h)."
-          : "로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (8시간마다 +1 충전)"
+          ? "Sign in to get 3 free price forecast tickets (auto +1 every 12h)."
+          : "로그인하면 가격예측 조회권 3회가 무료로 제공됩니다. (12시간마다 +1 충전)"
       );
     }
     if (typeof showLogin === "function") {
@@ -5389,6 +5404,9 @@ function showRegionDetail(index) {
   $("#aptDetail").html(detailHtml);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
+    if (typeof window.PredTicketManager.dismissBaseModalNudge === "function") {
+      window.PredTicketManager.dismissBaseModalNudge(false);
+    }
   }
   $("#footer").html(footerHtml);
 
