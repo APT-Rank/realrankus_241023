@@ -681,9 +681,13 @@ $(document).ready(function () {
             }
           }
 
-          // 1-b. 매매가변동 월별 평균 그래프 (전월·당월 슬롯 Replace + 신규월 Upsert)
+          // 1-b. 매매가변동 월별 평균 그래프 (전월·당월 슬롯 Replace + 신규월 Upsert + 이후 무거래 월 Carry-Forward)
           if (dateList && histMatrix && histMatrix[k] && aOv.monthlyAvg && typeof aOv.monthlyAvg === "object") {
             var ymKeys = Object.keys(aOv.monthlyAvg).sort();
+            var updatedIndices = {};
+            var lastUpdatedIdx = -1;
+            var lastUpdatedAvg = 0;
+
             for (var m = 0; m < ymKeys.length; m++) {
               var ym = ymKeys[m];
               var avgPrice = Number(aOv.monthlyAvg[ym]);
@@ -702,6 +706,20 @@ $(document).ready(function () {
               }
               if (mIdx >= 0 && mIdx < histMatrix[k].length) {
                 histMatrix[k][mIdx] = avgPrice;
+                updatedIndices[mIdx] = true;
+                if (mIdx >= lastUpdatedIdx) {
+                  lastUpdatedIdx = mIdx;
+                  lastUpdatedAvg = avgPrice;
+                }
+              }
+            }
+
+            // 예: 11월 신규 거래는 있고 12월 거래가 아직 없는 경우, 12월 슬롯이 옛 가격(또는 0)으로 되돌아가지 않도록 보합 이월
+            if (lastUpdatedIdx >= 0 && lastUpdatedAvg > 0) {
+              for (var t = lastUpdatedIdx + 1; t < histMatrix[k].length; t++) {
+                if (!updatedIndices[t]) {
+                  histMatrix[k][t] = lastUpdatedAvg;
+                }
               }
             }
           }
@@ -4725,11 +4743,11 @@ function graphShowHide(obj) {
  * @param {string} val - 선택된 시작 날짜 인덱스
  */
 function price_sDateChange(val) {
-  startVal = Number(val) + 1;
+  startVal = Number(val);
   endVal = Number($("#pEnd").val());
 
   eDateOption = "";
-  for (var w = startVal; w < sales_history_date.length; w++) {
+  for (var w = startVal + 1; w < sales_history_date.length; w++) {
     var dateLabel = formatOptionDate(sales_history_date[w]);
     eDateOption += `<option value='${w}'>${dateLabel}</option>`;
   }
@@ -4752,7 +4770,7 @@ function price_sDateChange(val) {
  */
 function price_eDateChange(val) {
   startVal = Number($("#pStart").val());
-  endVal = Number(val) - 1;
+  endVal = Number(val);
 
   priceChartUpdate(priceCharts, sales_history_price, sales_history_date, startVal, endVal);
 }

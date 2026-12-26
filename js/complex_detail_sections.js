@@ -450,10 +450,11 @@
   }
 
   function updateSummaryTextShared(prefix, p, priceRow, sVal, eVal, en) {
-    var sIdx = Number(sVal);
-    var eIdx = Number(eVal);
+    var maxIdx = Array.isArray(priceRow) && priceRow.length > 0 ? priceRow.length - 1 : 0;
+    var sIdx = Math.max(0, Math.min(maxIdx, Number(sVal)));
+    var eIdx = Math.max(0, Math.min(maxIdx, Number(eVal)));
     var sPrice = priceRow && priceRow[sIdx] ? Number(priceRow[sIdx]) : 0;
-    var ePrice = priceRow && priceRow[eIdx - 1] ? Number(priceRow[eIdx - 1]) : 0;
+    var ePrice = priceRow && priceRow[eIdx] ? Number(priceRow[eIdx]) : 0;
     var priceRatio = sPrice > 0 ? ((ePrice / sPrice - 1) * 100).toFixed(1) : "0.0";
 
     var changeTxt, ratioTxt;

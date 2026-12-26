@@ -647,11 +647,11 @@ function radarGraphShowHide(obj) {
 }
 
 function radar_price_sDateChange(val) {
-  var startVal = Number(val) + 1;
+  var startVal = Number(val);
   var endVal = Number($("#radar_pEnd").val());
 
   var eDateOption = "";
-  for (var w = startVal; w < radar_sales_history_date.length; w++) {
+  for (var w = startVal + 1; w < radar_sales_history_date.length; w++) {
     var dateLabel = radarFormatOptionDate(radar_sales_history_date[w]);
     eDateOption += "<option value='" + w + "'>" + dateLabel + "</option>";
   }
@@ -668,7 +668,7 @@ function radar_price_sDateChange(val) {
 
 function radar_price_eDateChange(val) {
   var startVal = Number($("#radar_pStart").val());
-  var endVal = Number(val) - 1;
+  var endVal = Number(val);
 
   radarPriceChartUpdate(radar_priceCharts, radar_sales_history_price, radar_sales_history_date, startVal, endVal);
 }
