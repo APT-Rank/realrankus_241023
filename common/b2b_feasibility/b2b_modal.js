@@ -202,6 +202,34 @@
       );
     }
 
+    if (key === "gli_fs") {
+      return (
+        "<div class='b2b-guide-card'>" +
+          "<h6>적정 분양가 가이드라인 & 동별 리스크 산출 원리</h6>" +
+          "<ul>" +
+            "<li><strong>입지점수</strong>: 리얼랭커스 단지별 주거·교통·인프라·교육 종합 평가 점수입니다.</li>" +
+            "<li><strong>적정 분양 가이드라인</strong>: 해당 시군구 내 전체 단지의 입지점수와 실거래 평단가 간 회귀분석에 신축 프리미엄(준공 7년 이하 시세 대비)을 보정해 산출한 적정 분양가 상한 기준선입니다.</li>" +
+            "<li><strong>가치 대비 괴리도</strong>: 현재 시세가 입지 가치 추정가보다 낮으면 <strong>음수(-, 저평가/분양가 여력)</strong>, 높으면 <strong>양수(+, 고평가/분양가 저항선)</strong>를 의미합니다.</li>" +
+            "<li><strong>예상 미분양 리스크(%)</strong>: 관내 미분양 누적 규모·증가 추세, 가치 대비 괴리도, 시세 변동성(잔차 표준편차)을 로지스틱 확률 모형으로 결합해 산출합니다.</li>" +
+            "<li><strong>급지 포지션</strong>: 시군구 내 상위 3급지 비중과 평균 급지를 기준으로 하이엔드/중대형 적합 지역과 실수요/분양가 민감 지역을 구분합니다.</li>" +
+          "</ul>" +
+        "</div>"
+      );
+    }
+
+    if (key === "spillover_expected") {
+      return (
+        "<div class='b2b-guide-card'>" +
+          "<h6>광역 공급 전이 & 경쟁 분양예정 단지 산출 원리</h6>" +
+          "<ul>" +
+            "<li><strong>광역 생활권 합산 공급률(%)</strong>: 행정구역 내부 공급만 볼 때 발생하는 착시(예: 자체 공급 0세대이나 바로 옆 행정구 대단지 입주)를 보정하기 위해 <strong>반경 12km 이내 인접 시군구의 공급 물량을 거리 감쇠 가중치로 합산</strong>한 실질 공급 압력 지표입니다.</li>" +
+            "<li><strong>자체 대비 전이(+/-%p)</strong>: 자체 공급률 대비 인접 지역 공급으로 인해 추가로 유입되는 공급 압력 변화 폭입니다.</li>" +
+            "<li><strong>경쟁 분양예정 단지</strong>: 매월 갱신되는 전국 분양예정 DB에서 해당 시군구 내 향후 직접 청약 경쟁이 예상되는 주요 예정 단지와 세대수를 추출해 표시합니다.</li>" +
+          "</ul>" +
+        "</div>"
+      );
+    }
+
     return "<div class='b2b-guide-card'><p>해당 지표의 상세 설명입니다.</p></div>";
   }
 
@@ -217,7 +245,9 @@
     rent_ratio: { title: "전세가율 지표 안내", icon: "fa-percent", metricKey: null, source: "한국부동산원" },
     aptrank_list: { title: "입지평가 TOP 7 안내", icon: "fa-ranking-star", metricKey: null, source: "리얼랭커스(REALRANKUS)" },
     sales_rent_index: { title: "KB부동산 매매/전세 지수 안내", icon: "fa-chart-area", metricKey: null, source: "KB부동산" },
-    py_price: { title: "평형별 평단가 상세 분석", icon: "fa-won-sign", metricKey: null, source: "한국부동산원 / 실거래가" }
+    py_price: { title: "평형별 평단가 상세 분석", icon: "fa-won-sign", metricKey: null, source: "한국부동산원 / 실거래가" },
+    gli_fs: { title: "적정 분양가 가이드라인 & 동별 리스크 안내", icon: "fa-bullseye", metricKey: null, source: "리얼랭커스(REALRANKUS) 월간 단지 평가" },
+    spillover_expected: { title: "광역 공급 전이 & 경쟁 분양예정 단지 안내", icon: "fa-map-location-dot", metricKey: null, source: "리얼랭커스(REALRANKUS) / 분양예정 DB" }
   };
 
   function openGuideModal(key, appRef) {
@@ -237,6 +267,30 @@
           "<span class='b2b-score-pill' style='background:" + gradeColor(mData.grade) + "'>" + mData.score.toFixed(1) + "점 / " + mData.grade + "</span>" +
           "<span class='b2b-weight-pill" + (wChanged ? " changed" : "") + "'>적용 비중 " + curW.toFixed(1) + "%" + (wChanged ? " (기본 " + defW + "%)" : "") + "</span>" +
           "<span class='b2b-contrib-pill'>총점 기여 +" + mData.contribution.toFixed(2) + "점</span>" +
+        "</div>";
+    } else if (key === "gli_fs" && ev && appRef && appRef.addonByLink && appRef.addonByLink[ev.link] && appRef.addonByLink[ev.link].gliFs) {
+      var gInfo = appRef.addonByLink[ev.link].gliFs;
+      var ccInfo = appRef.addonByLink[ev.link].cityClass;
+      breakdownHtml =
+        "<div class='b2b-guide-card'>" +
+          "<h6>" + esc(ev.name) + " 실시간 회귀 산출 요약 (분석 " + gInfo.complexCount + "개 단지)</h6>" +
+          "<div class='b2b-step-list'>" +
+            "<div class='b2b-step-item'><span class='b2b-step-num'>1</span><div><div class='b2b-step-lbl'>적정 분양 가이드라인 / 현재 평균 평단가</div><div class='b2b-step-val'>@" + gInfo.fairGuideline.toLocaleString() + "만원 / 현재 @" + gInfo.currentAvgPy.toLocaleString() + "만원</div></div></div>" +
+            "<div class='b2b-step-item'><span class='b2b-step-num'>2</span><div><div class='b2b-step-lbl'>가치 대비 괴리도 / 예상 미분양 리스크</div><div class='b2b-step-val'>" + (gInfo.gapPct > 0 ? "+" : "") + gInfo.gapPct.toFixed(1) + "% / 미분양 리스크 " + gInfo.unsoldRiskProb.toFixed(1) + "%</div></div></div>" +
+            "<div class='b2b-step-item'><span class='b2b-step-num'>3</span><div><div class='b2b-step-lbl'>입지점수 1점당 가치 / 시장 변동성(표준편차)</div><div class='b2b-step-val'>점당 " + gInfo.pricePerGli.toFixed(1) + "만원 / 변동성 ±" + gInfo.volatility.toLocaleString() + "만원 (R² " + gInfo.r2Pct.toFixed(1) + "%)</div></div></div>" +
+            (ccInfo ? "<div class='b2b-step-item'><span class='b2b-step-num'>4</span><div><div class='b2b-step-lbl'>급지 포지션</div><div class='b2b-step-val'>" + esc(ccInfo.tierLabel) + " (평균 " + ccInfo.avgTier + "급지, 상위 3급지 " + ccInfo.topTierRatio.toFixed(0) + "%)</div></div></div>" : "") +
+          "</div>" +
+        "</div>";
+    } else if (key === "spillover_expected" && ev && appRef && appRef.addonByLink && appRef.addonByLink[ev.link]) {
+      var spInfo = appRef.addonByLink[ev.link].spillover;
+      var exInfo = appRef.addonByLink[ev.link].expectedSupply;
+      breakdownHtml =
+        "<div class='b2b-guide-card'>" +
+          "<h6>" + esc(ev.name) + " 광역 생활권 공급 및 예정 단지 요약</h6>" +
+          "<div class='b2b-step-list'>" +
+            (spInfo ? "<div class='b2b-step-item'><span class='b2b-step-num'>1</span><div><div class='b2b-step-lbl'>자체 공급률 → 반경 12km 합산 공급률</div><div class='b2b-step-val'>" + spInfo.selfSupplyPct.toFixed(1) + "% → " + spInfo.combinedSupplyPct.toFixed(1) + "% (" + (spInfo.deltaPct >= 0 ? "+" : "") + spInfo.deltaPct.toFixed(1) + "%p, 인접 " + spInfo.neighborCount + "개 시군구)</div></div></div>" : "") +
+            (exInfo ? "<div class='b2b-step-item'><span class='b2b-step-num'>2</span><div><div class='b2b-step-lbl'>직접 경쟁 분양예정 단지</div><div class='b2b-step-val'>총 " + exInfo.count + "개 단지 / " + exInfo.totalHouseholds.toLocaleString() + "세대</div></div></div>" : "") +
+          "</div>" +
         "</div>";
     } else if (key === "regulation" && ev) {
       badgeHtml =
@@ -317,7 +371,7 @@
           "<div class='b2b-mpane' data-mpane='algo'>" + algoHtml + "</div>"
         : algoHtml) +
       "<div class='b2b-modal-meta'>" +
-        "<span><i class='fa-solid fa-database'></i> 출처: " + esc(meta.source) + " / 알고리즘: <strong>REALRANKUS</strong></span>" +
+        "<span>출처: " + esc(meta.source) + " / 알고리즘: <strong>REALRANKUS</strong></span>" +
         (mKey || key === "regulation"
           ? "<button type='button' class='b2b-mini-btn primary' id='b2bJumpToWeightBtn'><i class='fa-solid fa-sliders'></i> 가중치/기준 조절</button>"
           : "") +
@@ -387,11 +441,38 @@
     showModal();
   }
 
+  var savedWinScrollY = 0;
+  var savedDetailScrollTop = 0;
+
+  function restoreBgScroll() {
+    var sc = document.getElementById("b2bDetailScrollArea");
+    if (sc && savedDetailScrollTop > 0) sc.scrollTop = savedDetailScrollTop;
+    if (savedWinScrollY > 0) {
+      window.scrollTo(0, savedWinScrollY);
+      if (document.documentElement) document.documentElement.scrollTop = savedWinScrollY;
+    }
+  }
+
   function showModal() {
     var el = document.getElementById("b2bDetailModal");
     if (!el) return;
+    savedWinScrollY = window.pageYOffset || (document.documentElement ? document.documentElement.scrollTop : 0) || (document.body ? document.body.scrollTop : 0) || 0;
+    var sc = document.getElementById("b2bDetailScrollArea");
+    savedDetailScrollTop = sc ? sc.scrollTop : 0;
+
+    if (!el.__b2bScrollGuardBound) {
+      el.__b2bScrollGuardBound = true;
+      el.addEventListener("shown.bs.modal", function () {
+        requestAnimationFrame(restoreBgScroll);
+      });
+      el.addEventListener("hidden.bs.modal", function () {
+        requestAnimationFrame(restoreBgScroll);
+      });
+    }
+
     if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
-      bootstrap.Modal.getOrCreateInstance(el).show();
+      bootstrap.Modal.getOrCreateInstance(el, { focus: false }).show();
+      requestAnimationFrame(restoreBgScroll);
     } else {
       el.classList.add("show");
       el.style.display = "block";

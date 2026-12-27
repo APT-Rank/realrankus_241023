@@ -25,7 +25,26 @@
 
   function formatFileStamp() {
     var d = new Date();
-    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes());
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+  }
+
+  function buildExportFileName(appRef, ext) {
+    var cleanPart = function (s) {
+      return String(s || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_");
+    };
+    var stamp = formatFileStamp();
+    if (!appRef || appRef.selectedRegion === "Korea") {
+      return "부동산시장현황분석_전국_" + stamp + "." + ext;
+    }
+    var sidoEl = document.getElementById("sido");
+    var gunguEl = document.getElementById("gungu");
+    var sidoTxt = (sidoEl && sidoEl.selectedIndex >= 0) ? cleanPart(sidoEl.options[sidoEl.selectedIndex].text) : "";
+    var gunguTxt = (gunguEl && gunguEl.selectedIndex >= 0) ? cleanPart(gunguEl.options[gunguEl.selectedIndex].text) : "";
+    if (sidoTxt && gunguTxt) {
+      return "부동산시장현황분석_" + sidoTxt + "_" + gunguTxt + "_" + stamp + "." + ext;
+    }
+    var fallback = cleanPart(appRef.getCurrentRegionTitle ? appRef.getCurrentRegionTitle() : "지역");
+    return "부동산시장현황분석_" + fallback + "_" + stamp + "." + ext;
   }
 
   function burnWatermarkToCanvas(canvas, userEmail, footerLeftText) {
@@ -77,7 +96,10 @@
     return canvas;
   }
 
-  function showExportProgress(text) {
+  var exportProgressTimer = null;
+  var exportProgressPct = 0;
+
+  function renderExportOverlay(text, pct) {
     var el = document.getElementById("b2bExportOverlay");
     if (!el) {
       el = document.createElement("div");
@@ -85,15 +107,59 @@
       el.className = "b2b-export-overlay";
       document.body.appendChild(el);
     }
+    var safePct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    exportProgressPct = safePct;
     el.innerHTML =
-      "<div class='b2b-export-box'>" +
-        "<div class='spinner-border text-light' role='status' style='width:2rem;height:2rem'></div>" +
-        "<div>" + text + "</div>" +
+      "<div class='b2b-export-box' style='min-width:290px;max-width:90vw;padding:22px 26px;background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.14);border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,0.42);'>" +
+        "<div style='display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;'>" +
+          "<div style='display:flex;align-items:center;gap:10px;'>" +
+            "<div class='spinner-border spinner-border-sm text-light' role='status'></div>" +
+            "<span id='b2bExportStepText' style='font-size:0.86rem;font-weight:700;color:#FFFFFF;'>" + esc(text) + "</span>" +
+          "</div>" +
+          "<span id='b2bExportPctText' style='font-size:0.86rem;font-weight:800;color:#38BDF8;min-width:38px;text-align:right;'>" + safePct + "%</span>" +
+        "</div>" +
+        "<div style='width:100%;height:7px;background:rgba(255,255,255,0.16);border-radius:999px;overflow:hidden;margin-top:4px;'>" +
+          "<div id='b2bExportBarFill' style='width:" + safePct + "%;height:100%;background:linear-gradient(90deg,#0099DC,#38BDF8);border-radius:999px;transition:width 0.22s ease;'></div>" +
+        "</div>" +
       "</div>";
     el.style.display = "flex";
   }
 
+  function showExportProgress(text, pct) {
+    clearInterval(exportProgressTimer);
+    renderExportOverlay(text, typeof pct === "number" ? pct : 12);
+  }
+
+  function updateExportProgress(text, pct) {
+    var el = document.getElementById("b2bExportOverlay");
+    if (!el || el.style.display === "none") {
+      renderExportOverlay(text, pct);
+      return;
+    }
+    var safePct = Math.max(exportProgressPct, Math.min(100, Math.round(pct || 0)));
+    exportProgressPct = safePct;
+    var tEl = document.getElementById("b2bExportStepText");
+    var pEl = document.getElementById("b2bExportPctText");
+    var bEl = document.getElementById("b2bExportBarFill");
+    if (tEl && text) tEl.textContent = text;
+    if (pEl) pEl.textContent = safePct + "%";
+    if (bEl) bEl.style.width = safePct + "%";
+  }
+
+  function trickleExportProgress(maxPct, text) {
+    clearInterval(exportProgressTimer);
+    exportProgressTimer = setInterval(function () {
+      if (exportProgressPct < maxPct) {
+        var step = Math.max(1, Math.round((maxPct - exportProgressPct) * 0.14));
+        updateExportProgress(text, Math.min(maxPct, exportProgressPct + step));
+      }
+    }, 380);
+  }
+
   function hideExportProgress() {
+    clearInterval(exportProgressTimer);
+    exportProgressTimer = null;
+    exportProgressPct = 0;
     var el = document.getElementById("b2bExportOverlay");
     if (el) el.style.display = "none";
   }
@@ -102,6 +168,8 @@
     if (!el) return Promise.resolve(null);
     return html2canvas(el, {
       scale: scale || 1.5,
+      windowWidth: 1920,
+      windowHeight: 1200,
       useCORS: true,
       allowTaint: false,
       backgroundColor: bgColor !== undefined ? bgColor : "#FFFFFF",
@@ -114,15 +182,158 @@
           if (Array.isArray(extraCloneClasses)) {
             extraCloneClasses.forEach(function (cls) { clonedDoc.body.classList.add(cls); });
           }
+          // 모바일에서 실행해도 PC 웹과 100% 동일한 레이아웃으로 캡처되도록 데스크톱 폭/상태 강제
           var clonedMap = clonedDoc.getElementById("map_area");
           if (clonedMap) {
-            clonedMap.style.border = "none";
-            clonedMap.style.boxShadow = "none";
+            clonedMap.classList.remove("m-collapsed");
+            clonedMap.style.setProperty("width", "510px", "important");
+            clonedMap.style.setProperty("border", "none", "important");
+            clonedMap.style.setProperty("box-shadow", "none", "important");
+          }
+          var clonedSum = clonedDoc.getElementById("b2bAiSummarySlot");
+          if (clonedSum && el.id === "b2bAiSummarySlot") {
+            clonedSum.style.setProperty("width", "1360px", "important");
+          }
+          var clonedL2 = clonedDoc.getElementById("subRegion_line2");
+          if (clonedL2 && el.id === "subRegion_line2") {
+            clonedL2.style.setProperty("width", "1360px", "important");
+            clonedL2.style.setProperty("display", "grid", "important");
+            clonedL2.style.setProperty("grid-template-columns", "repeat(3, minmax(0, 1fr))", "important");
+          }
+          if (el.classList && el.classList.contains("b2b-table-wrap")) {
+            var clonedWrap = clonedDoc.querySelector("#contentBox .b2b-table-wrap");
+            if (clonedWrap) {
+              clonedWrap.style.setProperty("width", "1380px", "important");
+              clonedWrap.style.setProperty("max-width", "1380px", "important");
+              clonedWrap.style.setProperty("height", "auto", "important");
+              clonedWrap.style.setProperty("max-height", "none", "important");
+              clonedWrap.style.setProperty("overflow", "visible", "important");
+              clonedWrap.style.setProperty("flex", "none", "important");
+              var tbl = clonedWrap.querySelector("table");
+              if (tbl) {
+                tbl.style.setProperty("width", "100%", "important");
+                tbl.style.setProperty("height", "auto", "important");
+              }
+            }
+          }
+          if (el.classList && el.classList.contains("subRegion_info")) {
+            var metric = el.getAttribute("data-card-metric");
+            var clonedCard = metric ? clonedDoc.querySelector("#subRegion_line3 > .subRegion_info[data-card-metric='" + metric + "']") : null;
+            if (clonedCard) {
+              clonedCard.style.setProperty("width", "460px", "important");
+              clonedCard.style.setProperty("overflow", "hidden", "important");
+              var cvs = clonedCard.querySelectorAll("canvas");
+              for (var k = 0; k < cvs.length; k++) {
+                cvs[k].style.setProperty("width", "100%", "important");
+                cvs[k].style.setProperty("max-width", "100%", "important");
+                cvs[k].style.setProperty("height", "100%", "important");
+              }
+            }
           }
         }
       },
       ignoreElements: function (node) {
         return node.id === "rrB2bWatermarkLayer" || node.id === "rrB2bPrivacyCurtain" || node.id === "b2bExportOverlay" || node.getAttribute("data-html2canvas-ignore") === "true";
+      }
+    }).then(function (srcCanvas) {
+      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return srcCanvas;
+      try {
+        var w = srcCanvas.width, h = srcCanvas.height;
+        var data = srcCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+        var lastY = h - 1, found = false;
+        for (var y = h - 1; y >= 0; y--) {
+          var rowOff = y * w * 4;
+          for (var x = 0; x < w; x += 6) {
+            var idx = rowOff + x * 4;
+            if (data[idx] < 250 || data[idx + 1] < 250 || data[idx + 2] < 250) {
+              lastY = y; found = true; break;
+            }
+          }
+          if (found) break;
+        }
+        var cropH = Math.min(h, Math.max(240, lastY + 10));
+        if (cropH >= h - 4) return srcCanvas;
+        var out = document.createElement("canvas");
+        out.width = w; out.height = cropH;
+        out.getContext("2d").drawImage(srcCanvas, 0, 0, w, cropH, 0, 0, w, cropH);
+        return out;
+      } catch (e) {
+        return srcCanvas;
+      }
+    });
+  }
+
+  function captureTableFull(tableWrapEl, scale) {
+    if (!tableWrapEl) return Promise.resolve(null);
+    var innerTbl = tableWrapEl.querySelector("table");
+    var targetH = Math.max(tableWrapEl.scrollHeight || 0, innerTbl ? (innerTbl.scrollHeight || 0) : 0, 900) + 24;
+    return html2canvas(tableWrapEl, {
+      scale: scale || 1.4,
+      width: 1380,
+      height: targetH,
+      windowWidth: 1920,
+      windowHeight: Math.max(1400, targetH + 200),
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: "#FFFFFF",
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: function (clonedDoc) {
+        if (clonedDoc && clonedDoc.body) clonedDoc.body.classList.add("b2b-exporting");
+        var shell = clonedDoc.getElementById("b2bMainShell");
+        if (shell) { shell.style.setProperty("height", "auto", "important"); shell.style.setProperty("overflow", "visible", "important"); }
+        var ws = clonedDoc.querySelector(".b2b-workspace");
+        if (ws) { ws.style.setProperty("height", "auto", "important"); ws.style.setProperty("overflow", "visible", "important"); }
+        var cb = clonedDoc.getElementById("contentBox");
+        if (cb) { cb.style.setProperty("height", "auto", "important"); cb.style.setProperty("overflow", "visible", "important"); }
+        var dl = clonedDoc.getElementById("dataList");
+        if (dl) { dl.style.setProperty("height", "auto", "important"); dl.style.setProperty("overflow", "visible", "important"); }
+        var clonedWrap = clonedDoc.querySelector("#contentBox .b2b-table-wrap");
+        if (clonedWrap) {
+          clonedWrap.scrollTop = 0;
+          clonedWrap.scrollLeft = 0;
+          clonedWrap.style.setProperty("display", "block", "important");
+          clonedWrap.style.setProperty("width", "1380px", "important");
+          clonedWrap.style.setProperty("max-width", "1380px", "important");
+          clonedWrap.style.setProperty("height", "auto", "important");
+          clonedWrap.style.setProperty("max-height", "none", "important");
+          clonedWrap.style.setProperty("overflow", "visible", "important");
+          clonedWrap.style.setProperty("flex", "none", "important");
+          var tbl = clonedWrap.querySelector("table");
+          if (tbl) {
+            tbl.style.setProperty("width", "100%", "important");
+            tbl.style.setProperty("height", "auto", "important");
+          }
+        }
+      },
+      ignoreElements: function (node) {
+        return node.id === "rrB2bWatermarkLayer" || node.id === "rrB2bPrivacyCurtain" || node.id === "b2bExportOverlay" || node.getAttribute("data-html2canvas-ignore") === "true";
+      }
+    }).then(function (srcCanvas) {
+      if (!srcCanvas || !srcCanvas.width || !srcCanvas.height) return srcCanvas;
+      try {
+        var w = srcCanvas.width, h = srcCanvas.height;
+        var data = srcCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+        var lastY = h - 1, found = false;
+        for (var y = h - 1; y >= 0; y--) {
+          var rowOff = y * w * 4;
+          for (var x = 0; x < w; x += 6) {
+            var idx = rowOff + x * 4;
+            if (data[idx] < 250 || data[idx + 1] < 250 || data[idx + 2] < 250) {
+              lastY = y; found = true; break;
+            }
+          }
+          if (found) break;
+        }
+        var cropH = Math.min(h, Math.max(240, lastY + 10));
+        if (cropH >= h - 4) return srcCanvas;
+        var out = document.createElement("canvas");
+        out.width = w; out.height = cropH;
+        out.getContext("2d").drawImage(srcCanvas, 0, 0, w, cropH, 0, 0, w, cropH);
+        return out;
+      } catch (e) {
+        return srcCanvas;
       }
     });
   }
@@ -448,10 +659,10 @@
       if (!dataListEl) return Promise.resolve(null);
       return html2canvas(dataListEl, {
         scale: 1.2,
-        width: 1590,
-        height: 1950,
+        width: 1640,
+        height: 2150,
         windowWidth: 2200,
-        windowHeight: 2600,
+        windowHeight: 2800,
         useCORS: true,
         allowTaint: false,
         backgroundColor: "#F1F5F9",
@@ -469,14 +680,34 @@
 
           var dl = clonedDoc.getElementById("dataList");
           if (dl) {
-            dl.style.width = "1590px";
-            dl.style.maxWidth = "1590px";
-            dl.style.height = "auto";
-            dl.style.maxHeight = "none";
-            dl.style.overflow = "visible";
-            dl.style.padding = "0";
-            dl.style.background = "#F1F5F9";
+            dl.style.setProperty("width", "1640px", "important");
+            dl.style.setProperty("max-width", "1640px", "important");
+            dl.style.setProperty("height", "auto", "important");
+            dl.style.setProperty("max-height", "none", "important");
+            dl.style.setProperty("overflow", "visible", "important");
+            dl.style.setProperty("padding", "0", "important");
+            dl.style.setProperty("background", "#F1F5F9", "important");
           }
+          var tw = clonedDoc.querySelector("#dataList .b2b-table-wrap");
+          if (tw) {
+            tw.scrollTop = 0;
+            tw.scrollLeft = 0;
+            tw.style.setProperty("display", "block", "important");
+            tw.style.setProperty("width", "100%", "important");
+            tw.style.setProperty("height", "auto", "important");
+            tw.style.setProperty("max-height", "none", "important");
+            tw.style.setProperty("overflow", "visible", "important");
+            tw.style.setProperty("flex", "none", "important");
+            var twTbl = tw.querySelector("table");
+            if (twTbl) {
+              twTbl.style.setProperty("width", "100%", "important");
+              twTbl.style.setProperty("height", "auto", "important");
+            }
+          }
+          var mCards = clonedDoc.querySelector("#dataList .b2b-mobile-card-list");
+          if (mCards) mCards.style.setProperty("display", "none", "important");
+          var mSort = clonedDoc.querySelector("#dataList .b2b-mobile-sort-bar");
+          if (mSort) mSort.style.setProperty("display", "none", "important");
           var sc = clonedDoc.getElementById("b2bDetailScrollArea");
           if (sc) {
             sc.scrollTop = 0;
@@ -535,7 +766,7 @@
       if (!mapEl) return Promise.resolve(null);
       return html2canvas(mapEl, {
         scale: 1.25,
-        width: 560,
+        width: 510,
         height: 1120,
         windowWidth: 2200,
         windowHeight: 1600,
@@ -549,8 +780,9 @@
           if (clonedDoc && clonedDoc.body) clonedDoc.body.classList.add("b2b-exporting");
           var m = clonedDoc.getElementById("map_area");
           if (m) {
-            m.style.setProperty("width", "560px", "important");
-            m.style.setProperty("max-width", "560px", "important");
+            m.classList.remove("m-collapsed");
+            m.style.setProperty("width", "510px", "important");
+            m.style.setProperty("max-width", "510px", "important");
             m.style.setProperty("height", "1120px", "important");
             m.style.setProperty("min-height", "1120px", "important");
             m.style.setProperty("border", "none", "important");
@@ -578,7 +810,7 @@
           }
           var svgEl = clonedDoc.querySelector("#svg_map svg");
           if (svgEl) {
-            svgEl.setAttribute("width", "536");
+            svgEl.setAttribute("width", "486");
             svgEl.setAttribute("height", "960");
             svgEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
             svgEl.style.setProperty("width", "100%", "important");
@@ -613,11 +845,11 @@
       var gapMid = 14;
       var bodyY = 66 + pad;
       var bodyH = A4_H - 66 - 44 - pad * 2;
-      var maxRightW = A4_W - pad * 2 - 480 - gapMid;
+      var maxRightW = A4_W - pad * 2 - 430 - gapMid;
 
       var drawH = bodyH;
       var startY = bodyY;
-      var actualMapW = 540;
+      var actualMapW = 490;
 
       if (rightCanvas && rightCanvas.width && rightCanvas.height) {
         var r = Math.min(maxRightW / rightCanvas.width, bodyH / rightCanvas.height);
@@ -626,7 +858,7 @@
         drawH = Math.max(400, dh);
         startY = bodyY + Math.max(0, Math.round((bodyH - drawH) / 2));
         var rightDrawX = A4_W - pad - dw;
-        actualMapW = Math.max(460, rightDrawX - pad - gapMid);
+        actualMapW = Math.max(410, rightDrawX - pad - gapMid);
         ctx.drawImage(rightCanvas, rightDrawX, startY, dw, dh);
       }
 
@@ -642,7 +874,7 @@
       burnWatermarkToCanvas(a4, userEmail, regionLabel.replace(/_/g, " ") + " / A4 스냅샷");
 
       var link = document.createElement("a");
-      link.download = "REALRANKUS_A4_" + regionLabel.replace(/\s+/g, "_") + "_" + formatFileStamp() + ".png";
+      link.download = buildExportFileName(appRef, "png");
       link.href = a4.toDataURL("image/png");
       link.click();
       hideExportProgress();
@@ -898,7 +1130,8 @@
     var modelLabel = appRef.getActiveModelLabel ? appRef.getActiveModelLabel() : "표준 분양성 모델";
     var ev = appRef.getCurrentEvaluated();
 
-    showExportProgress("종합 의견과 각 지표별 분석 결과를 작성 중입니다...");
+    showExportProgress("종합 의견 및 지표별 분석 결과를 작성 중입니다...", 6);
+    trickleExportProgress(42, "종합 의견 및 지표별 분석 결과를 작성 중입니다...");
 
     var ensureTopAI = (appRef && typeof appRef.ensureAISummaryForExport === "function")
       ? appRef.ensureAISummaryForExport()
@@ -909,8 +1142,9 @@
 
     Promise.all([ensureTopAI, fetchDeepReport]).then(function (aiRes) {
       var aiReport = aiRes[1];
-      showExportProgress("A4 PDF 리포트를 렌더링 중입니다...");
-      return new Promise(function (resolve) { setTimeout(function () { resolve(aiReport); }, 80); });
+      clearInterval(exportProgressTimer);
+      updateExportProgress("지표 카드 및 그래프를 캡처 중입니다...", 45);
+      return new Promise(function (resolve) { setTimeout(function () { resolve(aiReport); }, 60); });
     }).then(function (aiReport) {
       var mapEl = document.getElementById("map_area");
       var summaryEl = document.getElementById("b2bAiSummarySlot");
@@ -918,23 +1152,36 @@
       var tableWrapEl = document.querySelector("#contentBox .b2b-table-wrap");
       var cardEls = Array.prototype.slice.call(document.querySelectorAll("#subRegion_line3 > .subRegion_info"));
 
+      var totalSteps = 5 + cardEls.length;
+      var doneSteps = 0;
+      var trackStep = function (promise, label) {
+        return promise.then(function (val) {
+          doneSteps++;
+          var pct = 45 + Math.round((doneSteps / totalSteps) * 43);
+          updateExportProgress(label + " (" + doneSteps + "/" + totalSteps + ")", pct);
+          return val;
+        });
+      };
+
       var p1Tasks = [
-        captureElement(mapEl, 1.5),
-        summaryEl ? captureElement(summaryEl, 1.5) : Promise.resolve(null),
-        line2El ? captureElement(line2El, 1.5) : Promise.resolve(null),
-        summaryEl ? renderHtmlBoxToCanvas(buildExecutiveDetailHtml(ev, aiReport, appRef), 980, 480) : Promise.resolve(null),
-        (!summaryEl && tableWrapEl) ? captureElement(tableWrapEl, 1.4) : Promise.resolve(null)
+        trackStep(captureElement(mapEl, 1.5), "지도 영역 캡처 완료"),
+        trackStep(summaryEl ? captureElement(summaryEl, 1.5) : Promise.resolve(null), "종합 평가 캡처 완료"),
+        trackStep(line2El ? captureElement(line2El, 1.5) : Promise.resolve(null), "평단가/노후/규제 캡처 완료"),
+        trackStep(summaryEl ? renderHtmlBoxToCanvas(buildExecutiveDetailHtml(ev, aiReport, appRef), 980, 480) : Promise.resolve(null), "종합 분석 결과 렌더링 완료"),
+        trackStep((!summaryEl && tableWrapEl) ? captureTableFull(tableWrapEl, 1.4) : Promise.resolve(null), "요약 테이블 캡처 완료")
       ];
 
-      var cardPairs = cardEls.map(function (cEl) {
-        return Promise.all([
+      var cardPairs = cardEls.map(function (cEl, idx) {
+        var cPromise = Promise.all([
           captureElement(cEl, 1.5),
           renderHtmlBoxToCanvas(buildCardAnalysisHtml(cEl, ev, aiReport, appRef), 840, 360, "#F1F5F9")
         ]);
+        return trackStep(cPromise, "세부 지표 카드 렌더링 중 (" + (idx + 1) + "/" + cardEls.length + ")");
       });
 
       return Promise.all([Promise.all(p1Tasks), Promise.all(cardPairs)]);
     }).then(function (results) {
+      updateExportProgress("A4 PDF 페이지를 합성하고 있습니다...", 92);
       var p1 = results[0];
       var capturedCards = results[1];
 
@@ -944,7 +1191,7 @@
       var pdfH = pdf.internal.pageSize.getHeight();
       var totalPages = 1 + Math.ceil(capturedCards.length / 2);
 
-      // --- Page 1: 좌측 지도 카드(세로 높이 = 우측 총합 높이, 세로 중앙정렬) / 우측 3단 밀착 ---
+      // --- Page 1: 좌측 지도 카드(세로 높이 = 우측 총합 높이, 세로 중앙정렬) / 우측 3단 밀착 (전국 화면은 스냅샷과 동일한 좌우 밸런스) ---
       var c1 = document.createElement("canvas");
       c1.width = A4_W;
       c1.height = A4_H;
@@ -953,10 +1200,11 @@
       ctx1.fillRect(0, 0, A4_W, A4_H);
       drawA4Header(ctx1, regionLabel.replace(/_/g, " ") + " 분양성 종합평가", modelLabel + "  |  " + root.B2BConfig.DATA_BASE_LABEL);
 
-      var bodyY = 82;
-      var bodyH = A4_H - 82 - 58;
-      var mapW = 550;
-      var rightX = 24 + mapW + 20;
+      var bodyY = 80;
+      var bodyH = A4_H - 66 - 44 - 28;
+      var mapX = 24;
+      var mapW = 510;
+      var rightX = mapX + mapW + 18;
       var rightW = A4_W - rightX - 24;
       var rightTotalH = bodyH;
       var startY = bodyY;
@@ -990,17 +1238,35 @@
           ctx1.drawImage(p1[3], rightX + Math.round((rightW - f3.dw) / 2), curY, f3.dw, f3.dh);
         }
       } else if (p1[4]) {
-        drawContain(ctx1, p1[4], rightX, bodyY, rightW, bodyH);
+        // 전국 화면: 스냅샷과 동일한 좌우 밀착 + 상하 동일 높이 밸런스
+        var padK = 14;
+        var gapK = 14;
+        var maxRightWK = A4_W - padK * 2 - 430 - gapK;
+        var rt = Math.min(maxRightWK / p1[4].width, bodyH / p1[4].height);
+        var dwK = Math.round(p1[4].width * rt);
+        var dhK = Math.round(p1[4].height * rt);
+        rightTotalH = Math.max(420, dhK);
+        startY = bodyY + Math.max(0, Math.round((bodyH - rightTotalH) / 2));
+        var rightDrawXK = A4_W - padK - dwK;
+        mapX = padK;
+        mapW = Math.max(410, rightDrawXK - padK - gapK);
+
+        ctx1.fillStyle = "#FFFFFF";
+        ctx1.fillRect(rightDrawXK, startY, dwK, rightTotalH);
+        ctx1.drawImage(p1[4], rightDrawXK, startY, dwK, dhK);
+        ctx1.strokeStyle = "#CBD5E1";
+        ctx1.lineWidth = 1;
+        ctx1.strokeRect(rightDrawXK, startY, dwK, rightTotalH);
       }
 
       // 좌측 지도 카드: 전체 블록(startY ~ startY+rightTotalH)과 상하 정렬 + 세로 중앙정렬
       if (p1[0]) {
         ctx1.fillStyle = "#FFFFFF";
-        ctx1.fillRect(24, startY, mapW, rightTotalH);
-        drawContain(ctx1, p1[0], 24, startY, mapW, rightTotalH);
+        ctx1.fillRect(mapX, startY, mapW, rightTotalH);
+        drawContain(ctx1, p1[0], mapX, startY, mapW, rightTotalH);
         ctx1.strokeStyle = "#CBD5E1";
         ctx1.lineWidth = 1;
-        ctx1.strokeRect(24, startY, mapW, rightTotalH);
+        ctx1.strokeRect(mapX, startY, mapW, rightTotalH);
       }
 
       burnWatermarkToCanvas(c1, userEmail, regionLabel.replace(/_/g, " ") + " 종합평가 (1/" + totalPages + "p)");
@@ -1051,9 +1317,12 @@
         pdf.addImage(cp.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pdfW, pdfH);
       }
 
-      pdf.save("REALRANKUS_A4_" + regionLabel.replace(/\s+/g, "_") + "_" + formatFileStamp() + ".pdf");
-      hideExportProgress();
-      if (root.B2BProtect) root.B2BProtect.showToast("A4 PDF 리포트(" + totalPages + "페이지)가 저장되었습니다.");
+      updateExportProgress("PDF 파일 저장 완료", 100);
+      pdf.save(buildExportFileName(appRef, "pdf"));
+      setTimeout(function () {
+        hideExportProgress();
+        if (root.B2BProtect) root.B2BProtect.showToast("A4 PDF 리포트(" + totalPages + "페이지)가 저장되었습니다.");
+      }, 220);
     }).catch(function (err) {
       document.body.classList.remove("b2b-exporting");
       hideExportProgress();

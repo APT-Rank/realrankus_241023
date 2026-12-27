@@ -46,7 +46,7 @@
     var sub = email ? email : "CONFIDENTIAL";
     var svg =
       "<svg xmlns='http://www.w3.org/2000/svg' width='320' height='210'>" +
-        "<g transform='rotate(-26 160 105)' fill='rgba(15,23,42,0.034)' font-family='Noto Sans KR, Pretendard, sans-serif' text-anchor='middle'>" +
+        "<g transform='rotate(-26 160 105)' fill='rgba(15,23,42,0.045)' font-family='Noto Sans KR, Pretendard, sans-serif' text-anchor='middle'>" +
           "<text x='160' y='98' font-size='22' font-weight='800' letter-spacing='3'>REALRANKUS</text>" +
           "<text x='160' y='120' font-size='10.5' font-weight='600'>" + sub.replace(/[<>&'"]/g, "") + "</text>" +
         "</g>" +

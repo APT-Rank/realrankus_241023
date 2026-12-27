@@ -200,10 +200,13 @@
             "</div>" +
             "<div class='b2b-auth-field'>" +
               "<label for='b2bAuthCode'>접속 코드</label>" +
-              "<input type='password' id='b2bAuthCode' placeholder='발급받은 접속코드 입력' required />" +
+              "<div class='b2b-auth-code-wrap'>" +
+                "<input type='password' id='b2bAuthCode' placeholder='발급받은 접속코드 입력' required />" +
+                "<button type='button' id='b2bAuthCodeToggle' class='b2b-auth-eye-btn' aria-label='접속 코드 보기' title='접속 코드 보기'><i class='fa-regular fa-eye'></i></button>" +
+              "</div>" +
             "</div>" +
             "<div id='b2bAuthError' class='b2b-auth-error'></div>" +
-            "<button type='submit' class='b2b-auth-submit'>인증 후 분석 시작</button>" +
+            "<button type='submit' class='b2b-auth-submit'>인증하기</button>" +
           "</form>" +
           "<div class='b2b-auth-footer'>" +
             "<div>" + domainHint + "</div>" +
@@ -216,6 +219,18 @@
 
       var form = document.getElementById("b2bAuthForm");
       var errEl = document.getElementById("b2bAuthError");
+      var codeInput = document.getElementById("b2bAuthCode");
+      var codeToggle = document.getElementById("b2bAuthCodeToggle");
+      if (codeToggle && codeInput) {
+        codeToggle.onclick = function () {
+          var isHidden = codeInput.type === "password";
+          codeInput.type = isHidden ? "text" : "password";
+          codeToggle.innerHTML = isHidden ? "<i class='fa-regular fa-eye-slash'></i>" : "<i class='fa-regular fa-eye'></i>";
+          codeToggle.setAttribute("aria-label", isHidden ? "접속 코드 숨기기" : "접속 코드 보기");
+          codeToggle.setAttribute("title", isHidden ? "접속 코드 숨기기" : "접속 코드 보기");
+          codeInput.focus();
+        };
+      }
 
       form.onsubmit = function (e) {
         e.preventDefault();

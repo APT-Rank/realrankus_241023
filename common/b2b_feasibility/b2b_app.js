@@ -312,16 +312,17 @@
         : { fill: gradeColor(hm.grade), hover: gradeColor(hm.grade) };
 
       var passed = !filterOn || ev.isSidoSummary || root.B2BEngine.passesFilter(ev, app.state.filters);
-      var fillCol = passed ? colorEntry.fill : "#E2E8F0";
-      var hoverCol = passed ? colorEntry.hover : "#CBD5E1";
+      var fillCol = colorEntry.fill;
+      var hoverCol = colorEntry.hover;
+      var dimOpacity = passed ? "1" : "0.22";
 
       var $el = $("#svg_map #" + linkId);
       if (!$el.length) continue;
 
-      $el.css({ fill: fillCol, "fill-opacity": passed ? "1" : "0.45" })
+      $el.css({ fill: fillCol, "fill-opacity": dimOpacity })
         .attr("data-base-fill", fillCol)
         .attr("data-hover-fill", hoverCol);
-      $el.find("path.biz-map-region").css({ fill: fillCol, "fill-opacity": passed ? "1" : "0.45" });
+      $el.find("path.biz-map-region").css({ fill: fillCol, "fill-opacity": dimOpacity });
       $("#svg_map #txt_" + linkId).css("fill", passed ? "#1E293B" : "#94A3B8");
 
       if (linkId !== sub) {
@@ -921,7 +922,7 @@
       "</div>";
     }
 
-    // [월간 자동 고도화 1] GLI 적정 분양 가이드라인 & 법정동별 미분양 리스크
+    // [월간 자동 고도화 1] 적정 분양가 가이드라인 & 법정동별 미분양 리스크
     var addon = (app.addonByLink && app.addonByLink[ev.link]) ? app.addonByLink[ev.link] : null;
     if (addon && addon.gliFs) {
       var g = addon.gliFs;
@@ -942,15 +943,15 @@
         "</tr>";
       }).join("");
       html += "<div class='subRegion_info' data-card-metric='gli_fs'>" +
-        "<div class='subRegion_title'><div class='subRegion_name'>GLI 적정 분양 가이드라인 & 동별 리스크</div>" +
-          "<div class='biz-card-legend'><span>" + (cc ? esc("평균 " + cc.avgTier + "급지") : ("분석 " + g.complexCount + "개 단지")) + "</span></div></div>" +
+        "<div class='subRegion_title'><div class='subRegion_name'>적정 분양가 가이드라인 & 동별 리스크</div>" +
+          "<div class='biz-card-legend'><span>" + (cc ? esc("평균 " + cc.avgTier + "급지") : ("분석 " + g.complexCount + "개 단지")) + "</span></div>" + qnaBtn("gli_fs") + "</div>" +
         "<div class='b2b-kpi-strip cols-3'>" +
           "<div><span>적정 분양 가이드라인</span><strong>@" + g.fairGuideline.toLocaleString() + "만</strong></div>" +
           "<div><span>예상 미분양 리스크</span><strong class='" + riskCls + "'>" + g.unsoldRiskProb.toFixed(1) + "%</strong></div>" +
           "<div><span>가치 대비 괴리도</span><strong class='" + gapCls + "'>" + gapSign + g.gapPct.toFixed(1) + "%</strong></div>" +
         "</div>" +
         (cc ? "<div class='b2b-addon-subbadge'><strong>급지 포지션:</strong> " + esc(cc.tierLabel) + " (상위 3급지 비중 " + cc.topTierRatio.toFixed(0) + "%)</div>" : "") +
-        "<table class='b2b-addon-table'><thead><tr><th>법정동</th><th>GLI</th><th>현재평단가</th><th>적정가이드</th><th>괴리도</th><th>리스크</th></tr></thead><tbody>" +
+        "<table class='b2b-addon-table'><thead><tr><th>법정동</th><th>입지점수</th><th>현재평단가</th><th>적정가이드</th><th>괴리도</th><th>리스크</th></tr></thead><tbody>" +
           (dongRowsHtml || "<tr><td colspan='6' style='text-align:center;color:#94A3B8;padding:12px;'>동별 상세 데이터 없음</td></tr>") +
         "</tbody></table>" +
       "</div>";
@@ -979,7 +980,7 @@
 
       html += "<div class='subRegion_info' data-card-metric='spillover_expected'>" +
         "<div class='subRegion_title'><div class='subRegion_name'>광역 공급 전이 & 경쟁 분양예정 단지</div>" +
-          "<div class='biz-card-legend'><span>반경 12km 생활권</span></div></div>" +
+          "<div class='biz-card-legend'><span>반경 12km 생활권</span></div>" + qnaBtn("spillover_expected") + "</div>" +
         "<div class='b2b-kpi-strip cols-3'>" +
           "<div><span>생활권 합산 공급</span><strong class='" + spCls + "'>" + (sp ? sp.combinedSupplyPct.toFixed(1) + "%" : "-") + "</strong></div>" +
           "<div><span>자체 대비 전이</span><strong>" + (sp ? ((sp.deltaPct >= 0 ? "+" : "") + sp.deltaPct.toFixed(1) + "%p") : "-") + "</strong></div>" +

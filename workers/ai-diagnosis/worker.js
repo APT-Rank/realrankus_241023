@@ -1307,7 +1307,7 @@ async function handleB2BFeasibilitySummary(request, env, origin) {
     body.appliedSettings ? `[적용된 상세 설정]\n${JSON.stringify(body.appliedSettings, null, 2)}` : "",
     "[세부 지표 요약]",
     JSON.stringify(body.metricsSummary, null, 2),
-    body.addonSummary ? "[월간 확장 고도화 지표 (GLI 적정 분양 가이드라인, 법정동별 미분양 리스크, 광역 생활권 공급 전이, 경쟁 분양예정 단지, 급지 구조)]\n" + JSON.stringify(body.addonSummary, null, 2) : "",
+    body.addonSummary ? "[월간 확장 고도화 지표 (입지 가치 기반 적정 분양 가이드라인, 법정동별 미분양 리스크, 광역 생활권 공급 전이, 경쟁 분양예정 단지, 급지 구조 - 주의: 'GLI'라는 약어는 절대 쓰지 말고 '입지점수' 또는 '입지 가치'로 표기하세요)]\n" + JSON.stringify(body.addonSummary, null, 2) : "",
     "",
     "위 데이터와 상세 설정(확장 고도화 지표 포함)을 바탕으로 경영진과 분양팀이 즉시 의사결정에 활용할 수 있는 간결한 한국어 JSON 요약을 작성하세요."
   ].filter(Boolean).join("\n");
@@ -1417,7 +1417,7 @@ const B2B_PDF_REPORT_SCHEMA = {
         rent_ratio: makeB2BCardDetailSchema("전세가율 추이 카드 전용 분석: 10년 평균 전세가율 대비 당월 전세가율과 실수요 지지력/갭투자 여건만 분석"),
         aptrank: makeB2BCardDetailSchema("아파트 입지평가 TOP 7 카드 전용 분석: 지역 내 핵심 단지의 주거/교통/인프라/교육 입지 경쟁력과 신축 분양 선호도만 분석"),
         kb_index: makeB2BCardDetailSchema("KB부동산 매매/전세 지수 카드 전용 분석: 매매 및 전세 가격 지수 추이와 중장기 가격 사이클 관점만 분석. 규제현황 분석 절대 금지"),
-        gli_fs: makeB2BCardDetailSchema("GLI 적정 분양 가이드라인 & 동별 리스크 카드 전용 분석: GLI 기반 적정 분양가 가이드라인, 가치 대비 괴리도, 예상 미분양 리스크 확률, 급지 포지션, 법정동별 차별화 전략만 분석"),
+        gli_fs: makeB2BCardDetailSchema("적정 분양가 가이드라인 & 동별 리스크 카드 전용 분석: 입지점수(입지 가치) 기반 적정 분양가 가이드라인, 가치 대비 괴리도, 예상 미분양 리스크 확률, 급지 포지션, 법정동별 차별화 전략만 분석. 'GLI' 약어 사용 금지"),
         spillover_expected: makeB2BCardDetailSchema("광역 공급 전이 & 경쟁 분양예정 단지 카드 전용 분석: 반경 12km 인접 시군구 합산 공급 압력, 자체 대비 전이 폭, 직접 경쟁 분양예정 단지명/세대수 기반 청약 분산 리스크만 분석")
       },
       required: ["pop", "sales_rate", "PIRBP", "deal", "enter_volume", "non_sales", "rent_ratio", "aptrank", "kb_index"]
@@ -1492,7 +1492,7 @@ async function handleB2BPdfReport(request, env, origin) {
     "   - rent_ratio: 오직 [전세가율] 데이터만 분석",
     "   - aptrank: 지역 내 핵심 아파트 입지 경쟁력(주거/교통/인프라/교육) 관점만 분석",
     "   - kb_index: 오직 KB부동산 매매/전세 지수 및 가격 흐름 관점만 분석 (규제현황 내용 절대 금지)",
-    "   - gli_fs: 오직 addonSummary.gliFs와 cityClass(적정 분양 가이드라인, 법정동별 괴리도/미분양 리스크, 급지 구조)만 분석",
+    "   - gli_fs: 오직 addonSummary.gliFs와 cityClass(적정 분양가 가이드라인, 법정동별 괴리도/미분양 리스크, 급지 구조)만 분석하며 'GLI'라는 약어는 절대 사용하지 말고 '입지점수'로 표기",
     "   - spillover_expected: 오직 addonSummary.spillover와 expectedSupply(광역 12km 생활권 합산 공급, 경쟁 분양예정 단지)만 분석",
     "",
     `[분석 대상] ${body.regionName} (기준: ${body.dataMonth || "최신"}, 모델: ${body.modelLabel || "표준 분양성 모델"})`,
