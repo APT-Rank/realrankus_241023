@@ -7930,19 +7930,20 @@
 }
 
 #baseModal .rr-visit-like-card .vl-slim-btn {
-  display: flex !important;
-  flex-direction: row !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
+  gap: 0 !important;
   height: 36px !important;
-  padding: 0 4px !important;
+  padding: 0 2px !important;
   box-sizing: border-box;
   cursor: pointer;
   white-space: nowrap;
 }
 
 #baseModal .rr-visit-like-card .complex_like_name {
+  width: 100% !important;
+  text-align: center !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   color: #334155;
@@ -7954,7 +7955,8 @@
 }
 
 #baseModal .rr-visit-like-card .complex_like_num {
-  display: inline-flex !important;
+  width: 100% !important;
+  display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 3px !important;
