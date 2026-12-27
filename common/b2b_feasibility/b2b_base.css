@@ -1724,7 +1724,59 @@ body.b2b-exporting .biz-period-bar {
     font-size: 0.72rem;
     padding: 8px 8px;
   }
-  .b2b-korea-table th:first-child,
+  /* Monthly Enriched Addon Cards (GLI FS & Spillover/Expected) */
+.b2b-addon-subbadge {
+  font-size: 0.72rem;
+  color: #334155;
+  background: #F1F5F9;
+  border-radius: 3px;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+}
+.b2b-nb-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.b2b-nb-pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #334155;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+.b2b-addon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  text-align: center;
+}
+.b2b-addon-table th {
+  background: #F1F5F9;
+  color: #475569;
+  font-weight: 700;
+  padding: 5px 3px;
+  border-bottom: 1px solid #CBD5E1;
+  white-space: nowrap;
+}
+.b2b-addon-table td {
+  padding: 5px 3px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+  white-space: nowrap;
+}
+.b2b-addon-table td.b2b-addon-dong {
+  text-align: left;
+  font-weight: 700;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2b-korea-table th:first-child,
   .b2b-korea-table td:first-child {
     position: sticky;
     left: 0;
@@ -1970,6 +2022,58 @@ body.b2b-exporting .biz-period-bar {
   .biz-ts-val { font-size: 0.72rem; }
   .biz-ts-sub { font-size: 0.6rem; }
   .b2b-tool-btn { font-size: 0.68rem; padding: 0 5px; }
+}
+
+/* Monthly Enriched Addon Cards (GLI FS & Spillover/Expected) */
+.b2b-addon-subbadge {
+  font-size: 0.72rem;
+  color: #334155;
+  background: #F1F5F9;
+  border-radius: 3px;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+}
+.b2b-nb-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.b2b-nb-pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #334155;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+.b2b-addon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  text-align: center;
+}
+.b2b-addon-table th {
+  background: #F1F5F9;
+  color: #475569;
+  font-weight: 700;
+  padding: 5px 3px;
+  border-bottom: 1px solid #CBD5E1;
+  white-space: nowrap;
+}
+.b2b-addon-table td {
+  padding: 5px 3px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+  white-space: nowrap;
+}
+.b2b-addon-table td.b2b-addon-dong {
+  text-align: left;
+  font-weight: 700;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .b2b-korea-table th:first-child,

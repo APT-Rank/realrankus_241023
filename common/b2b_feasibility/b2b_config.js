@@ -6,7 +6,9 @@
   "use strict";
 
   var B2BConfig = {
+    MANIFEST_URL: "../biz/b2b_manifest.json",
     DATA_URL: "../biz/BIZ_Valuated_202610.json",
+    ADDON_URL: "../biz/B2B_Addon_202610.json",
     CURRENT_MONTH: "202612",
     DATA_BASE_YEAR: 2026,
     UPDATE_DATE: "2026-12-02",

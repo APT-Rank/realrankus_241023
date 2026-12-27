@@ -222,7 +222,8 @@
         regPenaltyPct: ev.regPenaltyPct,
         activeRegs: ev.activeRegs,
         appliedSettings: appliedSettings,
-        metricsSummary: metricsSummary
+        metricsSummary: metricsSummary,
+        addonSummary: (appRef && appRef.addonByLink && appRef.addonByLink[ev.link]) ? appRef.addonByLink[ev.link] : null
       })
     }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);

@@ -678,7 +678,8 @@
         isCustomModel: customActive,
         forceRefresh: Boolean(forceOnDemand),
         appliedSettings: appliedSettings,
-        metricsSummary: metricsSummary
+        metricsSummary: metricsSummary,
+        addonSummary: (app.addonByLink && app.addonByLink[ev.link]) ? app.addonByLink[ev.link] : null
       })
     }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -920,6 +921,77 @@
       "</div>";
     }
 
+    // [월간 자동 고도화 1] GLI 적정 분양 가이드라인 & 법정동별 미분양 리스크
+    var addon = (app.addonByLink && app.addonByLink[ev.link]) ? app.addonByLink[ev.link] : null;
+    if (addon && addon.gliFs) {
+      var g = addon.gliFs;
+      var cc = addon.cityClass;
+      var gapSign = g.gapPct > 0 ? "+" : "";
+      var gapCls = g.gapPct > 5 ? "biz-ts-risk" : (g.gapPct < -5 ? "biz-ts-safe" : "");
+      var riskCls = g.unsoldRiskProb >= 60 ? "biz-ts-risk" : (g.unsoldRiskProb <= 35 ? "biz-ts-safe" : "");
+      var dongRowsHtml = (g.topDongs || []).map(function (d) {
+        var dGapCls = d.gapPct > 5 ? "txt-risk" : (d.gapPct < -5 ? "txt-safe" : "");
+        var dRiskCls = d.riskProb >= 60 ? "txt-risk" : (d.riskProb <= 35 ? "txt-safe" : "");
+        return "<tr>" +
+          "<td class='b2b-addon-dong'>" + esc(d.dong) + "</td>" +
+          "<td>" + d.avgGli.toFixed(1) + "</td>" +
+          "<td>@" + d.currentPy.toLocaleString() + "</td>" +
+          "<td><strong>@" + d.guidelinePy.toLocaleString() + "</strong></td>" +
+          "<td class='" + dGapCls + "'>" + (d.gapPct > 0 ? "+" : "") + d.gapPct.toFixed(1) + "%</td>" +
+          "<td class='" + dRiskCls + "'>" + d.riskProb.toFixed(0) + "%</td>" +
+        "</tr>";
+      }).join("");
+      html += "<div class='subRegion_info' data-card-metric='gli_fs'>" +
+        "<div class='subRegion_title'><div class='subRegion_name'>GLI 적정 분양 가이드라인 & 동별 리스크</div>" +
+          "<div class='biz-card-legend'><span>" + (cc ? esc("평균 " + cc.avgTier + "급지") : ("분석 " + g.complexCount + "개 단지")) + "</span></div></div>" +
+        "<div class='b2b-kpi-strip cols-3'>" +
+          "<div><span>적정 분양 가이드라인</span><strong>@" + g.fairGuideline.toLocaleString() + "만</strong></div>" +
+          "<div><span>예상 미분양 리스크</span><strong class='" + riskCls + "'>" + g.unsoldRiskProb.toFixed(1) + "%</strong></div>" +
+          "<div><span>가치 대비 괴리도</span><strong class='" + gapCls + "'>" + gapSign + g.gapPct.toFixed(1) + "%</strong></div>" +
+        "</div>" +
+        (cc ? "<div class='b2b-addon-subbadge'><strong>급지 포지션:</strong> " + esc(cc.tierLabel) + " (상위 3급지 비중 " + cc.topTierRatio.toFixed(0) + "%)</div>" : "") +
+        "<table class='b2b-addon-table'><thead><tr><th>법정동</th><th>GLI</th><th>현재평단가</th><th>적정가이드</th><th>괴리도</th><th>리스크</th></tr></thead><tbody>" +
+          (dongRowsHtml || "<tr><td colspan='6' style='text-align:center;color:#94A3B8;padding:12px;'>동별 상세 데이터 없음</td></tr>") +
+        "</tbody></table>" +
+      "</div>";
+    }
+
+    // [월간 자동 고도화 2] 광역 생활권 공급 전이 & 경쟁 분양예정 단지
+    if (addon && (addon.spillover || addon.expectedSupply)) {
+      var sp = addon.spillover;
+      var ex = addon.expectedSupply;
+      var spCls = sp && sp.combinedSupplyPct > 120 ? "biz-ts-risk" : (sp && sp.combinedSupplyPct < 80 ? "biz-ts-safe" : "");
+      var nbHtml = (sp && sp.topNeighbors && sp.topNeighbors.length)
+        ? sp.topNeighbors.map(function (n) {
+            return "<span class='b2b-nb-pill'>" + esc(n.name.replace(/^[^\s]+\s+/, "")) + " (" + n.distKm + "km / " + n.supply1y.toLocaleString() + "세대)</span>";
+          }).join("")
+        : "<span class='b2b-nb-pill'>인접 12km 내 주요 공급 없음</span>";
+      var exRowsHtml = (ex && ex.list && ex.list.length)
+        ? ex.list.slice(0, 5).map(function (c) {
+            return "<tr>" +
+              "<td class='b2b-addon-dong'>" + esc(c.name) + "</td>" +
+              "<td>" + esc(c.dong || "-") + "</td>" +
+              "<td><strong>" + (c.households ? c.households.toLocaleString() + "세대" : "-") + "</strong></td>" +
+              "<td>" + esc(c.moveIn || "예정") + "</td>" +
+            "</tr>";
+          }).join("")
+        : "<tr><td colspan='4' style='text-align:center;color:#94A3B8;padding:12px;'>등록된 경쟁 분양예정 단지 없음</td></tr>";
+
+      html += "<div class='subRegion_info' data-card-metric='spillover_expected'>" +
+        "<div class='subRegion_title'><div class='subRegion_name'>광역 공급 전이 & 경쟁 분양예정 단지</div>" +
+          "<div class='biz-card-legend'><span>반경 12km 생활권</span></div></div>" +
+        "<div class='b2b-kpi-strip cols-3'>" +
+          "<div><span>생활권 합산 공급</span><strong class='" + spCls + "'>" + (sp ? sp.combinedSupplyPct.toFixed(1) + "%" : "-") + "</strong></div>" +
+          "<div><span>자체 대비 전이</span><strong>" + (sp ? ((sp.deltaPct >= 0 ? "+" : "") + sp.deltaPct.toFixed(1) + "%p") : "-") + "</strong></div>" +
+          "<div><span>분양예정 단지</span><strong>" + (ex ? (ex.count + "개 / " + ex.totalHouseholds.toLocaleString() + "세대") : "0개") + "</strong></div>" +
+        "</div>" +
+        "<div class='b2b-nb-wrap'>" + nbHtml + "</div>" +
+        "<table class='b2b-addon-table'><thead><tr><th>분양예정 단지명</th><th>법정동</th><th>세대수</th><th>입주예정</th></tr></thead><tbody>" +
+          exRowsHtml +
+        "</tbody></table>" +
+      "</div>";
+    }
+
     html += "</div></div>"; // close #subRegion_line3 and #b2bDetailScrollArea
 
     // 하단 시계열 플로팅 바 (스크롤 영역 바깥)
@@ -1149,12 +1221,33 @@
         try { countUp(brandConfig.pageName); } catch (e) {}
       }
 
-      var dataUrl = brandConfig.dataUrl || root.B2BConfig.DATA_URL;
-      fetch(dataUrl).then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      }).then(function (json) {
+      // b2b_manifest.json 자동 포인터 로드 → 최신 월간 BIZ JSON + B2B_Addon JSON 병렬 로드
+      var manifestUrl = root.B2BConfig.MANIFEST_URL || "../biz/b2b_manifest.json";
+      fetch(manifestUrl + "?t=" + Date.now()).then(function (r) {
+        return r.ok ? r.json() : null;
+      }).catch(function () { return null; }).then(function (manifest) {
+        var bizUrl = brandConfig.dataUrl || root.B2BConfig.DATA_URL;
+        var addonUrl = root.B2BConfig.ADDON_URL;
+        if (manifest && manifest.bizJson) {
+          bizUrl = "../biz/" + manifest.bizJson;
+          if (manifest.addonJson) addonUrl = "../biz/" + manifest.addonJson;
+          if (manifest.updateDate) root.B2BConfig.UPDATE_DATE = manifest.updateDate;
+          if (manifest.dataBaseLabel) root.B2BConfig.DATA_BASE_LABEL = manifest.dataBaseLabel;
+          var updSlot = document.getElementById("update_info");
+          if (updSlot) {
+            updSlot.innerHTML = "업데이트: " + root.B2BConfig.UPDATE_DATE + " <span>(" + root.B2BConfig.DATA_BASE_LABEL + ")</span>";
+          }
+        }
+        return Promise.all([
+          fetch(bizUrl).then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); }),
+          addonUrl ? fetch(addonUrl).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; }) : Promise.resolve(null)
+        ]);
+      }).then(function (pair) {
+        var json = pair[0];
+        var addonJson = pair[1];
         app.rawData = Array.isArray(json.data) ? json.data : [];
+        app.addonByLink = (addonJson && addonJson.regions) ? addonJson.regions : {};
+        app.macroAddon = (addonJson && addonJson.meta && addonJson.meta.macro) ? addonJson.meta.macro : null;
         computeBaseline();
         recomputeAll();
         var loader = document.getElementById("b2bLoading");
