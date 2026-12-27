@@ -21,6 +21,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -137,6 +138,27 @@ def fs_patch_doc(collection, doc_id, fields_dict):
     return fs_request("PATCH", url, payload)
 
 
+def fs_get_doc(collection, doc_id):
+    url = f"{FIRESTORE_BASE}/{collection}/{urllib.parse.quote(doc_id)}"
+    doc = fs_request("GET", url)
+    return from_fs_doc(doc) if doc else {}
+
+
+def kill_process_tree(pid):
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+            )
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def fs_query_queued_jobs():
     url = f"{FIRESTORE_BASE}:runQuery"
     payload = {
@@ -213,6 +235,16 @@ def execute_job(agent_id, job):
     cwd = spec["cwd"]
     allowed_args = spec["allowed_args"]
     safe_args = [str(a) for a in raw_args if str(a) in allowed_args]
+    temp_text_file = None
+
+    if job_type == "kakao_briefing":
+        custom_text = str(job.get("customText") or "").strip()
+        if custom_text:
+            safe_job_id = "".join(ch for ch in job_id if ch.isalnum() or ch in ("_", "-"))[:32] or "job"
+            temp_text_file = os.path.join(cwd, f"_tmp_briefing_{safe_job_id}.txt")
+            with open(temp_text_file, "w", encoding="utf-8") as tf:
+                tf.write(custom_text)
+            safe_args.extend(["--text-file", temp_text_file])
 
     if not os.path.isfile(script_path):
         err = f"Script not found: {script_path}"
@@ -262,6 +294,30 @@ def execute_job(agent_id, job):
             stderr=subprocess.STDOUT,
             env=env,
         )
+        stop_flag = {"stopped": False}
+        watch_done = threading.Event()
+
+        def watch_stop_request():
+            while not watch_done.is_set() and proc.poll() is None:
+                try:
+                    latest = fs_get_doc("automation_jobs", job_id)
+                    if latest.get("stopRequested") is True or latest.get("status") == "stopped":
+                        stop_flag["stopped"] = True
+                        log(f"[STOP] Force stop requested for job={job_id} (PID {proc.pid})")
+                        lines.append(f"[STOP] 관리자 요청으로 프로세스(PID {proc.pid})를 강제 종료합니다...")
+                        if not kill_process_tree(proc.pid):
+                            try:
+                                proc.kill()
+                            except Exception:
+                                pass
+                        return
+                except Exception:
+                    pass
+                watch_done.wait(2.0)
+
+        watcher = threading.Thread(target=watch_stop_request, daemon=True)
+        watcher.start()
+
         assert proc.stdout is not None
         for raw_line in iter(proc.stdout.readline, b""):
             text = decode_line(raw_line).rstrip("\r\n")
@@ -281,6 +337,24 @@ def execute_job(agent_id, job):
                 last_hb = now_t
 
         exit_code = proc.wait()
+        watch_done.set()
+        if stop_flag["stopped"]:
+            lines.append("[STOP] 프로세스 강제 종료 완료.")
+            tail_text = "\n".join(lines)[-MAX_OUTPUT_CHARS:]
+            fs_patch_doc(
+                "automation_jobs",
+                job_id,
+                {
+                    "status": "stopped",
+                    "exitCode": exit_code,
+                    "finishedAtMs": now_ms(),
+                    "outputTail": tail_text,
+                    "errorMessage": "관리자 요청으로 강제 종료됨",
+                },
+            )
+            log(f"[DONE] job={job_id} status=stopped exitCode={exit_code}")
+            return
+
         tail_text = "\n".join(lines)[-MAX_OUTPUT_CHARS:]
         final_status = "success" if exit_code == 0 else "failed"
         err_msg = "" if exit_code == 0 else f"Process exited with code {exit_code}"
@@ -312,6 +386,11 @@ def execute_job(agent_id, job):
             },
         )
     finally:
+        if temp_text_file and os.path.isfile(temp_text_file):
+            try:
+                os.remove(temp_text_file)
+            except Exception:
+                pass
         send_heartbeat(agent_id, status="idle", current_job_id="")
 
 

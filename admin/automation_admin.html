@@ -220,6 +220,79 @@
       margin: 0;
       cursor: pointer;
     }
+    .briefing-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .briefing-mode-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .briefing-mode-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .briefing-custom-wrap {
+      display: none;
+      gap: 6px;
+    }
+    .briefing-custom-wrap.is-visible {
+      display: grid;
+    }
+    .briefing-custom-textarea {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      resize: vertical;
+      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-family: inherit;
+      line-height: 1.5;
+      background: #ffffff;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .briefing-custom-textarea:focus {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
+    .briefing-custom-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .confirm-preview-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .confirm-preview-box.is-visible { display: block; }
     .job-last-row {
       font-size: 11.5px;
       color: var(--text-muted);
@@ -250,6 +323,30 @@
     .job-run-btn:active { transform: scale(0.98); }
     .job-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .job-run-btn.secondary { background: #0f172a; }
+    .job-btn-row {
+      display: grid;
+      gap: 7px;
+    }
+    .job-stop-btn {
+      display: none;
+      width: 100%;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #fef2f2;
+      color: #dc2626;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .job-stop-btn.is-visible { display: inline-flex; }
+    .job-stop-btn:hover { background: #fee2e2; border-color: #f87171; }
+    .job-stop-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Status Badges */
     .status-badge {
@@ -266,6 +363,7 @@
     .status-badge.running { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .status-badge.success { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .status-badge.failed { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .status-badge.stopped { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
     .status-badge.idle { background: #f1f5f9; color: #64748b; }
 
     /* Cards & Log Table */
@@ -693,9 +791,14 @@
                     <span>최근 실행</span>
                     <span class="num" id="jobLast-kakao_price">기록 없음</span>
                   </div>
-                  <button type="button" class="job-run-btn" data-run-job="kakao_price">
-                    <i class="fa-solid fa-play"></i> 실거래가 카톡 배포 실행
-                  </button>
+                  <div class="job-btn-row">
+                    <button type="button" class="job-run-btn" data-run-job="kakao_price">
+                      <i class="fa-solid fa-play"></i> 실거래가 카톡 배포 실행
+                    </button>
+                    <button type="button" class="job-stop-btn" id="jobStop-kakao_price" data-stop-job-type="kakao_price">
+                      <i class="fa-solid fa-stop"></i> 강제 종료
+                    </button>
+                  </div>
                 </article>
 
                 <article class="job-card" data-job="kakao_briefing">
@@ -704,7 +807,7 @@
                       <span class="job-icon-wrap job-icon-brief"><i class="fa-solid fa-newspaper"></i></span>
                       <div>
                         <h3 class="job-title">리얼랭커스 브리핑 배포</h3>
-                        <p class="job-desc">준비된 리얼랭커스 브리핑 본문(breifing_text.csv)을 카카오톡 채팅방에 자동 배포합니다.</p>
+                        <p class="job-desc">CSV 파일(breifing_text.csv) 또는 아래 직접 입력한 본문을 카카오톡 채팅방에 자동 배포합니다.</p>
                       </div>
                     </div>
                     <span class="status-badge idle" id="jobStatus-kakao_briefing">대기</span>
@@ -713,13 +816,31 @@
                     <span>담당: <strong>매크로 PC</strong></span>
                     <span class="job-script-path" title="D:\real_estate_data\82_Macro\python_kakaoTalk_breifing.py">python_kakaoTalk_breifing.py</span>
                   </div>
+                  <div class="job-options" style="gap:8px;">
+                    <div class="briefing-mode-tabs" id="briefingModeTabs" role="group" aria-label="브리핑 본문 소스 선택">
+                      <button type="button" class="briefing-mode-btn active" data-briefing-mode="csv">CSV 파일 읽기</button>
+                      <button type="button" class="briefing-mode-btn" data-briefing-mode="custom">직접 입력</button>
+                    </div>
+                    <div class="briefing-custom-wrap" id="briefingCustomWrap">
+                      <textarea id="briefingCustomText" class="briefing-custom-textarea" rows="5" placeholder="카카오톡 채팅방에 배포할 리얼랭커스 브리핑 본문을 입력하세요. (하단 앱 다운로드 및 안내 문구는 자동 추가됩니다)"></textarea>
+                      <div class="briefing-custom-meta">
+                        <span>하단 앱 다운로드/안내 문구 자동 포함</span>
+                        <span class="num" id="briefingCharCount">0자</span>
+                      </div>
+                    </div>
+                  </div>
                   <div class="job-last-row">
                     <span>최근 실행</span>
                     <span class="num" id="jobLast-kakao_briefing">기록 없음</span>
                   </div>
-                  <button type="button" class="job-run-btn secondary" data-run-job="kakao_briefing">
-                    <i class="fa-solid fa-play"></i> 브리핑 카톡 배포 실행
-                  </button>
+                  <div class="job-btn-row">
+                    <button type="button" class="job-run-btn secondary" data-run-job="kakao_briefing">
+                      <i class="fa-solid fa-play"></i> 브리핑 카톡 배포 실행
+                    </button>
+                    <button type="button" class="job-stop-btn" id="jobStop-kakao_briefing" data-stop-job-type="kakao_briefing">
+                      <i class="fa-solid fa-stop"></i> 강제 종료
+                    </button>
+                  </div>
                 </article>
 
                 <article class="job-card" data-job="real_price_collect">
@@ -741,9 +862,14 @@
                     <span>최근 실행</span>
                     <span class="num" id="jobLast-real_price_collect">기록 없음</span>
                   </div>
-                  <button type="button" class="job-run-btn" data-run-job="real_price_collect">
-                    <i class="fa-solid fa-play"></i> 실거래가 수집 실행
-                  </button>
+                  <div class="job-btn-row">
+                    <button type="button" class="job-run-btn" data-run-job="real_price_collect">
+                      <i class="fa-solid fa-play"></i> 실거래가 수집 실행
+                    </button>
+                    <button type="button" class="job-stop-btn" id="jobStop-real_price_collect" data-stop-job-type="real_price_collect">
+                      <i class="fa-solid fa-stop"></i> 강제 종료
+                    </button>
+                  </div>
                 </article>
               </section>
 
@@ -832,6 +958,7 @@
           <span class="confirm-key">실행 옵션</span>
           <span class="confirm-val" id="confirmJobOption">-</span>
         </div>
+        <div class="confirm-preview-box" id="confirmPreviewBox"></div>
         <div class="confirm-warn" id="confirmOfflineWarn"></div>
       </div>
       <div class="auto-modal-foot">
@@ -904,6 +1031,7 @@
       var latestJobs = [];
       var currentUserEmail = '';
       var pendingRun = null;
+      var briefingSourceMode = 'csv';
       var unsubAgents = null;
       var unsubJobs = null;
 
@@ -1009,11 +1137,48 @@
           queued: { cls: 'queued', label: '대기중' },
           running: { cls: 'running', label: '실행중' },
           success: { cls: 'success', label: '완료' },
-          failed: { cls: 'failed', label: '실패' }
+          failed: { cls: 'failed', label: '실패' },
+          stopped: { cls: 'stopped', label: '강제종료' }
         };
         var item = map[status] || { cls: 'idle', label: status || '대기' };
         var spin = status === 'running' ? '<i class="fa-solid fa-spinner fa-spin"></i>' : '';
         return '<span class="status-badge ' + item.cls + '">' + spin + item.label + '</span>';
+      }
+
+      function requestForceStop(job) {
+        if (!job || !job.id) return;
+        var def = JOB_DEFS[job.jobType] || { title: job.jobType || '작업' };
+        var isQueued = job.status === 'queued';
+        var alreadyRequested = Boolean(job.stopRequested);
+        var msg = isQueued
+          ? '"' + def.title + '" 대기 중인 요청을 취소하시겠습니까?'
+          : (alreadyRequested
+              ? '이미 강제 종료 요청이 전송되었습니다. 에이전트가 응답하지 않는 경우 상태를 즉시 강제 종료로 전환할까요?'
+              : '"' + def.title + '" 실행 중인 프로세스를 강제 종료하시겠습니까?');
+        if (!confirm(msg)) return;
+
+        var db = firebase.firestore();
+        var ref = db.collection('automation_jobs').doc(job.id);
+        var patch = (isQueued || alreadyRequested)
+          ? {
+              status: 'stopped',
+              stopRequested: true,
+              finishedAtMs: Date.now(),
+              errorMessage: isQueued ? '관리자 요청으로 대기 취소됨' : '관리자 강제 상태 종료'
+            }
+          : {
+              stopRequested: true,
+              stopRequestedBy: currentUserEmail || 'admin',
+              stopRequestedAtMs: Date.now()
+            };
+
+        ref.set(patch, { merge: true })
+          .then(function () {
+            showToast(isQueued ? '대기 요청을 취소했습니다.' : (alreadyRequested ? '강제 종료 상태로 전환했습니다.' : '강제 종료 요청을 전송했습니다. (2초 내 프로세스 종료)'));
+          })
+          .catch(function (err) {
+            alert('강제 종료 요청 실패: ' + (err && err.message ? err.message : err));
+          });
       }
 
       function renderJobsUI() {
@@ -1024,25 +1189,35 @@
         var finishedCount = 0;
         latestJobs.forEach(function (j) {
           if (!latestByType[j.jobType]) latestByType[j.jobType] = j;
-          if (j.status === 'success' || j.status === 'failed') finishedCount++;
+          if (j.status === 'success' || j.status === 'failed' || j.status === 'stopped') finishedCount++;
         });
 
         Object.keys(JOB_DEFS).forEach(function (jobType) {
           var stEl = document.getElementById('jobStatus-' + jobType);
           var lastEl = document.getElementById('jobLast-' + jobType);
           var btn = document.querySelector('[data-run-job="' + jobType + '"]');
+          var stopBtn = document.getElementById('jobStop-' + jobType);
           var j = latestByType[jobType];
           if (!j) {
             if (stEl) { stEl.className = 'status-badge idle'; stEl.textContent = '대기'; }
             if (lastEl) lastEl.textContent = '기록 없음';
             if (btn) btn.disabled = false;
+            if (stopBtn) { stopBtn.classList.remove('is-visible'); stopBtn.removeAttribute('data-stop-id'); }
             return;
           }
           if (stEl) stEl.outerHTML = statusBadgeHtml(j.status).replace('<span ', '<span id="jobStatus-' + jobType + '" ');
           var reqMs = toMillis(j.createdAtMs || j.createdAt);
           var dur = formatDuration(toMillis(j.startedAtMs || j.startedAt), toMillis(j.finishedAtMs || j.finishedAt));
           if (lastEl) lastEl.textContent = formatTime(reqMs) + (dur !== '-' ? ' (' + dur + ')' : '');
-          if (btn) btn.disabled = (j.status === 'queued' || j.status === 'running');
+          var isActive = (j.status === 'queued' || j.status === 'running');
+          if (btn) btn.disabled = isActive;
+          if (stopBtn) {
+            stopBtn.classList.toggle('is-visible', isActive);
+            stopBtn.setAttribute('data-stop-id', j.id);
+            stopBtn.innerHTML = j.stopRequested
+              ? '<i class="fa-solid fa-stop"></i> 종료 요청됨 (다시 눌러 강제 해제)'
+              : '<i class="fa-solid fa-stop"></i> 강제 종료';
+          }
         });
 
         // Update live log box with newest job
@@ -1075,6 +1250,10 @@
           var reqMs = toMillis(j.createdAtMs || j.createdAt);
           var dur = formatDuration(toMillis(j.startedAtMs || j.startedAt), toMillis(j.finishedAtMs || j.finishedAt));
           var agentShort = j.targetAgent === 'pc_price' ? '실거래가 PC' : '매크로 PC';
+          var isActive = (j.status === 'queued' || j.status === 'running');
+          var stopIconHtml = isActive
+            ? '<button type="button" class="auto-icon-btn danger" data-stop-job="' + escapeHtml(j.id) + '" aria-label="강제 종료" title="강제 종료"><i class="fa-solid fa-stop"></i></button>'
+            : '';
           return '<tr class="auto-log-row">' +
             '<td data-label="일시" class="num" style="white-space:nowrap;">' + escapeHtml(formatTime(reqMs)) + '</td>' +
             '<td data-label="작업" style="font-weight:700;">' + escapeHtml(def.title) + '</td>' +
@@ -1084,6 +1263,7 @@
             '<td data-label="요청자" style="color:#64748b;">' + escapeHtml(j.requestedBy || '-') + '</td>' +
             '<td class="auto-log-action-cell" style="text-align:center;">' +
               '<div class="auto-action-btns">' +
+                stopIconHtml +
                 '<button type="button" class="auto-icon-btn" data-view-log="' + escapeHtml(j.id) + '" aria-label="로그 보기" title="로그 보기"><i class="fa-solid fa-terminal"></i></button>' +
                 '<button type="button" class="auto-icon-btn danger" data-del-job="' + escapeHtml(j.id) + '" aria-label="이력 삭제" title="이력 삭제"><i class="fa-solid fa-trash-can"></i></button>' +
               '</div>' +
@@ -1182,6 +1362,26 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
+      // Briefing source mode toggle (CSV vs Custom input)
+      document.querySelectorAll('#briefingModeTabs .briefing-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          briefingSourceMode = btn.getAttribute('data-briefing-mode') || 'csv';
+          document.querySelectorAll('#briefingModeTabs .briefing-mode-btn').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          var wrap = document.getElementById('briefingCustomWrap');
+          if (wrap) wrap.classList.toggle('is-visible', briefingSourceMode === 'custom');
+        });
+      });
+
+      var briefingCustomTextEl = document.getElementById('briefingCustomText');
+      if (briefingCustomTextEl) {
+        briefingCustomTextEl.addEventListener('input', function () {
+          var cnt = document.getElementById('briefingCharCount');
+          if (cnt) cnt.textContent = briefingCustomTextEl.value.length.toLocaleString() + '자';
+        });
+      }
+
       // Confirm modal
       function closeRunModal() {
         pendingRun = null;
@@ -1193,6 +1393,7 @@
         if (!def) return;
         var args = [];
         var optLabels = [];
+        var customText = '';
         if (jobType === 'kakao_price') {
           if (document.getElementById('optPriceHoliday').checked) {
             args.push('--holiday');
@@ -1202,8 +1403,21 @@
             args.push('--no-send');
             optLabels.push('텍스트만 생성 (전송 안 함)');
           }
+        } else if (jobType === 'kakao_briefing') {
+          if (briefingSourceMode === 'custom') {
+            var ta = document.getElementById('briefingCustomText');
+            customText = ta ? ta.value.trim() : '';
+            if (!customText) {
+              alert('직접 입력 모드입니다. 배포할 브리핑 본문을 입력해 주세요.');
+              if (ta) ta.focus();
+              return;
+            }
+            optLabels.push('직접 입력 본문 배포 (' + customText.length.toLocaleString() + '자)');
+          } else {
+            optLabels.push('CSV 파일 읽기 (breifing_text.csv)');
+          }
         }
-        pendingRun = { jobType: jobType, args: args };
+        pendingRun = { jobType: jobType, args: args, customText: customText };
         document.getElementById('confirmJobTitle').textContent = def.title;
         document.getElementById('confirmJobAgent').textContent = def.agentLabel;
         document.getElementById('confirmJobScript').textContent = def.scriptPath;
@@ -1214,6 +1428,17 @@
           document.getElementById('confirmJobOption').textContent = optLabels.join(', ');
         } else {
           optRow.style.display = 'none';
+        }
+
+        var previewBox = document.getElementById('confirmPreviewBox');
+        if (previewBox) {
+          if (customText) {
+            previewBox.textContent = customText;
+            previewBox.classList.add('is-visible');
+          } else {
+            previewBox.textContent = '';
+            previewBox.classList.remove('is-visible');
+          }
         }
 
         var warnEl = document.getElementById('confirmOfflineWarn');
@@ -1251,6 +1476,7 @@
           jobTitle: def.title,
           targetAgent: def.targetAgent,
           args: req.args,
+          customText: req.customText || '',
           status: 'queued',
           requestedBy: currentUserEmail || 'admin',
           createdAtMs: nowMs,
@@ -1282,7 +1508,22 @@
         if (e.target === this) closeLogModal();
       });
 
+      document.querySelectorAll('[data-stop-job-type]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-stop-id');
+          var found = latestJobs.find(function (x) { return x.id === id; });
+          if (found) requestForceStop(found);
+        });
+      });
+
       document.getElementById('autoLogBody').addEventListener('click', function (e) {
+        var stopBtn = e.target.closest('[data-stop-job]');
+        if (stopBtn) {
+          var stopId = stopBtn.getAttribute('data-stop-job');
+          var targetJob = latestJobs.find(function (x) { return x.id === stopId; });
+          if (targetJob) requestForceStop(targetJob);
+          return;
+        }
         var viewBtn = e.target.closest('[data-view-log]');
         if (viewBtn) {
           var id = viewBtn.getAttribute('data-view-log');
@@ -1309,7 +1550,7 @@
       document.getElementById('btnClearFinishedLogs').addEventListener('click', function () {
         if (!confirm('완료 또는 실패 상태의 실행 이력을 모두 삭제하시겠습니까?')) return;
         var db = firebase.firestore();
-        var targets = latestJobs.filter(function (j) { return j.status === 'success' || j.status === 'failed'; });
+        var targets = latestJobs.filter(function (j) { return j.status === 'success' || j.status === 'failed' || j.status === 'stopped'; });
         if (targets.length === 0) return;
         var batch = db.batch();
         targets.forEach(function (j) {
