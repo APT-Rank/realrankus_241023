@@ -21,6 +21,8 @@
     var sharedRadar = window.__SHARED_RADAR__ || null;
     var sharedBiz = window.__SHARED_BIZ__ || null;
     var sharedCc = window.__SHARED_CITYCLASS__ || null;
+    var pathLower = (location.pathname || "").toLowerCase();
+    var isB2BAppPage = (pathLower.indexOf("/doosanenc.marketing") > -1 || pathLower.indexOf("/ktestate") > -1);
 
     if (params.get("share") === "1" || (sharedRp && Array.isArray(sharedRp.codes) && sharedRp.codes.length > 0)) {
       isSharedEntry = true;
@@ -79,6 +81,13 @@
       backHomeUrl = (cReg && cReg !== "Korea")
         ? (siteOrigin + "/?reg=" + encodeURIComponent(cReg) + (cSub ? "&sub=" + encodeURIComponent(cSub) : ""))
         : (siteOrigin + "/");
+    } else if (isB2BAppPage) {
+      // 두산건설 / KT estate 전용 페이지는 모바일 외부·인앱 브라우저 진입 시 리얼랭커스 앱이 설치되어 있으면 앱으로 오픈
+      isSharedEntry = true;
+      var b2bHref = window.location.href;
+      var b2bWebUrl = b2bHref + (b2bHref.indexOf("?") > -1 ? "&" : "?") + "web=1";
+      query = "?url=" + encodeURIComponent(b2bWebUrl);
+      backHomeUrl = "";
     }
 
     if (!isSharedEntry) return;
@@ -126,8 +135,11 @@
       });
     }
 
-    // 3) 모바일 외부 브라우저/인앱 -> 설치된 리얼랭커스 앱 자동 딥링크 실행 (?web=1 또는 이미 앱 내부면 건너뜀)
-    if (params.get("web") === "1") return;
+    // 3) 모바일 외부 브라우저/인앱 -> 설치된 리얼랭커스 앱 자동 딥링크 실행 (?web=1, PWA 독립 실행, 또는 이미 앱 내부면 건너뜀)
+    var isStandalonePwa = (params.get("pwa") === "1") ||
+      (window.navigator && window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    if (params.get("web") === "1" || isStandalonePwa) return;
 
     var ua = (navigator.userAgent || "").toLowerCase();
     var isIOS = /iphone|ipad|ipod/i.test(ua);

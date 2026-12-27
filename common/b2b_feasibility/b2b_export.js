@@ -47,6 +47,77 @@
     return "부동산시장현황분석_" + fallback + "_" + stamp + "." + ext;
   }
 
+  function saveImageWithBridge(base64Data, fileName) {
+    var handled = false;
+    try {
+      if (window.Android && typeof window.Android.downloadImage === "function") {
+        window.Android.downloadImage(base64Data, fileName);
+        handled = true;
+      } else if (window.parent && window.parent !== window && window.parent.Android && typeof window.parent.Android.downloadImage === "function") {
+        window.parent.Android.downloadImage(base64Data, fileName);
+        handled = true;
+      } else if (window.webkit && window.webkit.messageHandlers) {
+        var iosImg = window.webkit.messageHandlers.downloadImage || window.webkit.messageHandlers.saveImage;
+        if (iosImg && typeof iosImg.postMessage === "function") {
+          iosImg.postMessage({ base64Data: base64Data, dataUrl: base64Data, data: base64Data, fileName: fileName, filename: fileName });
+          handled = true;
+        } else if (window.webkit.messageHandlers.Android && typeof window.webkit.messageHandlers.Android.postMessage === "function") {
+          window.webkit.messageHandlers.Android.postMessage({ action: "downloadImage", base64Data: base64Data, dataUrl: base64Data, fileName: fileName, filename: fileName });
+          handled = true;
+        }
+      }
+    } catch (bridgeErr) {
+      console.warn("[B2BExport] 네이티브 이미지 브릿지 호출 오류:", bridgeErr);
+    }
+
+    if (!handled) {
+      var link = document.createElement("a");
+      link.download = fileName;
+      link.href = base64Data;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    return handled;
+  }
+
+  function savePdfWithBridge(pdf, fileName) {
+    var savedViaBridge = false;
+    try {
+      var pdfDataUri = pdf.output("datauristring");
+      if (window.Android && typeof window.Android.downloadPdf === "function") {
+        window.Android.downloadPdf(pdfDataUri, fileName);
+        savedViaBridge = true;
+      } else if (window.parent && window.parent !== window && window.parent.Android && typeof window.parent.Android.downloadPdf === "function") {
+        window.parent.Android.downloadPdf(pdfDataUri, fileName);
+        savedViaBridge = true;
+      } else if (window.webkit && window.webkit.messageHandlers) {
+        if (window.webkit.messageHandlers.Android && typeof window.webkit.messageHandlers.Android.postMessage === "function") {
+          window.webkit.messageHandlers.Android.postMessage({
+            action: "downloadPdf",
+            base64Data: pdfDataUri,
+            filename: fileName
+          });
+          savedViaBridge = true;
+        } else if (window.webkit.messageHandlers.downloadPdf && typeof window.webkit.messageHandlers.downloadPdf.postMessage === "function") {
+          window.webkit.messageHandlers.downloadPdf.postMessage({
+            base64Data: pdfDataUri,
+            fileName: fileName,
+            filename: fileName
+          });
+          savedViaBridge = true;
+        }
+      }
+    } catch (bridgeErr) {
+      console.warn("[B2BExport] 네이티브 PDF 브릿지 호출 오류:", bridgeErr);
+    }
+
+    if (!savedViaBridge) {
+      pdf.save(fileName);
+    }
+    return savedViaBridge;
+  }
+
   function burnWatermarkToCanvas(canvas, userEmail, footerLeftText) {
     var ctx = canvas.getContext("2d");
     var w = canvas.width;
@@ -877,10 +948,8 @@
 
       burnWatermarkToCanvas(a4, userEmail, regionLabel.replace(/_/g, " ") + " / A4 스냅샷");
 
-      var link = document.createElement("a");
-      link.download = buildExportFileName(appRef, "png");
-      link.href = a4.toDataURL("image/png");
-      link.click();
+      var snapFileName = buildExportFileName(appRef, "png");
+      saveImageWithBridge(a4.toDataURL("image/png"), snapFileName);
       hideExportProgress();
       if (root.B2BProtect) root.B2BProtect.showToast("A4 가로 1페이지 스냅샷(PNG)이 저장되었습니다.");
     }).catch(function (err) {
@@ -1330,7 +1399,7 @@
       }
 
       updateExportProgress("PDF 파일 저장 완료", 100);
-      pdf.save(buildExportFileName(appRef, "pdf"));
+      savePdfWithBridge(pdf, buildExportFileName(appRef, "pdf"));
       setTimeout(function () {
         hideExportProgress();
         if (root.B2BProtect) root.B2BProtect.showToast("A4 PDF 리포트(" + totalPages + "페이지)가 저장되었습니다.");
