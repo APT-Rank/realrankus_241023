@@ -434,7 +434,7 @@
     var d = st.display;
     var periods = [
       { v: 12, t: "1년" }, { v: 36, t: "3년" }, { v: 60, t: "5년" },
-      { v: 84, t: "7년" }, { v: 120, t: "10년" }, { v: 0, t: "전체(최대)" }
+      { v: 84, t: "7년" }, { v: 120, t: "10년" }, { v: 0, t: "전체" }
     ];
     var periodBtns = periods.map(function (p) {
       var act = (!d.customStartYm && !d.customEndYm && d.periodMonths === p.v) ? " active" : "";

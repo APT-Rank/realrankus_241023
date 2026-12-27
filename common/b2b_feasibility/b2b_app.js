@@ -156,9 +156,31 @@
     var exists = items.some(function (it) { return it[1] === targetSub; });
     app.selectedSubRegion = exists ? targetSub : (items[0] ? items[0][1] : "1000000000_Korea");
     gunguEl.value = app.selectedSubRegion;
+    syncBackButton();
+  }
 
+  function syncBackButton() {
     var backBtn = document.querySelector(".go_Korea");
-    if (backBtn) backBtn.style.visibility = (app.selectedRegion === "Korea" && !app.screenerMode) ? "hidden" : "visible";
+    if (!backBtn) return;
+    var sub = app.selectedSubRegion || "";
+    var isSubGu = /^41(28[157]|13[135]|11[1357]|27[13]|17[13]|46[135]|19[246]|59[1357])00000_/.test(sub);
+    var show = (app.selectedRegion !== "Korea") || isSubGu || Boolean(app.screenerMode);
+    backBtn.style.visibility = show ? "visible" : "hidden";
+    backBtn.style.display = show ? "flex" : "none";
+    backBtn.style.pointerEvents = show ? "auto" : "none";
+    backBtn.title = isSubGu ? "상위 시(경기도 지도)로 이동" : "전국 지도로 이동";
+  }
+
+  function scrollPageToTop(smooth) {
+    if (window.innerWidth <= 767) {
+      var beh = smooth ? "smooth" : "auto";
+      try { window.scrollTo({ top: 0, behavior: beh }); } catch (e) { window.scrollTo(0, 0); }
+      try { document.documentElement.scrollTo({ top: 0, behavior: beh }); } catch (e) { document.documentElement.scrollTop = 0; }
+      try { document.body.scrollTo({ top: 0, behavior: beh }); } catch (e) { document.body.scrollTop = 0; }
+    } else {
+      var sc = document.getElementById("b2bDetailScrollArea");
+      if (sc) sc.scrollTop = 0;
+    }
   }
 
   function changeRegion(target) {
@@ -178,6 +200,7 @@
     }
     app.revision++;
     renderAll();
+    scrollPageToTop();
   }
 
   function goBackRegion() {
@@ -240,7 +263,39 @@
     if (typeof bizNormalizeMapSvg === "function") bizNormalizeMapSvg(svgWrap);
     if (typeof bizSyncPaletteUI === "function") bizSyncPaletteUI();
 
-    $("#svg_map .TEXT").css({ fill: "#94A3B8", "font-size": reg === "Sejong" ? "1.4em" : (reg === "Jejudo" ? "1.2em" : "0.85em") });
+    // 모바일: 지도 실제 viewBox 비율에 따라 지역별로 다른 높이 자동 적용 (BIZ 모바일 기준)
+    var syncMobileMapSize = function (attempt) {
+      var sEl = svgWrap.querySelector("svg");
+      if (!sEl) return;
+      if (window.innerWidth <= 767) {
+        var vb = sEl.getAttribute("viewBox");
+        var parts = vb ? vb.trim().split(/[\s,]+/).map(Number) : [];
+        if (parts.length === 4 && parts[2] > 10 && parts[3] > 10) {
+          sEl.removeAttribute("width");
+          sEl.removeAttribute("height");
+          sEl.style.width = "100%";
+          sEl.style.height = "auto";
+          sEl.style.aspectRatio = parts[2] + " / " + parts[3];
+          svgWrap.style.height = "auto";
+          return;
+        }
+        if ((attempt || 0) < 10) {
+          setTimeout(function () { syncMobileMapSize((attempt || 0) + 1); }, 60);
+        }
+      } else {
+        sEl.style.aspectRatio = "";
+        sEl.style.height = "";
+        svgWrap.style.height = "";
+      }
+    };
+    syncMobileMapSize(0);
+
+    var textSizeMap = {
+      Korea: "0.9em", Seoul: "0.8em", Incheon: "0.8em", Gyeonggi: "0.8em",
+      Busan: "0.8em", Daegu: "1em", Gwangju: "1em", Daejeon: "1.2em",
+      Ulsan: "1.2em", Sejong: "1.5em", Jejudo: "1.25em"
+    };
+    $("#svg_map .TEXT").css({ fill: "#94A3B8", "font-size": textSizeMap[reg] || "0.9em" });
 
     var hmMetric = app.state.display.heatmapMetric;
     var th = app.state.thresholds;
@@ -301,12 +356,14 @@
       }
     }
 
-    // 히트맵 모드 배지 업데이트 (종합 모드일 때는 시나리오 프리셋/커스텀 명칭 반영)
+    // 히트맵 모드 배지 업데이트 (종합 모드일 때는 시나리오 프리셋/커스텀 명칭 반영, 모바일 지도 접기 시 '평가 기준' 표기)
     var hmBadge = document.getElementById("b2bMapMetricBadge");
     if (hmBadge) {
       var modelLabel = getActiveModelInfo().label;
       var hmNames = { total: modelLabel, pop: "인구", years: "주택노후도", sales_rate: "매매 모멘텀", rent_rate: "전세 모멘텀", deal: "거래량", enter_volume: "공급물량", non_sales: "미분양 안전", PIRBP: "PIR/K-HAI", py_price: "평단가 경쟁력" };
-      hmBadge.textContent = "지도 기준: " + (hmNames[hmMetric] || modelLabel) + (filterOn ? " / 필터 적용중" : "");
+      var mapAreaEl = document.getElementById("map_area");
+      var prefix = (mapAreaEl && mapAreaEl.classList.contains("m-collapsed")) ? "평가 기준: " : "지도 기준: ";
+      hmBadge.textContent = prefix + (hmNames[hmMetric] || modelLabel) + (filterOn ? " / 필터 적용중" : "");
     }
   }
 
@@ -467,8 +524,8 @@
 
     document.getElementById("dataList").innerHTML =
       headerTitle +
-      "<div class='b2b-table-wrap'><table class='b2b-korea-table'><thead><tr>" + thHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>" +
       mSortHtml +
+      "<div class='b2b-table-wrap'><table class='b2b-korea-table'><thead><tr>" + thHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>" +
       "<div class='b2b-mobile-card-list'>" + mobileCards + "</div>";
     var mBar = document.getElementById("b2bMiniSummaryBar");
     if (mBar) { mBar.classList.remove("is-visible"); mBar.innerHTML = ""; }
@@ -963,14 +1020,14 @@
   function syncScreenerButton() {
     var btn = document.getElementById("b2bScreenerToggleBtn");
     if (!btn) return;
-    var isOn = Boolean(app.screenerMode);
-    btn.classList.toggle("outline", !isOn);
-    btn.classList.toggle("screener-on", isOn);
-    btn.innerHTML = "<i class='fa-solid fa-magnifying-glass-chart'></i> 분양 유망 후보지 보기 <span class='b2b-onoff-pill " + (isOn ? "on" : "off") + "'>" + (isOn ? "ON" : "OFF") + "</span>";
+    btn.classList.add("outline");
+    btn.classList.remove("screener-on");
+    btn.innerHTML = "<i class='fa-solid fa-magnifying-glass-chart'></i> 분양 유망 후보지";
   }
 
   function renderAll() {
     syncScreenerButton();
+    syncBackButton();
     renderActiveChips();
     renderMap();
     var contentBox = document.getElementById("contentBox");
@@ -1062,10 +1119,20 @@
       populateGunguSelect(app.selectedSubRegion);
       loadInterestRates();
 
-      // 모바일 스크롤 시 1줄 총평 미니 바 토글 (biz/index_m.html 기준)
+      // 모바일 스크롤 시 1줄 총평 미니 바 + 맨 위로 플로팅 버튼 토글
       if (!root.__b2bMiniScrollBound) {
         root.__b2bMiniScrollBound = true;
-        window.addEventListener("scroll", function () {
+        var handleMobileScroll = function () {
+          var scrollY = Math.max(
+            window.pageYOffset || 0,
+            document.documentElement ? (document.documentElement.scrollTop || 0) : 0,
+            document.body ? (document.body.scrollTop || 0) : 0
+          );
+          var topBtn = document.getElementById("b2bScrollTopBtn");
+          if (topBtn) {
+            if (scrollY > 150) topBtn.classList.add("is-visible");
+            else topBtn.classList.remove("is-visible");
+          }
           var bar = document.getElementById("b2bMiniSummaryBar");
           if (!bar || !bar.innerHTML) return;
           var sumEl = document.getElementById("b2bAiSummarySlot");
@@ -1073,7 +1140,9 @@
           var rect = sumEl.getBoundingClientRect();
           if (rect.bottom < 140) bar.classList.add("is-visible");
           else bar.classList.remove("is-visible");
-        }, { passive: true });
+        };
+        window.addEventListener("scroll", handleMobileScroll, { passive: true });
+        document.addEventListener("scroll", handleMobileScroll, { passive: true, capture: true });
       }
 
       if (typeof countUp === "function" && brandConfig.pageName) {
@@ -1130,6 +1199,7 @@
     populateGunguSelect();
     app.revision++;
     renderAll();
+    scrollPageToTop();
   };
 
   app.gunguChange = function () {
@@ -1138,6 +1208,7 @@
     app.selectedSubRegion = document.getElementById("gungu").value;
     app.revision++;
     renderAll();
+    scrollPageToTop();
   };
 
   app.changeRegion = changeRegion;
@@ -1159,13 +1230,150 @@
     else { app.koreaSort.key = key; app.koreaSort.dir = "desc"; }
     renderKoreaOrScreenerView();
   };
+  app.screenerSort = { key: "score", dir: "desc" };
+  app.sortScreenerModal = function (key) {
+    if (app.screenerSort.key === key) app.screenerSort.dir = app.screenerSort.dir === "desc" ? "asc" : "desc";
+    else { app.screenerSort.key = key; app.screenerSort.dir = "desc"; }
+    app.openScreenerModal(true);
+  };
+  app.selectFromScreenerModal = function (link) {
+    var modalEl = document.getElementById("b2bDetailModal");
+    if (modalEl && typeof bootstrap !== "undefined") {
+      var inst = bootstrap.Modal.getInstance(modalEl);
+      if (inst) inst.hide();
+    }
+    changeRegion(link);
+  };
+  app.openScreenerModal = function (keepOpen) {
+    var modalEl = document.getElementById("b2bDetailModal");
+    var titleEl = document.getElementById("b2bModalTitle");
+    var bodyEl = document.getElementById("b2bModalBody");
+    if (!modalEl || !titleEl || !bodyEl) return;
+
+    var dlg = modalEl.querySelector(".modal-dialog");
+    if (dlg) {
+      dlg.classList.remove("modal-lg");
+      dlg.classList.add("modal-xl");
+    }
+    if (!modalEl.__b2bScreenerResetBound) {
+      modalEl.__b2bScreenerResetBound = true;
+      modalEl.addEventListener("hidden.bs.modal", function () {
+        var d = modalEl.querySelector(".modal-dialog");
+        if (d) { d.classList.remove("modal-xl"); d.classList.add("modal-lg"); }
+      });
+    }
+
+    var rows = app.evaluatedList.filter(function (ev) {
+      return !ev.isSidoSummary && ev.hasBaseData && (!app.state.filters.enabled || root.B2BEngine.passesFilter(ev, app.state.filters));
+    });
+
+    var th = app.state.thresholds;
+    var flt = app.state.filters;
+    var popLabelMap = { "1y": "인구1년", "3y": "인구3년", "5y": "인구5년" };
+    var pyLabelMap = { avg: "평균평단가", py20: "20평단가", py30: "30평단가", py40: "40평단가" };
+    var priceLabelMap = { "3m": "매매3M", "6m": "매매6M", "1y": "매매1Y" };
+    var horizonLabelMap = { "1y": "당해", "2y": "2년", "3y": "3년" };
+    var pyKey = flt.pyPriceType || "avg";
+
+    var sortKey = app.screenerSort.key;
+    var dirMul = app.screenerSort.dir === "asc" ? 1 : -1;
+    var getVal = function (e, k) {
+      if (k === "score") return e.totalScore;
+      if (k === "pop") return e.metrics.pop.rawValue;
+      if (k === "poprate") return e.metrics.pop.rateSelected;
+      if (k === "years") return e.metrics.years.rawValue;
+      if (k === "py") return e.pyPrices[pyKey] || 0;
+      if (k === "sales") return e.metrics.sales_rate.ratePeriod;
+      if (k === "deal") return e.metrics.deal.ratioPct;
+      if (k === "supply") return e.metrics.enter_volume.supplyPct;
+      if (k === "nonsales") return e.metrics.non_sales.current;
+      if (k === "pir") return e.metrics.PIRBP.pirCurrent;
+      return e.totalScore;
+    };
+    rows.sort(function (a, b) { return (getVal(a, sortKey) - getVal(b, sortKey)) * dirMul; });
+
+    var cols = [
+      { k: "name", t: "지역명" },
+      { k: "score", t: "분양성 총점" },
+      { k: "pop", t: "총인구" },
+      { k: "poprate", t: popLabelMap[th.popRatePeriod] || "인구3년" },
+      { k: "years", t: "노후연차" },
+      { k: "py", t: pyLabelMap[pyKey] || "평균평단가" },
+      { k: "sales", t: priceLabelMap[th.pricePeriod] || "매매3M" },
+      { k: "deal", t: "거래량비" },
+      { k: "supply", t: "공급(" + (horizonLabelMap[th.supplyHorizon] || "당해") + "/" + th.supplyProperRate + "%)" },
+      { k: "nonsales", t: "미분양" },
+      { k: "pir", t: "PIR/K-HAI" }
+    ];
+
+    var sortPills = [
+      { key: "score", label: "총점순" },
+      { key: "pop", label: "인구순" },
+      { key: "years", label: "노후도순" },
+      { key: "py", label: "평단가순" },
+      { key: "supply", label: "공급순" },
+      { key: "nonsales", label: "미분양순" },
+      { key: "pir", label: "PIR순" }
+    ].map(function (s) {
+      var active = sortKey === s.key;
+      var dirTxt = active ? (app.screenerSort.dir === "desc" ? " ↓" : " ↑") : "";
+      return "<button type='button' class='b2b-m-sort-pill" + (active ? " active" : "") + "' onclick=\"B2BApp.sortScreenerModal('" + s.key + "')\">" + s.label + dirTxt + "</button>";
+    }).join("");
+
+    var thHtml = cols.map(function (c) {
+      var cls = c.k === "name" ? "" : "b2b-th-sort" + (sortKey === c.k ? (" sort-" + app.screenerSort.dir) : "");
+      var click = c.k === "name" ? "" : " onclick=\"B2BApp.sortScreenerModal('" + c.k + "')\"";
+      return "<th class='" + cls + "'" + click + ">" + c.t + "</th>";
+    }).join("");
+
+    var bodyHtml = rows.length ? rows.map(function (ev) {
+      var m = ev.metrics;
+      var dot = "<span class='b2b-dot-inline' style='background:" + gradeColor(ev.grade) + "'></span>";
+      var popRateVal = m.pop.rateSelected;
+      var popRateStr = (popRateVal >= 0 ? "<span class='txt-up'>+" : "<span class='txt-down'>") + popRateVal.toFixed(1) + "%</span>";
+      var salesStr = (m.sales_rate.ratePeriod >= 0 ? "<span class='txt-up'>+" : "<span class='txt-down'>") + m.sales_rate.ratePeriod.toFixed(2) + "%</span>";
+      var supCls = m.enter_volume.supplyPct > 120 ? "txt-risk" : (m.enter_volume.supplyPct < 80 ? "txt-safe" : "");
+      var pyVal = ev.pyPrices[pyKey];
+      var pyStr = pyVal ? ("@" + Math.round(pyVal).toLocaleString()) : "--";
+      return (
+        "<tr class='b2b-row-click' onclick=\"B2BApp.selectFromScreenerModal('" + esc(ev.link) + "')\">" +
+          "<td class='b2b-td-name'>" + dot + " " + esc(ev.name) + "</td>" +
+          "<td><strong>" + ev.totalScore.toFixed(1) + "</strong> <span class='b2b-mini-grade' style='color:" + gradeTextColor(ev.grade) + "'>" + ev.grade + "</span></td>" +
+          "<td>" + (m.pop.rawValue / 10000).toFixed(1) + "만</td>" +
+          "<td>" + popRateStr + "</td>" +
+          "<td>" + m.years.rawValue.toFixed(1) + "년</td>" +
+          "<td>" + pyStr + "</td>" +
+          "<td>" + salesStr + "</td>" +
+          "<td>" + m.deal.ratioPct.toFixed(0) + "%</td>" +
+          "<td class='" + supCls + "'>" + m.enter_volume.supplyPct.toFixed(0) + "%</td>" +
+          "<td>" + Math.round(m.non_sales.current).toLocaleString() + "</td>" +
+          "<td>" + m.PIRBP.pirCurrent.toFixed(1) + " / " + m.PIRBP.bpCurrent.toFixed(0) + "%</td>" +
+        "</tr>"
+      );
+    }).join("") : "<tr><td colspan='11' style='text-align:center;padding:28px;color:#64748B;'>현재 필터 조건에 해당하는 지역이 없습니다.</td></tr>";
+
+    var modelLabel = getActiveModelInfo().label;
+    titleEl.textContent = "분양 유망 후보지 (" + rows.length + "개 시군구)";
+    bodyEl.innerHTML =
+      "<div style='display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;'>" +
+        "<div style='font-size:0.8rem;color:#475569;font-weight:600;'>적용 기준: <strong style='color:#0F172A;'>" + esc(modelLabel) + "</strong>" + (app.state.filters.enabled ? " / 필터 적용중" : "") + "</div>" +
+        "<div style='display:flex;gap:6px;'>" +
+          "<button type='button' class='b2b-mini-btn' onclick='B2BApp.exportFilteredCSV()'><i class='fa-solid fa-file-csv'></i> CSV 저장</button>" +
+          "<button type='button' class='b2b-mini-btn primary' onclick='bootstrap.Modal.getInstance(document.getElementById(\"b2bDetailModal\")).hide(); B2BControls.open(\"filter\");'><i class='fa-solid fa-filter'></i> 필터 설정</button>" +
+        "</div>" +
+      "</div>" +
+      "<div class='b2b-mobile-sort-bar' style='display:flex;margin-bottom:8px;'>" + sortPills + "</div>" +
+      "<div class='b2b-table-wrap' style='display:block;max-height:64vh;overflow:auto;'><table class='b2b-korea-table'><thead><tr>" + thHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>";
+
+    if (!keepOpen && typeof bootstrap !== "undefined") {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  };
   app.openScreenerView = function () {
-    app.screenerMode = true;
-    renderAll();
+    app.openScreenerModal(false);
   };
   app.toggleScreenerView = function () {
-    app.screenerMode = !app.screenerMode;
-    renderAll();
+    app.openScreenerModal(false);
   };
   app.getCurrentEvaluated = function () {
     return app.selectedRegion === "Korea" ? null : app.evaluatedByLink[app.selectedSubRegion];
@@ -1245,6 +1453,9 @@
   app.getActiveModelLabel = function () {
     return getActiveModelInfo().label;
   };
+  app.scrollToTop = function () {
+    scrollPageToTop(true);
+  };
   app.scrollToSummary = function () {
     var sumEl = document.getElementById("b2bAiSummarySlot");
     if (sumEl) {
@@ -1262,6 +1473,12 @@
     if (btn) {
       var sp = btn.querySelector("span");
       if (sp) sp.textContent = collapsed ? "지도 펼치기" : "지도 접기";
+    }
+    var hmBadge = document.getElementById("b2bMapMetricBadge");
+    if (hmBadge) {
+      hmBadge.textContent = collapsed
+        ? hmBadge.textContent.replace(/^지도 기준:/, "평가 기준:")
+        : hmBadge.textContent.replace(/^평가 기준:/, "지도 기준:");
     }
   };
 

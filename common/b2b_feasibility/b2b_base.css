@@ -951,7 +951,9 @@ body.b2b-exporting .biz-period-bar {
 .b2b-control-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15,23,42,0.38);
+  background: rgba(15, 23, 42, 0.68);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   z-index: 1040;
   opacity: 0;
   pointer-events: none;
@@ -975,12 +977,13 @@ body.b2b-exporting .biz-period-bar {
 }
 .b2b-control-panel.open { right: 0; }
 .b2b-panel-header {
-  background: var(--brand-primary);
+  background: var(--panel-header-bg, linear-gradient(135deg, #061E45 0%, #0C4EA2 45%, #0099DC 100%));
   color: #FFFFFF;
   padding: 13px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
 }
 .b2b-panel-title { font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .b2b-panel-close { background: none; border: none; color: #FFFFFF; font-size: 1.45rem; line-height: 1; cursor: pointer; }
@@ -1188,7 +1191,7 @@ body.b2b-exporting .biz-period-bar {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
 }
 .b2b-auth-header {
-  background: var(--brand-header-bg);
+  background: var(--panel-header-bg, linear-gradient(135deg, #061E45 0%, #0C4EA2 45%, #0099DC 100%));
   color: #FFFFFF;
   padding: 22px 24px;
   text-align: center;
@@ -1255,6 +1258,7 @@ body.b2b-exporting .biz-period-bar {
 
 .b2b-mobile-sort-bar { display: none; }
 .b2b-mini-summary-bar { display: none; }
+.b2b-scroll-top-btn { display: none; }
 
 /* ====== Tablet (<=1279px) ====== */
 @media (max-width: 1279px) {
@@ -1282,12 +1286,12 @@ body.b2b-exporting .biz-period-bar {
 /* ====== Mobile (<=767px) — biz/index_m.html 기준 최적화 ====== */
 @media (max-width: 767px) {
   html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #E2E8F0;
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0;
   }
 
   /* 1) 최상단 고정 브랜드 헤더 (44px, biz/index_m.html #titleBar_theme 기준) */
@@ -1351,7 +1355,7 @@ body.b2b-exporting .biz-period-bar {
     border-radius: 3px;
   }
   .b2b-active-chips {
-    display: none;
+    display: none !important;
   }
   .b2b-toolbar-right {
     width: 100%;
@@ -1439,10 +1443,11 @@ body.b2b-exporting .biz-period-bar {
     text-overflow: ellipsis;
   }
 
-  /* 4) 본문 여백 (고정 헤더 44px + 고정 툴바 94px = 138px) */
+  /* 4) 본문 여백 (고정 헤더 44px + 고정 툴바 94px = 138px, 하단은 플로팅 메뉴 높이 + 여유 확보) */
   #b2bMainShell {
     display: block;
     padding-top: 138px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
     height: auto;
     min-height: 0;
   }
@@ -1451,45 +1456,85 @@ body.b2b-exporting .biz-period-bar {
     padding: 6px 6px 12px;
   }
 
-  /* 5) 지도 영역 (biz/index_m.html 기준: 모바일 풀폭 대형 지도 + 테마 선택기 숨김) */
+  /* 5) 지도 영역 (biz/index_m.html 기준: 모바일 풀폭 자동비율 지도 + 기준금리 우측상단 + 접기 시 세로 중앙정렬 유지) */
   #map_area {
     display: block;
+    position: relative;
     padding: 6px 4px 8px;
     margin-bottom: 6px;
     border-radius: 3px;
   }
-  #map_area.m-collapsed { padding-bottom: 8px; }
-  #map_area.m-collapsed .biz-map-stage,
-  #map_area.m-collapsed #legend_area { display: none; }
+  #map_area.m-collapsed {
+    padding: 6px 4px;
+  }
+  #map_area.m-collapsed #svg_map,
+  #map_area.m-collapsed #legend_area { display: none !important; }
+  #map_area.m-collapsed .b2b-map-topbar {
+    margin-bottom: 0;
+    min-height: 36px;
+  }
+  #map_area.m-collapsed #standatd_interest {
+    top: 50%;
+    transform: translateY(-50%);
+  }
   #bizPaletteSwitcher { display: none !important; }
   .b2b-map-topbar {
-    justify-content: space-between;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 36px;
     margin-bottom: 4px;
-    padding: 0 4px;
+    padding: 0 128px 0 4px;
   }
-  .b2b-map-metric-badge { font-size: 0.7rem; padding: 2px 7px; }
-  .go_Korea { width: 32px; height: 32px; font-size: 0.82rem; top: 4px; left: 4px; }
-  #standatd_interest {
-    font-size: 0.64rem;
-    padding: 4px 7px;
-    gap: 2px 6px;
-    top: 4px;
-    right: 4px;
-  }
+  .b2b-map-metric-badge { font-size: 0.7rem; padding: 3px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .biz-map-stage {
     display: block;
-    position: relative;
+    position: static;
     width: 100%;
     height: auto;
   }
+  #standatd_interest {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 15;
+    font-size: 0.62rem;
+    padding: 3px 7px;
+    gap: 1px 6px;
+    line-height: 1.35;
+  }
+  .go_Korea {
+    position: fixed;
+    top: auto;
+    left: auto;
+    right: 8px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 710;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--brand-primary);
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.3);
+  }
+  .go_Korea:hover,
+  .go_Korea:focus {
+    background: var(--brand-primary);
+    color: #FFFFFF;
+  }
+  .go_Korea:active { transform: scale(0.94); background: var(--brand-primary-dark); color: #FFFFFF; }
   #svg_map {
-    display: flex;
+    display: block;
     width: 100%;
-    height: clamp(360px, 95vw, 460px);
+    height: auto;
+    min-height: 140px;
   }
   #svg_map svg {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
     max-height: none;
   }
   #legend_area {
@@ -1502,37 +1547,81 @@ body.b2b-exporting .biz-period-bar {
   #b2bAiSummarySlot { margin-bottom: 6px; }
   #subRegion_line2 { margin-bottom: 6px; }
 
-  /* 6) 종합 평가 카드 */
+  /* 6) 종합 평가 카드: 총점 + 규제/비교함 + AI평가/가중치조절 1라인 압축 배치 (설명 배지 제외) */
   .b2b-summary-card {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
     height: auto;
     overflow: visible;
     padding: 10px;
-    gap: 8px;
+    gap: 8px 6px;
   }
-  .b2b-summary-body { height: auto; overflow: visible; gap: 6px; }
+  .b2b-summary-body { display: contents; }
   .b2b-summary-score-box {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
     flex-direction: row;
-    justify-content: space-between;
     align-items: center;
     border-right: none;
-    border-bottom: 1px solid var(--border-color);
-    padding: 0 0 8px;
-    gap: 10px;
-  }
-  .b2b-score-ring { width: 62px; height: 62px; flex-shrink: 0; }
-  .b2b-score-ring .score-num { font-size: 1.12rem; }
-  .b2b-score-ring .score-grade { font-size: 0.65rem; }
-  .b2b-summary-head {
-    flex-direction: column;
-    align-items: flex-start;
+    border-bottom: none;
+    padding: 0;
     gap: 6px;
   }
-  .b2b-summary-actions { width: 100%; display: flex; gap: 6px; }
-  .b2b-summary-actions button { flex: 1; justify-content: center; height: 32px; font-size: 0.74rem; }
-  .b2b-ai-headline { font-size: 0.84rem; line-height: 1.45; }
+  .b2b-score-circle {
+    width: 58px;
+    height: 58px;
+    border-width: 4px;
+    flex-shrink: 0;
+  }
+  .b2b-sc-num { font-size: 1.15rem; font-weight: 800; line-height: 1.05; }
+  .b2b-sc-grade { font-size: 0.62rem; font-weight: 700; line-height: 1.1; }
+  .b2b-sc-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .b2b-sc-reg { font-size: 0.62rem; padding: 2px 5px; white-space: nowrap; }
+  .b2b-pin-mini { font-size: 0.62rem; padding: 2px 6px; white-space: nowrap; }
+  .b2b-summary-head {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin: 0;
+    gap: 4px;
+  }
+  .b2b-ai-badge { display: none; }
+  .b2b-summary-btns {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .b2b-mini-btn {
+    font-size: 0.64rem;
+    padding: 0 7px;
+    height: 27px;
+    white-space: nowrap;
+  }
+  .b2b-ai-headline,
+  .b2b-rule-bullets,
+  .b2b-ai-cols,
+  .b2b-ai-strategy,
+  .b2b-ai-loading {
+    grid-column: 1 / -1;
+  }
+  .b2b-ai-headline {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+  }
   .b2b-ai-cols { grid-template-columns: 1fr; gap: 6px; }
-  .b2b-ai-strategy { font-size: 0.75rem; padding: 7px 9px; line-height: 1.5; }
+  .b2b-ai-strategy { font-size: 0.74rem; padding: 7px 9px; line-height: 1.5; }
   .b2b-ai-cta-line { padding: 7px 9px; font-size: 0.74rem; line-height: 1.45; }
 
   /* 7) 세부 지표 카드 (biz/style_biz_m.css 기준 꽉 찬 폭) */
@@ -1564,20 +1653,115 @@ body.b2b-exporting .biz-period-bar {
     text-overflow: ellipsis;
   }
   .graph { height: 185px; }
-  .b2b-kpi-strip { gap: 4px; }
-  .b2b-kpi-label { font-size: 0.66rem; }
-  .b2b-kpi-val { font-size: 0.82rem; }
-  .biz-ts-head { font-size: 0.68rem; padding: 4px 2px; }
-  .biz-ts-val { font-size: 0.78rem; }
-  .biz-ts-sub { font-size: 0.66rem; }
+  .b2b-kpi-strip { gap: 2px; margin-bottom: 4px; padding: 3px 2px; }
+  .b2b-kpi-item { padding: 1px 1px; min-width: 0; }
+  .b2b-kpi-label {
+    font-size: 0.52rem;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .b2b-kpi-val {
+    font-size: 0.62rem;
+    line-height: 1.2;
+    margin-top: 1px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .biz-ts-head {
+    font-size: 0.66rem;
+    letter-spacing: -0.03em;
+    padding: 5px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .biz-ts-cell { padding: 5px 2px; min-height: 40px; min-width: 0; }
+  .biz-ts-val {
+    font-size: 0.78rem;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .biz-ts-sub {
+    font-size: 0.64rem;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
   .aptRankList {
     grid-template-columns: 1.7fr repeat(5, 0.56fr);
     font-size: 0.7rem;
     padding: 6px 4px;
   }
 
-  /* 8) 전국/후보지 모바일 카드 리스트 + 정렬 바 */
-  .b2b-table-wrap { display: none; }
+  /* 8) 전국/후보지 모바일 정렬 바(리스트 위쪽) + 지역명 고정 가로 스크롤 테이블 */
+  .b2b-table-wrap {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+  }
+  .b2b-korea-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .b2b-korea-table th,
+  .b2b-korea-table td {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    padding: 8px 8px;
+  }
+  .b2b-korea-table th:first-child,
+  .b2b-korea-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: #FFFFFF;
+    min-width: 96px;
+    max-width: 124px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 2px 0 5px rgba(15, 23, 42, 0.08);
+  }
+  .b2b-korea-table thead th:first-child {
+    z-index: 6;
+    background: #F1F5F9;
+  }
+  .b2b-korea-table tbody tr:active td:first-child {
+    background: #F1F5F9;
+  }
+  .b2b-mobile-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    margin-bottom: 8px;
+  }
+  .b2b-m-row-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 10px 12px;
+    transition: background-color 0.12s ease;
+  }
+  .b2b-m-row-card:active { background: #F1F5F9; }
+  .b2b-m-rc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 0.88rem; }
+  .b2b-m-rc-score { color: #FFFFFF; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
+  .b2b-m-rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 0.74rem; }
+  .b2b-m-rc-grid span { display: block; color: #64748B; font-size: 0.66rem; }
   .b2b-screener-head { padding: 8px 10px; gap: 6px; }
   .b2b-screener-actions { width: 100%; display: flex; gap: 6px; }
   .b2b-screener-actions button { flex: 1; justify-content: center; height: 32px; font-size: 0.72rem; }
@@ -1588,7 +1772,7 @@ body.b2b-exporting .biz-period-bar {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding: 2px 0 6px;
+    padding: 4px 0 8px;
   }
   .b2b-mobile-sort-bar::-webkit-scrollbar { display: none; }
   .b2b-m-sort-pill {
@@ -1608,38 +1792,43 @@ body.b2b-exporting .biz-period-bar {
     border-color: var(--brand-primary);
     color: #FFFFFF;
   }
-  .b2b-mobile-card-list { display: flex; flex-direction: column; gap: 6px; }
-  .b2b-m-row-card {
-    background: #FFFFFF;
-    border: 1px solid var(--border-color);
-    border-radius: 3px;
-    padding: 10px 12px;
-    transition: background-color 0.12s ease;
-  }
-  .b2b-m-row-card:active { background: #F1F5F9; }
-  .b2b-m-rc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 0.88rem; }
-  .b2b-m-rc-score { color: #FFFFFF; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
-  .b2b-m-rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 0.74rem; }
-  .b2b-m-rc-grid span { display: block; color: #64748B; font-size: 0.66rem; }
 
-  /* 9) 하단 플로팅 시계열 기간 바 */
+  /* 9) 기간 조회 + 액션바 통합 플로팅 아일랜드 (우측에 Back + 원형 최상단 버튼 76px 동일 높이 정렬) */
   .biz-period-bar {
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    max-width: calc(100vw - 14px);
-    padding: 5px 8px;
-    gap: 5px;
+    position: fixed;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    right: 50px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    height: 34px;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: #162235;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.24);
+    padding: 0 6px;
+    gap: 4px;
+    justify-content: flex-start;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     white-space: nowrap;
+    z-index: 705;
   }
   .biz-period-bar::-webkit-scrollbar { display: none; }
   .biz-period-label, .biz-period-status { display: none; }
+  .biz-period-buttons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
   .biz-period-btn {
     flex-shrink: 0;
-    padding: 4px 9px;
-    font-size: 0.72rem;
+    padding: 3px 7px;
+    font-size: 0.7rem;
   }
 
   /* 10) 상세 설정 바텀시트 */
@@ -1675,59 +1864,131 @@ body.b2b-exporting .biz-period-bar {
   .b2b-auth-card { width: calc(100vw - 24px); max-width: 400px; }
   .b2b-auth-field input { font-size: 16px; height: 44px; }
 
-  .b2b-footer {
-    flex-direction: column;
-    gap: 6px;
-    text-align: center;
-    padding: 12px 10px 18px;
-    font-size: 0.7rem;
-  }
+  #b2bDetailScrollArea { padding: 0 !important; }
 
-  /* 12) 하단 고정 액션바 */
+  /* 모바일 하단 여백 사이에 심플한 Powered by 텍스트만 표시 (브랜드 로고 바 제외) */
+  .b2b-footer {
+    display: block !important;
+    background: transparent;
+    color: #64748B;
+    text-align: center;
+    padding: 6px 10px 8px;
+    font-size: 0.66rem;
+    line-height: 1.4;
+  }
+  .b2b-footer strong { color: #334155; }
+  #b2bFooterBrand { display: none !important; }
+
+  /* 12) 하단 플로팅 통합 메뉴 (고정 하단바 해제 → 기간 플로팅과 하나의 다크 플로팅 아일랜드로 결합) */
   .b2b-mobile-bar {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: calc(54px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    right: 50px;
+    height: 42px;
+    padding: 0 4px;
     z-index: 700;
-    background: #FFFFFF;
-    border-top: 1px solid var(--border-color);
+    background: #162235;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    box-shadow: 0 -2px 10px rgba(15,23,42,0.08);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.34);
   }
+  body:not(:has(#bizPeriodBar)) .b2b-mobile-bar {
+    right: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    transition: right 0.2s ease;
+  }
+  body:not(:has(#bizPeriodBar)):has(#b2bScrollTopBtn.is-visible) .b2b-mobile-bar {
+    right: 54px;
+  }
+  .b2b-scroll-top-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 8px;
+    bottom: calc(11px + env(safe-area-inset-bottom, 0px));
+    z-index: 710;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: #334155;
+    color: #FFFFFF;
+    font-size: 0.88rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.34);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, bottom 0.2s ease;
+  }
+  body:has(#bizPeriodBar) .b2b-scroll-top-btn {
+    bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+    width: 36px;
+    height: 36px;
+    font-size: 0.84rem;
+  }
+  .b2b-scroll-top-btn.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .b2b-scroll-top-btn:active { transform: scale(0.94); }
   .b2b-mobile-bar button {
     border: none;
     background: transparent;
-    color: #334155;
-    font-size: 0.7rem;
+    color: #E2E8F0;
+    font-size: 0.66rem;
     font-weight: 700;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     cursor: pointer;
+    white-space: nowrap;
   }
-  .b2b-mobile-bar button:active { background: #F1F5F9; }
-  .b2b-mobile-bar button i { font-size: 1rem; color: var(--brand-primary); }
+  .b2b-mobile-bar button:active { background: rgba(255, 255, 255, 0.12); border-radius: 6px; }
+  .b2b-mobile-bar button i { font-size: 0.82rem; color: #FFFFFF; }
 }
 
 /* ====== Extra Small Mobile (<=420px) ====== */
 @media (max-width: 420px) {
-  .b2b-kpi-strip.cols-4 { grid-template-columns: repeat(2, 1fr); }
-  .biz-ts-summary:not(.biz-ts-summary-2):not(.biz-ts-summary-3) { grid-template-columns: repeat(2, 1fr); }
+  .b2b-score-circle { width: 52px; height: 52px; }
+  .b2b-sc-num { font-size: 1.04rem; }
+  .b2b-sc-grade { font-size: 0.58rem; }
+  .b2b-sc-reg, .b2b-pin-mini { font-size: 0.58rem; padding: 2px 5px; }
+  .b2b-mini-btn { font-size: 0.62rem; padding: 0 6px; height: 26px; }
+  .b2b-kpi-label { font-size: 0.48rem; }
+  .b2b-kpi-val { font-size: 0.58rem; }
+  .biz-ts-head { font-size: 0.62rem; }
+  .biz-ts-val { font-size: 0.72rem; }
+  .biz-ts-sub { font-size: 0.6rem; }
   .b2b-tool-btn { font-size: 0.68rem; padding: 0 5px; }
 }
 
+.b2b-korea-table th:first-child,
+.b2b-korea-table td:first-child,
+.b2b-korea-table td.b2b-td-name {
+  text-align: left !important;
+}
+.modal-backdrop.show {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
 .modal-content { border-radius: 3px !important; }
 #b2bDetailModal .modal-header {
-  background: #162235;
+  background: var(--panel-header-bg, linear-gradient(135deg, #061E45 0%, #0C4EA2 45%, #0099DC 100%));
   color: #FFFFFF;
   padding: 14px 20px;
-  border-bottom: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 3px 3px 0 0;
 }
 #b2bDetailModal .modal-header .btn-close {

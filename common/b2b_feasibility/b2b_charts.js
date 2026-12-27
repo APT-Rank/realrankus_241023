@@ -11,6 +11,27 @@
   var currentTs = null;
   var currentTsMeta = null;
   var currentKbRaw = null;
+  var currentPirData = null;
+
+  function subtractMonthsYm(ymStr, monthsBack) {
+    var clean = normalizeYm(ymStr);
+    if (clean.length !== 6) return "";
+    var y = parseInt(clean.slice(0, 4), 10);
+    var m = parseInt(clean.slice(4, 6), 10);
+    var total = y * 12 + (m - 1) - Math.max(0, monthsBack - 1);
+    var ny = Math.floor(total / 12);
+    var nm = (total % 12) + 1;
+    return String(ny) + (nm < 10 ? "0" + nm : String(nm));
+  }
+
+  function quarterToYm(qStr) {
+    var s = String(qStr || "").trim();
+    var m = s.match(/(20\d{2}|\d{2})\D*([1-4])/);
+    if (!m) return "";
+    var y = m[1].length === 2 ? ("20" + m[1]) : m[1];
+    var qMonth = Number(m[2]) * 3;
+    return y + (qMonth < 10 ? "0" + qMonth : String(qMonth));
+  }
 
   function formatYmLabel(ym) {
     var s = String(ym || "");
@@ -248,8 +269,60 @@
     }
   }
 
-  // PIR / K-HAI 듀얼축 차트 (Biz 스타일 통일)
-  function drawPIRBPChart(quarters, pirs, bps, canvasId) {
+  // PIR / K-HAI 듀얼축 차트 (Biz 스타일 통일 + 조회기간 필터링 지원)
+  function renderPirChartSlice(periodMonths, customStart, customEnd) {
+    if (!currentPirData || !document.getElementById(currentPirData.canvasId || "PIRBPChart")) return;
+    var quarters = currentPirData.quarters || [];
+    var pirs = currentPirData.pirs || [];
+    var bps = currentPirData.bps || [];
+    var total = Math.max(quarters.length, pirs.length, bps.length);
+    if (!total) return;
+
+    var idxs = [];
+    var cStart = normalizeYm(customStart);
+    var cEnd = normalizeYm(customEnd);
+    if (cStart.length === 6 || cEnd.length === 6) {
+      for (var i = 0; i < total; i++) {
+        var qYm = quarterToYm(quarters[i]);
+        if (qYm) {
+          if (cStart.length === 6 && qYm < cStart) continue;
+          if (cEnd.length === 6 && qYm > cEnd) continue;
+        }
+        idxs.push(i);
+      }
+      if (!idxs.length) {
+        for (var fb = Math.max(0, total - 4); fb < total; fb++) idxs.push(fb);
+      }
+    } else if (periodMonths > 0) {
+      var qCount = Math.max(2, Math.ceil(periodMonths / 3));
+      var start = Math.max(0, total - qCount);
+      for (var j = start; j < total; j++) idxs.push(j);
+    } else {
+      for (var k = 0; k < total; k++) idxs.push(k);
+    }
+
+    var sQuarters = idxs.map(function (idx) { return quarters[idx]; });
+    var sPirs = idxs.map(function (idx) { return pirs[idx]; });
+    var sBps = idxs.map(function (idx) { return bps[idx]; });
+
+    renderPirChartRaw(sQuarters, sPirs, sBps, currentPirData.canvasId);
+  }
+
+  function drawPIRBPChart(quarters, pirs, bps, canvasId, periodMonths, customStart, customEnd) {
+    currentPirData = {
+      quarters: Array.isArray(quarters) ? quarters.slice() : [],
+      pirs: Array.isArray(pirs) ? pirs.slice() : [],
+      bps: Array.isArray(bps) ? bps.slice() : [],
+      canvasId: canvasId || "PIRBPChart"
+    };
+    if (typeof periodMonths === "number" || customStart || customEnd) {
+      renderPirChartSlice(periodMonths || 0, customStart || "", customEnd || "");
+    } else {
+      renderPirChartRaw(currentPirData.quarters, currentPirData.pirs, currentPirData.bps, currentPirData.canvasId);
+    }
+  }
+
+  function renderPirChartRaw(quarters, pirs, bps, canvasId) {
     if (typeof bizCreateChart !== "function") return;
     var labels = (quarters && quarters.length) ? quarters.map(function (q) {
       return String(q).replace(/^20/, "'");
@@ -257,6 +330,14 @@
 
     var cleanPirs = pirs.map(function (v) { var n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; });
     var cleanBps = bps.map(function (v) { var n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; });
+
+    var isLongPir = labels.length > 8;
+    var pirPointRadius = typeof bizMilestoneRadius === "function"
+      ? bizMilestoneRadius(isLongPir, 3.0)
+      : (isLongPir ? 0 : 2.5);
+    var bpPointRadius = typeof bizMilestoneRadius === "function"
+      ? bizMilestoneRadius(isLongPir, 2.8)
+      : (isLongPir ? 0 : 2.5);
 
     bizCreateChart(canvasId || "PIRBPChart", {
       type: "line",
@@ -271,7 +352,11 @@
             backgroundColor: "rgba(22, 34, 53, 0.12)",
             borderWidth: 2,
             tension: 0.25,
-            pointRadius: 3,
+            pointRadius: pirPointRadius,
+            pointHoverRadius: 5,
+            pointBackgroundColor: "#FFFFFF",
+            pointBorderColor: "#162235",
+            pointBorderWidth: 1.6,
             yAxisID: "PIR"
           },
           {
@@ -282,7 +367,11 @@
             borderWidth: 2,
             borderDash: [4, 3],
             tension: 0.25,
-            pointRadius: 3,
+            pointRadius: bpPointRadius,
+            pointHoverRadius: 4.5,
+            pointBackgroundColor: "#FFFFFF",
+            pointBorderColor: "#D97706",
+            pointBorderWidth: 1.6,
             yAxisID: "KHAI"
           }
         ]
@@ -293,7 +382,15 @@
         interaction: { mode: "index", intersect: false },
         scales: {
           x: {
-            ticks: { font: { size: 10 }, color: "#64748B", maxRotation: 0 },
+            ticks: {
+              font: { size: 10 },
+              color: "#64748B",
+              autoSkip: true,
+              maxTicksLimit: 6,
+              autoSkipPadding: 14,
+              maxRotation: 0,
+              minRotation: 0
+            },
             grid: { display: false }
           },
           PIR: {
@@ -344,21 +441,24 @@
     var sliced;
     if (cStart.length === 6 || cEnd.length === 6) {
       sliced = list.filter(function (item) {
-        var d = String(item.Date || "");
-        if (cStart.length === 6 && d < cStart) return false;
-        if (cEnd.length === 6 && d > cEnd) return false;
+        var ym = normalizeYm(item.Date);
+        if (cStart.length === 6 && ym < cStart) return false;
+        if (cEnd.length === 6 && ym > cEnd) return false;
         return true;
       });
-      if (!sliced.length) sliced = list.slice(-36);
-    } else if (periodMonths > 0 && periodMonths < list.length) {
-      sliced = list.slice(-periodMonths);
+      if (!sliced.length) sliced = list.slice(-52);
+    } else if (periodMonths > 0) {
+      var latestYm = normalizeYm(list[list.length - 1] && list[list.length - 1].Date);
+      var cutoffYm = subtractMonthsYm(latestYm, periodMonths);
+      sliced = cutoffYm ? list.filter(function (item) { return normalizeYm(item.Date) >= cutoffYm; }) : list;
+      if (!sliced.length) sliced = list;
     } else {
       sliced = list;
     }
 
     var dates = ["", ""], sales = [null, null], rents = [null, null];
     sliced.forEach(function (item) {
-      var d = String(item.Date || "");
+      var d = normalizeYm(item.Date);
       dates.push("'" + d.substr(2, 2) + "." + d.substr(4, 2));
       sales.push(item.Sales);
       rents.push(item.Rent);
@@ -372,6 +472,15 @@
 
   function applyPeriod(periodMonths, customStart, customEnd) {
     renderKbChartForPeriod(periodMonths, customStart, customEnd);
+    if (currentTs && Array.isArray(currentTs.quarters) && currentTs.quarters.length) {
+      currentPirData = {
+        quarters: currentTs.quarters.slice(),
+        pirs: Array.isArray(currentTs.pir) ? currentTs.pir.slice() : [],
+        bps: Array.isArray(currentTs.bp) ? currentTs.bp.slice() : [],
+        canvasId: "PIRBPChart"
+      };
+    }
+    renderPirChartSlice(periodMonths, customStart, customEnd);
     if (!currentTs || !currentTsMeta) return null;
 
     var sliced = sliceTimeseries(currentTs, periodMonths, customStart, customEnd);
