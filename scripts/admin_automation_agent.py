@@ -50,6 +50,11 @@ JOB_REGISTRY = {
             "cwd": r"D:\real_estate_data\82_Macro",
             "allowed_args": {"--no-footer"},
         },
+        "imjang_shorts": {
+            "script": r"D:\realrankus_AI_team\scripts\telegram_complex_analysis_worker.py",
+            "cwd": r"D:\realrankus_AI_team",
+            "allowed_args": set(),
+        },
     },
     "pc_price": {
         "real_price_collect": {
@@ -245,6 +250,24 @@ def execute_job(agent_id, job):
             with open(temp_text_file, "w", encoding="utf-8") as tf:
                 tf.write(custom_text)
             safe_args.extend(["--text-file", temp_text_file])
+    elif job_type == "imjang_shorts":
+        target_complex = str(job.get("customText") or "").strip()
+        if not target_complex:
+            err = "Target complex name is empty for imjang_shorts."
+            log(f"[ERROR] {err}")
+            fs_patch_doc(
+                "automation_jobs",
+                job_id,
+                {
+                    "status": "failed",
+                    "startedAtMs": now_ms(),
+                    "finishedAtMs": now_ms(),
+                    "errorMessage": err,
+                    "outputTail": err,
+                },
+            )
+            return
+        safe_args.extend(["--once", target_complex])
 
     if not os.path.isfile(script_path):
         err = f"Script not found: {script_path}"

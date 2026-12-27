@@ -137,7 +137,7 @@
     /* Automation Job Cards */
     .job-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
     .job-card {
@@ -170,6 +170,23 @@
     .job-icon-kakao { background: #fef9c3; color: #854d0e; }
     .job-icon-brief { background: #eff6ff; color: #1d4ed8; }
     .job-icon-price { background: #fff1f2; color: #e43b46; }
+    .job-icon-video { background: #f3e8ff; color: #7e22ce; }
+    .job-text-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .job-text-input:focus {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
     .job-title {
       margin: 0;
       font-size: 15px;
@@ -872,6 +889,39 @@
                     </button>
                   </div>
                 </article>
+
+                <article class="job-card" data-job="imjang_shorts">
+                  <div class="job-card-head">
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                      <span class="job-icon-wrap job-icon-video"><i class="fa-solid fa-film"></i></span>
+                      <div>
+                        <h3 class="job-title">임장영상(쇼츠) 생성</h3>
+                        <p class="job-desc">지역과 단지명을 입력하면 실데이터 추출, 로드뷰 수집, Google Flow 1080p 영상 제작 후 텔레그램으로 자동 전송합니다.</p>
+                      </div>
+                    </div>
+                    <span class="status-badge idle" id="jobStatus-imjang_shorts">대기</span>
+                  </div>
+                  <div class="job-target-row">
+                    <span>담당: <strong>매크로 PC</strong></span>
+                    <span class="job-script-path" title="D:\realrankus_AI_team\scripts\telegram_complex_analysis_worker.py">telegram_complex_analysis_worker.py</span>
+                  </div>
+                  <div class="job-options" style="gap:6px;">
+                    <label for="imjangTargetInput" style="font-size:11.5px; color:var(--text-secondary);">대상 지역 및 단지명</label>
+                    <input type="text" id="imjangTargetInput" class="job-text-input" placeholder="예: 용인시 수지구, 성복역롯데캐슬골드타운" />
+                  </div>
+                  <div class="job-last-row">
+                    <span>최근 실행</span>
+                    <span class="num" id="jobLast-imjang_shorts">기록 없음</span>
+                  </div>
+                  <div class="job-btn-row">
+                    <button type="button" class="job-run-btn" data-run-job="imjang_shorts">
+                      <i class="fa-solid fa-play"></i> 임장영상 생성 실행
+                    </button>
+                    <button type="button" class="job-stop-btn" id="jobStop-imjang_shorts" data-stop-job-type="imjang_shorts">
+                      <i class="fa-solid fa-stop"></i> 강제 종료
+                    </button>
+                  </div>
+                </article>
               </section>
 
               <section class="auto-card">
@@ -1023,6 +1073,13 @@
           targetAgent: 'pc_price',
           agentLabel: '실거래가 PC (pc_price)',
           scriptPath: 'C:\\Real_Estate\\02_01_Complex_sales_price\\00_real_price_RUN_V3.py',
+          isGuiMacro: false
+        },
+        imjang_shorts: {
+          title: '임장영상(쇼츠) 생성',
+          targetAgent: 'pc_macro',
+          agentLabel: '매크로 PC (pc_macro)',
+          scriptPath: 'D:\\realrankus_AI_team\\scripts\\telegram_complex_analysis_worker.py',
           isGuiMacro: false
         }
       };
@@ -1424,6 +1481,15 @@
           } else {
             optLabels.push('하단 안내 문구 포함');
           }
+        } else if (jobType === 'imjang_shorts') {
+          var inp = document.getElementById('imjangTargetInput');
+          customText = inp ? inp.value.trim() : '';
+          if (!customText) {
+            alert('임장영상을 생성할 지역과 단지명을 입력해 주세요.\n예: 용인시 수지구, 성복역롯데캐슬골드타운');
+            if (inp) inp.focus();
+            return;
+          }
+          optLabels.push('대상 단지: ' + customText + ' (완료 시 텔레그램 자동 전송)');
         }
         pendingRun = { jobType: jobType, args: args, customText: customText };
         document.getElementById('confirmJobTitle').textContent = def.title;
