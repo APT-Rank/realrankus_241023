@@ -3408,16 +3408,21 @@ function showDetail(index, forceMapCenter) {
       `;
   }
 
+  // 2026-12-27: 방문 + 좋아요 2줄 슬림 통합 카드 (2안: 상단 방문횟수/좋아요합계 + 하단 4항목 인라인 버튼)
+  var likeColCount = stationArea != "NA" ? 4 : 3;
   detailHtml += `
-        <div class='card'>
-        <div id='complex_visit_info' data-complex-code='${searchCode}'><div class='spinner-border spinner-border-sm' role='status'></div></div>
-        <div class='card-body' style='padding-top: 5px; padding-bottom: 5px;'>
-        <div class='complex_like'>
+        <div class='card rr-visit-like-card'>
+        <div class='vl-slim-top'>
+          <div id='complex_visit_info' data-complex-code='${searchCode}'><div class='spinner-border spinner-border-sm' role='status'></div></div>
+          <div class='vl-slim-total'><i class='fa-solid fa-thumbs-up'></i><span>${isEn ? "Likes" : "좋아요"}</span><strong id='complex_like_total_${searchCode}'>-</strong></div>
+        </div>
+        <div class='card-body vl-slim-body'>
+        <div class='complex_like vl-slim-grid' style='grid-template-columns: repeat(${likeColCount}, 1fr);'>
       `;
 
   detailHtml += `
               <div class='complex_like_category'>
-              <div class='complex_like_living' onclick='complex_like_updown("living", "${searchCode}", "${aptName}")'>
+              <div class='complex_like_living vl-slim-btn' onclick='complex_like_updown("living", "${searchCode}", "${aptName}")'>
               <div class='complex_like_name'>${tSafe('ui.report.living', '주거')}</div>
               <div class='complex_like_num' id='complex_like_living_${searchCode}'>
               <div class='complex_like_thumb'><i class='fa-regular fa-thumbs-up'></i></div>
@@ -3430,7 +3435,7 @@ function showDetail(index, forceMapCenter) {
   if (stationArea != "NA") {
     detailHtml += `
                 <div class='complex_like_category'>
-                <div class='complex_like_trans' onclick='complex_like_updown("trans", "${searchCode}", "${aptName}")'>
+                <div class='complex_like_trans vl-slim-btn' onclick='complex_like_updown("trans", "${searchCode}", "${aptName}")'>
                 <div class='complex_like_name'>${tSafe('ui.report.transport', '교통')}</div>
                 <div class='complex_like_num' id='complex_like_trans_${searchCode}'>
                 <div class='complex_like_thumb'><i class='fa-regular fa-thumbs-up'></i></div>
@@ -3443,7 +3448,7 @@ function showDetail(index, forceMapCenter) {
 
   detailHtml += `
               <div class='complex_like_category'>
-              <div class='complex_like_infra' onclick='complex_like_updown("infra", "${searchCode}", "${aptName}")'>
+              <div class='complex_like_infra vl-slim-btn' onclick='complex_like_updown("infra", "${searchCode}", "${aptName}")'>
               <div class='complex_like_name'>${tSafe('ui.report.infra', '인프라')}</div>
               <div class='complex_like_num' id='complex_like_infra_${searchCode}'>
               <div class='complex_like_thumb'><i class='fa-regular fa-thumbs-up'></i></div>
@@ -3455,7 +3460,7 @@ function showDetail(index, forceMapCenter) {
 
   detailHtml += `
               <div class='complex_like_category'>
-              <div class='complex_like_edu' onclick='complex_like_updown("edu", "${searchCode}", "${aptName}")'>
+              <div class='complex_like_edu vl-slim-btn' onclick='complex_like_updown("edu", "${searchCode}", "${aptName}")'>
               <div class='complex_like_name'>${tSafe('ui.report.education', '교육')}</div>
               <div class='complex_like_num' id='complex_like_edu_${searchCode}'>
               <div class='complex_like_thumb'><i class='fa-regular fa-thumbs-up'></i></div>
@@ -4195,6 +4200,8 @@ function showDetail(index, forceMapCenter) {
 
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
+  initBaseModalVisitLikeTotal(searchCode);
+  initBaseModalSpyScroll(!!isEn);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
     if (hasPredEntry && canUsePredGlobal && typeof window.PredTicketManager.scheduleBaseModalNudge === "function") {
@@ -5450,6 +5457,7 @@ function showRegionDetail(index) {
   footerHtml += `</div>`;
 
   $("#baseModalLabel").html(titleHtml);
+  $("#baseModalSpyBar").hide().empty();
   $("#aptDetail").html(detailHtml);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
@@ -8894,3 +8902,163 @@ window.toggleRealRankusMasterTestMode = function () {
   } catch (e) {}
   window.location.reload();
 };
+
+// 2026-12-27: 2줄 슬림 방문+좋아요 카드의 우측 총 좋아요 수 실시간 합산 동기화
+var _rrLikeTotalObserver = null;
+function initBaseModalVisitLikeTotal(searchCode) {
+  if (_rrLikeTotalObserver) {
+    try { _rrLikeTotalObserver.disconnect(); } catch (e) {}
+    _rrLikeTotalObserver = null;
+  }
+  var gridEl = document.querySelector("#aptDetail .vl-slim-grid");
+  var totalEl = document.getElementById("complex_like_total_" + searchCode);
+  if (!gridEl || !totalEl) return;
+
+  function syncTotal() {
+    var numEls = gridEl.querySelectorAll("[id^='complex_like_num_']");
+    var sum = 0;
+    var hasValid = false;
+    for (var i = 0; i < numEls.length; i++) {
+      var raw = String(numEls[i].textContent || "").replace(/,/g, "").trim();
+      var n = parseInt(raw, 10);
+      if (!isNaN(n)) {
+        sum += n;
+        hasValid = true;
+      }
+    }
+    totalEl.textContent = hasValid ? sum.toLocaleString() : "-";
+  }
+
+  syncTotal();
+  if (typeof MutationObserver !== "undefined") {
+    _rrLikeTotalObserver = new MutationObserver(syncTotal);
+    _rrLikeTotalObserver.observe(gridEl, { childList: true, subtree: true, characterData: true });
+  }
+}
+
+// 2026-12-27: #baseModal 타이틀 하단 고정 스파이스크롤 바 (1안: 화이트 배경 + 레드 언더라인)
+var _rrSpyScrollHandler = null;
+function initBaseModalSpyScroll(isEnMode) {
+  var spyBar = document.getElementById("baseModalSpyBar");
+  var bodyEl = document.getElementById("aptDetail");
+  if (!spyBar || !bodyEl) return;
+
+  if (_rrSpyScrollHandler) {
+    bodyEl.removeEventListener("scroll", _rrSpyScrollHandler);
+    _rrSpyScrollHandler = null;
+  }
+
+  var sections = [];
+  function pushSection(key, label, el) {
+    if (!el) return;
+    var card = el.classList && el.classList.contains("card") ? el : el.closest(".card");
+    if (!card) return;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el === card) return;
+    }
+    sections.push({ key: key, label: label, el: card });
+  }
+
+  pushSection("rank", isEnMode ? "#Summary" : "#종합", bodyEl.querySelector('[data-capture-card="rank"]'));
+  pushSection("living", isEnMode ? "#Living" : "#주거", bodyEl.querySelector("#popLiving"));
+  pushSection("trans", isEnMode ? "#Transit" : "#교통", bodyEl.querySelector("#popTransport"));
+  pushSection("infra", isEnMode ? "#Infra" : "#인프라", bodyEl.querySelector("#popInfra"));
+
+  var eduCards = bodyEl.querySelectorAll('#popEducation');
+  if (eduCards.length > 0) {
+    for (var eIdx = 0; eIdx < eduCards.length; eIdx++) {
+      var eCard = eduCards[eIdx].closest(".card");
+      if (!eCard) continue;
+      if (eCard.querySelector(".fa-graduation-cap")) {
+        pushSection("edu", isEnMode ? "#Edu" : "#교육", eCard);
+      } else if (eCard.querySelector(".realPriceHeaderRow")) {
+        pushSection("price", isEnMode ? "#Price" : "#실거래가", eCard);
+      } else if (eCard.querySelector(".fa-layer-group")) {
+        pushSection("region", isEnMode ? "#District" : "#지역구", eCard);
+      }
+    }
+  }
+  pushSection("history", isEnMode ? "#Trend" : "#매매가", bodyEl.querySelector("#price_sDate") || bodyEl.querySelector(".priceGraph"));
+
+  // 지역구 카드가 매매가 카드 뒤에 오도록 순서 보정
+  var regionIdx = -1;
+  for (var rIdx = 0; rIdx < sections.length; rIdx++) {
+    if (sections[rIdx].key === "region") { regionIdx = rIdx; break; }
+  }
+  if (regionIdx !== -1 && regionIdx < sections.length - 1) {
+    var regItem = sections.splice(regionIdx, 1)[0];
+    sections.push(regItem);
+  }
+
+  if (sections.length < 2) {
+    spyBar.style.display = "none";
+    spyBar.innerHTML = "";
+    return;
+  }
+
+  spyBar.innerHTML = sections.map(function (sec, idx) {
+    return "<button type='button' class='base-modal-spy-item" + (idx === 0 ? " is-active" : "") + "' data-spy-key='" + sec.key + "'>" + sec.label + "</button>";
+  }).join("");
+  spyBar.style.display = "flex";
+  spyBar.scrollLeft = 0;
+
+  var btns = Array.prototype.slice.call(spyBar.querySelectorAll(".base-modal-spy-item"));
+  var activeKey = sections[0].key;
+  var lockUntil = 0;
+
+  function setActive(key, centerBtn) {
+    if (activeKey === key && !centerBtn) return;
+    activeKey = key;
+    for (var i = 0; i < btns.length; i++) {
+      var isAct = btns[i].getAttribute("data-spy-key") === key;
+      btns[i].classList.toggle("is-active", isAct);
+      if (isAct && centerBtn) {
+        try {
+          btns[i].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        } catch (e) {}
+      }
+    }
+  }
+
+  btns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      var target = sections[idx] && sections[idx].el;
+      if (!target) return;
+      lockUntil = Date.now() + 550;
+      setActive(sections[idx].key, true);
+      var targetTop = Math.max(0, target.offsetTop - 8);
+      try {
+        bodyEl.scrollTo({ top: targetTop, behavior: "smooth" });
+      } catch (e) {
+        bodyEl.scrollTop = targetTop;
+      }
+    });
+  });
+
+  var ticking = false;
+  _rrSpyScrollHandler = function () {
+    if (Date.now() < lockUntil || ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      var scrollTop = bodyEl.scrollTop;
+      var maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
+      var currentKey = sections[0].key;
+      if (maxScroll > 20 && scrollTop >= maxScroll - 16) {
+        currentKey = sections[sections.length - 1].key;
+      } else {
+        var pivot = scrollTop + 42;
+        for (var i = 0; i < sections.length; i++) {
+          if (sections[i].el.offsetTop <= pivot) {
+            currentKey = sections[i].key;
+          }
+        }
+      }
+      if (currentKey !== activeKey) {
+        setActive(currentKey, true);
+      }
+    });
+  };
+
+  bodyEl.addEventListener("scroll", _rrSpyScrollHandler, { passive: true });
+}

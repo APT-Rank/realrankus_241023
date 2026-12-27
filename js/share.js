@@ -2626,18 +2626,16 @@ function rrLoadComplexVisit(complex) {
         if (!current()) return;
         var count = rrRecentVisitCount(snapshot);
         var english = window.LANG === "en";
-        var label;
+        var labelHtml;
         if (!count) {
-          label = english ? "No visit records" : "방문 기록 없음";
-        } else if (count === 1) {
-          label = english ? "This is the first visit!" : "첫 번째 방문이네요!";
+          labelHtml = english ? "No visit records" : "방문 기록 없음";
         } else if (english) {
           var suffixes = ["th", "st", "nd", "rd"], v = count % 100;
-          label = count.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + " visit!";
+          labelHtml = "<strong>" + count.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + "</strong> visit";
         } else {
-          label = count.toLocaleString() + "번째 방문이예요!";
+          labelHtml = "<strong>" + count.toLocaleString() + "</strong>번째 방문했네요";
         }
-        $(node).text(label);
+        $(node).html(labelHtml);
         $("#visit_complex_" + code).text(count.toLocaleString() + (english ? (count === 1 ? " visit" : " visits") : "명 방문"));
       })
       .catch(function (error) {
