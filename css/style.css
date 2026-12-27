@@ -7834,9 +7834,9 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 4px;
   background-color: #ffffff;
   border-bottom: 1px solid #dce3ec;
   overflow-x: auto;
@@ -7850,20 +7850,22 @@
 }
 
 #baseModal .base-modal-spy-item {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-width: max-content;
   height: 36px;
-  padding: 0 9px;
+  padding: 0 4px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: #64748b;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   -webkit-tap-highlight-color: transparent;
   transition: color 0.14s ease, border-color 0.14s ease;
 }
@@ -7879,7 +7881,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
   background-color: #f7f9fc;
   border-bottom: 1px solid #e4e9f0;
 }
@@ -7896,7 +7900,7 @@
   font-size: 13px !important;
   font-weight: 700 !important;
   color: #334155 !important;
-  line-height: 1.35 !important;
+  line-height: 1.2 !important;
 }
 
 #baseModal .rr-visit-like-card #complex_visit_info strong {
@@ -7930,21 +7934,23 @@
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 5px !important;
-  padding: 8px 4px !important;
+  gap: 4px !important;
+  height: 36px !important;
+  padding: 0 4px !important;
+  box-sizing: border-box;
   cursor: pointer;
   white-space: nowrap;
 }
 
 #baseModal .rr-visit-like-card .complex_like_name {
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   color: #334155;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   border-bottom: 0 !important;
-  line-height: 1.2;
+  line-height: 1.2 !important;
 }
 
 #baseModal .rr-visit-like-card .complex_like_num {
@@ -7952,16 +7958,16 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 3px !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 800 !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  line-height: 1.2;
+  line-height: 1.2 !important;
 }
 
 #baseModal .rr-visit-like-card .complex_like_thumb {
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1;
 }
 

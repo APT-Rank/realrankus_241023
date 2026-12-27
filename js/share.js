@@ -2633,7 +2633,7 @@ function rrLoadComplexVisit(complex) {
           var suffixes = ["th", "st", "nd", "rd"], v = count % 100;
           labelHtml = "<strong>" + count.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + "</strong> visit";
         } else {
-          labelHtml = "<strong>" + count.toLocaleString() + "</strong>번째 방문했네요";
+          labelHtml = "<strong>" + count.toLocaleString() + "</strong>번째 방문입니다!";
         }
         $(node).html(labelHtml);
         $("#visit_complex_" + code).text(count.toLocaleString() + (english ? (count === 1 ? " visit" : " visits") : "명 방문"));

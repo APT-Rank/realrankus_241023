@@ -8970,23 +8970,11 @@ function initBaseModalSpyScroll(isEnMode) {
       if (eCard.querySelector(".fa-graduation-cap")) {
         pushSection("edu", isEnMode ? "#Edu" : "#교육", eCard);
       } else if (eCard.querySelector(".realPriceHeaderRow")) {
-        pushSection("price", isEnMode ? "#Price" : "#실거래가", eCard);
-      } else if (eCard.querySelector(".fa-layer-group")) {
-        pushSection("region", isEnMode ? "#District" : "#지역구", eCard);
+        pushSection("price", isEnMode ? "#Price" : "#실거래", eCard);
       }
     }
   }
-  pushSection("history", isEnMode ? "#Trend" : "#매매가", bodyEl.querySelector("#price_sDate") || bodyEl.querySelector(".priceGraph"));
-
-  // 지역구 카드가 매매가 카드 뒤에 오도록 순서 보정
-  var regionIdx = -1;
-  for (var rIdx = 0; rIdx < sections.length; rIdx++) {
-    if (sections[rIdx].key === "region") { regionIdx = rIdx; break; }
-  }
-  if (regionIdx !== -1 && regionIdx < sections.length - 1) {
-    var regItem = sections.splice(regionIdx, 1)[0];
-    sections.push(regItem);
-  }
+  pushSection("history", isEnMode ? "#Trend" : "#매매변동", bodyEl.querySelector("#price_sDate") || bodyEl.querySelector(".priceGraph"));
 
   if (sections.length < 2) {
     spyBar.style.display = "none";
