@@ -12,7 +12,7 @@ window.B2B_BRAND_CONFIG = {
   headerLogoHtml: "<img src='./weve_logo.svg' alt=\"We've\" style='height:26px;' /><span>부동산 시장현황 분석</span>",
   logoHtml: "<img src='./weve_logo.svg' alt=\"We've\" style='height:36px;margin-bottom:6px;' /><div class='b2b-auth-brand-text'>두산건설 분양팀</div>",
   contactTeam: "데이터 작성: 두산건설 분양팀",
-  contactDetail: "(문의: 김규태 과장 / 02-510-3279)",
+  contactDetail: "(문의: 김규태 차장 / 02-510-3279)",
   footerHtml: "<img src='./weve_logo.svg' alt=\"We've\" style='height:24px;' />",
   priceCalUrl: "https://www.realrankus.com/priceCal",
   dataUrl: "../biz/BIZ_Valuated_202610.json",
