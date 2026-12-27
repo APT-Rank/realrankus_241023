@@ -371,7 +371,7 @@
         html += "<td class='col-rd-date'>" + rdDateFmt + "</td>";
         html += "<td class='col-rd-area'><span class='rdAreaMain'>" + rdAreaMain + "</span>" + (rdExclu ? "<span class='rdAreaSub'>" + rdExclu + "</span>" : "") + "</td>";
         html += "<td class='col-rd-floor'>" + rdFloor + "</td>";
-        html += "<td class='col-rd-price'><strong>" + rdPriceFmt + "</strong>" + badges + "</td>";
+        html += "<td class='col-rd-price'>" + badges + "<strong>" + rdPriceFmt + "</strong></td>";
         html += "</tr>";
       }
       html += "</tbody></table>";
