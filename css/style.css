@@ -7874,53 +7874,33 @@
   border-bottom-color: #E43B46;
 }
 
-/* 2026-12-27: #baseModal 방문 + 좋아요 2줄 슬림 통합 카드 (2안) */
+/* 2026-12-27: #baseModal 방문 + 좋아요 2줄 슬림 통합 카드 */
 #baseModal .rr-visit-like-card .vl-slim-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 11px;
+  justify-content: center;
+  padding: 8px 12px;
   background-color: #f7f9fc;
   border-bottom: 1px solid #e4e9f0;
-  font-size: 11.5px;
-  color: #475569;
-  font-weight: 600;
 }
 
 #baseModal .rr-visit-like-card #complex_visit_info {
+  width: 100% !important;
+  height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  text-align: left !important;
-  font-size: 11.5px !important;
-  color: #475569 !important;
-  line-height: 1.35;
+  background: transparent !important;
+  background-color: transparent !important;
+  text-align: center !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  line-height: 1.35 !important;
 }
 
 #baseModal .rr-visit-like-card #complex_visit_info strong {
   color: #E43B46;
-  font-weight: 800;
-}
-
-#baseModal .rr-visit-like-card .vl-slim-total {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: #1e293b;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-#baseModal .rr-visit-like-card .vl-slim-total i {
-  color: #E43B46;
-  font-size: 11px;
-}
-
-#baseModal .rr-visit-like-card .vl-slim-total strong {
-  color: #0f172a;
   font-weight: 800;
 }
 
@@ -7950,17 +7930,20 @@
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 4px !important;
-  padding: 7px 4px !important;
+  gap: 5px !important;
+  padding: 8px 4px !important;
   cursor: pointer;
   white-space: nowrap;
 }
 
 #baseModal .rr-visit-like-card .complex_like_name {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   color: #334155;
   margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
   line-height: 1.2;
 }
 
@@ -7969,14 +7952,16 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 3px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   line-height: 1.2;
 }
 
 #baseModal .rr-visit-like-card .complex_like_thumb {
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   line-height: 1;
 }
 

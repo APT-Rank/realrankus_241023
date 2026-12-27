@@ -3408,13 +3408,12 @@ function showDetail(index, forceMapCenter) {
       `;
   }
 
-  // 2026-12-27: 방문 + 좋아요 2줄 슬림 통합 카드 (2안: 상단 방문횟수/좋아요합계 + 하단 4항목 인라인 버튼)
+  // 2026-12-27: 방문 + 좋아요 2줄 슬림 통합 카드 (상단 방문횟수 + 하단 4항목 인라인 버튼)
   var likeColCount = stationArea != "NA" ? 4 : 3;
   detailHtml += `
         <div class='card rr-visit-like-card'>
         <div class='vl-slim-top'>
           <div id='complex_visit_info' data-complex-code='${searchCode}'><div class='spinner-border spinner-border-sm' role='status'></div></div>
-          <div class='vl-slim-total'><i class='fa-solid fa-thumbs-up'></i><span>${isEn ? "Likes" : "좋아요"}</span><strong id='complex_like_total_${searchCode}'>-</strong></div>
         </div>
         <div class='card-body vl-slim-body'>
         <div class='complex_like vl-slim-grid' style='grid-template-columns: repeat(${likeColCount}, 1fr);'>
@@ -4200,7 +4199,6 @@ function showDetail(index, forceMapCenter) {
 
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
-  initBaseModalVisitLikeTotal(searchCode);
   initBaseModalSpyScroll(!!isEn);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
