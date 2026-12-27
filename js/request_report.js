@@ -242,10 +242,14 @@ function reportBannerHtml(){
           }
         }
       }
-      $(".report_banner").show();
+      if (typeof window.$ === "function") {
+        $(".report_banner").show();
+      }
     } else {
-      $("#map_banner").hide();
-      $(".report_banner").hide();
+      if (typeof window.$ === "function") {
+        $("#map_banner").hide();
+        $(".report_banner").hide();
+      }
     }
   }
   window.addEventListener("load", function () {

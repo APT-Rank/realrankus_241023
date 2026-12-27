@@ -1594,8 +1594,9 @@
     if (st.total >= st.totalMax) return null;
     if (st.dailyRewardTimes >= st.dailyRewardMax) return null;
     if (predState.payload && typeof window.PredTicketManager.isFreeShareMatch === "function") {
-      var areaObj = getSelectedAreaObj();
-      var areaLbl = areaObj ? (areaObj.label || "") : "";
+      // 2026-12-27: 미정의 getSelectedAreaObj() 호출로 일반 유저 가격예측 열람 시 ReferenceError 33건 발생 -> getActiveTypeObj()로 수정
+      var areaObj = getActiveTypeObj();
+      var areaLbl = areaObj ? (areaObj.area_label || areaObj.label || "") : "";
       if (window.PredTicketManager.isFreeShareMatch(predState.payload.complex_code, areaLbl)) return null;
     }
 

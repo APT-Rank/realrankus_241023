@@ -489,16 +489,20 @@ $(document).ready(function () {
     // 2026-12-18: [원인] 잘못된/만료된 ?cpx 단축코드 진입 시 yearMap/monthMap 미매칭으로 find_year 미선언 ReferenceError 발생 -> [개선] 기본 빈 문자열 초기화 및 매칭 시에만 selectedMonth 갱신
     var find_year = "";
     var find_month = "";
-    for (var i = 0; i < yearMap.length; i++) {
-      if (yearMap[i][0] == year_code) {
-        find_year = yearMap[i][1];
-        break;
+    if (typeof yearMap !== "undefined" && Array.isArray(yearMap)) {
+      for (var i = 0; i < yearMap.length; i++) {
+        if (yearMap[i][0] == year_code) {
+          find_year = yearMap[i][1];
+          break;
+        }
       }
     }
-    for (var i = 0; i < monthMap.length; i++) {
-      if (monthMap[i][0] == month_code) {
-        find_month = monthMap[i][1];
-        break;
+    if (typeof monthMap !== "undefined" && Array.isArray(monthMap)) {
+      for (var i = 0; i < monthMap.length; i++) {
+        if (monthMap[i][0] == month_code) {
+          find_month = monthMap[i][1];
+          break;
+        }
       }
     }
     if (find_year && find_month) {

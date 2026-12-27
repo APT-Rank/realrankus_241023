@@ -906,7 +906,7 @@
   <script defer type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=kgh4ynr4a1"></script>
 
 
-  <script defer src="../js/analytics_tracker.js?v=20261209_02"></script>
+  <script defer src="../js/analytics_tracker.js?v=20261227_01"></script>
 </body>
 
 <script src="../js/con_counter_js.js"></script>
@@ -915,7 +915,7 @@
 <script src="../js/i18n.js?v=20260607"></script>
 <script src="../js/price_prediction_area_match.js?v=20261205_03"></script>
 <script defer src="../js/pred_ticket_manager.js?v=20261221_12"></script>
-<script defer src="../js/price_prediction_modal.js?v=20261226_03"></script>
+<script defer src="../js/price_prediction_modal.js?v=20261227_01"></script>
 
 <script>
   var selectedMonth = "latest_deal"
@@ -1034,7 +1034,11 @@
   }
 
   $(document).ready(function () {
-    Kakao.init(kakaoKey);
+    if (typeof Kakao !== "undefined" && Kakao && typeof Kakao.init === "function") {
+      try {
+        if (!Kakao.isInitialized || !Kakao.isInitialized()) Kakao.init(kakaoKey);
+      } catch (e) {}
+    }
 
     countUp(pageName)
 

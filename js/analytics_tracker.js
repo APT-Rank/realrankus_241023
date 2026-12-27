@@ -460,9 +460,24 @@
     // API failures must be reported explicitly, e.g. trackError("API", "API_ERROR_500").
     trackError: function (tag, message, details) {
       if (isExcluded()) return;
+      details = details || {};
+      // 2026-12-27: iOS Firefox 내장 리더(__firefox__) 및 브라우저 확장프로그램(inpage.js 등) 외부 노이즈 제외
+      var rawMsg = String(message || "");
+      var rawStack = String(details.stack || "");
+      var rawSrc = String(details.source || "");
+      if (
+        rawMsg.indexOf("__firefox__") !== -1 ||
+        rawStack.indexOf("inpage.js") !== -1 ||
+        rawSrc.indexOf("inpage.js") !== -1 ||
+        rawStack.indexOf("chrome-extension://") !== -1 ||
+        rawStack.indexOf("moz-extension://") !== -1 ||
+        rawSrc.indexOf("chrome-extension://") !== -1 ||
+        rawSrc.indexOf("moz-extension://") !== -1
+      ) {
+        return;
+      }
       if (errorCountInSession >= MAX_ERRORS_PER_SESSION) return;
       errorCountInSession++;
-      details = details || {};
       var svc = sanitizeKey(currentService || "app", 32);
       var safeTag = /^[A-Za-z0-9_-]{1,24}$/.test(tag || "") ? tag : "ERROR";
       var safeMessage = safeErrorMessage(message);
