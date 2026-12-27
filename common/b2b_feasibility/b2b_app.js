@@ -186,6 +186,15 @@
   function changeRegion(target) {
     app.screenerMode = false;
     var parts = String(target || "").split("_");
+    if (root.B2BTelemetry) {
+      var targetLink = target || "Korea";
+      var matchedEv = (app.evaluated && app.evaluated.byLink && app.evaluated.byLink[targetLink]) || null;
+      root.B2BTelemetry.logEvent("region_view", {
+        regionName: matchedEv ? matchedEv.name : targetLink,
+        regionLink: targetLink,
+        detail: parts.length > 1 ? "시군구 상세 조회" : "시도 대시보드 이동"
+      });
+    }
     if (parts.length > 1) {
       app.selectedSubRegion = target;
       app.selectedRegion = parts[1];
@@ -653,11 +662,22 @@
     var settingsSig = JSON.stringify(appliedSettings) + "|" + JSON.stringify(app.state.weights);
     var cacheKey = ev.link + "|" + ev.totalScore.toFixed(2) + "|" + settingsSig;
     if (!forceOnDemand && app.aiCache[cacheKey]) {
+      if (root.B2BTelemetry) {
+        root.B2BTelemetry.logEvent("gemini_call", {
+          regionName: ev.name,
+          regionLink: ev.link,
+          detail: "캐시 히트 (" + (customActive ? "사용자 모델" : "표준 모델") + ")",
+          geminiCached: true,
+          geminiOk: true,
+          latencyMs: 0
+        });
+      }
       renderAISummaryCard(ev, app.aiCache[cacheKey], false);
       return;
     }
 
     var rev = app.revision;
+    var aiStartedMs = Date.now();
     renderAISummaryCard(ev, null, true);
 
     var workerUrl = (app.brand && app.brand.aiWorkerUrl) || root.B2BConfig.AI_WORKER_URL;
@@ -686,8 +706,20 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     }).then(function (json) {
+      var aiLatency = Date.now() - aiStartedMs;
+      var aiSuccess = Boolean(json && json.ok && json.summary);
+      if (root.B2BTelemetry) {
+        root.B2BTelemetry.logEvent("gemini_call", {
+          regionName: ev.name,
+          regionLink: ev.link,
+          detail: (forceOnDemand ? "재분석 요청" : "자동 AI 분석") + " (" + (customActive ? "사용자 모델" : "표준 모델") + ")",
+          geminiCached: Boolean(json && json.cached),
+          geminiOk: aiSuccess,
+          latencyMs: aiLatency
+        });
+      }
       if (rev !== app.revision) return null;
-      if (json && json.ok && json.summary) {
+      if (aiSuccess) {
         app.aiCache[cacheKey] = json.summary;
         renderAISummaryCard(ev, json.summary, false);
         return json.summary;
@@ -697,6 +729,16 @@
         return null;
       }
     }).catch(function () {
+      if (root.B2BTelemetry) {
+        root.B2BTelemetry.logEvent("gemini_call", {
+          regionName: ev.name,
+          regionLink: ev.link,
+          detail: "AI 평가 서버 오류",
+          geminiCached: false,
+          geminiOk: false,
+          latencyMs: Date.now() - aiStartedMs
+        });
+      }
       if (rev !== app.revision) return null;
       renderAISummaryCard(ev, null, false);
       if (forceOnDemand && root.B2BProtect) root.B2BProtect.showToast("AI 평가 서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.");

@@ -11,6 +11,7 @@
     { file: "growth_admin.html", icon: "fa-mobile-screen-button", label: "앱 유입 분석" },
     { file: "push_admin.html", icon: "fa-bell", label: "푸시 발송" },
     { file: "automation_admin.html", icon: "fa-gears", label: "자동화 실행" },
+    { file: "b2b_admin.html", icon: "fa-building", label: "B2B 현황" },
     { file: "member_admin.html", icon: "fa-users-gear", label: "회원 관리" },
     { file: "comment_admin.html", icon: "fa-comments", label: "댓글 관리" }
   ];

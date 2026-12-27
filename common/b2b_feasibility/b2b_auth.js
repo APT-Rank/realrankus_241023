@@ -170,6 +170,7 @@
       if (existing) {
         this.currentUser = existing;
         this.renderUserBadge(brand, existing);
+        if (root.B2BTelemetry) root.B2BTelemetry.startSession(brand, existing.email, true);
         if (typeof onSuccess === "function") onSuccess(existing);
         return;
       }
@@ -257,6 +258,7 @@
           }
           var session = self.saveSession(brand, email);
           self.logAccess(brand, email);
+          if (root.B2BTelemetry) root.B2BTelemetry.startSession(brand, email, false);
           overlay.style.display = "none";
           document.body.classList.remove("b2b-locked");
           self.renderUserBadge(brand, session);

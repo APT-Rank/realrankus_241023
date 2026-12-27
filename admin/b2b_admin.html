@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>리얼랭커스 B2B 접속 및 사용 현황 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261226_02" />
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-firestore.js"></script>
+  <script src="./js/admin_auth.js"></script>
+  <script defer src="./js/admin_nav.js?v=20261227_01"></script>
+
+  <style>
+    .b2b-content-stack { display: grid; gap: 16px; }
+    .b2b-tab-panel { display: none; gap: 16px; }
+    .b2b-tab-panel.active { display: grid; }
+    .b2b-filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .b2b-select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+    }
+    .b2b-select:focus { border-color: #0f172a; }
+    .b2b-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .b2b-tab-badge {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dashboard-sidebar .tab-btn.active .b2b-tab-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .b2b-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .b2b-kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .b2b-kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .b2b-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 5px;
+      letter-spacing: -0.02em;
+    }
+    .b2b-kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .tenant-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tenant-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      gap: 12px;
+    }
+    .tenant-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tenant-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tenant-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tenant-tag.kt { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .tenant-tag.ds { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .tenant-tag.other { background: #f1f5f9; color: #475569; }
+    .tenant-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tenant-metric-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .tenant-metric-k { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .tenant-metric-v { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-top: 3px; }
+    .tenant-foot {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .b2b-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .b2b-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .b2b-card h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .b2b-2col {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+    .b2b-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .b2b-table th, .b2b-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-subtle); }
+    .b2b-table th { color: var(--text-muted); font-weight: 700; background: #f8fafc; white-space: nowrap; }
+    .b2b-table td { color: var(--text-primary); vertical-align: middle; }
+    .b2b-table td.right, .b2b-table th.right { text-align: right; }
+
+    .ev-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .ev-badge.login { background: #ecfdf5; color: #047857; }
+    .ev-badge.region { background: #f1f5f9; color: #334155; }
+    .ev-badge.gemini { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .ev-badge.gemini-cache { background: #f0f9ff; color: #0369a1; }
+    .ev-badge.gemini-fail { background: #fff1f2; color: #be123c; }
+    .ev-badge.export { background: #fef9c3; color: #854d0e; }
+
+    .b2b-log-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .b2b-search {
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-family: inherit;
+      min-width: 170px;
+      outline: none;
+    }
+    .b2b-search:focus { border-color: #0f172a; }
+    .b2b-btn-danger-outline {
+      background: #fff;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .b2b-btn-danger-outline:hover { background: #fef2f2; border-color: #fca5a5; }
+    .b2b-btn-danger-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+    .b2b-del-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid #fecaca;
+      background: #fff;
+      color: #dc2626;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .b2b-del-btn:hover { background: #fef2f2; }
+    .sheet-close-btn {
+      appearance: none;
+      border: 0;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-primary-sm {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    @media (max-width: 1120px) {
+      .b2b-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tenant-compare-grid { grid-template-columns: 1fr; }
+      .b2b-2col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      #filterBar .subpage-filter-bar-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px 16px 6px;
+      }
+      #filterBar .b2b-filter-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      #filterBar .b2b-toolbar-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .b2b-kpi-grid { gap: 8px; }
+      .b2b-kpi-card { padding: 12px; border-radius: 12px; }
+      .b2b-kpi-val { font-size: 18px; }
+      .tenant-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .b2b-card { padding: 14px 13px; border-radius: 12px; }
+      .b2b-search { width: 100%; min-width: 0; }
+
+      .b2b-table.mobile-cards, .b2b-table.mobile-cards tbody { display: block; width: 100%; }
+      .b2b-table.mobile-cards thead { display: none; }
+      .b2b-table.mobile-cards tbody tr {
+        position: relative;
+        display: grid;
+        gap: 4px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .b2b-table.mobile-cards tbody tr.has-del { padding-right: 40px; }
+      .b2b-table.mobile-cards tbody td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        font-size: 12.5px;
+        word-break: break-all;
+        text-align: right;
+      }
+      .b2b-table.mobile-cards tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 58px;
+        text-align: left;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .b2b-table.mobile-cards tbody td.b2b-del-cell {
+        position: absolute;
+        top: 50%;
+        right: 2px;
+        transform: translateY(-50%);
+        width: auto;
+      }
+      .b2b-table.mobile-cards tbody td.b2b-del-cell::before { display: none; }
+      .b2b-table.mobile-cards tbody td.b2b-empty {
+        display: block;
+        text-align: center;
+        padding: 18px 8px;
+      }
+      .b2b-table.mobile-cards tbody td.b2b-empty::before { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+  </div>
+
+  <div id="dashboardApp" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title" draggable="false" onclick="window.location.href='./dashboard.html'" title="관제센터 초기 화면으로 이동">리얼랭커스 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" data-shared-hamburger="1" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop" aria-hidden="true"></div>
+
+    <section class="subpage-filter-bar" id="filterBar" aria-label="B2B 필터 및 새로고침">
+      <div class="subpage-filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-building"></i> B2B 조회 필터</span>
+          <button type="button" class="sheet-close-btn" id="btnCloseMobileFilter" aria-label="닫기">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="b2b-filter-controls">
+          <select id="b2bTenantFilter" class="b2b-select" aria-label="B2B 기업 선택">
+            <option value="ALL">전체 B2B (kt estate / 두산건설)</option>
+            <option value="ktestate">kt estate (ktestate)</option>
+            <option value="doosanenc">두산건설 (doosanenc)</option>
+          </select>
+          <select id="b2bRangeFilter" class="b2b-select" aria-label="기간 선택">
+            <option value="1">오늘 (1일)</option>
+            <option value="7" selected>최근 7일</option>
+            <option value="30">최근 30일</option>
+            <option value="3650">전체 기간</option>
+          </select>
+        </div>
+
+        <div class="status-meta b2b-toolbar-right">
+          <span><span class="live-dot"></span><span id="b2bUpdatedText" class="num">불러오는 중...</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshB2B">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="B2B 현황 메뉴">
+          <div class="tabs-bar" id="b2bMainTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>종합 현황</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="sessions" role="tab" aria-selected="false">
+              <i class="fa-solid fa-users"></i>
+              <span>접속 세션</span>
+              <span class="b2b-tab-badge num" id="tabBadgeSessions">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="events" role="tab" aria-selected="false">
+              <i class="fa-solid fa-list-ul"></i>
+              <span>사용 로그</span>
+              <span class="b2b-tab-badge num" id="tabBadgeEvents">0</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="dashboard-main-col">
+          <div class="dashboard-content b2b-content-stack" id="b2bContent" aria-busy="true">
+            <div class="dashboard-skeleton" id="b2bSkeleton" role="status" aria-live="polite">
+              <div class="skeleton-message">B2B 접속 현황과 Gemini AI 호출 로그를 불러오는 중입니다...</div>
+              <div class="skeleton-kpis cols-4" aria-hidden="true">
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+              </div>
+              <div class="skeleton-panels" aria-hidden="true">
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+              </div>
+            </div>
+
+            <!-- TAB 1: 종합 현황 -->
+            <div class="b2b-tab-panel active" id="b2bTab-overview">
+              <section class="b2b-kpi-grid">
+                <div class="b2b-kpi-card">
+                  <div class="b2b-kpi-label">접속 인원 (고유 사용자)</div>
+                  <div class="b2b-kpi-val num" id="kpiUniqueUsers">-</div>
+                  <div class="b2b-kpi-sub num" id="kpiSessionsSub">총 세션 -회</div>
+                </div>
+                <div class="b2b-kpi-card">
+                  <div class="b2b-kpi-label">평균 체류시간</div>
+                  <div class="b2b-kpi-val num" id="kpiAvgDuration">-</div>
+                  <div class="b2b-kpi-sub num" id="kpiTotalDurationSub">누적 체류 -</div>
+                </div>
+                <div class="b2b-kpi-card">
+                  <div class="b2b-kpi-label">제미나이 AI 호출수</div>
+                  <div class="b2b-kpi-val num" id="kpiGeminiTotal">-</div>
+                  <div class="b2b-kpi-sub num" id="kpiGeminiSub">실제 API - / 캐시 -</div>
+                </div>
+                <div class="b2b-kpi-card">
+                  <div class="b2b-kpi-label">리포트 출력 / 공유</div>
+                  <div class="b2b-kpi-val num" id="kpiExportsTotal">-</div>
+                  <div class="b2b-kpi-sub num" id="kpiExportsSub">PDF - / 스냅샷 - / 공유 -</div>
+                </div>
+              </section>
+
+              <section class="tenant-compare-grid">
+                <div class="tenant-card">
+                  <div class="tenant-card-head">
+                    <div class="tenant-title">kt estate <span class="tenant-tag kt">ktestate</span></div>
+                    <a href="../ktestate/" target="_blank" style="font-size:12px; color:#475569; font-weight:700; text-decoration:none;">페이지 열기 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  </div>
+                  <div class="tenant-metrics">
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">접속 인원</div><div class="tenant-metric-v num" id="ktUsers">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">세션 수</div><div class="tenant-metric-v num" id="ktSessions">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">평균 체류</div><div class="tenant-metric-v num" id="ktAvgDur">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">제미나이</div><div class="tenant-metric-v num" id="ktGemini">-</div></div>
+                  </div>
+                  <div class="tenant-foot">
+                    <span id="ktLastAccess">최근 접속: 기록 없음</span>
+                    <span class="num" id="ktGeminiDetail">API 0 / 캐시 0</span>
+                  </div>
+                </div>
+
+                <div class="tenant-card">
+                  <div class="tenant-card-head">
+                    <div class="tenant-title">두산건설 <span class="tenant-tag ds">doosanenc</span></div>
+                    <a href="../doosanenc.marketing/" target="_blank" style="font-size:12px; color:#475569; font-weight:700; text-decoration:none;">페이지 열기 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  </div>
+                  <div class="tenant-metrics">
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">접속 인원</div><div class="tenant-metric-v num" id="dsUsers">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">세션 수</div><div class="tenant-metric-v num" id="dsSessions">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">평균 체류</div><div class="tenant-metric-v num" id="dsAvgDur">-</div></div>
+                    <div class="tenant-metric-box"><div class="tenant-metric-k">제미나이</div><div class="tenant-metric-v num" id="dsGemini">-</div></div>
+                  </div>
+                  <div class="tenant-foot">
+                    <span id="dsLastAccess">최근 접속: 기록 없음</span>
+                    <span class="num" id="dsGeminiDetail">API 0 / 캐시 0</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="b2b-card">
+                <div class="b2b-card-head">
+                  <h2>일자별 접속 세션 및 제미나이 호출 추이</h2>
+                </div>
+                <div id="legendB2BDaily" class="chart-legend" role="group" aria-label="B2B 일자별 추이 범례"></div>
+                <div id="chartB2BDaily" class="chart-box short" style="margin-top:8px;"></div>
+              </section>
+
+              <section class="b2b-2col">
+                <div class="b2b-card">
+                  <div class="b2b-card-head">
+                    <h2>사용자별 접속 및 사용 요약</h2>
+                  </div>
+                  <div style="overflow-x:auto;">
+                    <table class="b2b-table mobile-cards">
+                      <thead>
+                        <tr>
+                          <th>사용자 (이메일)</th>
+                          <th>기업</th>
+                          <th class="right">방문</th>
+                          <th class="right">총 체류</th>
+                          <th class="right">제미나이</th>
+                          <th>최근 접속</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyUserSummary">
+                        <tr><td colspan="6" class="b2b-empty" style="color:#94a3b8;">데이터 없음</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="b2b-card">
+                  <div class="b2b-card-head">
+                    <h2>인기 조회 지역 TOP 10</h2>
+                  </div>
+                  <div style="overflow-x:auto;">
+                    <table class="b2b-table">
+                      <thead>
+                        <tr>
+                          <th>지역명</th>
+                          <th class="right">조회</th>
+                          <th class="right">제미나이</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyTopRegions">
+                        <tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:18px;">데이터 없음</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- TAB 2: 접속 세션 -->
+            <div class="b2b-tab-panel" id="b2bTab-sessions">
+              <section class="b2b-card">
+                <div class="b2b-card-head">
+                  <h2>접속 세션 목록 (최근 200건)</h2>
+                  <button type="button" id="btnClearSessions" class="b2b-btn-danger-outline" disabled>
+                    <i class="fa-solid fa-trash-can"></i> 필터된 세션 삭제
+                  </button>
+                </div>
+                <div style="overflow-x:auto;">
+                  <table class="b2b-table mobile-cards">
+                    <thead>
+                      <tr>
+                        <th>접속 일시</th>
+                        <th>기업</th>
+                        <th>사용자</th>
+                        <th class="right">체류시간</th>
+                        <th class="right">지역조회</th>
+                        <th class="right">제미나이</th>
+                        <th>기기</th>
+                        <th style="width:44px; text-align:center;">삭제</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodySessions">
+                      <tr><td colspan="8" class="b2b-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+
+            <!-- TAB 3: 사용 로그 -->
+            <div class="b2b-tab-panel" id="b2bTab-events">
+              <section class="b2b-card">
+                <div class="b2b-card-head">
+                  <h2>상세 사용 로그 (최근 300건)</h2>
+                  <div class="b2b-log-controls">
+                    <select id="b2bEventTypeFilter" class="b2b-select" aria-label="이벤트 유형">
+                      <option value="ALL">전체 이벤트</option>
+                      <option value="gemini_call">제미나이 AI 호출</option>
+                      <option value="login">로그인 / 세션</option>
+                      <option value="region_view">지역 조회</option>
+                      <option value="export">PDF / 스냅샷 / 공유</option>
+                    </select>
+                    <input type="search" id="b2bEventSearch" class="b2b-search" placeholder="이메일, 지역명 검색..." />
+                    <button type="button" id="btnClearEvents" class="b2b-btn-danger-outline" disabled>
+                      <i class="fa-solid fa-trash-can"></i> 필터된 로그 삭제
+                    </button>
+                  </div>
+                </div>
+                <div style="overflow-x:auto;">
+                  <table class="b2b-table mobile-cards">
+                    <thead>
+                      <tr>
+                        <th>일시</th>
+                        <th>기업</th>
+                        <th>사용자</th>
+                        <th>유형</th>
+                        <th>지역 / 상세</th>
+                        <th class="right">응답</th>
+                        <th style="width:44px; text-align:center;">삭제</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyEvents">
+                      <tr><td colspan="7" class="b2b-empty" style="color:#94a3b8;">불러오는 중...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 B2B 필터 바">
+      <button type="button" class="mobile-floating-summary" id="btnMobileFilterToggle" aria-expanded="false" aria-controls="filterBar">
+        <i class="fa-solid fa-building" style="color:#93c5fd;"></i>
+        <span id="mobileFilterSummary">전체 B2B / 최근 7일</span>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
+  </div>
+
+  <div id="toastBox"></div>
+
+  <script>
+    (function () {
+      var firebaseConfig = {
+        apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+        authDomain: "aptrank-cc61b.firebaseapp.com",
+        databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+        projectId: "aptrank-cc61b",
+        storageBucket: "aptrank-cc61b.appspot.com",
+        messagingSenderId: "987401326011",
+        appId: "1:987401326011:web:d5a08de82a2aa2aed7489e",
+        measurementId: "G-LSBHV7N1ND"
+      };
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+
+      var rawSessions = [];
+      var rawEvents = [];
+      var dailyChart = null;
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        var box = document.getElementById('toastBox');
+        if (!box) return;
+        var el = document.createElement('div');
+        el.className = 'toast-item';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2800);
+      }
+
+      function setLoading(isLoading) {
+        var skel = document.getElementById('b2bSkeleton');
+        var content = document.getElementById('b2bContent');
+        if (skel) skel.hidden = !isLoading;
+        if (content) content.setAttribute('aria-busy', String(!!isLoading));
+      }
+
+      function fmtDuration(sec) {
+        var s = Math.max(0, Math.round(Number(sec) || 0));
+        if (s < 60) return s + '초';
+        var m = Math.floor(s / 60);
+        var rem = s % 60;
+        if (m < 60) return m + '분 ' + rem + '초';
+        var h = Math.floor(m / 60);
+        return h + '시간 ' + (m % 60) + '분';
+      }
+
+      function fmtDateTime(ms) {
+        if (!ms) return '-';
+        return new Date(ms).toLocaleString('ko-KR', {
+          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function getKstDateStr(ms) {
+        var d = new Date((ms || Date.now()) + 9 * 60 * 60 * 1000);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function tenantBadge(tenantId) {
+        if (tenantId === 'ktestate') return '<span class="tenant-tag kt">kt estate</span>';
+        if (tenantId === 'doosanenc') return '<span class="tenant-tag ds">두산건설</span>';
+        return '<span class="tenant-tag other">' + escapeHtml(tenantId || '-') + '</span>';
+      }
+
+      function eventBadge(ev) {
+        var t = ev.eventType || '';
+        if (t === 'login' || t === 'session_resume') {
+          return '<span class="ev-badge login">' + (t === 'login' ? '로그인' : '세션복구') + '</span>';
+        }
+        if (t === 'region_view') return '<span class="ev-badge region">지역조회</span>';
+        if (t === 'gemini_call') {
+          if (ev.geminiOk === false) return '<span class="ev-badge gemini-fail">Gemini 실패</span>';
+          if (ev.geminiCached) return '<span class="ev-badge gemini-cache">Gemini 캐시</span>';
+          return '<span class="ev-badge gemini">Gemini API</span>';
+        }
+        if (t === 'pdf_export') return '<span class="ev-badge export">PDF 저장</span>';
+        if (t === 'snapshot_export') return '<span class="ev-badge export">스냅샷</span>';
+        if (t === 'share_link') return '<span class="ev-badge export">링크공유</span>';
+        return '<span class="ev-badge region">' + escapeHtml(t || '기타') + '</span>';
+      }
+
+      function getFilterState() {
+        var tenant = document.getElementById('b2bTenantFilter').value;
+        var days = Number(document.getElementById('b2bRangeFilter').value) || 7;
+        var cutoffMs = days >= 3650 ? 0 : (Date.now() - days * 24 * 60 * 60 * 1000);
+        return { tenant: tenant, days: days, cutoffMs: cutoffMs };
+      }
+
+      function getFilteredSessions() {
+        var f = getFilterState();
+        return rawSessions.filter(function (s) {
+          if (f.tenant !== 'ALL' && s.tenantId !== f.tenant) return false;
+          if (f.cutoffMs > 0 && (Number(s.startedAtMs) || 0) < f.cutoffMs) return false;
+          return true;
+        });
+      }
+
+      function getFilteredEvents() {
+        var f = getFilterState();
+        var evType = document.getElementById('b2bEventTypeFilter').value;
+        var q = (document.getElementById('b2bEventSearch').value || '').trim().toLowerCase();
+        return rawEvents.filter(function (e) {
+          if (f.tenant !== 'ALL' && e.tenantId !== f.tenant) return false;
+          if (f.cutoffMs > 0 && (Number(e.createdAtMs) || 0) < f.cutoffMs) return false;
+          if (evType === 'login' && e.eventType !== 'login' && e.eventType !== 'session_resume') return false;
+          if (evType === 'export' && e.eventType !== 'pdf_export' && e.eventType !== 'snapshot_export' && e.eventType !== 'share_link') return false;
+          if (evType !== 'ALL' && evType !== 'login' && evType !== 'export' && e.eventType !== evType) return false;
+          if (q) {
+            var hay = ((e.email || '') + ' ' + (e.regionName || '') + ' ' + (e.detail || '') + ' ' + (e.tenantId || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function updateTenantCard(tenantId, prefix, allRangeSessions, allRangeEvents) {
+        var ts = allRangeSessions.filter(function (s) { return s.tenantId === tenantId; });
+        var te = allRangeEvents.filter(function (e) { return e.tenantId === tenantId; });
+        var userSet = {};
+        var totalDur = 0;
+        var lastMs = 0;
+        ts.forEach(function (s) {
+          if (s.email) userSet[s.email] = true;
+          totalDur += Number(s.durationSec) || 0;
+          var m = Number(s.lastActiveAtMs || s.startedAtMs) || 0;
+          if (m > lastMs) lastMs = m;
+        });
+        var gemEvs = te.filter(function (e) { return e.eventType === 'gemini_call'; });
+        var gemApi = gemEvs.filter(function (e) { return !e.geminiCached; }).length;
+        var gemCache = gemEvs.filter(function (e) { return Boolean(e.geminiCached); }).length;
+
+        document.getElementById(prefix + 'Users').textContent = Object.keys(userSet).length.toLocaleString() + '명';
+        document.getElementById(prefix + 'Sessions').textContent = ts.length.toLocaleString() + '회';
+        document.getElementById(prefix + 'AvgDur').textContent = ts.length ? fmtDuration(totalDur / ts.length) : '-';
+        document.getElementById(prefix + 'Gemini').textContent = gemEvs.length.toLocaleString() + '회';
+        document.getElementById(prefix + 'LastAccess').textContent = '최근 접속: ' + (lastMs ? fmtDateTime(lastMs) : '기록 없음');
+        document.getElementById(prefix + 'GeminiDetail').textContent = 'API ' + gemApi.toLocaleString() + ' / 캐시 ' + gemCache.toLocaleString();
+      }
+
+      function renderDailyChart(sessions, events) {
+        var el = document.getElementById('chartB2BDaily');
+        if (!el || typeof echarts === 'undefined') return;
+        if (!dailyChart) dailyChart = echarts.init(el);
+
+        var f = getFilterState();
+        var spanDays = Math.min(f.days >= 3650 ? 14 : f.days, 30);
+        var dates = [];
+        var now = Date.now();
+        for (var i = spanDays - 1; i >= 0; i--) {
+          dates.push(getKstDateStr(now - i * 86400000));
+        }
+
+        var mapSess = {};
+        var mapGemApi = {};
+        var mapGemCache = {};
+        dates.forEach(function (d) { mapSess[d] = 0; mapGemApi[d] = 0; mapGemCache[d] = 0; });
+
+        sessions.forEach(function (s) {
+          var d = s.dateStr || getKstDateStr(s.startedAtMs);
+          if (Object.prototype.hasOwnProperty.call(mapSess, d)) mapSess[d] += 1;
+        });
+        events.forEach(function (e) {
+          if (e.eventType !== 'gemini_call') return;
+          var d = e.dateStr || getKstDateStr(e.createdAtMs);
+          if (!Object.prototype.hasOwnProperty.call(mapGemApi, d)) return;
+          if (e.geminiCached) mapGemCache[d] += 1;
+          else mapGemApi[d] += 1;
+        });
+
+        var seriesDefs = [
+          { name: '접속 세션', type: 'bar', data: dates.map(function (d) { return mapSess[d]; }), itemStyle: { color: '#0f172a', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 22 },
+          { name: 'Gemini API', type: 'line', smooth: true, data: dates.map(function (d) { return mapGemApi[d]; }), itemStyle: { color: '#4f46e5' }, lineStyle: { width: 2.5 } },
+          { name: 'Gemini 캐시', type: 'line', smooth: true, data: dates.map(function (d) { return mapGemCache[d]; }), itemStyle: { color: '#0284c7' }, lineStyle: { width: 2, type: 'dashed' } }
+        ];
+
+        dailyChart.setOption({
+          backgroundColor: 'transparent',
+          tooltip: { trigger: 'axis' },
+          legend: { show: false, data: seriesDefs.map(function (s) { return s.name; }) },
+          grid: { left: 38, right: 14, top: 18, bottom: 26 },
+          xAxis: { type: 'category', data: dates.map(function (d) { return d.slice(5); }), axisLabel: { color: '#475569', fontSize: 11 } },
+          yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#475569', fontSize: 11 }, splitLine: { lineStyle: { color: '#eef2f6' } } },
+          series: seriesDefs
+        }, true);
+
+        var legEl = document.getElementById('legendB2BDaily');
+        if (legEl) {
+          legEl.replaceChildren();
+          seriesDefs.forEach(function (s) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-pressed', 'true');
+            var sw = document.createElement('span');
+            sw.className = 'chart-legend-swatch';
+            sw.style.backgroundColor = s.itemStyle.color;
+            var lb = document.createElement('span');
+            lb.textContent = s.name;
+            btn.append(sw, lb);
+            btn.addEventListener('click', function () {
+              dailyChart.dispatchAction({ type: 'legendToggleSelect', name: s.name });
+              var sel = (dailyChart.getOption().legend && dailyChart.getOption().legend[0] && dailyChart.getOption().legend[0].selected) || {};
+              btn.setAttribute('aria-pressed', String(sel[s.name] !== false));
+            });
+            legEl.appendChild(btn);
+          });
+        }
+      }
+
+      function renderAll() {
+        var f = getFilterState();
+        var rangeSessions = rawSessions.filter(function (s) { return f.cutoffMs === 0 || (Number(s.startedAtMs) || 0) >= f.cutoffMs; });
+        var rangeEvents = rawEvents.filter(function (e) { return f.cutoffMs === 0 || (Number(e.createdAtMs) || 0) >= f.cutoffMs; });
+
+        updateTenantCard('ktestate', 'kt', rangeSessions, rangeEvents);
+        updateTenantCard('doosanenc', 'ds', rangeSessions, rangeEvents);
+
+        var sessions = getFilteredSessions();
+        var eventsAll = rangeEvents.filter(function (e) { return f.tenant === 'ALL' || e.tenantId === f.tenant; });
+        var eventsTable = getFilteredEvents();
+
+        var tenantLabel = f.tenant === 'ALL' ? '전체 B2B' : (f.tenant === 'ktestate' ? 'kt estate' : '두산건설');
+        var rangeLabel = f.days >= 3650 ? '전체 기간' : (f.days === 1 ? '오늘' : '최근 ' + f.days + '일');
+        document.getElementById('mobileFilterSummary').textContent = tenantLabel + ' / ' + rangeLabel;
+
+        // KPIs
+        var userMap = {};
+        var totalDurSec = 0;
+        sessions.forEach(function (s) {
+          var key = (s.tenantId || '') + '|' + (s.email || 'anonymous');
+          if (!userMap[key]) {
+            userMap[key] = { email: s.email || 'anonymous', tenantId: s.tenantId || '-', visits: 0, durSec: 0, gemini: 0, lastMs: 0 };
+          }
+          userMap[key].visits += 1;
+          userMap[key].durSec += Number(s.durationSec) || 0;
+          totalDurSec += Number(s.durationSec) || 0;
+          var lm = Number(s.lastActiveAtMs || s.startedAtMs) || 0;
+          if (lm > userMap[key].lastMs) userMap[key].lastMs = lm;
+        });
+
+        var gemEvents = eventsAll.filter(function (e) { return e.eventType === 'gemini_call'; });
+        var gemApi = 0, gemCache = 0, gemOk = 0;
+        var pdfCnt = 0, snapCnt = 0, shareCnt = 0;
+        var regionMap = {};
+
+        eventsAll.forEach(function (e) {
+          var uKey = (e.tenantId || '') + '|' + (e.email || 'anonymous');
+          if (e.eventType === 'gemini_call') {
+            if (e.geminiCached) gemCache++;
+            else gemApi++;
+            if (e.geminiOk !== false) gemOk++;
+            if (userMap[uKey]) userMap[uKey].gemini += 1;
+          } else if (e.eventType === 'pdf_export') pdfCnt++;
+          else if (e.eventType === 'snapshot_export') snapCnt++;
+          else if (e.eventType === 'share_link') shareCnt++;
+
+          if ((e.eventType === 'region_view' || e.eventType === 'gemini_call') && e.regionName && e.regionName !== '전국' && e.regionName !== 'Korea') {
+            var rName = e.regionName;
+            if (!regionMap[rName]) regionMap[rName] = { name: rName, views: 0, gemini: 0 };
+            if (e.eventType === 'region_view') regionMap[rName].views += 1;
+            if (e.eventType === 'gemini_call') regionMap[rName].gemini += 1;
+          }
+        });
+
+        var uniqueUsers = Object.keys(userMap).length;
+        var avgDur = sessions.length ? (totalDurSec / sessions.length) : 0;
+        var gemSuccessRate = gemEvents.length ? ((gemOk / gemEvents.length) * 100).toFixed(1) + '%' : '-';
+
+        document.getElementById('kpiUniqueUsers').textContent = uniqueUsers.toLocaleString() + '명';
+        document.getElementById('kpiSessionsSub').textContent = '총 세션 ' + sessions.length.toLocaleString() + '회';
+        document.getElementById('kpiAvgDuration').textContent = sessions.length ? fmtDuration(avgDur) : '-';
+        document.getElementById('kpiTotalDurationSub').textContent = '누적 체류 ' + fmtDuration(totalDurSec);
+        document.getElementById('kpiGeminiTotal').textContent = gemEvents.length.toLocaleString() + '회';
+        document.getElementById('kpiGeminiSub').textContent = 'API ' + gemApi.toLocaleString() + ' / 캐시 ' + gemCache.toLocaleString() + ' (성공률 ' + gemSuccessRate + ')';
+        document.getElementById('kpiExportsTotal').textContent = (pdfCnt + snapCnt + shareCnt).toLocaleString() + '건';
+        document.getElementById('kpiExportsSub').textContent = 'PDF ' + pdfCnt + ' / 스냅샷 ' + snapCnt + ' / 공유 ' + shareCnt;
+
+        document.getElementById('tabBadgeSessions').textContent = String(sessions.length);
+        document.getElementById('tabBadgeEvents').textContent = String(eventsTable.length);
+
+        renderDailyChart(sessions, eventsAll);
+
+        // User Summary Table
+        var usersArr = Object.values(userMap).sort(function (a, b) { return b.lastMs - a.lastMs; });
+        var tbUsers = document.getElementById('tbodyUserSummary');
+        if (usersArr.length === 0) {
+          tbUsers.innerHTML = '<tr><td colspan="6" class="b2b-empty" style="color:#94a3b8;">접속 기록이 없습니다.</td></tr>';
+        } else {
+          tbUsers.innerHTML = usersArr.slice(0, 50).map(function (u) {
+            return '<tr>' +
+              '<td data-label="사용자" style="font-weight:700;">' + escapeHtml(u.email) + '</td>' +
+              '<td data-label="기업">' + tenantBadge(u.tenantId) + '</td>' +
+              '<td data-label="방문" class="right num">' + u.visits.toLocaleString() + '회</td>' +
+              '<td data-label="총 체류" class="right num">' + fmtDuration(u.durSec) + '</td>' +
+              '<td data-label="제미나이" class="right num">' + u.gemini.toLocaleString() + '회</td>' +
+              '<td data-label="최근 접속" class="num" style="white-space:nowrap;">' + fmtDateTime(u.lastMs) + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Top Regions Table
+        var regArr = Object.values(regionMap).sort(function (a, b) { return (b.views + b.gemini) - (a.views + a.gemini); }).slice(0, 10);
+        var tbReg = document.getElementById('tbodyTopRegions');
+        if (regArr.length === 0) {
+          tbReg.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:18px;">조회된 지역 기록이 없습니다.</td></tr>';
+        } else {
+          tbReg.innerHTML = regArr.map(function (r) {
+            return '<tr>' +
+              '<td style="font-weight:700;">' + escapeHtml(r.name) + '</td>' +
+              '<td class="right num">' + r.views.toLocaleString() + '</td>' +
+              '<td class="right num">' + r.gemini.toLocaleString() + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Sessions Table
+        document.getElementById('btnClearSessions').disabled = sessions.length === 0;
+        var tbSess = document.getElementById('tbodySessions');
+        if (sessions.length === 0) {
+          tbSess.innerHTML = '<tr><td colspan="8" class="b2b-empty" style="color:#94a3b8;">접속 세션이 없습니다.</td></tr>';
+        } else {
+          tbSess.innerHTML = sessions.slice(0, 200).map(function (s) {
+            return '<tr class="has-del">' +
+              '<td data-label="접속 일시" class="num" style="white-space:nowrap;">' + fmtDateTime(s.startedAtMs) + '</td>' +
+              '<td data-label="기업">' + tenantBadge(s.tenantId) + '</td>' +
+              '<td data-label="사용자" style="font-weight:700;">' + escapeHtml(s.email || '-') + '</td>' +
+              '<td data-label="체류시간" class="right num">' + fmtDuration(s.durationSec) + '</td>' +
+              '<td data-label="지역조회" class="right num">' + (Number(s.pageViews) || 0).toLocaleString() + '</td>' +
+              '<td data-label="제미나이" class="right num">' + (Number(s.geminiCalls) || 0).toLocaleString() + '</td>' +
+              '<td data-label="기기">' + escapeHtml(s.device || '-') + '</td>' +
+              '<td class="b2b-del-cell" style="text-align:center;"><button type="button" class="b2b-del-btn" data-del-session="' + escapeHtml(s.id) + '" title="세션 삭제" aria-label="세션 삭제"><i class="fa-solid fa-trash-can"></i></button></td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        // Events Table
+        document.getElementById('btnClearEvents').disabled = eventsTable.length === 0;
+        var tbEv = document.getElementById('tbodyEvents');
+        if (eventsTable.length === 0) {
+          tbEv.innerHTML = '<tr><td colspan="7" class="b2b-empty" style="color:#94a3b8;">사용 로그가 없습니다.</td></tr>';
+        } else {
+          tbEv.innerHTML = eventsTable.slice(0, 300).map(function (e) {
+            var info = [e.regionName, e.detail].filter(Boolean).join(' / ') || '-';
+            var latText = e.eventType === 'gemini_call'
+              ? (e.geminiCached ? '캐시' : (e.latencyMs ? (e.latencyMs / 1000).toFixed(1) + 's' : '-'))
+              : '-';
+            return '<tr class="has-del">' +
+              '<td data-label="일시" class="num" style="white-space:nowrap;">' + fmtDateTime(e.createdAtMs) + '</td>' +
+              '<td data-label="기업">' + tenantBadge(e.tenantId) + '</td>' +
+              '<td data-label="사용자" style="font-weight:700;">' + escapeHtml(e.email || '-') + '</td>' +
+              '<td data-label="유형">' + eventBadge(e) + '</td>' +
+              '<td data-label="상세">' + escapeHtml(info) + '</td>' +
+              '<td data-label="응답" class="right num">' + escapeHtml(latText) + '</td>' +
+              '<td class="b2b-del-cell" style="text-align:center;"><button type="button" class="b2b-del-btn" data-del-event="' + escapeHtml(e.id) + '" title="로그 삭제" aria-label="로그 삭제"><i class="fa-solid fa-trash-can"></i></button></td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+
+      function loadB2BData() {
+        setLoading(true);
+        var db = firebase.firestore();
+        return Promise.all([
+          db.collection('b2b_sessions').orderBy('startedAtMs', 'desc').limit(300).get().catch(function () { return { forEach: function () {} }; }),
+          db.collection('b2b_events').orderBy('createdAtMs', 'desc').limit(500).get().catch(function () { return { forEach: function () {} }; })
+        ]).then(function (results) {
+          var sList = [];
+          results[0].forEach(function (doc) {
+            var d = doc.data() || {};
+            d.id = doc.id;
+            sList.push(d);
+          });
+          var eList = [];
+          results[1].forEach(function (doc) {
+            var d = doc.data() || {};
+            d.id = doc.id;
+            eList.push(d);
+          });
+          rawSessions = sList;
+          rawEvents = eList;
+          renderAll();
+          var now = new Date();
+          document.getElementById('b2bUpdatedText').textContent = '갱신 ' +
+            String(now.getHours()).padStart(2, '0') + ':' +
+            String(now.getMinutes()).padStart(2, '0') + ':' +
+            String(now.getSeconds()).padStart(2, '0');
+        }).finally(function () {
+          setLoading(false);
+          if (dailyChart) dailyChart.resize();
+        });
+      }
+
+      // Tabs
+      document.querySelectorAll('#b2bMainTabs .tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tab = btn.getAttribute('data-tab');
+          document.querySelectorAll('#b2bMainTabs .tab-btn').forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.b2b-tab-panel').forEach(function (p) {
+            p.classList.toggle('active', p.id === 'b2bTab-' + tab);
+          });
+          if (tab === 'overview' && dailyChart) {
+            setTimeout(function () { dailyChart.resize(); }, 60);
+          }
+        });
+      });
+
+      // Filters & Mobile Sheet
+      function setMobileSheetOpen(isOpen) {
+        var bar = document.getElementById('filterBar');
+        var backdrop = document.getElementById('mobileFilterBackdrop');
+        var fab = document.getElementById('mobileFloatingFilter');
+        var toggleBtn = document.getElementById('btnMobileFilterToggle');
+        if (bar) bar.classList.toggle('is-sheet-open', !!isOpen);
+        if (backdrop) backdrop.classList.toggle('is-open', !!isOpen);
+        if (fab) fab.classList.toggle('is-sheet-open', !!isOpen);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      document.getElementById('b2bTenantFilter').addEventListener('change', renderAll);
+      document.getElementById('b2bRangeFilter').addEventListener('change', renderAll);
+      document.getElementById('b2bEventTypeFilter').addEventListener('change', renderAll);
+      document.getElementById('b2bEventSearch').addEventListener('input', renderAll);
+      document.getElementById('btnRefreshB2B').addEventListener('click', loadB2BData);
+      document.getElementById('btnMobileRefresh').addEventListener('click', loadB2BData);
+      document.getElementById('btnMobileFilterToggle').addEventListener('click', function () {
+        var bar = document.getElementById('filterBar');
+        setMobileSheetOpen(!(bar && bar.classList.contains('is-sheet-open')));
+      });
+      document.getElementById('btnCloseMobileFilter').addEventListener('click', function () { setMobileSheetOpen(false); });
+      document.getElementById('mobileFilterBackdrop').addEventListener('click', function () { setMobileSheetOpen(false); });
+      document.getElementById('btnMobileScrollTop').addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Deletes
+      document.getElementById('tbodySessions').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-del-session]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-del-session');
+        if (!id || !confirm('이 접속 세션 기록을 삭제하시겠습니까?')) return;
+        firebase.firestore().collection('b2b_sessions').doc(id).delete()
+          .then(function () {
+            rawSessions = rawSessions.filter(function (s) { return s.id !== id; });
+            renderAll();
+            showToast('세션 기록이 삭제되었습니다.');
+          })
+          .catch(function (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err)); });
+      });
+
+      document.getElementById('tbodyEvents').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-del-event]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-del-event');
+        if (!id || !confirm('이 사용 로그를 삭제하시겠습니까?')) return;
+        firebase.firestore().collection('b2b_events').doc(id).delete()
+          .then(function () {
+            rawEvents = rawEvents.filter(function (ev) { return ev.id !== id; });
+            renderAll();
+            showToast('사용 로그가 삭제되었습니다.');
+          })
+          .catch(function (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err)); });
+      });
+
+      document.getElementById('btnClearSessions').addEventListener('click', function () {
+        var targets = getFilteredSessions();
+        if (!targets.length || !confirm('현재 필터에 표시된 접속 세션 ' + targets.length + '건을 모두 삭제하시겠습니까?')) return;
+        var db = firebase.firestore();
+        var batch = db.batch();
+        targets.slice(0, 400).forEach(function (s) { batch.delete(db.collection('b2b_sessions').doc(s.id)); });
+        batch.commit().then(function () {
+          showToast('접속 세션 ' + Math.min(targets.length, 400) + '건을 삭제했습니다.');
+          loadB2BData();
+        }).catch(function (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err)); });
+      });
+
+      document.getElementById('btnClearEvents').addEventListener('click', function () {
+        var targets = getFilteredEvents();
+        if (!targets.length || !confirm('현재 필터에 표시된 사용 로그 ' + targets.length + '건을 모두 삭제하시겠습니까?')) return;
+        var db = firebase.firestore();
+        var batch = db.batch();
+        targets.slice(0, 400).forEach(function (ev) { batch.delete(db.collection('b2b_events').doc(ev.id)); });
+        batch.commit().then(function () {
+          showToast('사용 로그 ' + Math.min(targets.length, 400) + '건을 삭제했습니다.');
+          loadB2BData();
+        }).catch(function (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err)); });
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', function () {
+        firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
+      });
+
+      window.addEventListener('resize', function () {
+        if (dailyChart) dailyChart.resize();
+      });
+
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (!user || !isAllowedAdminUser(user)) {
+          window.location.replace('./index.html');
+          return;
+        }
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashboardApp').style.display = 'block';
+        document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
+        if (window.RRAdminNav && typeof window.RRAdminNav.syncLayoutVars === 'function') {
+          window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
+        }
+        loadB2BData();
+      });
+    })();
+  </script>
+</body>
+</html>

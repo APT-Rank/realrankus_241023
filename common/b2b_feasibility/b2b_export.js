@@ -608,6 +608,10 @@
       alert("html2canvas 라이브러리가 로드되지 않았습니다.");
       return;
     }
+    if (root.B2BTelemetry) {
+      var snapLink = (appRef && (appRef.selectedSubRegion || appRef.selectedRegion)) || "Korea";
+      root.B2BTelemetry.logEvent("snapshot_export", { regionLink: snapLink, regionName: snapLink, detail: "스냅샷 PNG 저장" });
+    }
     var userEmail = (root.B2BAuth && root.B2BAuth.currentUser) ? root.B2BAuth.currentUser.email : "";
     var regionLabel = appRef.getCurrentRegionTitle();
     var modelLabel = appRef.getActiveModelLabel ? appRef.getActiveModelLabel() : "표준 분양성 모델";
@@ -1076,6 +1080,10 @@
       alert("공유 모듈(RRShareHub)이 로드되지 않았습니다.");
       return;
     }
+    if (root.B2BTelemetry) {
+      var shLink = (appRef && (appRef.selectedSubRegion || appRef.selectedRegion)) || "Korea";
+      root.B2BTelemetry.logEvent("share_link", { regionLink: shLink, regionName: shLink, detail: "공유 링크 생성" });
+    }
     isSharingNow = true;
     var ev = appRef.getCurrentEvaluated();
     var regionTitle = appRef.getCurrentRegionTitle().replace(/_/g, " ");
@@ -1124,6 +1132,10 @@
     if (typeof jspdf === "undefined" || !jspdf.jsPDF || typeof html2canvas === "undefined") {
       alert("PDF 라이브러리가 로드되지 않았습니다. 잠시 후 다시 시도해 주세요.");
       return;
+    }
+    if (root.B2BTelemetry) {
+      var pdfLink = (appRef && (appRef.selectedSubRegion || appRef.selectedRegion)) || "Korea";
+      root.B2BTelemetry.logEvent("pdf_export", { regionLink: pdfLink, regionName: pdfLink, detail: "PDF 리포트 저장" });
     }
     var userEmail = (root.B2BAuth && root.B2BAuth.currentUser) ? root.B2BAuth.currentUser.email : "";
     var regionLabel = appRef.getCurrentRegionTitle();
