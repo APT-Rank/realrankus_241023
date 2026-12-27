@@ -9012,7 +9012,7 @@ function initBaseModalSpyScroll(isEnMode) {
       if (!target) return;
       lockUntil = Date.now() + 550;
       setActive(sections[idx].key, true);
-      var targetTop = sections[idx].key === "rank" ? 0 : Math.max(0, target.offsetTop - 8);
+      var targetTop = Math.max(0, target.offsetTop - 8);
       try {
         bodyEl.scrollTo({ top: targetTop, behavior: "smooth" });
       } catch (e) {
