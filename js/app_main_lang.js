@@ -514,11 +514,29 @@ $(document).ready(function () {
       selectedComplex = Number(complex_code).toString();
     }
   }
+  // 2026-12-27: 과거 월 ?cpx= 단축링크(예: 전월 sURL ggicck049) 진입 시 최신 월(thisMonth) 동일 검색코드 단지로 자동 업그레이드 예약
+  var _legacyCpxUpgrade = null;
+  if (
+    urlParams.has("cpx") &&
+    selectedMonth &&
+    String(selectedMonth) !== String(thisMonth) &&
+    selectedComplex !== "" &&
+    !isNaN(Number(selectedComplex))
+  ) {
+    _legacyCpxUpgrade = {
+      oldMonth: String(selectedMonth),
+      region: String(selectedSubRegion || ""),
+      oldIndex: Number(selectedComplex)
+    };
+  }
   // 2026-10-23: cpx 없이 ?reg= 로 진입 시 lastRegion이 URL reg를 덮어쓰던 버그 제거 (lastRegion 폴백은 위 reg 처리에서 이미 수행)
 
   var resolvedInitial = resolveMainRegion(selectedRegion, selectedSubRegion);
   selectedRegion = resolvedInitial.reg;
   selectedSubRegion = resolvedInitial.sub;
+  if (_legacyCpxUpgrade) {
+    _legacyCpxUpgrade.region = selectedSubRegion;
+  }
 
   $("#month").val(selectedMonth).prop("selected", true);
   $("#sido").val(selectedRegion).prop("selected", true);
@@ -572,8 +590,9 @@ $(document).ready(function () {
 
   function fetchDailyOverlaySafe(region) {
     if (!region || !/^\d{10}_/.test(String(region))) return Promise.resolve(null);
-    var url = R2_PRICE_OVERLAY_BASE + "/" + region + ".json";
-    return fetch(url, { cache: "no-cache" })
+    var cacheBucket = Math.floor(Date.now() / 600000);
+    var url = R2_PRICE_OVERLAY_BASE + "/" + region + ".json?t=" + cacheBucket;
+    return fetch(url, { cache: "no-store" })
       .then(function (res) {
         if (!res.ok) return null;
         return res.json();
@@ -867,11 +886,37 @@ $(document).ready(function () {
   window.rrScheduleAdjacentRegionPrefetch = scheduleAdjacentRegionPrefetch;
 
   // 2026-12-09: IndexedDB 제거 -> HTTP 디스크 캐시 + R2 커스텀 도메인 병렬 로드
+  // 2026-12-27: 과거 월 ?cpx= 링크 진입 시 검색코드를 추출해 최신 월(thisMonth) + 일간 오버레이로 자동 업그레이드
   var searchingFilename = isEn ? "Searching_list_EN.json" : "Searching_list.json";
-  Promise.all([
-    fetchMonthlyJsonWithFallback(selectedMonth, searchingFilename, update_ver),
-    fetchMonthlyJsonWithFallback(selectedMonth, "region_map.json", "?v=2.0" + update_ver)
-  ])
+  var legacyCpxUpgradePromise = _legacyCpxUpgrade
+    ? fetchMonthlyJsonWithFallback(_legacyCpxUpgrade.oldMonth, _legacyCpxUpgrade.region + ".json", update_ver)
+        .then(function (oldJson) {
+          var rows = oldJson && Array.isArray(oldJson.data) ? oldJson.data : null;
+          var oldRow = rows && rows[_legacyCpxUpgrade.oldIndex];
+          var resolvedCode = oldRow && oldRow["검색코드"] != null
+            ? String(oldRow["검색코드"]).replace(/\.0$/, "").trim()
+            : "";
+          if (resolvedCode) {
+            selectedMonth = thisMonth;
+            month = thisMonth;
+            $("#month").val(selectedMonth).prop("selected", true);
+            searched_code = resolvedCode;
+            searched_region = selectedSubRegion;
+            selectedComplex = "";
+            searching_url = pathPrefix + selectedMonth + "/" + searchingFilename + update_ver;
+            region_url = pathPrefix + selectedMonth + "/region_map.json?v=2.0" + update_ver;
+          }
+        })
+        .catch(function () {})
+    : Promise.resolve();
+
+  legacyCpxUpgradePromise
+    .then(function () {
+      return Promise.all([
+        fetchMonthlyJsonWithFallback(selectedMonth, searchingFilename, update_ver),
+        fetchMonthlyJsonWithFallback(selectedMonth, "region_map.json", "?v=2.0" + update_ver)
+      ]);
+    })
     .then(function (results) {
       searchingData = results[0] || { data: [] };
       if (typeof rebuildSearchingDataIndex === "function") {

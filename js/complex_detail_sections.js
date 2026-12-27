@@ -167,12 +167,59 @@
       html += "</button>";
     }
 
-    html += "<div class='realPriceSummaryBar'>";
-    html += "<span class='realPriceSummaryLabel'>" + tr(opts, "ui.report.recent_sales_label", "최근 매매") + "</span>";
+    // 2026-12-27: recentDeals / salesInfoArray와 교차 검증하여 .realPriceSummaryBar가 항상 최신 거래를 표시하도록 방어
+    var sortedRecentDeals = Array.isArray(opts.recentDeals)
+      ? opts.recentDeals.slice().sort(function (a, b) {
+          var da = String((a && a.d) || "").replace(/[^\d]/g, "");
+          var db = String((b && b.d) || "").replace(/[^\d]/g, "");
+          if (db !== da) return db.localeCompare(da);
+          var pa = Number((a && a.p) || 0);
+          var pb = Number((b && b.p) || 0);
+          if (pb !== pa) return pb - pa;
+          return Number((b && b.f) || 0) - Number((a && a.f) || 0);
+        })
+      : [];
+
     var lastSalesPrice = opts.lastSalesPrice;
     var lastSalesDate = String(opts.lastSalesDate || "");
     var lastSalesArea = String(opts.lastSalesArea || "");
-    if (isNaN(lastSalesPrice) || !lastSalesPrice) {
+
+    var summaryDateNum = (function (rawD) {
+      var m = String(rawD || "").match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})/);
+      if (!m) return 0;
+      var n = Number(m[1] + m[2] + m[3]);
+      return n > 18000101 ? n : 0;
+    })(lastSalesDate);
+
+    if (sortedRecentDeals.length > 0 && sortedRecentDeals[0]) {
+      var topRd = sortedRecentDeals[0];
+      var rdNum = Number(String(topRd.d || "").replace(/[^\d]/g, "")) || 0;
+      if (rdNum >= summaryDateNum && Number(topRd.p) > 0 && topRd.d) {
+        summaryDateNum = rdNum;
+        lastSalesDate = String(topRd.d);
+        lastSalesPrice = Number(topRd.p);
+        if (topRd.a) lastSalesArea = String(topRd.a);
+      }
+    }
+
+    for (var sk = 0; sk < salesInfoArray.length; sk++) {
+      var se = String(salesInfoArray[sk] || "");
+      if (!se || se === "거래 정보 없음") continue;
+      var sm = se.match(/^([\d.]+)억\s*\((\d{4}-\d{2}-\d{2})\)/);
+      if (!sm) continue;
+      var sNum = Number(sm[2].replace(/-/g, "")) || 0;
+      var sMan = Math.round(Number(sm[1]) * 10000);
+      if (sNum > summaryDateNum && sMan > 0) {
+        summaryDateNum = sNum;
+        lastSalesDate = sm[2];
+        lastSalesPrice = sMan;
+        if (areaArray[sk]) lastSalesArea = String(areaArray[sk]);
+      }
+    }
+
+    html += "<div class='realPriceSummaryBar'>";
+    html += "<span class='realPriceSummaryLabel'>" + tr(opts, "ui.report.recent_sales_label", "최근 매매") + "</span>";
+    if (isNaN(lastSalesPrice) || !lastSalesPrice || summaryDateNum === 0) {
       html += "<div class='realPriceSummaryVal is-empty'>" + tNoSalesInfo + "</div></div>";
     } else {
       var cmpDate = new Date(Number(lastSalesDate.substr(0, 4)), Number(lastSalesDate.substr(5, 2)) - 1, Number(lastSalesDate.substr(8, 2)));
@@ -278,17 +325,7 @@
     html += "</tbody></table></div>";
 
     // 2026-12-26: 일간 실거래 오버레이 기반 최근 개별 실거래 내역 (위쪽=신규 거래, 아래쪽=오래된 거래)
-    var recentDeals = Array.isArray(opts.recentDeals)
-      ? opts.recentDeals.slice().sort(function (a, b) {
-          var da = String((a && a.d) || "").replace(/[^\d]/g, "");
-          var db = String((b && b.d) || "").replace(/[^\d]/g, "");
-          if (db !== da) return db.localeCompare(da);
-          var pa = Number((a && a.p) || 0);
-          var pb = Number((b && b.p) || 0);
-          if (pb !== pa) return pb - pa;
-          return Number((b && b.f) || 0) - Number((a && a.f) || 0);
-        })
-      : [];
+    var recentDeals = sortedRecentDeals;
     if (recentDeals.length > 0) {
       var maxInitial = 5;
       var updatedShort = "";

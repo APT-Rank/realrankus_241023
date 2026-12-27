@@ -300,7 +300,7 @@
     <script src="./js/con_counter_js.js"></script>
     <script src="./js/board.js?v=20261210_01" type="text/javascript"></script>
     <script src="./js/complex_compare.js?v=20261224_01" type="text/javascript"></script>
-    <script src="./js/complex_detail_sections.js?v=20261226_02" type="text/javascript"></script>
+    <script src="./js/complex_detail_sections.js?v=20261227_01" type="text/javascript"></script>
     <script defer src="./js/pred_ticket_manager.js?v=20261221_12"></script>
     <script defer src="./js/price_prediction_modal.js?v=20261224_01"></script>
 
@@ -410,6 +410,63 @@
   window.addEventListener('DOMContentLoaded', function () {
     var raw = sessionStorage.getItem('radarMapData');
 
+    function applyRadarSingleComplexOverlay(item, ovJson) {
+      if (!item || !ovJson || !ovJson.complexes) return item;
+      var code = String(item["검색코드"] != null ? item["검색코드"] : (item["코드"] || "")).replace(/\.0$/, "").trim();
+      var ov = code ? ovJson.complexes[code] : null;
+      if (!ov) return item;
+
+      if (Array.isArray(ov.recentDeals) && ov.recentDeals.length > 0) {
+        item._recent_deals = ov.recentDeals;
+        item._overlay_updated_at = String(ovJson.updatedAt || "");
+      }
+
+      var areaArr = String(item["area_info"] || "").split(",");
+      var salesArr = String(item["sales_info"] || "").split(",");
+      var pricePerArr = String(item["price_per"] || "").split(",");
+      var rentInfoArr = String(item["rent_info"] || "").split(",");
+      var rentRatioArr = String(item["rent_ratio"] || "").split(",");
+      var areaChanged = false;
+
+      if (ov.areas && areaArr.length > 0) {
+        for (var k = 0; k < areaArr.length; k++) {
+          var aLabel = String(areaArr[k] || "").trim();
+          var aOv = ov.areas[aLabel];
+          if (!aOv || !(Number(aOv.price) > 0) || !aOv.date) continue;
+          var sm = String(salesArr[k] || "").match(/\((\d{4})-(\d{2})-(\d{2})\)/);
+          var curNum = sm ? Number(sm[1] + sm[2] + sm[3]) : 0;
+          if (Number(aOv.dateNum) >= curNum) {
+            var eokVal = Number(aOv.price) / 10000;
+            salesArr[k] = String(eokVal) + "억 (" + aOv.date + ")";
+            if (Number(aOv.pricePer) > 0 && k < pricePerArr.length) pricePerArr[k] = String(aOv.pricePer);
+            var rm = String(rentInfoArr[k] || "").match(/^([\d.]+)억/);
+            if (rm && Number(rm[1]) > 0 && eokVal > 0 && k < rentRatioArr.length) {
+              rentRatioArr[k] = String(Math.round((Number(rm[1]) / eokVal) * 10000) / 100);
+            }
+            areaChanged = true;
+          }
+        }
+      }
+      if (areaChanged) {
+        item["sales_info"] = salesArr.join(",");
+        item["price_per"] = pricePerArr.join(",");
+        item["rent_ratio"] = rentRatioArr.join(",");
+      }
+
+      if (ov.latest && Number(ov.latest.price) > 0 && ov.latest.date) {
+        var lm = String(item["last_sales"] || "").split(",")[0].match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        var curLatest = lm ? Number(lm[1] + lm[2] + lm[3]) : 0;
+        if (curLatest <= 18000101) curLatest = 0;
+        if (Number(ov.latest.dateNum) >= curLatest) {
+          item["매매실거래년"] = Number(ov.latest.dateNum);
+          item["매매실거래가"] = Number(ov.latest.price);
+          item["last_sales"] = ov.latest.date + "," + Number(ov.latest.price).toFixed(1) + "," + String(ov.latest.areaLabel || "");
+          if (Number(ov.latest.pricePer) > 0) item["last_price_per"] = String(ov.latest.pricePer);
+        }
+      }
+      return item;
+    }
+
     function mountRadarComplex(aptDataFull, regionCode, loginStatus) {
       origin_x = aptDataFull["X"] || 0;
       origin_y = aptDataFull["Y"] || 0;
@@ -417,10 +474,26 @@
       selectedSubRegion = regionCode || aptDataFull["gungu"] || "";
       login_status = !!loginStatus;
 
-      var rankText = (aptDataFull["rank"] !== undefined && aptDataFull["rank"] !== null) ? Number(aptDataFull["rank"]).toFixed() : "";
-      var totalScore = (aptDataFull["가치 총점"] !== undefined && aptDataFull["가치 총점"] !== null) ? Math.round(Number(aptDataFull["가치 총점"]) * 100) / 100 : "";
-      changeMetaTag(apt_name, aptDataFull["법정동주소"], rankText, aptDataFull["법정동주소"], "", totalScore);
-      renderRadarModalView(aptDataFull);
+      var renderNow = function () {
+        var rankText = (aptDataFull["rank"] !== undefined && aptDataFull["rank"] !== null) ? Number(aptDataFull["rank"]).toFixed() : "";
+        var totalScore = (aptDataFull["가치 총점"] !== undefined && aptDataFull["가치 총점"] !== null) ? Math.round(Number(aptDataFull["가치 총점"]) * 100) / 100 : "";
+        changeMetaTag(apt_name, aptDataFull["법정동주소"], rankText, aptDataFull["법정동주소"], "", totalScore);
+        renderRadarModalView(aptDataFull);
+      };
+
+      // 2026-12-27: 레이더맵 단독/공유 진입 시에도 R2 일간 실거래 오버레이 병합
+      if (!aptDataFull._overlay_updated_at && selectedSubRegion && /^\d{10}_/.test(String(selectedSubRegion))) {
+        var cacheBucket = Math.floor(Date.now() / 600000);
+        fetch("https://data.realrankus.com/price/overlay/" + selectedSubRegion + ".json?t=" + cacheBucket, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (ovJson) {
+            if (ovJson) applyRadarSingleComplexOverlay(aptDataFull, ovJson);
+          })
+          .catch(function () {})
+          .finally(renderNow);
+      } else {
+        renderNow();
+      }
     }
 
     // 2026-12-14: 단축 공유 링크(/r/{id} -> window.__SHARED_RADAR__) 또는 ?code=&gungu= 직접 복원
