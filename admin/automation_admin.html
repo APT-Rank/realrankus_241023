@@ -822,12 +822,13 @@
                       <button type="button" class="briefing-mode-btn" data-briefing-mode="custom">직접 입력</button>
                     </div>
                     <div class="briefing-custom-wrap" id="briefingCustomWrap">
-                      <textarea id="briefingCustomText" class="briefing-custom-textarea" rows="5" placeholder="카카오톡 채팅방에 배포할 리얼랭커스 브리핑 본문을 입력하세요. (하단 앱 다운로드 및 안내 문구는 자동 추가됩니다)"></textarea>
+                      <textarea id="briefingCustomText" class="briefing-custom-textarea" rows="5" placeholder="카카오톡 채팅방에 배포할 리얼랭커스 브리핑 본문을 입력하세요."></textarea>
                       <div class="briefing-custom-meta">
-                        <span>하단 앱 다운로드/안내 문구 자동 포함</span>
+                        <span>직접 입력 본문 길이</span>
                         <span class="num" id="briefingCharCount">0자</span>
                       </div>
                     </div>
+                    <label><input type="checkbox" id="optBriefingFooter" checked /> 하단 앱 다운로드/안내 문구 자동 포함</label>
                   </div>
                   <div class="job-last-row">
                     <span>최근 실행</span>
@@ -1415,6 +1416,13 @@
             optLabels.push('직접 입력 본문 배포 (' + customText.length.toLocaleString() + '자)');
           } else {
             optLabels.push('CSV 파일 읽기 (breifing_text.csv)');
+          }
+          var includeFooterEl = document.getElementById('optBriefingFooter');
+          if (includeFooterEl && !includeFooterEl.checked) {
+            args.push('--no-footer');
+            optLabels.push('하단 안내 문구 제외');
+          } else {
+            optLabels.push('하단 안내 문구 포함');
           }
         }
         pendingRun = { jobType: jobType, args: args, customText: customText };

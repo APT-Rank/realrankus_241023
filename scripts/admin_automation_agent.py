@@ -48,7 +48,7 @@ JOB_REGISTRY = {
         "kakao_briefing": {
             "script": r"D:\real_estate_data\82_Macro\python_kakaoTalk_breifing.py",
             "cwd": r"D:\real_estate_data\82_Macro",
-            "allowed_args": set(),
+            "allowed_args": {"--no-footer"},
         },
     },
     "pc_price": {
