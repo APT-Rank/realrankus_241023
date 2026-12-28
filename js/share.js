@@ -1774,8 +1774,16 @@ function setAppDownloadModal() {
     return
   }
 
-  var tAppDesc = tSafe('ui.app_download_desc', '리얼랭커스 앱을 설치하시면,<br>더 넓은 화면으로 볼 수 있어요!<br><span style=\'font-size: 0.75em; color: #999;\'>(앱 크기가 5메가도 안 돼요!)</span>');
-  var tAppBtn = tSafe('ui.app_download_btn', '앱 설치하기');
+  // embed/iframe 미리보기 환경에서는 모달 미노출
+  try {
+    var sp = new URLSearchParams(window.location.search || '');
+    if (sp.get('embed') === '1' || sp.get('embedded') === '1' || window.self !== window.top) {
+      return;
+    }
+  } catch (_) {}
+
+  var tAppDesc = tSafe('ui.app_download_desc', '리얼랭커스 앱을 설치하시면,<br><strong>실거래가·월간 랭킹 업데이트</strong>를<br>푸시 알림으로 가장 빠르게 받아보실 수 있어요!<br><span style=\'font-size: 0.78em; color: #888;\'>더 넓은 화면 · 5MB 미만 가벼운 앱</span>');
+  var tAppBtn = tSafe('ui.app_download_btn', '무료 앱 설치하고 알림 받기');
   var tAppCancel = tSafe('ui.app_download_cancel', '괜찮아요, 모바일 웹으로 볼게요');
 
   appDownload_html = `      
@@ -1802,6 +1810,21 @@ function setAppDownloadModal() {
     openModal("appDownloadModal")
   }, 350);
 }
+
+// 2026-12-29: CityClass·레이더맵 등 share.js를 로드하는 서브 페이지에서도 모바일 웹 앱 설치 모달 자동 노출 보장
+(function () {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      try {
+        if (typeof setAppDownloadModal !== 'function') return;
+        if (sessionStorage.getItem('appDownloadModalShown')) return;
+        if (typeof $ === 'function' && $('#appDownloadModal').length > 0) return;
+        setAppDownloadModal();
+      } catch (_) {}
+    }, 1800);
+  });
+})();
 
 function setOffcanvasMenu() {
   if (isMobile == false) {
