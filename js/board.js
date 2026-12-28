@@ -1729,13 +1729,14 @@ async function write_comment() {
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_post");
 		if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.recordMyTalk === "function") {
 			window.RealrankusPersonalization.recordMyTalk({
+				talkId: "comment_" + str_now,
 				type: "post",
 				complexName: detail_complex || "",
 				complexCode: String(detail_searchCode || ""),
 				regionKey: typeof selectedSubRegion !== "undefined" ? String(selectedSubRegion || "") : "",
 				sido: typeof selectedRegion !== "undefined" ? String(selectedRegion || "") : "",
 				text: written_comment,
-				createdAt: Date.now()
+				createdAt: str_now
 			});
 		}
 		closeTalkModal("commentModifyModal");

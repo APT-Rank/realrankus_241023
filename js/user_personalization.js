@@ -636,24 +636,134 @@
   }
 
   /* ========== 내 활동 아카이브 렌더러 (탭 내부용) ========== */
+  function getCurrentAuthUid() {
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+        return String(firebase.auth().currentUser.uid || "").trim() || null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function makeTalkItemId(entry) {
+    var rk = String((entry && entry.regionKey) || "").trim();
+    var cc = String((entry && entry.complexCode) || "").trim();
+    var tid = String((entry && entry.talkId) || ("comment_" + ((entry && entry.createdAt) || Date.now()))).trim();
+    return (rk + "_" + cc + "_" + tid).replace(/[\/\\#?[\]]/g, "_");
+  }
+
+  function normalizeTalkItem(raw) {
+    if (!raw || !raw.text) return null;
+    var created = Number(raw.createdAtMs || raw.createdAt || 0) || Date.now();
+    return {
+      talkId: String(raw.talkId || ""),
+      type: raw.type || "post",
+      complexName: String(raw.complexName || ""),
+      complexCode: String(raw.complexCode || ""),
+      regionKey: String(raw.regionKey || ""),
+      sido: String(raw.sido || ""),
+      text: String(raw.text || ""),
+      createdAt: created
+    };
+  }
+
+  function dedupeAndSortTalks(list) {
+    var seen = {};
+    var out = [];
+    (list || []).forEach(function (item) {
+      var n = normalizeTalkItem(item);
+      if (!n) return;
+      var key = n.talkId
+        ? (n.complexCode + "::" + n.talkId)
+        : (n.complexCode + "::" + n.text.slice(0, 40) + "::" + Math.floor(n.createdAt / 5000));
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(n);
+    });
+    out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    return out.slice(0, 50);
+  }
+
   function loadMyTalks() {
     try {
       var arr = JSON.parse(localStorage.getItem(STORAGE_MY_TALKS) || "[]");
-      return Array.isArray(arr) ? arr : [];
+      return dedupeAndSortTalks(Array.isArray(arr) ? arr : []);
     } catch (_) {
       return [];
     }
   }
 
+  function fetchMyTalksFromFirestore() {
+    var uid = getCurrentAuthUid();
+    if (!uid || typeof firebase === "undefined" || !firebase.firestore) {
+      return Promise.resolve(loadMyTalks());
+    }
+    try {
+      return firebase.firestore()
+        .collection("user_talks")
+        .doc(uid)
+        .collection("items")
+        .orderBy("createdAtMs", "desc")
+        .limit(50)
+        .get()
+        .then(function (snap) {
+          var remote = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            if (d.text) remote.push(d);
+          });
+          var merged = remote.length > 0 ? dedupeAndSortTalks(remote) : loadMyTalks();
+          try { localStorage.setItem(STORAGE_MY_TALKS, JSON.stringify(merged)); } catch (_) {}
+          return merged;
+        })
+        .catch(function (err) {
+          console.warn("[Activity] user_talks load failed:", err);
+          return loadMyTalks();
+        });
+    } catch (_) {
+      return Promise.resolve(loadMyTalks());
+    }
+  }
+
   function recordMyTalk(entry) {
     if (!entry || !entry.text) return;
-    var list = loadMyTalks();
-    list.unshift(entry);
-    try { localStorage.setItem(STORAGE_MY_TALKS, JSON.stringify(list.slice(0, 50))); } catch (_) {}
+    var normalized = normalizeTalkItem(entry);
+    if (!normalized) return;
+    var list = dedupeAndSortTalks([normalized].concat(loadMyTalks()));
+    try { localStorage.setItem(STORAGE_MY_TALKS, JSON.stringify(list)); } catch (_) {}
+
+    var uid = getCurrentAuthUid();
+    if (uid && typeof firebase !== "undefined" && firebase.firestore) {
+      try {
+        var itemId = makeTalkItemId(normalized);
+        var email = "";
+        try { email = String((firebase.auth().currentUser && firebase.auth().currentUser.email) || "").trim(); } catch (_) {}
+        firebase.firestore()
+          .collection("user_talks")
+          .doc(uid)
+          .collection("items")
+          .doc(itemId)
+          .set({
+            uid: uid,
+            email: email,
+            talkId: normalized.talkId,
+            type: normalized.type,
+            complexName: normalized.complexName,
+            complexCode: normalized.complexCode,
+            regionKey: normalized.regionKey,
+            sido: normalized.sido,
+            text: normalized.text,
+            createdAtMs: normalized.createdAt,
+            updatedAtMs: Date.now()
+          }, { merge: true })
+          .catch(function () {});
+      } catch (_) {}
+    }
   }
 
   function renderActivityInto(containerEl, onCloseHost) {
     var subTab = "recent";
+    var talksFetchSeq = 0;
     containerEl.innerHTML =
       "<div class='rr-act-subtabs'>" +
       "  <button type='button' class='rr-fav-tab is-active' data-act-tab='recent'>최근 본 단지</button>" +
@@ -661,6 +771,29 @@
       "  <button type='button' class='rr-fav-tab' data-act-tab='searches'>최근 검색어</button>" +
       "</div>" +
       "<div id='rrActSubBody' style='display:flex;flex-direction:column;gap:10px;'></div>";
+
+    function renderTalksList(body, talks) {
+      if (!talks || talks.length === 0) {
+        body.innerHTML = "<div class='rr-fav-empty'><div class='rr-fav-empty-title'>작성한 랭커스톡 기록이 없어요</div><div class='rr-fav-empty-desc'>단지 모달에서 랭커스톡을 작성하면 이곳에서 바로 모아볼 수 있습니다.</div></div>";
+        return;
+      }
+      body.innerHTML = talks.map(function (t, i) {
+        var dt = t.createdAt ? new Date(t.createdAt).toLocaleDateString("ko-KR") : "";
+        return "<div class='rr-act-item' data-act-talk-idx='" + i + "'><div class='rr-act-title'>" + escapeHtml(t.complexName || "단지") + "</div><div class='rr-act-text'>" + escapeHtml(t.text) + "</div><div class='rr-act-meta'>" + escapeHtml(dt) + "</div></div>";
+      }).join("");
+      body.querySelectorAll("[data-act-talk-idx]").forEach(function (el) {
+        el.onclick = function () {
+          var t = talks[Number(el.getAttribute("data-act-talk-idx"))];
+          if (!t) return;
+          try {
+            sessionStorage.setItem("rr_nav_target_v1", JSON.stringify({ reg: t.sido || "", sub: t.regionKey || "", code: t.complexCode || "", openTalk: true }));
+            window.location.href = "/";
+          } catch (_) {
+            window.location.href = "/?reg=" + encodeURIComponent(t.sido || "") + "&sub=" + encodeURIComponent(t.regionKey || "") + "&code=" + encodeURIComponent(t.complexCode || "") + "&openTalk=1";
+          }
+        };
+      });
+    }
 
     function renderSub() {
       var body = containerEl.querySelector("#rrActSubBody");
@@ -699,26 +832,20 @@
       }
 
       if (subTab === "talks") {
-        var talks = loadMyTalks();
-        if (talks.length === 0) {
-          body.innerHTML = "<div class='rr-fav-empty'><div class='rr-fav-empty-title'>작성한 랭커스톡 기록이 없어요</div><div class='rr-fav-empty-desc'>단지 모달에서 랭커스톡을 작성하면 이곳에서 바로 모아볼 수 있습니다.</div></div>";
+        var localTalks = loadMyTalks();
+        if (localTalks.length > 0) {
+          renderTalksList(body, localTalks);
+        } else if (getCurrentAuthUid()) {
+          body.innerHTML = "<div class='rr-fav-empty'><div class='rr-fav-empty-desc'>작성한 랭커스톡을 불러오는 중입니다...</div></div>";
+        } else {
+          renderTalksList(body, []);
           return;
         }
-        body.innerHTML = talks.map(function (t, i) {
-          var dt = t.createdAt ? new Date(t.createdAt).toLocaleDateString("ko-KR") : "";
-          return "<div class='rr-act-item' data-act-talk-idx='" + i + "'><div class='rr-act-title'>" + escapeHtml(t.complexName || "단지") + "</div><div class='rr-act-text'>" + escapeHtml(t.text) + "</div><div class='rr-act-meta'>" + escapeHtml(dt) + "</div></div>";
-        }).join("");
-        body.querySelectorAll("[data-act-talk-idx]").forEach(function (el) {
-          el.onclick = function () {
-            var t = talks[Number(el.getAttribute("data-act-talk-idx"))];
-            if (!t) return;
-            try {
-              sessionStorage.setItem("rr_nav_target_v1", JSON.stringify({ reg: t.sido || "", sub: t.regionKey || "", code: t.complexCode || "", openTalk: true }));
-              window.location.href = "/";
-            } catch (_) {
-              window.location.href = "/?reg=" + encodeURIComponent(t.sido || "") + "&sub=" + encodeURIComponent(t.regionKey || "") + "&code=" + encodeURIComponent(t.complexCode || "") + "&openTalk=1";
-            }
-          };
+        var mySeq = ++talksFetchSeq;
+        fetchMyTalksFromFirestore().then(function (remoteTalks) {
+          if (mySeq !== talksFetchSeq || subTab !== "talks") return;
+          var curBody = containerEl.querySelector("#rrActSubBody");
+          if (curBody) renderTalksList(curBody, remoteTalks);
         });
         return;
       }

@@ -37,6 +37,11 @@ service cloud.firestore {
       allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);
     }
 
+    match /user_talks/{uid}/items/{itemId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /fcm_tokens/{tokenHash} {
       allow read: if isAdmin() || (request.auth != null
         && (resource == null || resource.data.uid == request.auth.uid));
@@ -52,6 +57,7 @@ service cloud.firestore {
       allow read, write: if !collection.matches('^PLAY_.*')
         && collection != 'user_favorites'
         && collection != 'user_preferences'
+        && collection != 'user_talks'
         && collection != 'fcm_tokens';
     }
   }

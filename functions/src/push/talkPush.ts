@@ -143,6 +143,70 @@ export const onRankusTalkWritten = onDocumentWritten(
 
     const db = admin.firestore();
 
+    // 0. 작성자별 '내가 쓴 랭커스톡' 인덱스(user_talks/{uid}/items) 자동 동기화 (신규/수정/삭제)
+    const indexOps: Promise<any>[] = [];
+    const allCommentKeys = new Set<string>([...Object.keys(beforeData), ...Object.keys(afterData)]);
+    for (const key of allCommentKeys) {
+      if (!key.startsWith('comment_')) continue;
+      const beforeItem = beforeData[key];
+      const afterItem = afterData[key];
+      const itemId = `${regionKey}_${complexCode}_${key}`.replace(/[\/\\#?[\]]/g, '_');
+
+      if (!afterItem || typeof afterItem !== 'object' || afterItem.show === 'deleted') {
+        const prevUid = String((beforeItem && beforeItem.uid) || (afterItem && afterItem.uid) || '').trim();
+        if (prevUid && prevUid !== 'abcdefghijklmnopqrstuvwxyz') {
+          indexOps.push(
+            db.collection('user_talks').doc(prevUid).collection('items').doc(itemId).delete().catch(() => undefined)
+          );
+        }
+        continue;
+      }
+
+      const authorUid = String(afterItem.uid || '').trim();
+      if (!authorUid || authorUid === 'abcdefghijklmnopqrstuvwxyz') continue;
+
+      const beforeText = beforeItem && typeof beforeItem === 'object' ? String(beforeItem.comment || '') : null;
+      const afterText = String(afterItem.comment || '');
+      if (beforeItem && beforeText === afterText && beforeItem.show === afterItem.show) continue;
+
+      const tsFromKey = Number(key.replace('comment_', ''));
+      const writtenVal = afterItem.written;
+      let createdAtMs = Number.isFinite(tsFromKey) && tsFromKey > 1000000000000 ? tsFromKey : Date.now();
+      if (writtenVal && typeof writtenVal.toMillis === 'function') {
+        createdAtMs = writtenVal.toMillis();
+      } else if (typeof writtenVal === 'number' && Number.isFinite(writtenVal)) {
+        createdAtMs = writtenVal;
+      }
+
+      indexOps.push(
+        db
+          .collection('user_talks')
+          .doc(authorUid)
+          .collection('items')
+          .doc(itemId)
+          .set(
+            {
+              uid: authorUid,
+              email: String(afterItem.email || '').trim(),
+              talkId: key,
+              type: 'post',
+              complexName: String(afterItem.complex_name || ''),
+              complexCode,
+              regionKey,
+              sido,
+              text: afterText,
+              createdAtMs,
+              updatedAtMs: Date.now(),
+            },
+            { merge: true }
+          )
+          .catch(() => undefined)
+      );
+    }
+    if (indexOps.length > 0) {
+      await Promise.all(indexOps);
+    }
+
     // 1. 새로 작성된 최상위 랭커스톡 감지 -> 관심단지 랭커스톡 알림
     const newComments: Array<{ uid: string; comment: string; complexName: string }> = [];
     // 2. 새로 작성된 답글 감지 -> 원글 작성자 답글 알림
