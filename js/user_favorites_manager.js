@@ -228,13 +228,21 @@
         alertEnabled: item.alertEnabled !== false,
         talkAlertEnabled: item.talkAlertEnabled !== false,
         priceAlertMode: item.priceAlertMode === "record_only" ? "record_only" : "all",
+        sortOrder: (typeof item.sortOrder === "number" && !isNaN(item.sortOrder)) ? item.sortOrder : null,
         createdAtMs: Number(item.createdAtMs || Date.now()),
         updatedAtMs: Number(item.updatedAtMs || Date.now())
       };
       map[code] = normalized;
       clean.push(normalized);
     });
-    clean.sort(function (a, b) { return (b.createdAtMs || 0) - (a.createdAtMs || 0); });
+    clean.sort(function (a, b) {
+      var aHas = typeof a.sortOrder === "number";
+      var bHas = typeof b.sortOrder === "number";
+      if (aHas && bHas && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      if (aHas && !bHas) return -1;
+      if (!aHas && bHas) return 1;
+      return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+    });
     state.favoritesMap = map;
     state.favoritesList = clean;
     if (emit !== false) {
@@ -597,6 +605,12 @@
     }
 
     var nowMs = Date.now();
+    var minSortOrder = null;
+    state.favoritesList.forEach(function (x) {
+      if (typeof x.sortOrder === "number") {
+        minSortOrder = minSortOrder === null ? x.sortOrder : Math.min(minSortOrder, x.sortOrder);
+      }
+    });
     var item = {
       uid: uid,
       assetType: meta.assetType === "op" ? "op" : "apt",
@@ -610,6 +624,7 @@
       alertEnabled: meta.alertEnabled !== false,
       talkAlertEnabled: meta.talkAlertEnabled !== false,
       priceAlertMode: meta.priceAlertMode === "record_only" ? "record_only" : "all",
+      sortOrder: minSortOrder !== null ? (minSortOrder - 1) : 0,
       createdAtMs: nowMs,
       updatedAtMs: nowMs
     };
@@ -654,6 +669,61 @@
         console.warn("[Favorites] Remove failed:", err);
         return false;
       });
+  }
+
+  function persistFavoritesOrder(orderedList) {
+    var uid = state.uid || getCurrentUid();
+    var nowMs = Date.now();
+    var nextList = (orderedList || []).map(function (item, idx) {
+      return Object.assign({}, item, { sortOrder: idx, updatedAtMs: nowMs });
+    });
+    applyFavoritesArray(nextList, true);
+    if (uid) saveLocalFavCache(uid);
+
+    var db = getFirestore();
+    if (!uid || !db || nextList.length === 0) return Promise.resolve(true);
+
+    try {
+      var batch = db.batch();
+      nextList.forEach(function (item) {
+        var ref = db.collection("user_favorites").doc(makeFavDocId(uid, item.complexCode));
+        batch.set(ref, {
+          sortOrder: item.sortOrder,
+          updatedAtMs: nowMs,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      });
+      return batch.commit()
+        .then(function () { return true; })
+        .catch(function (err) {
+          console.warn("[Favorites] Reorder save failed:", err);
+          return false;
+        });
+    } catch (err) {
+      console.warn("[Favorites] Reorder sync failed:", err);
+      return Promise.resolve(false);
+    }
+  }
+
+  function moveFavoriteInSubset(subsetCodes, fromCode, toIndex) {
+    var fromIdx = subsetCodes.indexOf(fromCode);
+    if (fromIdx < 0 || toIndex < 0 || toIndex >= subsetCodes.length || fromIdx === toIndex) return false;
+    var nextSubset = subsetCodes.slice();
+    var moved = nextSubset.splice(fromIdx, 1)[0];
+    nextSubset.splice(toIndex, 0, moved);
+
+    var subsetSet = {};
+    nextSubset.forEach(function (c) { subsetSet[c] = true; });
+    var cursor = 0;
+    var merged = state.favoritesList.map(function (item) {
+      if (subsetSet[item.complexCode]) {
+        var nextCode = nextSubset[cursor++];
+        return state.favoritesMap[nextCode] || item;
+      }
+      return item;
+    });
+    persistFavoritesOrder(merged);
+    return true;
   }
 
   function updateComplexAlerts(complexCode, updates) {
@@ -1021,11 +1091,15 @@
       "</div>"
     ];
 
-    filtered.forEach(function (item) {
+    var canReorder = filtered.length > 1;
+    var subsetCodes = filtered.map(function (x) { return x.complexCode; });
+    filtered.forEach(function (item, idx) {
       var regionText = [item.sidoLabel, item.gunguLabel].filter(Boolean).join(" ") || item.regionKey || "";
       var isOp = item.assetType === "op";
+      var isFirst = idx === 0;
+      var isLast = idx === filtered.length - 1;
       html.push([
-        "<div class='rr-fav-card' data-fav-code='" + escapeHtml(item.complexCode) + "'>",
+        "<div class='rr-fav-card" + (canReorder ? " is-reorderable" : "") + "' data-fav-code='" + escapeHtml(item.complexCode) + "'" + (canReorder ? " draggable='true'" : "") + ">",
         "  <div class='rr-fav-card-top'>",
         "    <div class='rr-fav-card-main' data-fav-open='" + escapeHtml(item.complexCode) + "'>",
         "      <div class='rr-fav-card-name-row'>",
@@ -1035,7 +1109,15 @@
         "      <div class='rr-fav-card-region'>" + escapeHtml(regionText) + "</div>",
         "      <div class='rr-fav-diff-chips' data-fav-diff-slot='" + escapeHtml(item.complexCode) + "'></div>",
         "    </div>",
-        "    <button type='button' class='rr-fav-remove-btn' data-fav-remove='" + escapeHtml(item.complexCode) + "'>해제</button>",
+        "    <div class='rr-fav-top-btns'>",
+        (canReorder
+          ? "      <div class='rr-fav-order-btns'>" +
+            "        <button type='button' class='rr-fav-order-btn' data-fav-move-up='" + escapeHtml(item.complexCode) + "'" + (isFirst ? " disabled" : "") + " aria-label='위로 이동' title='위로 이동'><i class='fa-solid fa-chevron-up'></i></button>" +
+            "        <button type='button' class='rr-fav-order-btn' data-fav-move-down='" + escapeHtml(item.complexCode) + "'" + (isLast ? " disabled" : "") + " aria-label='아래로 이동' title='아래로 이동'><i class='fa-solid fa-chevron-down'></i></button>" +
+            "      </div>"
+          : ""),
+        "      <button type='button' class='rr-fav-remove-btn' data-fav-remove='" + escapeHtml(item.complexCode) + "'>해제</button>",
+        "    </div>",
         "  </div>",
         "  <div class='rr-fav-card-controls'>",
         "    <div class='rr-fav-switches'>",
@@ -1129,6 +1211,70 @@
         });
       };
     });
+
+    if (canReorder) {
+      body.querySelectorAll("[data-fav-move-up]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var code = btn.getAttribute("data-fav-move-up");
+          var curIdx = subsetCodes.indexOf(code);
+          if (curIdx > 0 && moveFavoriteInSubset(subsetCodes, code, curIdx - 1)) {
+            renderFavoritesModalContent(backdrop);
+          }
+        };
+      });
+      body.querySelectorAll("[data-fav-move-down]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var code = btn.getAttribute("data-fav-move-down");
+          var curIdx = subsetCodes.indexOf(code);
+          if (curIdx >= 0 && curIdx < subsetCodes.length - 1 && moveFavoriteInSubset(subsetCodes, code, curIdx + 1)) {
+            renderFavoritesModalContent(backdrop);
+          }
+        };
+      });
+
+      var draggedCode = null;
+      body.querySelectorAll(".rr-fav-card.is-reorderable").forEach(function (card) {
+        card.addEventListener("dragstart", function (ev) {
+          draggedCode = card.getAttribute("data-fav-code");
+          card.classList.add("is-dragging");
+          if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = "move";
+            try { ev.dataTransfer.setData("text/plain", draggedCode || ""); } catch (_) {}
+          }
+        });
+        card.addEventListener("dragend", function () {
+          draggedCode = null;
+          card.classList.remove("is-dragging");
+          body.querySelectorAll(".rr-fav-card.is-drag-over").forEach(function (c) { c.classList.remove("is-drag-over"); });
+        });
+        card.addEventListener("dragover", function (ev) {
+          if (!draggedCode) return;
+          var overCode = card.getAttribute("data-fav-code");
+          if (overCode && overCode !== draggedCode) {
+            ev.preventDefault();
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+            card.classList.add("is-drag-over");
+          }
+        });
+        card.addEventListener("dragleave", function () {
+          card.classList.remove("is-drag-over");
+        });
+        card.addEventListener("drop", function (ev) {
+          ev.preventDefault();
+          card.classList.remove("is-drag-over");
+          var targetCode = card.getAttribute("data-fav-code");
+          if (!draggedCode || !targetCode || draggedCode === targetCode) return;
+          var targetIdx = subsetCodes.indexOf(targetCode);
+          if (targetIdx >= 0 && moveFavoriteInSubset(subsetCodes, draggedCode, targetIdx)) {
+            renderFavoritesModalContent(backdrop);
+          }
+        });
+      });
+    }
 
     body.querySelectorAll("[data-fav-alert-deal]").forEach(function (inp) {
       inp.addEventListener("change", function () {
