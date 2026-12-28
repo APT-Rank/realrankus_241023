@@ -55,6 +55,59 @@
     osPermission: "unknown"
   };
 
+  var pendingSyncState = null;
+  var firebaseReadyTimer = null;
+  var firebaseReadyAttempts = 0;
+  var authStateBound = false;
+
+  function isFirebaseReady() {
+    try {
+      return (
+        typeof firebase !== "undefined" &&
+        Array.isArray(firebase.apps) &&
+        firebase.apps.length > 0 &&
+        typeof firebase.firestore === "function"
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function ensureAuthBoundAndFlush() {
+    if (!isFirebaseReady()) return false;
+    if (!authStateBound && typeof firebase.auth === "function") {
+      try {
+        authStateBound = true;
+        firebase.auth().onAuthStateChanged(function () {
+          if (detectAppPlatform()) syncFirestore();
+        });
+      } catch (_) {
+        authStateBound = false;
+      }
+    }
+    if (pendingSyncState) {
+      var stToFlush = pendingSyncState;
+      pendingSyncState = null;
+      syncFirestore(stToFlush);
+    } else if (detectAppPlatform() && (runtime.token || (function () { try { return !!localStorage.getItem(STORAGE_TOKEN_KEY); } catch (_) { return false; } })())) {
+      syncFirestore();
+    }
+    return true;
+  }
+
+  function scheduleFirebaseReadyCheck() {
+    if (ensureAuthBoundAndFlush()) return;
+    if (firebaseReadyTimer) return;
+    firebaseReadyAttempts = 0;
+    firebaseReadyTimer = setInterval(function () {
+      firebaseReadyAttempts += 1;
+      if (ensureAuthBoundAndFlush() || firebaseReadyAttempts >= 60) {
+        clearInterval(firebaseReadyTimer);
+        firebaseReadyTimer = null;
+      }
+    }, 300);
+  }
+
   function detectAppPlatform() {
     var ua = (navigator.userAgent || "").toLowerCase();
     if (ua.indexOf("_ios_app") > -1) return "ios";
@@ -242,7 +295,11 @@
       try { token = localStorage.getItem(STORAGE_TOKEN_KEY) || ""; } catch (_) {}
     }
     if (!token) return Promise.resolve(false);
-    if (typeof firebase === "undefined" || !firebase.firestore) return Promise.resolve(false);
+    if (!isFirebaseReady()) {
+      pendingSyncState = st || loadPrefsState();
+      scheduleFirebaseReadyCheck();
+      return Promise.resolve(false);
+    }
 
     var state = st || loadPrefsState();
     var docId = hashToken(token);
@@ -654,13 +711,7 @@
   });
 
   function bindAuthAndOffcanvas() {
-    if (typeof firebase !== "undefined" && firebase.auth) {
-      try {
-        firebase.auth().onAuthStateChanged(function () {
-          if (detectAppPlatform()) syncFirestore();
-        });
-      } catch (_) {}
-    }
+    scheduleFirebaseReadyCheck();
 
     var profileEl = document.getElementById("offcanvasProfile");
     if (profileEl) {
@@ -672,6 +723,16 @@
 
     requestNativeSync();
     updateOffcanvasBadge();
+
+    window.addEventListener("load", function () {
+      scheduleFirebaseReadyCheck();
+      if (detectAppPlatform()) {
+        setTimeout(function () {
+          if (!runtime.token) requestNativeSync();
+          else ensureAuthBoundAndFlush();
+        }, 1200);
+      }
+    });
   }
 
   if (document.readyState === "loading") {
