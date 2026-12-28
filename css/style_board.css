@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-28)]
+ * - 2026-12-28: 단지 모달 내 랭커스톡 카드(#comment_popTitle, #comment_sample) 폰트 2px 축소 및 패딩 슬림화
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: fix 8 comment bugs, block XSS, optimize rendering, and redesign clear white UI / center and enlarge first rankustalk CTA button / add purple Admin PWA icon and fix mobile RankusTalk modal z-index stacking / eliminate double dark backdrop on RankusTalk modals / replace Bootstrap comment modals with standalone slide-up/down overlay
  */
@@ -295,14 +299,15 @@
 #comment_popTitle{
   display: grid;
   grid-template-columns: 1fr;
-  align-items: center
+  align-items: center;
+  font-size: 13px;
 }
 #comment_sample{
-  font-size: 0.90em;
+  font-size: 12.5px;
   font-weight: 600;
   text-align: center;
   color: #555;
-  padding: 10px
+  padding: 8px 10px;
 }
 /*
 #commentBox{    

@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-27 ~ 2026-12-28)]
+ * - 2026-12-27 ~ 2026-12-28: 즐겨찾기만 보기/내 예산 단지 보기 지도 마커 사전 필터링 및 3단계 축척 스케일링, Level 0/1/2 지역 마커·방문 뱃지 단일 오브젝트 통합 및 증분 갱신(깜빡임 제거), Small Marker 등급별 저채도 컬러 튜닝
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
  * - 2026-12-07: calm clear-white visit/Talk rotating marker badges with TTL Firebase cache / center visit/Talk badge over marker and alternate with First Talk prompt / change marker visit/Talk badge rotation interval to 60 seconds
  * - 2026-12-08: streamline visit counter storage and reads
@@ -145,6 +149,12 @@ function ensureMarkerBadgeRotator() {
 }
 
 var all_markers = []
+var _rrLastZoomRedrawAt = 0;
+var _rrLastZoomRedrawVal = -1;
+var _rrLastZoomCenterLat = 0;
+var _rrLastZoomCenterLng = 0;
+var _rrActiveRegionTier = "";
+var _rrActiveRegionMarkerMap = {};
 var defaultMapReady = false
 var regionUpdatePending = false
 
@@ -330,8 +340,6 @@ function loadMap(center_x, center_y) {
 
   naver.maps.Event.addListener(defaultMap, 'zoom_changed', function (zoom) {
     current_zoom = defaultMap.getZoom()
-    showHideMarker(current_zoom)
-    refreshMapComplexScores(false).then(animatePendingSelectionMarker)
   });
 }
 
@@ -350,10 +358,92 @@ function showHideMarker(zoom, suppressSelectionAnimation) {
     return
   }
 
-  removeMarkers()
+  var rrViewMode = (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.getViewMode === "function")
+    ? window.RealrankusPersonalization.getViewMode()
+    : "all";
+  var isFavViewMode = rrViewMode === "fav";
+  var isBudgetViewMode = rrViewMode === "budget";
 
-  if (zoom >= zoom_levels[0]) {
-    //createLargeMarker(marker_coordinations)
+  var nextRegionTier = "";
+  var lv1ZoomScale = 1;
+  if (!isFavViewMode && !isBudgetViewMode) {
+    if (zoom < zoom_levels[1] && zoom >= zoom_levels[2]) {
+      nextRegionTier = "lv2";
+    } else if (zoom < zoom_levels[2] && zoom >= zoom_levels[3]) {
+      var lv1TopZoom = zoom_levels[2] - 1;
+      if (zoom >= lv1TopZoom) lv1ZoomScale = 0.95;
+      else if (zoom === lv1TopZoom - 1) lv1ZoomScale = 0.8;
+      else lv1ZoomScale = 0.68;
+      nextRegionTier = "lv1_" + lv1ZoomScale;
+    } else if (zoom < zoom_levels[3] && zoom >= zoom_levels[4]) {
+      nextRegionTier = "lv0";
+    }
+  }
+
+  // 같은 지역 축척 단계에서 지도를 이동할 때는 기존 마커를 지우지 않고 증분 갱신(깜빡임 방지)
+  if (nextRegionTier && nextRegionTier === _rrActiveRegionTier && Object.keys(_rrActiveRegionMarkerMap).length > 0) {
+    if (nextRegionTier === "lv2") {
+      createLevel2Marker(level2_loc, true);
+      min_visit = min_level2_visit;
+    } else if (nextRegionTier.indexOf("lv1_") === 0) {
+      createLevel1Marker(level1_loc, true, lv1ZoomScale);
+      min_visit = min_level1_visit;
+    } else if (nextRegionTier === "lv0") {
+      createLevel0Marker(level0_loc, true);
+      min_visit = min_level0_visit;
+    }
+    keepCurrentLocationMarkerOnTop();
+    return;
+  }
+
+  removeMarkers()
+  _rrActiveRegionTier = nextRegionTier;
+
+  if (isFavViewMode) {
+    // 즐겨찾기만 보기: 전국 전체 데이터(searchingData.data)에서 즐겨찾기 단지(최대 30개)만 직접 추출해 모든 축척에서 Large Marker 유지
+    var favPool = (typeof searchingData !== "undefined" && searchingData && Array.isArray(searchingData.data) && searchingData.data.length > 0)
+      ? searchingData.data
+      : (Array.isArray(show_up_complexs) ? show_up_complexs : []);
+    var favOnly = favPool.filter(function (c) {
+      if (!c) return false;
+      var cCode = c["검색코드"] || c["code"] || "";
+      return window.RealrankusPersonalization && window.RealrankusPersonalization.shouldShowComplexOnMap(cCode);
+    });
+    createLargeMarker(favOnly);
+    min_visit = min_large_market_visit;
+  }
+  else if (isBudgetViewMode) {
+    // 내 예산 단지 보기: 축척을 줄여도 보라색 지역 방문자 마커를 노출하지 않고 예산 조건 일치 단지만 표시
+    var budgetPool = [];
+    if (zoom < 12 && window.sortData && Array.isArray(window.sortData.data)) {
+      // 광역 축소 시에는 현재 선택 지역의 예산 일치 단지만 표시해 멈춤 방지
+      var curCodeSet = {};
+      for (var si = 0; si < window.sortData.data.length; si++) {
+        if (window.sortData.data[si] && window.sortData.data[si]["검색코드"] != null) {
+          curCodeSet[String(window.sortData.data[si]["검색코드"])] = true;
+        }
+      }
+      var allPool = (typeof searchingData !== "undefined" && searchingData && Array.isArray(searchingData.data))
+        ? searchingData.data
+        : (Array.isArray(show_up_complexs) ? show_up_complexs : []);
+      budgetPool = allPool.filter(function (c) {
+        if (!c) return false;
+        var cc = String(c["검색코드"] || c["code"] || "");
+        return curCodeSet[cc] && window.RealrankusPersonalization && window.RealrankusPersonalization.shouldShowComplexOnMap(cc);
+      });
+    } else {
+      budgetPool = (Array.isArray(show_up_complexs) ? show_up_complexs : []).filter(function (c) {
+        return c && window.RealrankusPersonalization && window.RealrankusPersonalization.shouldShowComplexOnMap(c["검색코드"] || c["code"] || "");
+      });
+    }
+    if (zoom >= zoom_levels[0]) {
+      createLargeMarker(budgetPool);
+    } else {
+      createSmallMarker(budgetPool);
+    }
+    min_visit = min_large_market_visit;
+  }
+  else if (zoom >= zoom_levels[0]) {
     createLargeMarker(show_up_complexs)
     min_visit = min_large_market_visit
   }
@@ -366,7 +456,7 @@ function showHideMarker(zoom, suppressSelectionAnimation) {
     min_visit = min_level2_visit
   }
   else if (zoom < zoom_levels[2] && zoom >= zoom_levels[3]) {
-    createLevel1Marker(level1_loc)
+    createLevel1Marker(level1_loc, false, lv1ZoomScale)
     min_visit = min_level1_visit
   }
   else if (zoom < zoom_levels[3] && zoom >= zoom_levels[4]) {
@@ -853,6 +943,33 @@ function removeMarkers() {
     infoWindow.close()
   }
   all_markers = []
+  _rrActiveRegionTier = "";
+  _rrActiveRegionMarkerMap = {};
+}
+
+function rrPruneOutOfBoundsRegionMarkers(mapBounds, levelArr) {
+  var kept = [];
+  var activeKeys = Object.keys(_rrActiveRegionMarkerMap);
+  for (var ai = 0; ai < activeKeys.length; ai++) {
+    var rKey = activeKeys[ai];
+    var mk = _rrActiveRegionMarkerMap[rKey];
+    if (!mk) {
+      delete _rrActiveRegionMarkerMap[rKey];
+      continue;
+    }
+    if (!mapBounds.hasLatLng(mk.getPosition())) {
+      mk.setMap(null);
+      delete _rrActiveRegionMarkerMap[rKey];
+      rrShownRegionVisitKeys.delete(rKey);
+    } else {
+      kept.push(mk);
+    }
+  }
+  if (Array.isArray(levelArr)) {
+    levelArr.length = 0;
+    for (var ki = 0; ki < kept.length; ki++) levelArr.push(kept[ki]);
+  }
+  all_markers = kept.slice();
 }
 
 var onMap_list = []
@@ -881,7 +998,10 @@ function updateMarkers(map, markers) {
   }
 
   current_zoom = defaultMap.getZoom()
-  if (current_zoom >= zoom_levels[1]) {
+  var rrVmNow = (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.getViewMode === "function")
+    ? window.RealrankusPersonalization.getViewMode()
+    : "all";
+  if (rrVmNow === "all" && current_zoom >= zoom_levels[1]) {
     showHide_filtered_marker(onMap_list, onMap_markers)
   }
 }
@@ -969,7 +1089,7 @@ function showHide_filtered_marker(onMap_list, onMap_markers) {
     var mCode = String(marker["code"]);
     var hit = matchedByCode.get(mCode);
 
-    if (!hit) {
+    if (!hit || (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.shouldShowComplexOnMap === "function" && !window.RealrankusPersonalization.shouldShowComplexOnMap(mCode))) {
       marker.setMap(null);
       $("#visit_complex_" + mCode).css({ "visibility": "hidden" });
       continue;
@@ -1226,10 +1346,22 @@ function showVisitInfo(visits, visit_check_count) {
   }
 }
 
+var rrShownRegionVisitKeys = new Set();
+
+function buildRegionVisitBadgeHtml(clsName, visitId, regionKey) {
+  var cached = region_visit_cache[regionKey];
+  if (rrShownRegionVisitKeys.has(regionKey) && cached && cached.exists && cached.count >= min_visit) {
+    var txt = cached.count.toLocaleString() + (isEn ? " visits" : "명 방문");
+    return `<div class='${clsName}' id="${visitId}" style='position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin:0 0 4px 0;opacity:1;width:auto;min-width:58px;padding:1px 7px;white-space:nowrap;pointer-events:none;'>${txt}</div>`;
+  }
+  return `<div class='${clsName}' id="${visitId}" style='position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin:0 0 -4px 0;white-space:nowrap;pointer-events:none;'></div>`;
+}
+
 function updateVisits_lv1_lv2(map, markers) {
   var mapBounds = map.getBounds();
   var marker, position;
   var show_visit = []
+  var visibleKeySet = new Set();
 
   for (var i = 0; i < markers.length; i++) {
     marker = markers[i]
@@ -1238,11 +1370,16 @@ function updateVisits_lv1_lv2(map, markers) {
     if (mapBounds.hasLatLng(position)) {
       find_region = marker['region']
       show_visit.push(find_region)
+      visibleKeySet.add(find_region);
     }
     else {
       hideMarker(map, marker);
     }
   }
+  // 화면 밖으로 나간 마커만 표시 이력에서 제거 (화면에 남아 있는 마커는 재애니메이션하지 않고 유지)
+  rrShownRegionVisitKeys.forEach(function (k) {
+    if (!visibleKeySet.has(k)) rrShownRegionVisitKeys.delete(k);
+  });
   show_visit_shuffle = shuffle(show_visit)
 
   if (show_visit_shuffle.length >= 5) {
@@ -1262,14 +1399,12 @@ function renderRegionVisit(visitKey, count) {
   if (count < min_visit) return;
   var $visit = $("#visit_" + visitKey);
   $visit.html(count.toLocaleString() + (isEn ? " visits" : "명 방문"));
-  $visit.animate({ opacity: '1', marginTop: '0px' }, 500);
-  var isSubregion = visitKey.split("_").length >= 2;
-  if (count < 1000) {
-    $visit.css({ width: isSubregion ? '60px' : '80px' });
-  } else if (count < 10000) {
-    $visit.css({ width: isSubregion ? '75px' : '80px', left: isSubregion ? '-8px' : '0px' });
+  $visit.css({ width: 'auto', minWidth: '58px', padding: '1px 7px', whiteSpace: 'nowrap' });
+  if (rrShownRegionVisitKeys.has(visitKey)) {
+    $visit.stop(true, false).css({ opacity: '1', marginBottom: '4px' });
   } else {
-    $visit.css({ width: '80px', left: isSubregion ? '-10px' : '0px' });
+    rrShownRegionVisitKeys.add(visitKey);
+    $visit.stop(true, false).animate({ opacity: '1', marginBottom: '4px' }, 500);
   }
 }
 
@@ -1304,6 +1439,12 @@ function showVisitInfo_lv1_lv2(visits, visit_check_count) {
 }
 
 function showMarker(map, marker) {
+  if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.shouldShowComplexOnMap === "function") {
+    if (!window.RealrankusPersonalization.shouldShowComplexOnMap(marker && marker.code)) {
+      if (marker.getMap()) marker.setMap(null);
+      return;
+    }
+  }
   if (marker.getMap()) return;
   marker.setMap(map);
 }
@@ -1656,9 +1797,21 @@ function createLargeMarker(markers) {
       visit_loc_large = `
       <div class='${visit_marker_class} ${grade}' id="${visit_large_id}"${cached_visit_style}>${cached_visit_text}</div>
       `
+      var favMarkerScale = 1;
+      var isFavModeForScale = window.RealrankusPersonalization && typeof window.RealrankusPersonalization.getViewMode === "function" && window.RealrankusPersonalization.getViewMode() === "fav";
+      if (isFavModeForScale) {
+        var zNow = typeof current_zoom === "number" ? current_zoom : (defaultMap ? defaultMap.getZoom() : 16);
+        var largeThreshold = (Array.isArray(zoom_levels) && zoom_levels[0]) ? zoom_levels[0] : (isMobile ? 15 : 16);
+        if (zNow >= largeThreshold) favMarkerScale = 1;
+        else if (zNow >= 12) favMarkerScale = 0.8;
+        else favMarkerScale = 0.62;
+      }
+      var favScaleStyle = favMarkerScale !== 1
+        ? `transform:scale(${favMarkerScale});transform-origin:${visit_marker_anchor_x}px ${visit_marker_anchor_y}px;`
+        : "";
       var badgeCenterX = (visit_marker_anchor_x - large_marker_anchor_x) + 4 + Math.round(16.8 * (60 / large_marker_size));
       var marker_icon_content = `
-      <div style="position:relative;width:96px;height:${visit_marker_anchor_y}px;">
+      <div style="position:relative;width:96px;height:${visit_marker_anchor_y}px;${favScaleStyle}">
         <div style="position:absolute;left:${visit_marker_anchor_x - large_marker_anchor_x}px;top:${visit_marker_anchor_y - large_marker_anchor_y}px;">${svg_loc_large}</div>
         <div style="position:absolute;left:${sortModeBadgeLeft}px;top:${sortModeBadgeTop}px;z-index:2;">${sortModeBadge}</div>
         <div style="position:absolute;left:${badgeCenterX}px;top:0;transform:translateX(-50%);pointer-events:none;">${visit_loc_large}</div>
@@ -1743,25 +1896,23 @@ function createSmallMarker(markers) {
         }
       }
 
-      var svg_color = "#a70000"
-      var stroke_color = "#a70000"
+      var svg_color = "#943030"
+      var stroke_color = "#ffffff"
       var grade = ""
       if (aptValue >= 78.6962) {
-        svg_color = "#a70000"
-        //svg_color = "#5f0bbf"
+        svg_color = "#943030"
         grade = "gradeS"
       }
       else if (aptValue < 78.6962 && aptValue >= 53.3691) {
-        svg_color = "#F72020"
-        //svg_color = "#CC0000"
+        svg_color = "#D95252"
         grade = "gradeA"
       }
       else if (aptValue < 53.3691 && aptValue >= 31.9721) {
-        svg_color = "#F36637"
+        svg_color = "#DA7D5E"
         grade = "gradeB"
       }
       else {
-        svg_color = "#ED8618"
+        svg_color = "#D49650"
         grade = "gradeC"
       }
 
@@ -1772,9 +1923,9 @@ function createSmallMarker(markers) {
       viewBox="0 0 20 20" style="enable-background:new 0 0 800 1200;" xml:space="preserve" width="30", height="30">
     <defs>
     <style>
-    .${grade}{fill:${svg_color}}
-    .small_marker_${grade} {stroke:${stroke_color}; stroke-width:0.5}    
-    .cls-2_small_text{fill:#fff; font-size:9px; font-weight:600}
+    .small_marker.${grade} .cls-1_small{fill:${svg_color}}
+    .small_marker_${grade} {stroke:${stroke_color}; stroke-width:0.75}    
+    .cls-2_small_text{fill:#fff; font-size:8.5px; font-weight:700}
     </style>
     </defs>
     <g class="svg_loc_small">
@@ -1812,12 +1963,17 @@ function createSmallMarker(markers) {
   }
 }
 
-function createLevel2Marker(markers) {
-
-  level2_markers = []
-  visit_lv2_markers = []
+function createLevel2Marker(markers, incremental) {
 
   var mapBounds = defaultMap.getBounds();
+  var newlyCreated = [];
+  if (incremental) {
+    rrPruneOutOfBoundsRegionMarkers(mapBounds, level2_markers);
+    visit_lv2_markers = level2_markers.slice();
+  } else {
+    level2_markers = []
+    visit_lv2_markers = []
+  }
 
   for (var i = 0; i < markers.length; i++) {
     full_name = markers[i]['법정동명']
@@ -1846,6 +2002,11 @@ function createLevel2Marker(markers) {
     }
 
     if (mapBounds.hasLatLng(markers[i])) {
+      full_name = full_name.replace("세종시", "세종시 세종시")
+      var region_key_lv2 = full_name.replaceAll(" ", "_")
+      if (incremental && _rrActiveRegionMarkerMap[region_key_lv2]) {
+        continue;
+      }
 
       var marker_lv2_id = 'large_marker_' + markers[i]['name_en']
       var raw_avg_price = Number(markers[i]['avg_price']);
@@ -1862,70 +2023,70 @@ function createLevel2Marker(markers) {
         }
       }
       var region_grade = setGrade(Number(markers[i]['avg_value']))
+      var visit_lv2_id = 'visit_' + region_key_lv2
       var lv2_marker_html = `
-
-      <div class='lv2_marker'>
-        <div class='lv2_marker_dong_name'>${dong_name}</div>
-        <div class='lv2_marker_avg_price'>${avg_price}</div>        
-      </div>      
+      <div class='rr-region-marker-wrap' style='position:relative;display:inline-block;'>
+        ${buildRegionVisitBadgeHtml('visit_loc_lv2', visit_lv2_id, region_key_lv2)}
+        <div class='lv2_marker'>
+          <div class='lv2_marker_dong_name'>${dong_name}</div>
+          <div class='lv2_marker_avg_price'>${avg_price}</div>
+        </div>
+      </div>
       `
       var complex_marker_lv2 = new naver.maps.Marker({
         position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
         icon: {
           content: lv2_marker_html,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(8, 45),
+          size: new naver.maps.Size(65, 42),
+          anchor: new naver.maps.Point(32, 42),
           origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng'])),
         },
-        zIndex: 100,
+        zIndex: 100 + Number(i),
         map: defaultMap,
         sido: find_sido,
         gungu: find_subRegion,
-      });
-
-      /////      
-      full_name = full_name.replace("세종시", "세종시 세종시")
-      var visit_lv2_id = 'visit_' + full_name.replaceAll(" ", "_")
-      visit_loc_lv2 = `      
-      <div class='visit_loc_lv2' id="${visit_lv2_id}"></div>      
-      `
-      window["visit_obj_" + name_en] = new naver.maps.Marker({
-        position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        icon: {
-          content: visit_loc_lv2,
-          //size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(4, 65),
-          origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        },
         code: name_en,
-        region: full_name.replaceAll(" ", "_"),
-        zIndex: 500 + Number(i),
-        map: defaultMap,
+        region: region_key_lv2
       });
 
-      visit_lv2_markers.push(window["visit_obj_" + name_en])
-      /////
-
+      _rrActiveRegionMarkerMap[region_key_lv2] = complex_marker_lv2
+      window["visit_obj_" + name_en] = complex_marker_lv2
+      visit_lv2_markers.push(complex_marker_lv2)
       level2_markers.push(complex_marker_lv2)
       all_markers.push(complex_marker_lv2)
-      all_markers.push(window["visit_obj_" + name_en])
+      newlyCreated.push(complex_marker_lv2)
     }
   }
 
-  updateMarkers(defaultMap, level2_markers);
-  updateVisits_lv1_lv2(defaultMap, visit_lv2_markers);
-
-  for (var i in level2_markers) {
-    naver.maps.Event.addListener(level2_markers[i], 'click', level2MarkerAction(level2_markers[i]));
+  if (incremental) {
+    if (newlyCreated.length > 0) {
+      updateVisits_lv1_lv2(defaultMap, newlyCreated);
+      for (var ni = 0; ni < newlyCreated.length; ni++) {
+        naver.maps.Event.addListener(newlyCreated[ni], 'click', level2MarkerAction(newlyCreated[ni]));
+      }
+    }
+  } else {
+    updateMarkers(defaultMap, level2_markers);
+    updateVisits_lv1_lv2(defaultMap, visit_lv2_markers);
+    for (var i in level2_markers) {
+      naver.maps.Event.addListener(level2_markers[i], 'click', level2MarkerAction(level2_markers[i]));
+    }
   }
 }
 
-function createLevel1Marker(markers) {
+function createLevel1Marker(markers, incremental, markerScale) {
 
-  level1_markers = []
-  visit_lv1_markers = []
-
+  var scaleVal = (typeof markerScale === "number" && markerScale > 0) ? markerScale : 1;
+  var scaleStyle = scaleVal !== 1 ? `transform:scale(${scaleVal});transform-origin:center bottom;` : "";
   var mapBounds = defaultMap.getBounds();
+  var newlyCreated = [];
+  if (incremental) {
+    rrPruneOutOfBoundsRegionMarkers(mapBounds, level1_markers);
+    visit_lv1_markers = level1_markers.slice();
+  } else {
+    level1_markers = []
+    visit_lv1_markers = []
+  }
 
   for (var i in markers) {
     full_name = markers[i]['법정동명']
@@ -1943,6 +2104,11 @@ function createLevel1Marker(markers) {
     }
 
     if (mapBounds.hasLatLng(markers[i])) {
+      var region_key_lv1 = full_name.replaceAll(" ", "_")
+      if (incremental && _rrActiveRegionMarkerMap[region_key_lv1]) {
+        continue;
+      }
+
       var marker_lv1_id = 'large_marker_' + markers[i]['name_en']
       var raw_avg_price = Number(markers[i]['avg_price']);
       var avg_price = "";
@@ -1959,67 +2125,68 @@ function createLevel1Marker(markers) {
       }
       var region_grade = setGrade(Number(markers[i]['avg_value']))
 
+      var visit_lv1_id = 'visit_' + region_key_lv1
       var lv1_marker_html = `
-
-      <div class='lv1_marker'>
-        <div class='lv1_marker_dong_name'>${dong_name}</div>
-        <div class='lv1_marker_avg_price'>${avg_price}</div>        
-      </div>      
+      <div class='rr-region-marker-wrap' style='position:relative;display:inline-block;${scaleStyle}'>
+        ${buildRegionVisitBadgeHtml('visit_loc_lv1', visit_lv1_id, region_key_lv1)}
+        <div class='lv1_marker'>
+          <div class='lv1_marker_dong_name'>${dong_name}</div>
+          <div class='lv1_marker_avg_price'>${avg_price}</div>
+        </div>
+      </div>
       `
 
       var complex_marker_lv1 = new naver.maps.Marker({
         position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
         icon: {
           content: lv1_marker_html,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(8, 45),
+          size: new naver.maps.Size(65, 42),
+          anchor: new naver.maps.Point(32, 42),
           origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng']))
         },
-        zIndex: 100,
+        zIndex: 100 + Number(i),
         map: defaultMap,
         sido: find_sido,
-        gungu: find_subRegion
-      });
-
-      /////
-      var visit_lv1_id = 'visit_' + full_name.replaceAll(" ", "_")
-      visit_loc_lv1 = `      
-      <div class='visit_loc_lv1' id="${visit_lv1_id}"></div>      
-      `
-      window["visit_obj_" + name_en] = new naver.maps.Marker({
-        position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        icon: {
-          content: visit_loc_lv1,
-          //size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(5, 65),
-          origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        },
+        gungu: find_subRegion,
         code: name_en,
-        region: full_name.replaceAll(" ", "_"),
-        zIndex: 500 + Number(i),
-        map: defaultMap,
+        region: region_key_lv1
       });
 
-      visit_lv1_markers.push(window["visit_obj_" + name_en])
+      _rrActiveRegionMarkerMap[region_key_lv1] = complex_marker_lv1
+      window["visit_obj_" + name_en] = complex_marker_lv1
+      visit_lv1_markers.push(complex_marker_lv1)
       level1_markers.push(complex_marker_lv1)
       all_markers.push(complex_marker_lv1)
-      all_markers.push(window["visit_obj_" + name_en])
+      newlyCreated.push(complex_marker_lv1)
     }
   }
-  updateMarkers(defaultMap, level1_markers);
-  updateVisits_lv1_lv2(defaultMap, visit_lv1_markers);
-
-  for (var i in level1_markers) {
-    naver.maps.Event.addListener(level1_markers[i], 'click', level1MarkerAction(level1_markers[i]));
+  if (incremental) {
+    if (newlyCreated.length > 0) {
+      updateVisits_lv1_lv2(defaultMap, newlyCreated);
+      for (var ni = 0; ni < newlyCreated.length; ni++) {
+        naver.maps.Event.addListener(newlyCreated[ni], 'click', level1MarkerAction(newlyCreated[ni]));
+      }
+    }
+  } else {
+    updateMarkers(defaultMap, level1_markers);
+    updateVisits_lv1_lv2(defaultMap, visit_lv1_markers);
+    for (var i in level1_markers) {
+      naver.maps.Event.addListener(level1_markers[i], 'click', level1MarkerAction(level1_markers[i]));
+    }
   }
 }
 
-function createLevel0Marker(markers) {
-
-  level0_markers = []
-  visit_lv0_markers = []
+function createLevel0Marker(markers, incremental) {
 
   var mapBounds = defaultMap.getBounds();
+  var newlyCreated = [];
+  if (incremental) {
+    rrPruneOutOfBoundsRegionMarkers(mapBounds, level0_markers);
+    visit_lv0_markers = level0_markers.slice();
+  } else {
+    level0_markers = []
+    visit_lv0_markers = []
+  }
 
   for (var i in markers) {
     full_name = markers[i]['법정동명']
@@ -2030,6 +2197,11 @@ function createLevel0Marker(markers) {
     }
 
     if (mapBounds.hasLatLng(markers[i])) {
+      var region_key_lv0 = full_name.replaceAll(" ", "_")
+      if (incremental && _rrActiveRegionMarkerMap[region_key_lv0]) {
+        continue;
+      }
+
       var marker_lv0_id = 'large_marker_' + markers[i]['name_en']
       var raw_avg_price = Number(markers[i]['avg_price']);
       var avg_price = "";
@@ -2075,58 +2247,53 @@ function createLevel0Marker(markers) {
         }
       }
 
+      var visit_lv0_id = 'visit_' + region_key_lv0
       var lv0_marker_html = `
-      <div class='lv0_marker'>
-        <div class='lv0_marker_dong_name'>${isEn ? short_name_en : full_name}</div>
-        <div class='lv0_marker_avg_price'>${avg_price}</div>        
-      </div>      
+      <div class='rr-region-marker-wrap' style='position:relative;display:inline-block;'>
+        ${buildRegionVisitBadgeHtml('visit_loc_lv0', visit_lv0_id, region_key_lv0)}
+        <div class='lv0_marker'>
+          <div class='lv0_marker_dong_name'>${isEn ? short_name_en : full_name}</div>
+          <div class='lv0_marker_avg_price'>${avg_price}</div>
+        </div>
+      </div>
       `
 
       var complex_marker_lv0 = new naver.maps.Marker({
         position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
         icon: {
           content: lv0_marker_html,
-          size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(8, 45),
+          size: new naver.maps.Size(90, 46),
+          anchor: new naver.maps.Point(45, 46),
           origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng']))
         },
-        zIndex: 100,
+        zIndex: 100 + Number(i),
         map: defaultMap,
-        sido: find_sido
-      });
-
-      /////
-      var visit_lv0_id = 'visit_' + full_name.replaceAll(" ", "_")
-      visit_loc_lv0 = `      
-      <div class='visit_loc_lv0' id="${visit_lv0_id}"></div>      
-      `
-      window["visit_obj_" + find_sido] = new naver.maps.Marker({
-        position: new naver.maps.LatLng(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        icon: {
-          content: visit_loc_lv0,
-          //size: new naver.maps.Size(24, 37),
-          anchor: new naver.maps.Point(2, 65),
-          origin: new naver.maps.Point(Number(markers[i]['lat']), Number(markers[i]['lng'])),
-        },
+        sido: find_sido,
         code: find_sido,
-        region: full_name.replaceAll(" ", "_"),
-        zIndex: 500 + Number(i),
-        map: defaultMap,
+        region: region_key_lv0
       });
 
-      visit_lv0_markers.push(window["visit_obj_" + find_sido])
-      /////
-
+      _rrActiveRegionMarkerMap[region_key_lv0] = complex_marker_lv0
+      window["visit_obj_" + find_sido] = complex_marker_lv0
+      visit_lv0_markers.push(complex_marker_lv0)
       level0_markers.push(complex_marker_lv0)
       all_markers.push(complex_marker_lv0)
-      all_markers.push(window["visit_obj_" + find_sido])
+      newlyCreated.push(complex_marker_lv0)
     }
   }
-  updateMarkers(defaultMap, level0_markers);
-  updateVisits_lv1_lv2(defaultMap, visit_lv0_markers);
-
-  for (var i in level0_markers) {
-    naver.maps.Event.addListener(level0_markers[i], 'click', level0MarkerAction(level0_markers[i]));
+  if (incremental) {
+    if (newlyCreated.length > 0) {
+      updateVisits_lv1_lv2(defaultMap, newlyCreated);
+      for (var ni = 0; ni < newlyCreated.length; ni++) {
+        naver.maps.Event.addListener(newlyCreated[ni], 'click', level0MarkerAction(newlyCreated[ni]));
+      }
+    }
+  } else {
+    updateMarkers(defaultMap, level0_markers);
+    updateVisits_lv1_lv2(defaultMap, visit_lv0_markers);
+    for (var i in level0_markers) {
+      naver.maps.Event.addListener(level0_markers[i], 'click', level0MarkerAction(level0_markers[i]));
+    }
   }
 }
 
@@ -2285,6 +2452,12 @@ function mapListModeChange() {
 }
 
 function setGradeFilter() {
+  // 제안 2: 즐겨찾기만 보기에서는 등급 체크 여부와 무관하게 즐겨찾기 단지를 항상 표시
+  if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.getViewMode === "function" && window.RealrankusPersonalization.getViewMode() === "fav") {
+    $(".gradeS, .gradeA, .gradeB, .gradeC").show();
+    return;
+  }
+
   gradeS_checked = $("#check_grade_S").is(':checked')
   gradeA_checked = $("#check_grade_A").is(':checked')
   gradeB_checked = $("#check_grade_B").is(':checked')

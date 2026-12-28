@@ -540,12 +540,20 @@
       "    " + reportsBadgeHtml,
       "  </button>",
       "  <button type='button' id='offcanvasMyFavorites' class='optMenuBtn' data-menu='favorites'>",
-      "    <span class='optMenuLeft'><i class='fa-regular fa-star'></i><span>" + (en ? "Favorite Complexes" : "즐겨찾기 단지") + "</span></span>",
-      "    <span class='optMenuBadge'>" + (en ? "Soon" : "준비중") + "</span>",
+      "    <span class='optMenuLeft'><span>" + (en ? "Favorites" : "즐겨찾기 관리") + "</span></span>",
+      "    <span id='offcanvasMyFavoritesCount' class='optMenuBadge'>" + (en ? "0" : "0개") + "</span>",
       "  </button>",
       "  <button type='button' id='offcanvasMyAlerts' class='optMenuBtn' data-menu='alerts'>",
-      "    <span class='optMenuLeft'><i class='fa-regular fa-bell'></i><span>" + (en ? "Alert Settings" : "알람 설정") + "</span></span>",
+      "    <span class='optMenuLeft'><span>" + (en ? "Alert Settings" : "알람 설정") + "</span></span>",
       "    <span id='offcanvasMyAlertsBadge' class='optMenuBadge'>" + (en ? "Alerts" : "설정") + "</span>",
+      "  </button>",
+      "  <button type='button' id='offcanvasMyActivity' class='optMenuBtn' data-menu='activity'>",
+      "    <span class='optMenuLeft'><span>" + (en ? "My Activity" : "내 활동 아카이브") + "</span></span>",
+      "    <span class='optMenuBadge'>" + (en ? "View" : "보기") + "</span>",
+      "  </button>",
+      "  <button type='button' id='offcanvasMyHomeBudget' class='optMenuBtn' data-menu='personal'>",
+      "    <span class='optMenuLeft'><span>" + (en ? "RealRankus Settings" : "리얼랭커스 설정") + "</span></span>",
+      "    <span class='optMenuBadge'>" + (en ? "Set" : "설정") + "</span>",
       "  </button>",
       "</div>"
     ].join("");
@@ -562,6 +570,8 @@
     var reportsBtn = document.getElementById("offcanvasMyReports");
     var favBtn = document.getElementById("offcanvasMyFavorites");
     var alertBtn = document.getElementById("offcanvasMyAlerts");
+    var activityBtn = document.getElementById("offcanvasMyActivity");
+    var personalBtn = document.getElementById("offcanvasMyHomeBudget");
     var notifySoon = function (label) {
       if (typeof toastr !== "undefined") {
         toastr.info(label + " 기능은 곧 오픈 예정입니다.");
@@ -585,15 +595,48 @@
         }
       };
     }
-    if (favBtn) favBtn.onclick = function () { notifySoon(en ? "Favorites" : "즐겨찾기 단지"); };
+    if (favBtn) {
+      favBtn.onclick = function () {
+        if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+          window.RealrankusPersonalization.openUnifiedSettingsModal("favorites");
+        } else if (window.RealrankusFavorites && typeof window.RealrankusFavorites.openModal === "function") {
+          window.RealrankusFavorites.openModal();
+        } else {
+          notifySoon(en ? "Favorites" : "즐겨찾기 단지");
+        }
+      };
+    }
     if (alertBtn) {
       alertBtn.onclick = function () {
-        if (typeof window.openAppNotificationSettingsModal === "function") {
+        if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+          window.RealrankusPersonalization.openUnifiedSettingsModal("alerts");
+        } else if (typeof window.openAppNotificationSettingsModal === "function") {
           window.openAppNotificationSettingsModal();
         } else {
           notifySoon(en ? "Alert Settings" : "알람 설정");
         }
       };
+    }
+    if (activityBtn) {
+      activityBtn.onclick = function () {
+        if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+          window.RealrankusPersonalization.openUnifiedSettingsModal("activity");
+        } else {
+          notifySoon(en ? "My Activity" : "내 활동 아카이브");
+        }
+      };
+    }
+    if (personalBtn) {
+      personalBtn.onclick = function () {
+        if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+          window.RealrankusPersonalization.openUnifiedSettingsModal("general");
+        } else {
+          notifySoon(en ? "RealRankus Settings" : "리얼랭커스 설정");
+        }
+      };
+    }
+    if (window.RealrankusFavorites && typeof window.RealrankusFavorites.updateBadge === "function") {
+      window.RealrankusFavorites.updateBadge();
     }
     if (window.RealrankusNotificationSettings && typeof window.RealrankusNotificationSettings.updateBadge === "function") {
       window.RealrankusNotificationSettings.updateBadge();

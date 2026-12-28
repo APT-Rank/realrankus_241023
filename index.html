@@ -11,6 +11,7 @@
   - 2026-12-24: guard pushState history against base href and Chromium intervention across all modal services + unify handleRealRankusBack / Add dynamic 1200x630 OG card, thumbnail pill motion, and /a/ short URL for complex detail modal share
   - 2026-12-25: fix recent search dedup/storage bugs and show 24h relative time + KST timestamp
   - 2026-12-26: Style #baseModal cards flat with 3px radius, ShareHub header, and clean dividers / Show Rank only instead of total score in apartment share OG image / Upgrade modal snapshots with updated UI, 3x hi-res maps/charts, 5-row Price limit, flat header, and Price share outline / Refine Theme/Price/OP/RealRankus snapshots and unify Price/OP modal footer alignment / Composite dual radar/fly map card with Canvas 2D diagonal clip in baseModal snapshot / Update OP/Theme/Price snapshot labels, navy OP capture btn, clean dualMap capture, fix OP notice dismiss, unify noticeModal / Remove 3D floorplan test button from RealRankus notice modal / Unify all auxiliary/BIZ modals, add region snapshots, unify Price brand label, and fix notice cookies / Unify cross-service UI/UX consistency, Offcanvas notice/language/tickets, local jQuery, GA4, fonts, safe-area, and P0 bug fixes / Replace Bootstrap sort radios with custom Option-A glass/white check pill component across services / Remove middle dots from visible UI text across active services / add daily R2 complex price overlay, recent deals modal list, and admin-controlled auto push foundation / lock rearrangeCard to 3x2 grid within #weight height (112px) / carry forward overlay monthly averages and fix pEnd off-by-one in price history summary / prioritize 150+ household standard apartments for undervalued TOP 3 / 티켓 자동충전 12시간 안내 문구 및 스크립트·CSS 캐시 버전 갱신
+  - 2026-12-27 ~ 2026-12-28: 리얼랭커스 개인화(즐겨찾기·통합 설정 4탭·보기 모드·시작 지역/단지·내 예산·활동 아카이브), 전월 대비 변경 요약/상세 비교, 전국 통합 검색 단순화, 단지 모달/랭커스톡 카드/지도 마커 최적화 및 전 서비스 캐시 동기화
 -->
 <!--
   [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
@@ -166,11 +167,11 @@
   <script defer src="./js/menu_select_box.js?ver=1.32" type="text/javascript"></script>
   <script defer src="./js/draw_chart.js?v=20261213_01" type="text/javascript"></script>
   <script defer src="./js/doubleSlider.js?v=20261218_01" type="text/javascript"></script>
-  <script defer src="./js/sort.js?v=20261218_06" type="text/javascript"></script>
+  <script defer src="./js/sort.js?v=20261228_40" type="text/javascript"></script>
   <script defer src="./js/search.js?v=20261218_08" type="text/javascript"></script>
-  <script defer src="./js/unfied_search.js?v=20261225_01" type="text/javascript"></script>
+  <script defer src="./js/unfied_search.js?v=20261228_62" type="text/javascript"></script>
   <script defer src="./js/rearrange.js?v=20261226_01" type="text/javascript"></script>
-  <script defer src="./js/share.js?v=20261227_02" type="text/javascript"></script>
+  <script defer src="./js/share.js?v=20261228_45" type="text/javascript"></script>
   <script defer src="./js/request_report.js?v=20261227_01" type="text/javascript"></script>
   <script defer src="./js/report_generator_engine.js?v=20261221_14" type="text/javascript"></script>
   <script defer src="./js/weight_cal.js" type="text/javascript"></script>
@@ -181,18 +182,20 @@
   <script defer src="./js/notice_aptrank.js?v=20261202_01" type="text/javascript"></script>
   <script defer src="./js/ad_aptrank.js?v=20261218_06" type="text/javascript"></script>
   <script defer src="./js/restrict_words.js" type="text/javascript"></script>
-  <script defer src="./js/map_control.js?v=20261221_01" type="text/javascript"></script>
+  <script defer src="./js/map_control.js?v=20261228_61" type="text/javascript"></script>
   <script defer src="./js/distance.js?v=20260902" type="text/javascript"></script>
 
   <link href="./css/style_common.css?v=20261226_04" rel="stylesheet" />
-  <link href="./css/style.css?v=20261227_05" rel="stylesheet" />
+  <link href="./css/style.css?v=20261228_69" rel="stylesheet" />
   <link href="./css/price_prediction_modal.css?v=20261226_02" rel="stylesheet" />
   <link href="./css/ai_diagnosis_modal.css?v=20261222_01" rel="stylesheet" />
   <link href="./css/request_report_redesign.css?v=20261221_12" rel="stylesheet" />
   <link href="./css/slider.css" rel="stylesheet" />
-  <link href="./css/style_board.css?v=20261207_06" rel="stylesheet" />
+  <link href="./css/style_board.css?v=20261228_64" rel="stylesheet" />
   <link href="./css/app_review_prompt.css?v=20261222_06" rel="stylesheet" />
-  <link href="./css/app_notification_settings.css?v=20261222_02" rel="stylesheet" />
+  <link href="./css/app_notification_settings.css?v=20261228_40" rel="stylesheet" />
+  <link href="./css/user_favorites.css?v=20261228_70" rel="stylesheet" />
+  <link href="./css/monthly_complex_diff.css?v=20261228_66" rel="stylesheet" />
   <link href="./css/app_update_prompt.css?v=20261222_03" rel="stylesheet" />
   <link href="./css/jquery-ui.css" rel="stylesheet" />
 </head>
@@ -208,12 +211,21 @@
     <div id="centerBox">
       <div id="titleBar">
         <!--검색 버튼 표시-->
-        <div id="search" onClick="showSearchBar(this)">
-          <i class="fas fa-search"></i>
+        <div id="search" class="rr-topbar-btn" title="단지 검색" aria-label="단지 검색" onClick="showSearchBar(this)">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.8"></circle>
+            <line x1="20.2" y1="20.2" x2="15.6" y2="15.6"></line>
+          </svg>
         </div>
         <!--재정렬 버튼 표시-->
-        <div id="rearrange" class="position-relative" onClick="showRearrangeBar(this)">
-          <i class="fa-solid fa-arrow-down-wide-short"></i>
+        <div id="rearrange" class="position-relative rr-topbar-btn" title="정렬 기준" aria-label="정렬 기준" onClick="showRearrangeBar(this)">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3.5" y1="6" x2="14.5" y2="6"></line>
+            <line x1="3.5" y1="12" x2="11.5" y2="12"></line>
+            <line x1="3.5" y1="18" x2="8.5" y2="18"></line>
+            <polyline points="14.5 15 18 18.5 21.5 15"></polyline>
+            <line x1="18" y1="8.5" x2="18" y2="18.5"></line>
+          </svg>
         </div>
         <!--타이틀 표시-->
         <!-- <div id="title" onClick="scrollUp()"> -->
@@ -226,13 +238,20 @@
         </div>
         <!--공유 버튼-->
         <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
-        <!--단지 가중치 설정 버튼 표시-->
-        <div id="sort" onClick="showSorting()">
-          <i class="fa-solid fa-sliders"></i>
+        <!--통합 설정 버튼 표시-->
+        <div id="sort" class="rr-topbar-btn" title="리얼랭커스 설정" aria-label="리얼랭커스 설정" onClick="showSorting()">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
         </div>
-        <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right"
+        <div id="help" class="rr-topbar-btn" title="전체 메뉴" aria-label="전체 메뉴" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight"
           aria-controls="offcanvasRight">
-          <i class="fa-solid fa-ellipsis"></i>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2.25"></circle>
+            <circle cx="12" cy="12" r="2.25"></circle>
+            <circle cx="19" cy="12" r="2.25"></circle>
+          </svg>
         </div>
       </div>
 
@@ -299,22 +318,6 @@
       <div id="unifiedSearchCard">
         <div id="iconSearch"><i class="fas fa-search"></i></div>
         <div id="unifiedSearchGuide">
-          <div id="unifiedSearchNotice">
-            <div>
-              <label>
-                <input type="radio" class="searchRadio" name="options" id="option1" autocomplete="off" value="global"
-                  checked onchange="radioActive(this.value)" />
-                <span style="padding-left: 5px; vertical-align: middle">전국검색</span>
-              </label>
-            </div>
-            <div>
-              <label>
-                <input type="radio" class="searchRadio" name="options" id="option2" autocomplete="off" value="local"
-                  onchange="radioActive(this.value)" />
-                <span id="localSearch" style="padding-left: 5px; vertical-align: middle">지역내검색</span>
-              </label>
-            </div>
-          </div>
           <div id="unifiedInputBox">
             <input id="inputUnifiedSearch" type="text" placeholder="두 글자 이상 입력해 주세요" onkeyup="goSearchBySearchType()" />
           </div>
@@ -960,22 +963,25 @@
   <script defer src="./js/analytics_tracker.js?v=20261227_01"></script>
   <script defer src="./js/apple.js?v=20261218_01" type="text/javascript"></script>
   <script defer src="./js/login_260522.js?v=20261218_01" type="text/javascript"></script>
-  <script defer src="./js/board.js?v=20261226_01" type="text/javascript"></script>
-  <script defer src="./js/complex_compare.js?v=20261224_01" type="text/javascript"></script>
+  <script defer src="./js/board.js?v=20261228_40" type="text/javascript"></script>
+  <script defer src="./js/complex_compare.js?v=20261228_40" type="text/javascript"></script>
 
   <script src="./js/i18n.js?v=20260604"></script>
   <script defer src="./js/gli_chart_renderer.js?v=20261226_01"></script>
   <!-- 2026-11-08: #complex_visit_info 방문자 집계 복원 및 #baseModal 단지 입지분석 이미지 캡처 기능 반영 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
   <script defer src="./js/complex_detail_sections.js?v=20261227_02"></script>
   <script defer src="./js/radar_modal_view.js?v=20261223_01"></script>
-  <script defer src="./js/pred_ticket_manager.js?v=20261226_05"></script>
+  <script defer src="./js/pred_ticket_manager.js?v=20261228_71"></script>
   <script defer src="./js/app_review_prompt.js?v=20261222_07"></script>
-  <script defer src="./js/app_notification_settings.js?v=20261222_02"></script>
+  <script defer src="./js/user_favorites_manager.js?v=20261228_70"></script>
+  <script defer src="./js/app_notification_settings.js?v=20261228_41"></script>
+  <script defer src="./js/monthly_complex_diff.js?v=20261228_68"></script>
+  <script defer src="./js/user_personalization.js?v=20261228_51"></script>
   <script defer src="./js/app_update_prompt.js?v=20261222_03"></script>
   <script defer src="./js/price_prediction_modal.js?v=20261227_01"></script>
   <script defer src="./js/ai_diagnosis_modal.js?v=20261226_01" type="text/javascript"></script>
   <script defer src="./js/modal_snapshot_capture.js?v=20261226_03"></script>
-  <script defer src="./js/app_main_lang.js?v=20261227_07"></script>
+  <script defer src="./js/app_main_lang.js?v=20261228_44"></script>
 </body>
 
 </html>

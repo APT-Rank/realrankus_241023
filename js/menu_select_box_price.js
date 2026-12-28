@@ -1,22 +1,9 @@
 
-  var inKorea = [ ['전국/전체시도', '1000000000_Korea'], 
-                  ['서울시', '1100000000_Seoul'], 
-                  ['경기도', '4100000000_Gyeonggi'], 
-                  ['부산시', '2600000000_Busan'], 
-                  ['대구시', '2700000000_Daegu'], 
-                  ['인천시', '2800000000_Incheon'],
-                  ['대전시', '3000000000_Daejeon'], 
-                  ['울산시', '3100000000_Ulsan'], 
-                  ['세종시', '3600000000_Sejong'], 
-                  ['강원도', '5100000000_Gangwondo'], 
-                  ['충청북도', '4300000000_Chungcheongbukdo'], 
-                  ['충청남도', '4400000000_Chungcheongnamdo'], 
-                  ['전북도', '5200000000_Jeollabukdo'], 
-                  ['전남광주시', '1200000000_Jeonamgwangju'],
-                  ['경상북도', '4700000000_Gyeongsangbukdo'], 
-                  ['경상남도', '4800000000_Gyeongsangnamdo'], 
-                  ['제주도', '5000000000_Jejudo']
-                ]
+/*
+ * [RealRankus 업데이트 이력 (2026-12-28)]
+ * - 2026-12-28: Price 1차 드롭다운 '거래량' -> '전국' 개편, 전국 선택 시 2차 '전체 시도' 고정, 시/도 선택 시 '시/군/구별 거래량(vol_*)' 기본 + '전체 실거래' 2번째 항목 자동 구성
+ */
+  var inKorea = [ ['전체 시도', '1000000000_Korea'] ]
 
   var inSeoul = [
       ['전체','1100000000_Seoul'],
@@ -336,10 +323,41 @@
     ]
 
   var regions = [
-      ['거래량', 'Korea'], ['서울시', 'Seoul'], ['경기도', 'Gyeonggi'], ['부산시', 'Busan'], ['대구시', 'Daegu'], ['인천시', 'Incheon'], ['대전시', 'Daejeon'], 
+      ['전국', 'Korea'], ['서울시', 'Seoul'], ['경기도', 'Gyeonggi'], ['부산시', 'Busan'], ['대구시', 'Daegu'], ['인천시', 'Incheon'], ['대전시', 'Daejeon'], 
       ['울산시', 'Ulsan'], ['세종시', 'Sejong'], ['강원도', 'Gangwondo'], ['충청북도', 'Chungcheongbukdo'], ['충청남도', 'Chungcheongnamdo'],
       ['전북도', 'Jeollabukdo'], ['전남광주시', 'Jeonamgwangju'], ['경상북도', 'Gyeongsangbukdo'], ['경상남도', 'Gyeongsangnamdo'], ['제주도', 'Jejudo']
     ]
+
+  // 2026-12-28: 시/도 선택 시 기본값을 '시/군/구별 거래량(vol_*)'으로 두고, 2번째 항목으로 '전체 실거래' 제공
+  ;(function () {
+    var sidoArrays = [
+      typeof inSeoul !== 'undefined' ? inSeoul : null,
+      typeof inBusan !== 'undefined' ? inBusan : null,
+      typeof inDaegu !== 'undefined' ? inDaegu : null,
+      typeof inIncheon !== 'undefined' ? inIncheon : null,
+      typeof inGwangju !== 'undefined' ? inGwangju : null,
+      typeof inDaejeon !== 'undefined' ? inDaejeon : null,
+      typeof inUlsan !== 'undefined' ? inUlsan : null,
+      typeof inSejong !== 'undefined' ? inSejong : null,
+      typeof inGyeonggi !== 'undefined' ? inGyeonggi : null,
+      typeof inGangwondo !== 'undefined' ? inGangwondo : null,
+      typeof inChungcheongbukdo !== 'undefined' ? inChungcheongbukdo : null,
+      typeof inChungcheongnamdo !== 'undefined' ? inChungcheongnamdo : null,
+      typeof inJeollabukdo !== 'undefined' ? inJeollabukdo : null,
+      typeof inJeonamgwangju !== 'undefined' ? inJeonamgwangju : null,
+      typeof inGyeongsangbukdo !== 'undefined' ? inGyeongsangbukdo : null,
+      typeof inGyeongsangnamdo !== 'undefined' ? inGyeongsangnamdo : null,
+      typeof inJejudo !== 'undefined' ? inJejudo : null
+    ];
+    for (var i = 0; i < sidoArrays.length; i++) {
+      var arr = sidoArrays[i];
+      if (!Array.isArray(arr) || arr.length === 0 || !Array.isArray(arr[0]) || !arr[0][1]) continue;
+      if (String(arr[0][1]).indexOf('vol_') === 0) continue;
+      var sidoAllCode = String(arr[0][1]);
+      arr[0][0] = '전체 실거래';
+      arr.unshift(['시/군/구별 거래량', 'vol_' + sidoAllCode]);
+    }
+  })();
 
   var rateExist = ['강원도 강릉시', '강원도 원주시', '강원도 춘천시', '경기도 고양시 덕양구', '경기도 고양시 일산동구', '경기도 고양시 일산서구', '경기도 과천시', '경기도 광명시', '경기도 광주시',
                    '경기도 구리시', '경기도 군포시', '경기도 김포시', '경기도 남양주시', '경기도 동두천시', '경기도 부천시', '경기도 성남시 분당구', '경기도 성남시 수정구', '경기도 성남시 중원구',

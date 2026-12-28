@@ -147,10 +147,24 @@ export const sendTopicPush = onCall(
 
     const title = String(data.title || '').trim();
     const body = String(data.body || '').trim();
-    const clickUrl = sanitizeClickUrl(data.url);
+    let clickUrl = sanitizeClickUrl(data.url);
     const testToken = String(data.testToken || '').trim();
     const topic = String(data.topic || '').trim();
     const priorityMode: PushPriorityMode = data.priorityMode === 'quiet' ? 'quiet' : 'high';
+
+    // 2026-12-28: price_update / monthly_update 토픽 클릭 시 진입 출처 식별 파라미터 자동 부여
+    try {
+      const parsedClick = new URL(clickUrl);
+      if (topic === 'price_update' && parsedClick.pathname.toLowerCase().startsWith('/price') && !parsedClick.searchParams.has('from')) {
+        parsedClick.searchParams.set('from', 'push');
+        clickUrl = parsedClick.toString();
+      } else if (topic === 'monthly_update' && (parsedClick.pathname === '/' || parsedClick.pathname === '/index.html') && !parsedClick.searchParams.has('from')) {
+        parsedClick.searchParams.set('from', 'monthly_push');
+        clickUrl = parsedClick.toString();
+      }
+    } catch {
+      // ignore invalid URL
+    }
 
     if (!title || !body) {
       throw new HttpsError('invalid-argument', '제목(title)과 내용(body)을 입력해 주세요.');

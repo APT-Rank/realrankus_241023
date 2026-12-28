@@ -52,6 +52,8 @@ export interface DailyDealInput {
   floor?: number;
   dealType?: string;
   kind?: string;
+  isNewHigh?: boolean;
+  isNewLow?: boolean;
 }
 
 interface IngestDailyDealsPayload {
@@ -156,7 +158,7 @@ function buildDealPushMessage(deals: DailyDealInput[]): { title: string; body: s
   const primary = sorted[0];
   const pyText = primary.py ? `${primary.py}평` : String(primary.areaLabel || '').split('(')[0];
   const excluText = primary.excluM2 ? `(${Number(primary.excluM2).toFixed(1)}㎡)` : '';
-  const floorText = primary.floor ? ` · ${primary.floor}층` : '';
+  const floorText = primary.floor ? ` ${primary.floor}층` : '';
   const priceText = formatPriceEok(primary.priceMan);
   const dateText = formatShortDate(primary.date);
   const kindTag = primary.kind === '분양권' ? ' [분양권]' : '';
@@ -498,7 +500,7 @@ export const ingestDailyDeals = onRequest(
     // 3. 유저별 FCM 토큰 및 알림 설정 조회
     const tokensByUid = new Map<
       string,
-      Array<{ ref: admin.firestore.DocumentReference; token: string; nightQuiet: boolean }>
+      Array<{ ref: admin.firestore.DocumentReference; token: string; nightQuiet: boolean; recordOnly: boolean }>
     >();
 
     for (let i = 0; i < targetUids.length; i += 30) {
@@ -521,6 +523,7 @@ export const ingestDailyDeals = onRequest(
           ref: doc.ref,
           token,
           nightQuiet: prefs.night_quiet !== false,
+          recordOnly: prefs.favorite_deal_record_only === true,
         });
         tokensByUid.set(uid, list);
       });
@@ -538,7 +541,13 @@ export const ingestDailyDeals = onRequest(
       if (userTokens.length === 0) continue;
 
       const userDeals = userDealsMap.get(uid) || [];
-      const msg = buildDealPushMessage(userDeals);
+      const anyRecordOnly = userTokens.every((t) => t.recordOnly);
+      const effectiveDeals = anyRecordOnly
+        ? userDeals.filter((d) => Boolean(d.isNewHigh || d.isNewLow))
+        : userDeals;
+      if (effectiveDeals.length === 0) continue;
+
+      const msg = buildDealPushMessage(effectiveDeals);
       const immediateTargets = forceScheduleQueue
         ? []
         : userTokens.filter((t) => !nightNow || !t.nightQuiet);

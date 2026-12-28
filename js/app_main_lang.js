@@ -1,5 +1,6 @@
 /*
- * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-26)]
+ * [RealRankus 업데이트 이력 (2026-12-15 ~ 2026-12-28)]
+ * - 2026-12-27 ~ 2026-12-28: 단지 모달 즐겨찾기/알림 액션 및 전월 대비 변경 요약 연동, 내부 이동 sessionStorage 핸드오프(URL 파라미터 숨김), 기본 시작 지역/특정 단지 포커스 진입, 모바일 리얼플래너 iframe 연동(openRealPlannerWithCodes), 필터 뷰모드 잠금 적용
  * - 2026-12-18: guard slider, regions, cpx find_year, and naver resize with 2026-12-18 comments / serve local jQuery, guard aptrank/theme/price/complex3d errors, and catch SW rejections / Eliminate dong_filter flicker and add .stop() across jQuery UI animations
  * - 2026-12-19: Optimize dong_selector O(N), sort likes desc, keep report_banner 3rd, unify aptSearch template / Implement 3-tier responsive PC/narrow layout and fix #weight shadow z-index
  * - 2026-12-21: add buy/sell strategy report prototype and upgrade RealReport 2.0 (2026-12-20 ~ 2026-12-21) / guard early sort/board/cityclass/report calls and expand Safari error whitelist
@@ -410,22 +411,87 @@ $(document).ready(function () {
     $("meta[name='twitter\\:description']").attr("content", meta_description);
   }
 
-  if (urlParams.has("reg")) {
+  // 2026-12-28: 내부 이동(즐겨찾기/내 활동)은 URL 파라미터 노출 없이 sessionStorage 핸드오프로 수신
+  var rrNavTarget = null;
+  try {
+    var navRaw = sessionStorage.getItem("rr_nav_target_v1");
+    if (navRaw) {
+      sessionStorage.removeItem("rr_nav_target_v1");
+      var navParsed = JSON.parse(navRaw);
+      if (navParsed && navParsed.reg && navParsed.sub) {
+        rrNavTarget = navParsed;
+      }
+    }
+  } catch (_) {}
+
+  // 2026-12-28: 서브 서비스 즐겨찾기 관리에서 '단지 비교'로 넘어온 경우 비교함 모달 자동 오픈
+  try {
+    var wantsCompareFav = sessionStorage.getItem("rr_open_compare_fav_v1") === "1" || urlParams.get("openCompareFav") === "1";
+    if (wantsCompareFav) {
+      sessionStorage.removeItem("rr_open_compare_fav_v1");
+      setTimeout(function () {
+        try {
+          var cartRaw = localStorage.getItem("realrankus.compareCart.v1");
+          var cartParsed = cartRaw ? JSON.parse(cartRaw) : null;
+          var cartSlots = cartParsed && Array.isArray(cartParsed.slots) ? cartParsed.slots : [];
+          if (cartSlots.length > 0 && typeof window.openCompareWithSlots === "function") {
+            window.openCompareWithSlots(cartSlots);
+          }
+        } catch (_) {}
+      }, 900);
+    }
+  } catch (_) {}
+
+  // 2026-12-28: 랭커스톡 푸시 진입(?openTalk=1) 예약 및 기본 시작 지역(homeRegion) 우선 적용
+  if (urlParams.get("openTalk") === "1" || (rrNavTarget && rrNavTarget.openTalk)) {
+    window._rrPendingOpenTalkOnce = true;
+  }
+  var rrHomeRegion = null;
+  if (!rrNavTarget && !urlParams.has("reg") && !urlParams.has("sub") && !urlParams.has("cpx") && !urlParams.has("code") && !window.__SHARED_APT__ && !window.__SHARED_GLI__) {
+    try {
+      var hrRaw = localStorage.getItem("rr_home_region_v1");
+      if (hrRaw) {
+        var hrParsed = JSON.parse(hrRaw);
+        if (hrParsed && hrParsed.enabled && hrParsed.reg && hrParsed.sub) {
+          rrHomeRegion = hrParsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (rrNavTarget && rrNavTarget.reg) {
+    selectedRegion = rrNavTarget.reg;
+  } else if (urlParams.has("reg")) {
     selectedRegion = urlParams.get("reg");
   } else if (window.__SHARED_APT__ && window.__SHARED_APT__.reg) {
     selectedRegion = String(window.__SHARED_APT__.reg);
   } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.reg) {
     selectedRegion = String(window.__SHARED_GLI__.reg);
+  } else if (rrHomeRegion && rrHomeRegion.reg) {
+    selectedRegion = rrHomeRegion.reg;
   } else if (lastRegion != null) {
     selectedRegion = lastRegion;
   }
 
-  if (urlParams.has("sub")) {
+  if (rrNavTarget && rrNavTarget.sub) {
+    selectedSubRegion = rrNavTarget.sub;
+    if (rrNavTarget.code) {
+      searched_code = String(rrNavTarget.code);
+      searched_region = String(rrNavTarget.sub);
+    }
+  } else if (urlParams.has("sub")) {
     selectedSubRegion = urlParams.get("sub");
   } else if (window.__SHARED_APT__ && window.__SHARED_APT__.sub) {
     selectedSubRegion = String(window.__SHARED_APT__.sub);
   } else if (window.__SHARED_GLI__ && window.__SHARED_GLI__.sub) {
     selectedSubRegion = String(window.__SHARED_GLI__.sub);
+  } else if (rrHomeRegion && rrHomeRegion.sub) {
+    selectedSubRegion = rrHomeRegion.sub;
+    if (rrHomeRegion.complexEnabled && rrHomeRegion.complexCode) {
+      searched_code = String(rrHomeRegion.complexCode);
+      searched_region = String(rrHomeRegion.sub);
+      window._rrHomeFocusOnlyOnce = true;
+    }
   } else if (lastSubRegion != null) {
     selectedSubRegion = lastSubRegion;
   }
@@ -468,6 +534,24 @@ $(document).ready(function () {
     sortSelection = urlParams.get("sort");
   } else if (typeof initSorting === "function") {
     initSorting();
+  }
+
+  // 2026-12-28: 즐겨찾기, 내 활동, 실거래/랭커스톡 알림 딥링크(?reg=...&sub=...&code=검색코드) 진입 시 해당 단지 자동 오픈 + 주소창 파라미터 정리
+  if (urlParams.has("code") && !urlParams.has("cpx")) {
+    var directCode = String(urlParams.get("code") || "").trim();
+    if (directCode && selectedSubRegion) {
+      searched_code = directCode;
+      searched_region = selectedSubRegion;
+    }
+  }
+  if (window.location.search && (urlParams.has("code") || urlParams.has("reg") || urlParams.has("sub") || urlParams.has("openTalk") || urlParams.has("from"))) {
+    setTimeout(function () {
+      try {
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(window.history.state, "", window.location.pathname || "/");
+        }
+      } catch (_) {}
+    }, 350);
   }
 
   if (urlParams.has("cpx")) {
@@ -1605,6 +1689,17 @@ function syncGradeSelectorHeight() {
  * @description 필터 UI 패널(평형, 가격 슬라이더)의 표시 여부를 토글하고, 활성화 상태에 따라 필터 버튼의 텍스트 및 배경 스타일을 업데이트합니다.
  */
 function filterOnOff() {
+  if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.getViewMode === "function") {
+    var vm = window.RealrankusPersonalization.getViewMode();
+    if (vm === "fav") {
+      if (typeof toastr !== "undefined") toastr.info("즐겨찾기만 보기에서는 필터를 사용할 수 없어요.");
+      return;
+    }
+    if (vm === "budget") {
+      if (typeof toastr !== "undefined") toastr.info("내 예산 단지 보기에서는 설정의 내 예산 조건이 적용됩니다.");
+      return;
+    }
+  }
   window.__rrUserToggledFilter = true;
   if (filter_ui) {
     $("#filterSelector").hide();
@@ -2896,6 +2991,11 @@ function updateTable(month, region) {
         }
       }
 
+      // 2026-12-28: 지역 기본 지도 이동(defaultMap.setCenter) 및 마커 생성 완료 후 보기 모드 필터 + 일치 단지 위치로 지도 재이동
+      if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.applyQuickFilters === "function" && window.RealrankusPersonalization.getViewMode() !== "all") {
+        window.RealrankusPersonalization.applyQuickFilters(true, true);
+      }
+
       var openedDetailFromMarker = false;
       if (temp_code != "") {
         complex_idx = searchAndShow(temp_code);
@@ -2971,7 +3071,21 @@ function updateTable(month, region) {
         var searchPosition = searchAndShow(requestedSearchedCode);
         if (searchPosition >= 0 && aptData.data[searchPosition]) {
           $("html").scrollTop(70 * searchPosition);
-          showDetail(searchPosition, true);
+          if (window._rrHomeFocusOnlyOnce) {
+            window._rrHomeFocusOnlyOnce = false;
+            var homeRec = aptData.data[searchPosition];
+            var hLat = Number(homeRec["Y"]);
+            var hLng = Number(homeRec["X"]);
+            if (!isNaN(hLat) && !isNaN(hLng) && typeof defaultMap !== "undefined" && defaultMap && typeof naver !== "undefined" && naver.maps) {
+              defaultMap.setCenter(new naver.maps.LatLng(hLat, hLng));
+              if (typeof defaultMap.setZoom === "function") defaultMap.setZoom(16);
+              if (typeof setCenterCoords === "function") {
+                try { setCenterCoords(hLat, hLng); } catch (_) {}
+              }
+            }
+          } else {
+            showDetail(searchPosition, true);
+          }
         } else {
           var notFoundMessage = isEn ? "The selected complex is not available in this month data." : "선택한 단지를 현재 월 데이터에서 찾을 수 없습니다.";
           $("#dataList").prepend("<div class='text-center py-3'>" + notFoundMessage + "</div>");
@@ -4199,6 +4313,39 @@ function showDetail(index, forceMapCenter) {
 
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
+
+  // 2026-12-28: 단지 모달 즐겨찾기/알림 액션, 최근 본 단지 기록, 전월 대비 월간 Diff 렌더링
+  var rrComplexMeta = {
+    assetType: "apt",
+    complexCode: String(searchCode || ""),
+    complexName: String(aptName || ""),
+    regionKey: String(selectedSubRegion || ""),
+    sido: String(selectedRegion || sidoVal || ""),
+    gungu: String(selectedSubRegion || gunguVal || ""),
+    sidoLabel: $("#sido option:selected").text() || "",
+    gunguLabel: $("#gungu option:selected").text() || ""
+  };
+  if (window.RealrankusFavorites && typeof window.RealrankusFavorites.mountComplexModalActions === "function") {
+    window.RealrankusFavorites.mountComplexModalActions(rrComplexMeta);
+  }
+  if (window.RealrankusPrefs && typeof window.RealrankusPrefs.recordRecentComplex === "function") {
+    window.RealrankusPrefs.recordRecentComplex(rrComplexMeta);
+  }
+  if (window.RealrankusMonthlyDiff && typeof window.RealrankusMonthlyDiff.renderInBaseModal === "function") {
+    window.RealrankusMonthlyDiff.renderInBaseModal({
+      month: selectedMonth,
+      regionKey: selectedSubRegion,
+      complexCode: String(searchCode || ""),
+      currentRecord: aptData.data[index]
+    });
+  }
+  if (window._rrPendingOpenTalkOnce && typeof comment_slide === "function") {
+    window._rrPendingOpenTalkOnce = false;
+    setTimeout(function () {
+      try { comment_slide("up"); } catch (_) {}
+    }, 450);
+  }
+
   initBaseModalSpyScroll(!!isEn);
   if (window.PredTicketManager) {
     window.PredTicketManager.updateAllTicketBadges();
@@ -6909,6 +7056,64 @@ function openRealPlanner(startComplex, hadModalOpen) {
   }
 }
 
+window.openRealPlannerWithCodes = function (codes, regionKey) {
+  var list = Array.isArray(codes) ? codes.map(function (c) { return String(c || "").trim(); }).filter(Boolean).slice(0, 30) : [];
+  if (list.length === 0) {
+    openRealPlanner();
+    return;
+  }
+
+  var isFbSignedIn = false;
+  try {
+    isFbSignedIn = !!(typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid);
+  } catch (e) {}
+  var isLogged = (typeof login_status !== "undefined" && !!login_status) || isFbSignedIn;
+
+  var centerLat = null;
+  var centerLng = null;
+  var zoomVal = 15;
+  try {
+    if (typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.getCenter === "function") {
+      var c = defaultMap.getCenter();
+      if (c) {
+        centerLat = typeof c.lat === "function" ? c.lat() : c.y;
+        centerLng = typeof c.lng === "function" ? c.lng() : c.x;
+      }
+      zoomVal = defaultMap.getZoom();
+    }
+  } catch (e) {}
+  if (!centerLat || !centerLng) {
+    centerLat = parseFloat(localStorage.getItem("lastMapLat")) || 37.4979;
+    centerLng = parseFloat(localStorage.getItem("lastMapLng")) || 127.0276;
+  }
+
+  var launchContext = {
+    selectedMonth: typeof selectedMonth !== "undefined" ? selectedMonth : "202611",
+    dbName: typeof DB_Date !== "undefined" ? DB_Date : "202611_02",
+    selectedRegion: typeof selectedRegion !== "undefined" ? selectedRegion : "Seoul",
+    selectedSubRegion: regionKey || (typeof selectedSubRegion !== "undefined" ? selectedSubRegion : ""),
+    lat: centerLat,
+    lng: centerLng,
+    zoom: zoomVal,
+    loginStatus: isLogged,
+    isMobile: typeof isMobile !== "undefined" ? !!isMobile : (window.innerWidth <= 768),
+    startComplex: null,
+    launchedAt: Date.now()
+  };
+
+  try {
+    sessionStorage.setItem("realplannerLaunchContext", JSON.stringify(launchContext));
+    localStorage.setItem("realplannerLaunchContext", JSON.stringify(launchContext));
+  } catch (e) {}
+
+  var extraQuery = "&share=1&c=" + encodeURIComponent(list.join(",")) + "&d=1&v=0&m=m";
+  if ((typeof isMobile !== "undefined" && isMobile) || window.innerWidth <= 768) {
+    openRealPlannerModal("", extraQuery);
+  } else {
+    window.open("./realplanner/index.html?share=1&c=" + encodeURIComponent(list.join(",")) + "&d=1&v=0&m=m", "_blank");
+  }
+};
+
 window.addEventListener("message", function (event) {
   var iframe = document.getElementById("realplanner_iframe");
   if (!iframe || event.source !== iframe.contentWindow || !event.data) return;
@@ -6920,12 +7125,14 @@ window.addEventListener("message", function (event) {
   }
 });
 
-function openRealPlannerModal(startCodeParam) {
+function openRealPlannerModal(startCodeParam, extraQuery) {
   if (isRealPlannerModalOpen) return;
   isRealPlannerModalOpen = true;
   realplannerOpenedAt = Date.now();
 
-  var iframeUrl = "./realplanner/index.html?embedded=1" + (startCodeParam ? "&startCode=" + startCodeParam : "");
+  var iframeUrl = "./realplanner/index.html?embedded=1" +
+    (startCodeParam ? "&startCode=" + startCodeParam : "") +
+    (extraQuery ? extraQuery : "");
   var $modal = $("#realplannerModal");
   var oldIframe = document.getElementById("realplanner_iframe");
   if (oldIframe) oldIframe.remove();

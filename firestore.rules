@@ -3,24 +3,56 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.uid == 'HbfdqhikSZfwzW44MO7Mzng8Fsi2' ||
+        request.auth.token.email in ['aptranking@gmail.com', 'anitooni@gmail.com', 'anitooni82@naver.com']
+      );
+    }
+
     // ------------------------------------------------------------------------
     // PLAY Data Rules (Server Authority)
     // ------------------------------------------------------------------------
-    // PLAY namespaces are protected. Only authenticated users can read.
-    // Client write is strictly DENIED. All writes must be done via Admin SDK (Cloud Functions).
     match /{collection}/{document=**} {
       allow read: if collection.matches('^PLAY_.*') && request.auth != null;
       allow write: if false;
     }
 
     // ------------------------------------------------------------------------
-    // Legacy RealRankers Rules
+    // Personalization & Favorites Rules (Owner-Scoped + Admin Read)
     // ------------------------------------------------------------------------
-    // Allow existing logic to work for all non-PLAY collections.
-    // (Warning: Allowing all for legacy since the exact previous rules are unknown,
-    // but preventing any conflict with PLAY rules.)
+    match /user_favorites/{docId} {
+      allow read: if isAdmin() || (request.auth != null
+        && (resource == null || resource.data.uid == request.auth.uid));
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    match /user_preferences/{uid} {
+      allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+    }
+
+    match /fcm_tokens/{tokenHash} {
+      allow read: if isAdmin() || (request.auth != null
+        && (resource == null || resource.data.uid == request.auth.uid));
+      allow create, update: if true;
+      allow delete: if isAdmin() || (request.auth != null
+        && resource.data.uid == request.auth.uid);
+    }
+
+    // ------------------------------------------------------------------------
+    // Legacy RealRankers Rules (Comments, Reports, Admin, etc.)
+    // ------------------------------------------------------------------------
     match /{collection}/{document=**} {
-      allow read, write: if !collection.matches('^PLAY_.*');
+      allow read, write: if !collection.matches('^PLAY_.*')
+        && collection != 'user_favorites'
+        && collection != 'user_preferences'
+        && collection != 'fcm_tokens';
     }
   }
 }

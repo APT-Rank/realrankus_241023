@@ -1,6 +1,7 @@
 /*
- * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
+ * [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-28)]
  * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker
+ * - 2026-12-28: 지역내검색 라디오 제거 및 항상 전국 통합 검색(unifiedAptSearch)으로 단순화
  */
 function goSearchBySearchType(){
   if(selectedRegion == "Korea"){
@@ -9,21 +10,9 @@ function goSearchBySearchType(){
   else{
     $("#searchingBox").css({'top':'115px'})
   }
-  
-  if(searchType == "global"){
-    unifiedAptSearch()    
-  }
-  if(searchType == "local"){
-    if(selectedSubRegion == "1000000000_Korea"){      
-      regionSearch()
-    }
-    else if(selectedSubRegion == "Living_Top300" || selectedSubRegion == "Trans_Top300" || selectedSubRegion == "Infra_Top300" || selectedSubRegion == "Edu_Top300" || selectedSubRegion == "Balanced_Top300"){      
-      topAptSearch()
-    }
-    else{      
-      aptSearch2()
-    }      
-  }
+
+  searchType = "global";
+  unifiedAptSearch();
 }
 
 function showUnifiedSearchBar(){  

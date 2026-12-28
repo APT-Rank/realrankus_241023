@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  [RealRankus 업데이트 이력 (2026-12-27 ~ 2026-12-28)]
+  - 2026-12-27 ~ 2026-12-28: 실거래 알림 지정 지역 직행(?from=push) 및 계정 즐겨찾기(priceFav) 동기화 / 1차 '전국' + 2차 '시/군/구별 거래량·전체 실거래(월별 포함)' 정보구조 개편, 시/군/구 드롭다운 거래량 (n) 표시, URL 파라미터 숨김 및 청크 무한 스크롤 렌더링·온디맨드 상세 이력 보강
+-->
+<!--
   [RealRankus 업데이트 이력 (2026-12-07 ~ 2026-12-14)]
   - 2026-12-07: 로그인 세션 검증 보강(abc@abc.com·재로그인 덮어쓰기 수정) 및 랭커스톡 작성 조회권 +3회 직결 적용 / isolate admin dashboard in /admin and add all-services analytics tracker
   - 2026-12-08: stabilize social login callbacks
@@ -110,13 +114,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 
   <script src="../js/r2_config.js"></script>
-  <script src="../js/menu_select_box_price.js?ver=1.2" type="text/javascript"></script>
+  <script src="../js/menu_select_box_price.js?v=20261228_45" type="text/javascript"></script>
   <script src="../js/draw_chart_price.js?v=20261226_01" type="text/javascript"></script>
   <script src="../js/sort.js" type="text/javascript"></script>
   <script src="../js/search.js" type="text/javascript"></script>
   <script src="../js/unfied_search.js" type="text/javascript"></script>
   <script src="../js/rearrange.js?v=20261226_01" type="text/javascript"></script>
-  <script src="../js/share.js?v=20261226_01" type="text/javascript"></script>
+  <script src="../js/share.js?v=20261228_45" type="text/javascript"></script>
   <script src="../js/share_hub_client.js?v=20261222_03" type="text/javascript"></script>
   <script src="../js/weight_cal.js" type="text/javascript"></script>
   <script src="../js/weight_array.js" type="text/javascript"></script>
@@ -134,6 +138,8 @@
 
   <script src="../js/doubleSlider.js" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@fnando/sparkline/dist/sparkline.min.js"></script>
+  <link href="../css/app_notification_settings.css?v=20261228_40" rel="stylesheet" />
+  <link href="../css/user_favorites.css?v=20261228_70" rel="stylesheet" />
 </head>
 <style>
   /* Bootstrap Offcanvas/Modal 열릴 때 스크롤바 소실 및 body padding-right 주입으로 인한 화면 흔들림 방지 */
@@ -350,6 +356,19 @@
   }
 
   /* 2026-12-26: 거래량/리스트 스냅샷 버튼을 #titleBar 공유하기(#share1) 우측(#share2)에 고정 배치해 확장/수축 시 위치 점프 없이 부드럽게 애니메이션 */
+  #gungu:disabled {
+    cursor: not-allowed;
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+  }
+
+  #dataList .listBox {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+
   #share2 {
     position: relative;
     height: 100%;
@@ -634,8 +653,8 @@
 
       <div id="selections">
         <!-- 2026-10-22: App Shell 기본 옵션 사전 정의로 빈 셀렉트 박스 노출 방지 -->
-        <div id="sido_selection"><select id="sido" onChange="sidoChange()"><option value="Korea">거래량</option></select></div>
-        <div id="gungu_selection"><select id="gungu" onChange="updateRegion()"><option value="1000000000_Korea">전체시도</option></select></div>
+        <div id="sido_selection"><select id="sido" onChange="sidoChange()"><option value="Korea">전국</option></select></div>
+        <div id="gungu_selection"><select id="gungu" onChange="updateRegion()"><option value="1000000000_Korea">전체 시도</option></select></div>
         <div id="month_selection">
           <select id="month" onChange="updateMonth()">
             <option value="latest_deal" id="recent_deal" selected>오늘 등록된</option>
@@ -745,6 +764,37 @@
           }
           return html;
         }
+        function isPriceVolumeView(reg, sub) {
+          var r = String(reg || "");
+          var s = String(sub || "");
+          return r === "Korea" || s === "1000000000_Korea" || s.indexOf("vol_") === 0;
+        }
+        function stripPriceVolPrefix(sub) {
+          return String(sub || "").replace(/^vol_/, "");
+        }
+        function normalizePriceRegionPair(reg, sub) {
+          var r = String(reg || "Korea");
+          var s = String(sub || "1000000000_Korea");
+          if (r === "Korea" && s && s !== "1000000000_Korea") {
+            var clean = stripPriceVolPrefix(s);
+            var parts = clean.split("_");
+            if (parts.length >= 2 && parts[1]) {
+              return { reg: parts[1], sub: "vol_" + clean };
+            }
+          }
+          if (s.indexOf("vol_") === 0 && r === "Korea") {
+            var c2 = stripPriceVolPrefix(s);
+            var p2 = c2.split("_");
+            if (p2.length >= 2 && p2[1]) {
+              return { reg: p2[1], sub: s };
+            }
+          }
+          return { reg: r, sub: s };
+        }
+        window.isPriceVolumeView = isPriceVolumeView;
+        window.stripPriceVolPrefix = stripPriceVolPrefix;
+        window.normalizePriceRegionPair = normalizePriceRegionPair;
+
         (function initAppShellImmediately() {
           try {
             if (typeof regions !== "undefined") {
@@ -758,6 +808,20 @@
             var initSub = localStorage.getItem("lastSubRegion_price") || "1000000000_Korea";
             var initMon = localStorage.getItem("lastMonth_price") || "latest_deal";
             var params = new URLSearchParams(window.location.search);
+            // 2026-12-28: 실거래가 업데이트 알림(?from=push) 진입 시 사용자가 지정한 지역으로 바로 이동
+            if (params.get("from") === "push" && !params.has("preg") && !params.has("psub") && !params.has("cpx")) {
+              try {
+                var pushLandingRaw = localStorage.getItem("rr_price_push_landing_v1");
+                if (pushLandingRaw) {
+                  var pushLanding = JSON.parse(pushLandingRaw);
+                  if (pushLanding && pushLanding.enabled && pushLanding.psub) {
+                    initReg = pushLanding.preg || "Korea";
+                    initSub = pushLanding.psub;
+                    initMon = "latest_deal";
+                  }
+                }
+              } catch (_) {}
+            }
             if (params.has("preg")) initReg = params.get("preg");
             if (params.has("psub")) initSub = params.get("psub");
             if (params.has("pmon")) initMon = params.get("pmon");
@@ -771,7 +835,10 @@
                 }
               }
             }
-            if (initReg !== "Korea" && !params.has("pmon")) {
+            var normInit = normalizePriceRegionPair(initReg, initSub);
+            initReg = normInit.reg;
+            initSub = normInit.sub;
+            if (!isPriceVolumeView(initReg, initSub) && !params.has("pmon")) {
               initMon = "latest_deal";
             }
             var sidoEl = document.getElementById("sido");
@@ -807,10 +874,11 @@
               }
               gunguEl.innerHTML = gHtml;
               gunguEl.value = initSub || subList[0][1];
+              gunguEl.disabled = (initReg === "Korea");
             }
             var dataListEl = document.getElementById("dataList");
             if (dataListEl) {
-              dataListEl.innerHTML = getSkeletonHtml(initReg === "Korea");
+              dataListEl.innerHTML = getSkeletonHtml(isPriceVolumeView(initReg, initSub));
             }
           } catch (e) {}
         })();
@@ -914,7 +982,10 @@
 <script src="../js/login_260522.js?v=20261208_login" type="text/javascript"></script>
 <script src="../js/i18n.js?v=20260607"></script>
 <script src="../js/price_prediction_area_match.js?v=20261205_03"></script>
-<script defer src="../js/pred_ticket_manager.js?v=20261221_12"></script>
+<script defer src="../js/pred_ticket_manager.js?v=20261228_71"></script>
+<script defer src="../js/user_favorites_manager.js?v=20261228_70"></script>
+<script defer src="../js/app_notification_settings.js?v=20261228_41"></script>
+<script defer src="../js/user_personalization.js?v=20261228_51"></script>
 <script defer src="../js/price_prediction_modal.js?v=20261227_01"></script>
 
 <script>
@@ -1096,28 +1167,66 @@
     const url = new URL(window.location.href)
     const urlParams = url.searchParams
 
-    if (urlParams.has('preg')) {
-      selectedRegion = urlParams.get('preg')
-    }
-    else if (lastRegion != null) {
-      selectedRegion = lastRegion
+    // 2026-12-28: 실거래가 업데이트 푸시(?from=push) 진입 시 지정 지역 바로 이동 적용
+    var appliedPushLanding = false;
+    if (urlParams.get('from') === 'push' && !urlParams.has('preg') && !urlParams.has('psub') && !urlParams.has('cpx')) {
+      try {
+        var pushLandingRaw2 = localStorage.getItem("rr_price_push_landing_v1");
+        if (pushLandingRaw2) {
+          var pushLanding2 = JSON.parse(pushLandingRaw2);
+          if (pushLanding2 && pushLanding2.enabled && pushLanding2.psub) {
+            selectedRegion = pushLanding2.preg || "Korea";
+            selectedSubRegion = pushLanding2.psub;
+            selectedMonth = "latest_deal";
+            appliedPushLanding = true;
+          }
+        }
+      } catch (_) {}
+      // 2026-12-28: 알림 진입(?from=push) 소비 후 주소창 파라미터 정리 (새로고침 시 강제 복귀 방지)
+      setTimeout(function () {
+        try {
+          if (window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState(window.history.state, "", window.location.pathname || "/price/");
+          }
+        } catch (_) {}
+      }, 250);
     }
 
-    if (urlParams.has('psub')) {
-      selectedSubRegion = urlParams.get('psub')
-    }
-    else if (lastSubRegion != null) {
-      selectedSubRegion = lastSubRegion
+    if (!appliedPushLanding) {
+      if (urlParams.has('preg')) {
+        selectedRegion = urlParams.get('preg')
+      }
+      else if (lastRegion != null) {
+        selectedRegion = lastRegion
+      }
+
+      if (urlParams.has('psub')) {
+        selectedSubRegion = urlParams.get('psub')
+      }
+      else if (lastSubRegion != null) {
+        selectedSubRegion = lastSubRegion
+      }
+
+      if (urlParams.has('pmon')) {
+        selectedMonth = urlParams.get('pmon')
+      }
+      else if (lastMonth != null) {
+        selectedMonth = lastMonth
+      }
+      else {
+        initSorting()
+      }
     }
 
-    if (urlParams.has('pmon')) {
-      selectedMonth = urlParams.get('pmon')
-    }
-    else if (lastMonth != null) {
-      selectedMonth = lastMonth
-    }
-    else {
-      initSorting()
+    // 2026-12-28: Firestore 계정 선호 설정과 priceFav 동기화
+    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.onChange === "function") {
+      window.RealrankusPrefs.onChange(function (prefs) {
+        if (prefs && Array.isArray(prefs.priceFav) && prefs.priceFav.length > 0) {
+          price_fav = prefs.priceFav.slice(0, 5);
+          try { localStorage.setItem("priceFav", JSON.stringify(price_fav)); } catch (_) {}
+          if (typeof checkFav === "function") checkFav();
+        }
+      });
     }
 
     if (urlParams.has("cpx")) {
@@ -1132,7 +1241,23 @@
     }
     // 2026-10-23: cpx 없이 ?reg= 로 진입 시 lastRegion이 URL reg를 덮어쓰던 버그 제거 (lastRegion 폴백은 위 reg 처리에서 이미 수행)
 
-    if (selectedRegion != 'Korea' && urlParams.has('pmon') == false) {
+    // 2026-12-28: 레거시 공유 링크(?preg=Korea&psub=4100000000_Gyeonggi) 포함 모든 진입 좌표 정규화
+    var normReady = normalizePriceRegionPair(selectedRegion, selectedSubRegion);
+    selectedRegion = normReady.reg;
+    selectedSubRegion = normReady.sub;
+
+    // 2026-12-28: 진입 파라미터 소비 후 주소창에서 쿼리 파라미터 숨김 (깔끔한 /price/ 유지)
+    if (window.location.search) {
+      setTimeout(function () {
+        try {
+          if (window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState(window.history.state, "", window.location.pathname || "/price/");
+          }
+        } catch (_) {}
+      }, 250);
+    }
+
+    if (!isPriceVolumeView(selectedRegion, selectedSubRegion) && urlParams.has('pmon') == false) {
       selectedMonth = 'latest_deal'
     }
 
@@ -1243,23 +1368,21 @@
   }
 
   function saveSessionStorage() {
-    if (selectedRegion == "Korea") {
-      if (selectedSubRegion == "1000000000_Korea") {
+    if (isPriceVolumeView(selectedRegion, selectedSubRegion)) {
+      if (stripPriceVolPrefix(selectedSubRegion) == "1000000000_Korea") {
         sessionStorage.setItem('lastScrollY_d00', lastScrollY_d00)
       }
       else {
         sessionStorage.setItem('lastScrollY_d01', lastScrollY_d01)
       }
     }
-    //sessionStorage.setItem('lastSubRegion', selectedSubRegion)
-    //sessionStorage.setItem('lastMonth', selectedMonth)
   }
 
   window.onpageshow = function (event) {
     if (event.persisted || (window.performance && window.performance.navigation.type == 2)) {
       // Back Forward Cache로 브라우저가 로딩될 경우 혹은 브라우저 뒤로가기 했을 경우
-      if (selectedRegion == "Korea") {
-        if (selectedSubRegion == "1000000000_Korea") {
+      if (isPriceVolumeView(selectedRegion, selectedSubRegion)) {
+        if (stripPriceVolPrefix(selectedSubRegion) == "1000000000_Korea") {
           lastScrollY_d00 = sessionStorage.getItem('lastScrollY_d00')
           lastScrollY_d01 = sessionStorage.getItem('lastScrollY_d01')
         }
@@ -1269,8 +1392,8 @@
 
   document.addEventListener('scroll', function () {
     var currentScrollValue = document.documentElement.scrollTop;
-    if (selectedRegion == "Korea") {
-      if (selectedSubRegion == "1000000000_Korea") {
+    if (isPriceVolumeView(selectedRegion, selectedSubRegion)) {
+      if (stripPriceVolPrefix(selectedSubRegion) == "1000000000_Korea") {
         lastScrollY_d00 = currentScrollValue
       }
       else {
@@ -1354,7 +1477,7 @@
     $('#gungu').empty();
 
     for (var i = 0; i < changeItem.length; i++) {
-      var subOption = $("<option value='" + changeItem[i][1] + "'>" + changeItem[i][0] + "</option>")
+      var subOption = $("<option></option>").val(changeItem[i][1]).attr("data-base-label", changeItem[i][0]).text(changeItem[i][0]);
       $('#gungu').append(subOption);
     }
 
@@ -1375,7 +1498,55 @@
     else {
       $("#gungu").val(selectedSubRegion).prop("selected", true);
     }
+    $("#gungu").prop("disabled", regionName === "Korea");
+    if (typeof hydrateGunguOptionCounts === "function") hydrateGunguOptionCounts();
     //updateRegion()
+  }
+
+  function getSelectedGunguBaseLabel() {
+    var $opt = $("#gungu option:selected");
+    var base = $opt.attr("data-base-label");
+    if (base) return base;
+    return String($opt.text() || "").replace(/\s*\([0-9,]+\)\s*$/, "").trim();
+  }
+
+  function hydrateGunguOptionCounts() {
+    var $gungu = $("#gungu");
+    if (!$gungu.length || $("#sido option:selected").val() === "Korea") return;
+
+    var countMap = {};
+    if (typeof count_data !== "undefined" && count_data && Array.isArray(count_data.data)) {
+      for (var i = 0; i < count_data.data.length; i++) {
+        var row = count_data.data[i];
+        if (!row || !row.file_name) continue;
+        if (selectedMonth === "latest_deal") {
+          countMap[row.file_name] = (Number(row.deal_count_this_month) || 0) + (Number(row.deal_count_prev_month) || 0);
+        } else if (Array.isArray(row.daily_count) && row.daily_count.length > 0) {
+          var lastEntry = row.daily_count[row.daily_count.length - 1];
+          var cnt = Array.isArray(lastEntry) ? Number(lastEntry[1]) : 0;
+          countMap[row.file_name] = isNaN(cnt) ? 0 : cnt;
+        }
+      }
+    }
+
+    if (Object.keys(countMap).length === 0) return;
+
+    $gungu.find("option").each(function () {
+      var $opt = $(this);
+      var val = String($opt.val() || "");
+      var base = $opt.attr("data-base-label") || String($opt.text() || "").replace(/\s*\([0-9,]+\)\s*$/, "").trim();
+      $opt.attr("data-base-label", base);
+      // '시/군/구별 거래량(vol_*)'은 안내 항목이므로 그대로 유지하고, '전체 실거래' 및 각 시/군/구에만 거래량 (n) 표시
+      if (val.indexOf("vol_") === 0 || val === "1000000000_Korea") {
+        $opt.text(base);
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(countMap, val)) {
+        $opt.text(base + " (" + Number(countMap[val]).toLocaleString() + ")");
+      } else {
+        $opt.text(base);
+      }
+    });
   }
 
   var monthSelect = false;
@@ -1400,11 +1571,10 @@
     selectedRegion = $("#sido option:selected").val()
     selectedSubRegion = $("#gungu option:selected").val()
 
-    if ($("#gungu option:selected").text() == "전체") {
+    var selectedGunguText = getSelectedGunguBaseLabel();
+    if (selectedGunguText == "전체" || selectedGunguText == "전체 실거래") {
       region_all = true
-      $("#month option:contains('20')").prop('hidden', true)
-      $("#month option:eq(0)").prop('selected', true)
-      selectedMonth = "latest_deal"
+      $("#month option:contains('20')").prop('hidden', false)
     }
     else {
       region_all = false
@@ -1414,14 +1584,16 @@
     var currentMonthKey = selectedMonth;
     var currentRegionKey = selectedRegion;
     var currentSubRegionKey = selectedSubRegion;
+    var isVolView = isPriceVolumeView(currentRegionKey, currentSubRegionKey);
+    var cleanSubKey = stripPriceVolPrefix(currentSubRegionKey);
 
-    localSearchText = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text())
+    localSearchText = shortRegionName($("#sido option:selected").text() + " " + selectedGunguText)
     $("#localSearch").html(localSearchText + " 검색")
 
     // 스켈레톤 UI 즉시 렌더링 (동기 통신 블로킹 없이 화면 즉시 전환)
     $('html').scrollTop(0);
     if (typeof getSkeletonHtml === "function") {
-      $("#dataList").html(getSkeletonHtml(currentRegionKey === "Korea"));
+      $("#dataList").html(getSkeletonHtml(isVolView));
     }
     checkVolumeFloatingBtnVisibility();
     checkFilterFloatingBtnVisibility();
@@ -1452,7 +1624,7 @@
 
     var adDeferred = $.Deferred();
     if (typeof load_parrtnership === "function") {
-      var adReq = load_parrtnership(currentSubRegionKey);
+      var adReq = load_parrtnership(cleanSubKey);
       if (adReq && typeof adReq.always === "function") {
         adReq.always(function () { adDeferred.resolve(); });
       } else {
@@ -1464,15 +1636,22 @@
 
     var aptPromise;
     var overlayPromise;
-    if (currentRegionKey == "Korea") {
+    if (isVolView) {
       aptPromise = $.Deferred().resolve(null).promise();
       overlayPromise = $.Deferred().resolve(null).promise();
     } else {
-      var apt_url = r2_base + "/price/recent/" + currentMonthKey + "/" + currentSubRegionKey + ".json?v=" + Math.random();
-      aptPromise = $.getJSON(apt_url).then(function (json) {
-        return json;
-      });
-      overlayPromise = fetchPriceDailyOverlaySafe(currentSubRegionKey);
+      window._rrAptJsonCache = window._rrAptJsonCache || {};
+      var aptCacheKey = currentMonthKey + "__" + cleanSubKey;
+      if (window._rrAptJsonCache[aptCacheKey]) {
+        aptPromise = $.Deferred().resolve(window._rrAptJsonCache[aptCacheKey]).promise();
+      } else {
+        var apt_url = r2_base + "/price/recent/" + currentMonthKey + "/" + cleanSubKey + ".json?v=" + Math.random();
+        aptPromise = $.getJSON(apt_url).then(function (json) {
+          window._rrAptJsonCache[aptCacheKey] = json;
+          return json;
+        });
+      }
+      overlayPromise = fetchPriceDailyOverlaySafe(cleanSubKey);
     }
 
     $.when(countPromise, volPromise, adDeferred.promise(), aptPromise, overlayPromise).done(function (countJson, volJson, _ad, aptJson, overlayJson) {
@@ -1488,7 +1667,7 @@
       }
 
       for (var y = 0; y < count_data['data'].length; y++) {
-        if (count_data['data'][y]['file_name'] == currentSubRegionKey) {
+        if (count_data['data'][y]['file_name'] == cleanSubKey) {
           count_info = count_data['data'][y]['daily_count'];
           BYG_count_info = count_data['data'][y]['daily_count_BYG'];
           region_count_info = count_data['data'][y]['region_count'];
@@ -1500,14 +1679,21 @@
       regData = volJson;
       regSortData = regData;
 
+      hydrateGunguOptionCounts();
       showWeight();
 
-      if (currentRegionKey == "Korea") {
-        updateRegionTable(currentSubRegionKey, volJson);
+      if (isVolView) {
+        updateRegionTable(cleanSubKey, volJson);
       }
       else {
-        updateTable(currentSubRegionKey, aptJson);
+        updateTable(cleanSubKey, aptJson);
       }
+    }).fail(function () {
+      if (reqId !== currentUpdateReqId) return;
+      $("#dataList").html(
+        "<div class='data_empty'>해당 월의 시/도 전체 통합 실거래 데이터는 아직 생성되지 않았습니다.<br>" +
+        "<span style='font-size:0.82em;color:#64748b;'>하위 시/군/구를 선택하시거나 '오늘 등록된' 기간을 선택해 주세요.</span></div>"
+      );
     });
   }
 
@@ -1519,7 +1705,7 @@
     $('html').scrollTop(0)
     //initSorting()
 
-    regionName = $("#sido option:selected").text() + " " + $("#gungu option:selected").text()
+    regionName = $("#sido option:selected").text() + " " + getSelectedGunguBaseLabel()
     if (selectedMonth == 'latest_deal') {
       shareTitle = "[" + regionName + " 오늘(" + today_short_str + ") 실거래]"
     }
@@ -1622,10 +1808,21 @@
         addon_html += "<div class = 'hidden_saperator_icon'><i class='fa-solid fa-down-left-and-up-right-to-center'></i></div>"
         addon_html += "</div>"
 
+        var rrChunkHtmlItems = [];
+        var rrPendingChunkCursor = 0;
+        var RR_CHUNK_SIZE = 80;
+        if (window._rrPriceChunkObserver) {
+          try { window._rrPriceChunkObserver.disconnect(); } catch (_) {}
+          window._rrPriceChunkObserver = null;
+        }
+        window.rrFlushAllPriceCards = function () {};
+
         for (var i = 0; i < itemNum; i++) {
           addon_html = ""
 
-          if (i == 1 && typeof window.isRealRankusAdminUser === 'function' && window.isRealRankusAdminUser() && report_banner_html) { $('#dataList').append(report_banner_html); }
+          if (i == 1 && typeof window.isRealRankusAdminUser === 'function' && window.isRealRankusAdminUser() && report_banner_html) {
+            addon_html += report_banner_html;
+          }
 
           deal_count = itemNum
           for (var j = 0; j < sep_array.length; j++) {
@@ -1681,7 +1878,7 @@
               var road_address = $("#sido option:selected").text() + " " + exp_region + " " + aptData.data[i]["도로명"] + " " + Number(aptData.data[i]["도로명건물본번호코드"])
             }
             else {
-              var road_address = $("#sido option:selected").text() + " " + $("#gungu option:selected").text() + " " + aptData.data[i]["도로명"] + " " + Number(aptData.data[i]["도로명건물본번호코드"])
+              var road_address = $("#sido option:selected").text() + " " + getSelectedGunguBaseLabel() + " " + aptData.data[i]["도로명"] + " " + Number(aptData.data[i]["도로명건물본번호코드"])
             }
             if (Number(aptData.data[i]["도로명건물부번호코드"]) != 0) {
               road_address += "-" + Number(aptData.data[i]["도로명건물부번호코드"])
@@ -1692,7 +1889,7 @@
             var lawed_address = $("#sido option:selected").text() + " " + exp_region
           }
           else {
-            var lawed_address = $("#sido option:selected").text() + " " + $("#gungu option:selected").text() + " " + aptData.data[i]["법정동"]
+            var lawed_address = $("#sido option:selected").text() + " " + getSelectedGunguBaseLabel() + " " + aptData.data[i]["법정동"]
           }
 
           //var lawed_address = aptData.data[i]["법정동"]
@@ -1879,7 +2076,7 @@
           addon_html += "<svg class='sparkline_svg' id='sparkline_svg_" + i + "' width='100' height='30' viewBox='0 0 100 30' preserveAspectRatio='none' stroke-width='1.5'></svg>"
           addon_html += "</div>"
 
-          addon_html += "</div>"
+          addon_html += "</div></div></div>"
 
           if (itemNum < 5) {
             share_count = reverse_count_info.length
@@ -1900,8 +2097,131 @@
             shareText_all += "ㆍ" + deal_floor + "층, 약 " + apt_p.toFixed(0) + "평 (" + apt_m.toFixed(2) + ")\n"
             shareText_all += "ㆍ직전대비 : " + compare_last_ratio + "\n\n"
           }
-          $('#dataList').append(addon_html);
+          rrChunkHtmlItems.push(addon_html);
         }
+
+        function rrStyleAndRenderBatch($batchRoot, startIdx, endIdx) {
+          if (isMobile) {
+            $batchRoot.find(".price_content").css({
+              'display': 'grid',
+              'grid-template-columns': '1fr',
+              'grid-template-areas': 'none',
+              'align-items': 'stretch'
+            });
+            $batchRoot.find(".price_table2").css({
+              'grid-area': 'auto',
+              'display': 'grid',
+              'grid-template-columns': '1fr 0.4fr',
+              'border-right': '0px',
+              'margin-top': '5px',
+              'padding-bottom': '5px'
+            });
+            $batchRoot.find(".sparkline_container").each(function () {
+              var $sparkline = $(this);
+              var $priceTable2 = $sparkline.siblings('.price_table2');
+              $sparkline.detach().appendTo($priceTable2);
+            });
+            $batchRoot.find(".sparkline_container").css({
+              'grid-area': 'auto',
+              'border-left': '1px solid #eee',
+              'border-right': '0px',
+              'padding': '0 3px',
+              'grid-row': 'auto',
+              'height': '100%'
+            });
+            $batchRoot.find(".card_download_wrapper").each(function () {
+              var $btnWrap = $(this);
+              var $content = $btnWrap.closest('.content');
+              var $compareContainer = $content.find('.compare_price_container');
+              if ($compareContainer.length > 0) {
+                $btnWrap.detach().appendTo($compareContainer);
+              }
+            });
+            $batchRoot.find(".compare_price_container").css({
+              'grid-area': 'auto',
+              'display': 'grid',
+              'grid-template-columns': '1fr auto',
+              'column-gap': '8px',
+              'align-items': 'center',
+              'padding-top': '8px',
+              'border-top': '1px solid #eee'
+            });
+            $batchRoot.find(".compare_price").css({
+              'grid-area': 'auto',
+              'display': 'grid',
+              'grid-template-columns': 'auto auto 1fr',
+              'column-gap': '8px',
+              'font-size': '0.72em',
+              'font-weight': '600',
+              'border-top': '0px',
+              'padding-top': '0px'
+            });
+            $batchRoot.find(".compare_price > div").css({ 'white-space': 'nowrap' });
+            $batchRoot.find(".card_download_wrapper").css({
+              'display': 'flex',
+              'flex-direction': 'column',
+              'justify-content': 'center',
+              'align-items': 'flex-end',
+              'gap': '4px',
+              'padding-right': '2px'
+            });
+            $batchRoot.find(".price_num").css({ 'line-height': '1.2em', 'font-size': '1em' });
+            $batchRoot.find(".apt_name").css('font-size', '0.9em');
+          } else {
+            $batchRoot.find(".compare_price_container").css({
+              'border-top': 'none',
+              'padding-top': '0px',
+              'margin-top': '0px'
+            });
+          }
+          $batchRoot.find(".hided_ratio").hide();
+          $batchRoot.find(".hidden_saperator").hide();
+
+          for (var si = startIdx; si < endIdx; si++) {
+            var priceHistory = aptData.data[si]["graph_history_price"];
+            if (priceHistory && priceHistory.length > 0) {
+              var filteredPrices = priceHistory.slice(-48, -1);
+              var type = "grey";
+              var rawDealPrice = aptData.data[si]["거래금액"];
+              var deal_price_num_val = rawDealPrice != null ? Number(rawDealPrice.toString().replaceAll(",", "")) : 0;
+              var max_price_deal_val = (aptData.data[si]["max_price"] && aptData.data[si]["max_price"].length > 1) ? Number(aptData.data[si]["max_price"][1]) : 0;
+              var min_price_deal_val = (aptData.data[si]["min_price_from_2019"] && aptData.data[si]["min_price_from_2019"].length > 1) ? Number(aptData.data[si]["min_price_from_2019"][1]) : 9999999999;
+              if (deal_price_num_val > max_price_deal_val) type = "red";
+              else if (deal_price_num_val < min_price_deal_val) type = "blue";
+              renderSparklineSVG("sparkline_svg_" + si, filteredPrices, type);
+            }
+          }
+        }
+
+        function rrAppendNextChunk(countToRender) {
+          if (rrPendingChunkCursor >= rrChunkHtmlItems.length) return;
+          var startIdx = rrPendingChunkCursor;
+          var endIdx = Math.min(rrChunkHtmlItems.length, startIdx + countToRender);
+          rrPendingChunkCursor = endIdx;
+
+          var $batchWrap = $("<div class='rr-price-chunk'></div>").html(rrChunkHtmlItems.slice(startIdx, endIdx).join(""));
+          var $sentinel = $("#rrPriceLoadMoreSentinel");
+          if ($sentinel.length) {
+            $sentinel.before($batchWrap);
+          } else {
+            $('#dataList').append($batchWrap);
+          }
+          rrStyleAndRenderBatch($batchWrap, startIdx, endIdx);
+
+          if (rrPendingChunkCursor >= rrChunkHtmlItems.length) {
+            $("#rrPriceLoadMoreSentinel").remove();
+            if (window._rrPriceChunkObserver) {
+              try { window._rrPriceChunkObserver.disconnect(); } catch (_) {}
+              window._rrPriceChunkObserver = null;
+            }
+          }
+        }
+
+        window.rrFlushAllPriceCards = function () {
+          if (rrPendingChunkCursor < rrChunkHtmlItems.length) {
+            rrAppendNextChunk(rrChunkHtmlItems.length - rrPendingChunkCursor);
+          }
+        };
 
         if (itemNum == 0) {
           shareText_all += "등록된 실거래 정보 없음\n\n"
@@ -1917,122 +2237,32 @@
 
         popMsg = "'" + regionName + "'" + " 거래량 정보가 복사되었습니다."
 
-        if (isMobile) {
-          $(".price_content").css({
-            'display': 'grid',
-            'grid-template-columns': '1fr',
-            'grid-template-areas': 'none',
-            'align-items': 'stretch'
-          })
-          $(".price_table2").css({
-            'grid-area': 'auto',
-            'display': 'grid',
-            'grid-template-columns': '1fr 0.4fr',
-            'border-right': '0px',
-            'margin-top': '5px',
-            'padding-bottom': '5px'
-          })
-          $(".sparkline_container").each(function () {
-            var $sparkline = $(this);
-            var $priceTable2 = $sparkline.siblings('.price_table2');
-            $sparkline.detach().appendTo($priceTable2);
-          });
-          $(".sparkline_container").css({
-            'grid-area': 'auto',
-            'border-left': '1px solid #eee',
-            'border-right': '0px',
-            'padding': '0 3px',
-            'grid-row': 'auto',
-            'height': '100%'
-          })
-          $(".card_download_wrapper").each(function () {
-            var $btnWrap = $(this);
-            var $content = $btnWrap.closest('.content');
-            var $compareContainer = $content.find('.compare_price_container');
-            if ($compareContainer.length > 0) {
-              $btnWrap.detach().appendTo($compareContainer);
-            }
-          });
-          // 2026-10-24: 모바일 3단 비교가격 줄바꿈 방지 (방안1: grid 컬럼 재배치 및 자동 폭 할당)
-          $(".compare_price_container").css({
-            'grid-area': 'auto',
-            'display': 'grid',
-            'grid-template-columns': '1fr auto',
-            'column-gap': '8px',
-            'align-items': 'center',
-            'padding-top': '8px',
-            'border-top': '1px solid #eee'
-          })
-          $(".compare_price").css({
-            'grid-area': 'auto',
-            'display': 'grid',
-            'grid-template-columns': 'auto auto 1fr',
-            'column-gap': '8px',
-            'font-size': '0.72em',
-            'font-weight': '600',
-            'border-top': '0px',
-            'padding-top': '0px'
-          })
-          $(".compare_price > div").css({
-            'white-space': 'nowrap'
-          })
-          $(".card_download_wrapper").css({
-            'display': 'flex',
-            'flex-direction': 'column',
-            'justify-content': 'center',
-            'align-items': 'flex-end',
-            'gap': '4px',
-            'padding-right': '2px'
-          })
-          $(".price_num").css({ 'line-height': '1.2em', 'font-size': '1em' })
-          $(".apt_name").css('font-size', '0.9em')
-        } else {
-          $(".compare_price_container").css({
-            'border-top': 'none',
-            'padding-top': '0px',
-            'margin-top': '0px'
-          });
-        }
-        $(".hided_ratio").hide()
-        $(".hidden_saperator").hide()
-
         $('#label_all').html("#전체 (" + itemNum + ")")
         $('#label_newHigh').html("#신고가 (" + newHigh + ")")
         $('#label_newLow').html("#신저가 (" + newLow + ")")
-        //$('#label_newDeal').html("#최근 (" + newDeal + ")")
         $('#label_higher').html("#상승 (" + higherDeal + ")")
         $('#label_lower').html("#하락 (" + lowerDeal + ")")
 
-        for (var i = 0; i < itemNum; i++) {
-          //var priceHistory = aptData.data[i]["history_price"];
-          var priceHistory = aptData.data[i]["graph_history_price"]
-          if (priceHistory && priceHistory.length > 0) {
-            var filteredPrices = priceHistory.slice(-48, -1);
-
-            var type = "grey";
-            var rawDealPrice = aptData.data[i]["거래금액"];
-            var deal_price_num_val = 0;
-            if (rawDealPrice != null) {
-              deal_price_num_val = Number(rawDealPrice.toString().replaceAll(",", ""));
+        if (rrChunkHtmlItems.length > 0) {
+          if (rrChunkHtmlItems.length > RR_CHUNK_SIZE) {
+            $('#dataList').append("<div id='rrPriceLoadMoreSentinel' style='height:24px;'></div>");
+          }
+          rrAppendNextChunk(RR_CHUNK_SIZE);
+          if (rrPendingChunkCursor < rrChunkHtmlItems.length && typeof IntersectionObserver !== "undefined") {
+            var sentinelEl = document.getElementById("rrPriceLoadMoreSentinel");
+            if (sentinelEl) {
+              window._rrPriceChunkObserver = new IntersectionObserver(function (entries) {
+                for (var ei = 0; ei < entries.length; ei++) {
+                  if (entries[ei].isIntersecting) {
+                    rrAppendNextChunk(RR_CHUNK_SIZE);
+                    break;
+                  }
+                }
+              }, { rootMargin: "420px 0px" });
+              window._rrPriceChunkObserver.observe(sentinelEl);
             }
-            
-            var max_price_deal_val = 0;
-            if (aptData.data[i]["max_price"] && aptData.data[i]["max_price"].length > 1) {
-              max_price_deal_val = Number(aptData.data[i]["max_price"][1]);
-            }
-            
-            var min_price_deal_val = 9999999999;
-            if (aptData.data[i]["min_price_from_2019"] && aptData.data[i]["min_price_from_2019"].length > 1) {
-              min_price_deal_val = Number(aptData.data[i]["min_price_from_2019"][1]);
-            }
-            
-            if (deal_price_num_val > max_price_deal_val) {
-              type = "red";
-            } else if (deal_price_num_val < min_price_deal_val) {
-              type = "blue";
-            }
-
-            renderSparklineSVG("sparkline_svg_" + i, filteredPrices, type);
+          } else if (rrPendingChunkCursor < rrChunkHtmlItems.length) {
+            window.rrFlushAllPriceCards();
           }
         }
 
@@ -2152,6 +2382,47 @@
     if (typeof isDownloadingCard !== 'undefined' && isDownloadingCard) {
       return;
     }
+
+    // 2026-12-28: 월별 시/도 전체 경량 JSON 항목은 클릭 시 해당 시/군/구 원본 JSON에서 전체 이력 온디맨드 보강
+    var curItem = aptData && aptData.data ? aptData.data[index] : null;
+    if (curItem && curItem["source_region"] && (!Array.isArray(curItem["graph_history_date"]) || curItem["graph_history_date"].length === 0) && !curItem._rrDetailHydrated) {
+      curItem._rrDetailHydrated = true;
+      var srcReg = String(curItem["source_region"]);
+      var srcMonth = selectedMonth || "latest_deal";
+      window._rrAptJsonCache = window._rrAptJsonCache || {};
+      var srcKey = srcMonth + "__" + srcReg;
+      var hydrateFrom = function (srcJson) {
+        if (!srcJson || !Array.isArray(srcJson.data)) return;
+        var targetApt = String(curItem["아파트"] || "");
+        var targetArea = Number(curItem["전용면적"] || 0);
+        for (var hi = 0; hi < srcJson.data.length; hi++) {
+          var cand = srcJson.data[hi];
+          if (!cand) continue;
+          if (String(cand["아파트"] || "") === targetApt && Math.abs(Number(cand["전용면적"] || 0) - targetArea) < 0.2) {
+            curItem["history_date"] = cand["history_date"] || curItem["history_date"];
+            curItem["history_price"] = cand["history_price"] || curItem["history_price"];
+            curItem["history_floor"] = cand["history_floor"] || curItem["history_floor"];
+            curItem["graph_history_date"] = cand["graph_history_date"] || [];
+            curItem["graph_history_price"] = cand["graph_history_price"] || [];
+            if ($("#baseModal").hasClass("show")) {
+              showDetail(index, addr_gungu);
+            }
+            break;
+          }
+        }
+      };
+      if (window._rrAptJsonCache[srcKey]) {
+        hydrateFrom(window._rrAptJsonCache[srcKey]);
+      } else {
+        var r2BaseDetail = (typeof R2_DATA_BASE_URL !== 'undefined') ? R2_DATA_BASE_URL : "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev";
+        $.getJSON(r2BaseDetail + "/price/recent/" + srcMonth + "/" + srcReg + ".json?v=" + Math.random())
+          .done(function (srcJson) {
+            window._rrAptJsonCache[srcKey] = srcJson;
+            hydrateFrom(srcJson);
+          });
+      }
+    }
+
     $('#baseModal').modal('show');
     titleHtml = "";
     detailHtml = "";
@@ -2188,7 +2459,7 @@
         road_address = $("#sido option:selected").text() + " " + addr_gungu + " " + aptData.data[index]["도로명"] + " " + Number(aptData.data[index]["도로명건물본번호코드"])
       }
       else {
-        road_address = $("#sido option:selected").text() + " " + $("#gungu option:selected").text() + " " + aptData.data[index]["도로명"] + " " + Number(aptData.data[index]["도로명건물본번호코드"])
+        road_address = $("#sido option:selected").text() + " " + getSelectedGunguBaseLabel() + " " + aptData.data[index]["도로명"] + " " + Number(aptData.data[index]["도로명건물본번호코드"])
       }
       if (Number(aptData.data[index]["도로명건물부번호코드"]) != 0) {
         road_address += "-" + Number(aptData.data[index]["도로명건물부번호코드"])
@@ -2209,8 +2480,8 @@
       }
     }
     else {
-      var lawed_address = $("#sido option:selected").text() + " " + $("#gungu option:selected").text() + " " + aptData.data[index]["법정동"]
-      rankAddr = $("#gungu option:selected").text()
+      var lawed_address = $("#sido option:selected").text() + " " + getSelectedGunguBaseLabel() + " " + aptData.data[index]["법정동"]
+      rankAddr = getSelectedGunguBaseLabel()
     }
 
     if (Number(aptData.data[index]["법정동본번코드"] != null)) {
@@ -2605,7 +2876,8 @@
     //$('#sort').css("visibility", "hidden")
     //$('#rearrange').css("visibility", "visible")
 
-    regionName = $("#gungu option:selected").text()
+    var cleanRegion = stripPriceVolPrefix(region || selectedSubRegion);
+    regionName = (cleanRegion === "1000000000_Korea") ? "전국" : $("#sido option:selected").text();
     if (Number(selectedMonth) == this_month) {
       shareTitle = "[" + regionName + " " + start_date_str + "~" + end_date_str + " 거래량]"
       shareText = "[" + regionName + " " + start_date_str + "~" + end_date_str + " 거래량]\n\n"
@@ -2723,7 +2995,7 @@
       regSortData = regData;
       itemNum = json.data.length;
 
-      shareURL = get_sURL($("#gungu option:selected").val())
+      shareURL = get_sURL(cleanRegion)
 
       //광고정보표시
       show_partnership()
@@ -2754,7 +3026,7 @@
         var deal_this_vol = sido_deal_count_this_month['count_' + regSido]
         var deal_prev_vol = sido_deal_count_prev_month['count_' + regSido]
 
-        if (selectedSubRegion == "1000000000_Korea") {
+        if (cleanRegion == "1000000000_Korea") {
           if ((regCode.split("_")).length <= 2) {
             var addon_html = "<div class='listBox'>";
 
@@ -2887,7 +3159,7 @@
           }
         }
         else {
-          if (regCode.indexOf((selectedSubRegion.split("_"))[1]) >= 0 && regCode.indexOf(selectedSubRegion.substr(0, 2)) >= 0) {
+          if (regCode.indexOf((cleanRegion.split("_"))[1]) >= 0 && regCode.indexOf(cleanRegion.substr(0, 2)) >= 0) {
             //if((regCode.split("_")).length > 2 && regCode.indexOf((selectedSubRegion.split("_"))[1]) >= 0 && regCode.indexOf(selectedSubRegion.substr(0, 2)) >= 0){
             var addon_html = "<div class='listBox'>";
 
@@ -3128,13 +3400,70 @@
     }
   }
 
+  function rrSyncPriceFavToAccount() {
+    try {
+      localStorage.setItem("priceFav", JSON.stringify(price_fav));
+    } catch (_) {}
+    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+      window.RealrankusPrefs.update({ priceFav: price_fav.slice(0, 5) });
+    }
+  }
+
+  function rrGetPricePushLandingState() {
+    if (window.RealrankusNotificationSettings && typeof window.RealrankusNotificationSettings.getPricePushLanding === "function") {
+      return window.RealrankusNotificationSettings.getPricePushLanding();
+    }
+    try {
+      var raw = localStorage.getItem("rr_price_push_landing_v1");
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { enabled: false, level: "", preg: "", psub: "", label: "" };
+  }
+
+  function rrSetPricePushTargetFromFav(level, regId, regName) {
+    var cleanId = String(regId || "").replace(/^lv[12]_/, "");
+    var preg = level === "lv1" ? "Korea" : (cleanId.split("_")[1] || "Korea");
+    var next = { enabled: true, level: level, preg: preg, psub: cleanId, label: regName };
+    if (window.RealrankusNotificationSettings && typeof window.RealrankusNotificationSettings.setPricePushLanding === "function") {
+      window.RealrankusNotificationSettings.setPricePushLanding(next);
+    } else {
+      try { localStorage.setItem("rr_price_push_landing_v1", JSON.stringify(next)); } catch (_) {}
+    }
+    toastr.success("실거래 알림 클릭 시 '" + regName + "' 화면으로 바로 이동하도록 설정했어요.");
+    showFavorite();
+  }
+
+  function rrTogglePricePushDirectFromFav(checked) {
+    var cur = rrGetPricePushLandingState();
+    cur.enabled = Boolean(checked);
+    if (window.RealrankusNotificationSettings && typeof window.RealrankusNotificationSettings.setPricePushLanding === "function") {
+      window.RealrankusNotificationSettings.setPricePushLanding(cur);
+    } else {
+      try { localStorage.setItem("rr_price_push_landing_v1", JSON.stringify(cur)); } catch (_) {}
+    }
+    showFavorite();
+  }
+
   function showFavorite() {
     fav_html = ""
+    var landing = rrGetPricePushLandingState();
+    var tipBtn = (window.RealrankusTooltip && typeof window.RealrankusTooltip.buttonHtml === "function")
+      ? window.RealrankusTooltip.buttonHtml("실거래 알림 지정 지역 이동", "실거래가 업데이트 알림을 클릭해 접속할 때 아래에서 지정한 지역 화면으로 즉시 이동합니다.")
+      : "";
+    fav_html += "<div style='padding:10px 12px;margin-bottom:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:12.5px;'>";
+    fav_html += "  <div style='display:flex;align-items:center;justify-content:space-between;gap:8px;'>";
+    fav_html += "    <span style='font-weight:700;color:#0f172a;'>알림 클릭 시 지정 지역 이동" + tipBtn + "</span>";
+    fav_html += "    <input type='checkbox' " + (landing.enabled ? "checked" : "") + " onchange='rrTogglePricePushDirectFromFav(this.checked)' style='width:18px;height:18px;cursor:pointer;accent-color:#e43b46;'>";
+    fav_html += "  </div>";
+    fav_html += "  <div style='margin-top:4px;color:#64748b;font-size:11.5px;'>" + (landing.enabled ? ("지정 지역: " + (landing.label || "아래 즐겨찾기에서 지정해 주세요")) : "끄면 기본 전국 또는 마지막 본 지역으로 열립니다") + "</div>";
+    fav_html += "</div>";
+
     if (price_fav.length == 0) {
-      fav_html += "<div class='favNotice'>저장된 즐겨찾기가 없어요.<br><br>지역 이름 옆의 <i class='fa-solid fa-star'></i> 을 눌러<br>즐겨찾기를 추가해 주세요.</div>"
+      fav_html += "<div class='favNotice'>저장된 즐겨찾기가 없어요.<br><br>지역 이름 옆의 별표 버튼을 눌러<br>즐겨찾기를 추가해 주세요.</div>"
     }
     else {
       for (i = 0; i < price_fav.length; i++) {
+        var fav_deal_count = 0;
         for (j = 0; j < (count_data.data).length; j++) {
           searching_name = price_fav[i][1]
           searching_name = searching_name.replace("lv1_", "")
@@ -3151,10 +3480,13 @@
         else {
           region_name = price_fav[i][2]
         }
+        var cleanRegId = String(price_fav[i][1] || "").replace(/^lv[12]_/, "");
+        var isPinned = landing.enabled && landing.psub === cleanRegId;
 
-        fav_html += "<div class='fav_list'>"
+        fav_html += "<div class='fav_list' style='gap:6px;'>"
         fav_html += "<div class='fav_region' onClick='gotoFav(\"" + price_fav[i][0] + "\", \"" + price_fav[i][1] + "\")'>" + region_name + "</div>"
-        fav_html += "<div class='fav_remove' onClick='removeFav(" + i + ", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")''><i class='fa-solid fa-circle-minus'></i></div>"
+        fav_html += "<button type='button' onClick='rrSetPricePushTargetFromFav(\"" + price_fav[i][0] + "\", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")' style='border:1px solid " + (isPinned ? "#e43b46" : "#cbd5e1") + ";background:" + (isPinned ? "#fff1f2" : "#ffffff") + ";color:" + (isPinned ? "#e43b46" : "#475569") + ";font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;white-space:nowrap;cursor:pointer;'>" + (isPinned ? "알림 지정됨" : "알림 지정") + "</button>"
+        fav_html += "<div class='fav_remove' onClick='removeFav(" + i + ", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")'><i class='fa-solid fa-circle-minus'></i></div>"
         fav_html += "</div>"
       }
     }
@@ -3169,19 +3501,19 @@
   }
 
   function gotoFav(level, region) {
-    region_name = region.replace("lv1_", "")
-    region_name = region_name.replace("lv2_", "")
-
-    favURL = ""
-
-    if (level == "lv1") {
-      favURL = "https://www.realrankus.com/price/?preg=Korea&psub=" + region_name + "&pmon=latest_deal"
-    }
-    if (level == "lv2") {
-      fav_upper_region = (region_name.split("_"))[1]
-      favURL = "https://www.realrankus.com/price/?preg=" + fav_upper_region + "&psub=" + region_name + "&pmon=latest_deal"
-    }
-    window.location = favURL
+    region_name = String(region || "").replace("lv1_", "").replace("lv2_", "");
+    var parts = region_name.split("_");
+    var nextReg = (parts.length >= 2 && parts[1]) ? parts[1] : "Korea";
+    var nextSub = (level == "lv1") ? ("vol_" + region_name) : region_name;
+    try {
+      if (typeof $ !== "undefined") $("#favModal").modal("hide");
+    } catch (_) {}
+    selectedMonth = "latest_deal";
+    $("#month").val("latest_deal").prop("selected", true);
+    $("#sido").val(nextReg).prop("selected", true);
+    optionChange(nextSub, nextReg);
+    updateRegion();
+    saveLocalStorage();
   }
 
   function removeFav(index, regId, regName) {
@@ -3224,8 +3556,8 @@
     output = "'" + regName + "' 즐겨찾기가 삭제되었어요."
     toastr.success(output);
 
-    price_fav_json = JSON.stringify(price_fav)
-    localStorage.setItem("priceFav", price_fav_json);
+    rrSyncPriceFavToAccount();
+    showFavorite();
   }
 
   function addRemoveFav(level, regId, regName) {
@@ -3259,8 +3591,7 @@
       }
     }
 
-    price_fav_json = JSON.stringify(price_fav)
-    localStorage.setItem("priceFav", price_fav_json);
+    rrSyncPriceFavToAccount();
 
     checkFav()
   }
@@ -3414,30 +3745,35 @@
   function get_sURL(region) {
     // 2026-10-22: regData 로드 전 호출 시 undefined 에러 방지 안전 가드 추가
     if (!regData || !regData.data) return "https://www.realrankus.com/price";
+    var cleanReg = stripPriceVolPrefix(region);
     for (k = 0; k < (regData.data).length; k++) {
-      if (regData.data[k]['코드'] == region) {
+      if (regData.data[k]['코드'] == cleanReg) {
         return regData.data[k]['sURL']
       }
     }
+    return "https://www.realrankus.com/price";
   }
 
   function gotoLink(index) {
     code = regData.data[index]['코드']
-
     go_region = (code.split('_'))[1]
 
-    if (selectedSubRegion == "1000000000_Korea") {
-      aURL = "https://www.realrankus.com/price" + "?preg=Korea&psub=" + code + "&pmon=" + selectedMonth
-    }
-    else {
-      aURL = "https://www.realrankus.com/price" + "?preg=" + go_region + "&psub=" + code + "&pmon=" + selectedMonth
-    }
-    window.location = aURL
+    var curClean = stripPriceVolPrefix(selectedSubRegion);
+    var nextReg = go_region || "Korea";
+    var nextSub = (curClean == "1000000000_Korea") ? ("vol_" + code) : code;
+
+    $("#sido").val(nextReg).prop("selected", true);
+    optionChange(nextSub, nextReg);
+    updateRegion();
+    saveLocalStorage();
   }
 
   var shareText_info = ""
 
   function rearrangeList(obj, count) {
+    if (typeof window.rrFlushAllPriceCards === "function") {
+      window.rrFlushAllPriceCards();
+    }
     selections = obj.id
 
     shareText_info = shareURL + "\n\n"
@@ -3784,9 +4120,9 @@
     }
   }
 
-  // 2026-10-27: 거래량 모드(#sido === 'Korea') 2열 캡처 플로팅 버튼 노출 제어
+  // 2026-10-27: 거래량 모드(전국 또는 시/군/구별 거래량) 2열 캡처 플로팅 버튼 노출 제어
   function checkVolumeFloatingBtnVisibility() {
-    var isVolumeMode = ($("#sido option:selected").val() === "Korea" || selectedRegion === "Korea");
+    var isVolumeMode = isPriceVolumeView($("#sido option:selected").val() || selectedRegion, $("#gungu option:selected").val() || selectedSubRegion);
     var $btn = $("#btn_capture_volume_floating");
     if (isVolumeMode) {
       if (!$btn.is(':visible')) {
@@ -3804,7 +4140,7 @@
     var $btn = $("#btn_capture_filter_floating");
     if (!$btn.length) return;
 
-    var isVolumeMode = ($("#sido option:selected").val() === "Korea" || selectedRegion === "Korea");
+    var isVolumeMode = isPriceVolumeView($("#sido option:selected").val() || selectedRegion, $("#gungu option:selected").val() || selectedSubRegion);
     var isLatestDeal = (selectedMonth === 'latest_deal' || $("#month option:selected").val() === 'latest_deal');
 
     var isFilterActive = (
@@ -3848,7 +4184,7 @@
   var isCapturingVolumeList = false;
   async function captureVolumeList2Col(btnEl) {
     if (isCapturingVolumeList) return;
-    var isVolumeMode = ($("#sido option:selected").val() === "Korea" || selectedRegion === "Korea");
+    var isVolumeMode = isPriceVolumeView($("#sido option:selected").val() || selectedRegion, $("#gungu option:selected").val() || selectedSubRegion);
     if (!isVolumeMode) return;
 
     var $dataList = $('#dataList');
@@ -3896,7 +4232,7 @@
       var timeStr = "" + yyyy + mm + dd + "_" + hh + min + ss;
       var captureDateTimeStr = yyyy + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + ss;
 
-      var gunguText = $("#gungu option:selected").text().trim();
+      var gunguText = getSelectedGunguBaseLabel().trim();
       if (gunguText === "시/군/구선택" || !gunguText) {
         gunguText = "전체";
       }
@@ -4225,7 +4561,7 @@
       var captureDateTimeStr = yyyy + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + ss;
       var dateHeaderStr = yyyy + "." + mm + "." + dd;
 
-      var gunguText = $("#gungu option:selected").text().trim();
+      var gunguText = getSelectedGunguBaseLabel().trim();
       var sidoText = $("#sido option:selected").text().trim();
       var regionTitle = "";
       if (gunguText && gunguText !== "시/군/구선택" && gunguText !== "전체시도" && gunguText !== "전체") {
@@ -4494,7 +4830,7 @@
           };
 
           // 5. gungu가 '전체'인 경우: 방안 B(군구 가나다순 정렬 및 군구별 소제목 헤더 구분) 적용
-          var isGunguAll = (typeof region_all !== 'undefined' && region_all) || ($("#gungu option:selected").text().trim() === "전체");
+          var isGunguAll = (typeof region_all !== 'undefined' && region_all) || (getSelectedGunguBaseLabel().trim() === "전체") || (getSelectedGunguBaseLabel().trim() === "전체 실거래");
           if (isGunguAll) {
             // 군구명 추출 헬퍼 (동/읍/면 제외한 순수 시/군/구명 추출)
             var getGunguName = function (card) {

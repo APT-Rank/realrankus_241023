@@ -1727,6 +1727,17 @@ async function write_comment() {
 			await setData(docData, written_comment);
 		}
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_post");
+		if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.recordMyTalk === "function") {
+			window.RealrankusPersonalization.recordMyTalk({
+				type: "post",
+				complexName: detail_complex || "",
+				complexCode: String(detail_searchCode || ""),
+				regionKey: typeof selectedSubRegion !== "undefined" ? String(selectedSubRegion || "") : "",
+				sido: typeof selectedRegion !== "undefined" ? String(selectedRegion || "") : "",
+				text: written_comment,
+				createdAt: Date.now()
+			});
+		}
 		closeTalkModal("commentModifyModal");
 		$("#comment_input").val("");
 	} catch (error) {

@@ -10,3 +10,4 @@ export {
   flushPendingFavoritePushes,
   flushPendingFavoritePushesNow,
 } from './push/dailyDealPush';
+export { onRankusTalkWritten } from './push/talkPush';

@@ -307,22 +307,58 @@ function openCompare(complex_data) {
   var curSido = typeof selectedRegion !== "undefined" ? selectedRegion : "Seoul";
   var curGungu = typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "";
   var slots = [];
+  var seen = {};
 
+  // 1. 현재 단지 모달에서 누른 단지를 최상단에 배치
   if (complex_data && complex_data["검색코드"]) {
-    var found1 = findSearchingItemByCode(complex_data["검색코드"]);
-    slots.push(makeSlotFromSearchingItem(found1 || complex_data, curGungu, curSido));
+    var curCode = String(complex_data["검색코드"]).trim();
+    if (curCode) {
+      seen[curCode] = true;
+      var found1 = findSearchingItemByCode(curCode);
+      slots.push(makeSlotFromSearchingItem(found1 || complex_data, curGungu, curSido));
+    }
   }
 
-  // 단지비교하기 버튼 진입 시 과거 로컬스토리지 비교함은 초기화하고 현재 단지 기준으로 새로 시작
-  try { localStorage.removeItem(COMPARE_STORAGE_KEY); } catch (_) {}
+  // 2. 사용자가 '비교함 담기'로 저장한 전용 비교함(realrankus.compareCart.v1) 단지는 항상 함께 포함 (최대 COMPARE_MAX_SLOTS)
+  try {
+    var savedRaw = localStorage.getItem("realrankus.compareCart.v1");
+    if (savedRaw) {
+      var savedParsed = JSON.parse(savedRaw);
+      var savedSlots = savedParsed && Array.isArray(savedParsed.slots) ? savedParsed.slots : [];
+      for (var sIdx = 0; sIdx < savedSlots.length && slots.length < COMPARE_MAX_SLOTS; sIdx++) {
+        var sv = savedSlots[sIdx];
+        if (!sv || !sv.code) continue;
+        var svCode = String(sv.code).trim();
+        if (!svCode || seen[svCode]) continue;
+        seen[svCode] = true;
+        var foundSv = findSearchingItemByCode(svCode);
+        if (foundSv) {
+          slots.push(makeSlotFromSearchingItem(foundSv, sv.gungu || curGungu, sv.sido || curSido));
+        } else {
+          slots.push({
+            code: svCode,
+            gungu: String(sv.gungu || curGungu),
+            sido: String(sv.sido || curSido),
+            name: String(sv.name || svCode),
+            data: null,
+            deals: [],
+            loading: true,
+            error: false
+          });
+        }
+      }
+    }
+  } catch (_) {}
 
-  // 최소 2개 보장 (현재 단지 + 동일 지역 기본 비교 단지 1개)
+  // 3. 비교함에 담긴 단지가 전혀 없어 1개뿐일 때만 동일 지역 기본 비교 단지 1개 보완
   while (slots.length < COMPARE_MIN_SLOTS) {
     var firstCode = slots[0] ? slots[0].code : "";
     var firstGungu = slots[0] ? slots[0].gungu : curGungu;
     var nextItem = pickDefaultSecondComplex(firstCode, firstGungu);
     if (!nextItem) break;
-    if (!slots.some(function (x) { return x.code === String(nextItem["검색코드"]); })) {
+    var nextCode = String(nextItem["검색코드"]);
+    if (!seen[nextCode]) {
+      seen[nextCode] = true;
       slots.push(makeSlotFromSearchingItem(nextItem, firstGungu, curSido));
     } else {
       break;
@@ -335,6 +371,52 @@ function openCompare(complex_data) {
   showCompareModalShell();
   fetchAllCompareSlots();
 }
+
+// 2026-12-28: 비교함에 담은 단지만 그대로 단지 비교하기 모달로 열기 (임의 단지 자동 추가 없음)
+window.openCompareWithSlots = function (rawSlots) {
+  if (!Array.isArray(rawSlots) || rawSlots.length === 0) return;
+  compareState.isSharedView = false;
+  compareState.sharedShortId = "";
+  compareState.sectionTab = "all";
+  compareState.mobileSectionTab = "all";
+  compareState.pyungBand = "all";
+  compareState.mobileTargetOffset = 0;
+  compareState.expandedPriceBands = {};
+  compareState.expandedPriceCells = {};
+
+  var curSido = typeof selectedRegion !== "undefined" ? selectedRegion : "Seoul";
+  var curGungu = typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "";
+  var slots = [];
+  var seen = {};
+
+  for (var i = 0; i < rawSlots.length && slots.length < COMPARE_MAX_SLOTS; i++) {
+    var r = rawSlots[i];
+    if (!r || !r.code) continue;
+    var code = String(r.code).trim();
+    if (!code || seen[code]) continue;
+    seen[code] = true;
+    var found = findSearchingItemByCode(code);
+    if (found) {
+      slots.push(makeSlotFromSearchingItem(found, r.gungu || curGungu, r.sido || curSido));
+    } else {
+      slots.push({
+        code: code,
+        gungu: String(r.gungu || curGungu),
+        sido: String(r.sido || curSido),
+        name: String(r.name || code),
+        data: null,
+        deals: [],
+        loading: true,
+        error: false
+      });
+    }
+  }
+
+  compareState.slots = slots;
+  compareState.baseIndex = 0;
+  showCompareModalShell();
+  fetchAllCompareSlots();
+};
 
 // 공유 링크 진입 복원 (비로그인 열람 허용)
 function openSharedCompare(payload) {

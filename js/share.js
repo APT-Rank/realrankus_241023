@@ -1,4 +1,8 @@
 /*
+ * [RealRankus 업데이트 이력 (2026-12-28)]
+ * - 2026-12-28: 로컬 개발 서버(localhost/127.0.0.1/사설IP) 환경에서 내부 서비스 이동 시 현재 로컬 오리진을 유지하도록 toLocalOriginIfDev 적용
+ */
+/*
  * [RealRankus 업데이트 이력 (2026-12-16 ~ 2026-12-21)]
  * - 2026-12-21: 1차/2차 Offcanvas 및 독립 리포트 보관함/뷰어 오버레이 브라우저 Back 키 History 스택 연동, 2차 Offcanvas 별명 타이틀(폴백 '내 정보')·네이버/카카오/Apple 로고 비율 조정·우측 하단 아이콘 로그아웃 링크 적용, Toastr 상단 중앙 통일
  */
@@ -1335,7 +1339,23 @@ function CopyToClipboard2(copied_text, msg_pop) {
   })
 }
 
+function toLocalOriginIfDev(url) {
+  if (!url || typeof url !== "string") return url;
+  try {
+    var host = (window.location && window.location.hostname) ? window.location.hostname : "";
+    var isLocal = host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || /^192\.168\./.test(host) || /^10\./.test(host);
+    if (!isLocal) return url;
+    var parsed = new URL(url, window.location.origin);
+    if (parsed.hostname === "www.realrankus.com" || parsed.hostname === "realrankus.com" || parsed.hostname === "aptrank.kr" || parsed.hostname === "www.aptrank.kr") {
+      return window.location.origin + parsed.pathname + parsed.search + parsed.hash;
+    }
+  } catch (_) {}
+  return url;
+}
+window.toLocalOriginIfDev = toLocalOriginIfDev;
+
 function openOuterLink(url) {
+  url = toLocalOriginIfDev(url);
   if (checkMobile() == "ios") {
     window.location.href = url
   }
@@ -1345,7 +1365,7 @@ function openOuterLink(url) {
 }
 
 function openExternalLink(url) {
-  window.location.href = url
+  window.location.href = toLocalOriginIfDev(url)
   /*
   if ( navigator.platform ) {
       if ( pcDevice.indexOf(navigator.platform.toLowerCase()) < 0 ) {
@@ -1358,6 +1378,7 @@ function openExternalLink(url) {
 }
 
 function openExternalLinkWithLoading(url, targetMenu) {
+  url = toLocalOriginIfDev(url);
   var tPageMoving = tSafe('ui.page_moving', '페이지 이동 중입니다');
   $('body').append("<div id='pageLoadingBack'><div class='spinner-grow text-pageLoading' role='status'></div><div style='font-size: 0.85em; color: white'><br>" + tPageMoving + "</div></div>")
   //targetMenu가 currentMenu와 같으면 새로고침을 함
@@ -1528,7 +1549,7 @@ function getMainAptrankURL(customReg, customSub) {
   var curReg = customReg || ((typeof selectedRegion !== 'undefined' && selectedRegion) ? selectedRegion : localStorage.getItem('lastRegion'));
   var curSub = customSub || ((typeof selectedSubRegion !== 'undefined' && selectedSubRegion) ? selectedSubRegion : localStorage.getItem('lastSubRegion'));
   var resolved = resolveMainRegion(curReg, curSub);
-  return "https://www.realrankus.com/index.html?reg=" + encodeURIComponent(resolved.reg) + "&sub=" + encodeURIComponent(resolved.sub);
+  return toLocalOriginIfDev("https://www.realrankus.com/index.html?reg=" + encodeURIComponent(resolved.reg) + "&sub=" + encodeURIComponent(resolved.sub));
 }
 
 function openAptrank() {
@@ -1537,7 +1558,7 @@ function openAptrank() {
 }
 
 function openAptrankTHEME() {
-  aURL = "https://www.realrankus.com/theme/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/theme/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion)
   location.href = aURL
   /*
   if ( navigator.platform ) {
@@ -1551,7 +1572,7 @@ function openAptrankTHEME() {
 }
 
 function openOprank() {
-  aURL = "https://www.realrankus.com/op/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/op/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion)
   location.href = aURL
   /*
   if ( navigator.platform ) {
@@ -1564,7 +1585,7 @@ function openOprank() {
   */
 }
 function openAptrankBIZ2() {
-  aURL = "https://www.realrankus.com/biz/index.html"
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/biz/index.html")
   if (checkMobile() == "ios") {
     window.location.href = aURL
   }
@@ -1583,7 +1604,7 @@ function openAptrankBIZ2() {
 }
 
 function openAptrankBIZ() {
-  aURL = "https://www.realrankus.com/biz/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/biz/index.html" + "?reg=" + selectedRegion + "&sub=" + selectedSubRegion)
   location.href = aURL
   /*
   if(checkMobile() == "ios"){
@@ -1603,7 +1624,7 @@ function openAptrankBIZ() {
   */
 }
 function openAptrankNEWS() {
-  aURL = "https://www.realrankus.com/newsinfo/index.html"
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/newsinfo/index.html")
   location.href = aURL
   /*
   if ( navigator.platform ) {
@@ -1616,7 +1637,7 @@ function openAptrankNEWS() {
   */
 }
 function openAptrankPRICE() {
-  aURL = "https://www.realrankus.com/price/index.html"
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/price/index.html")
   location.href = aURL
   /*
   if ( navigator.platform ) {
@@ -1629,7 +1650,7 @@ function openAptrankPRICE() {
   */
 }
 function openAptrankMoneyFlow() {
-  aURL = "https://www.realrankus.com/moneyflow/index.html"
+  aURL = toLocalOriginIfDev("https://www.realrankus.com/moneyflow/index.html")
   location.href = aURL
   /*
   if ( navigator.platform ) {

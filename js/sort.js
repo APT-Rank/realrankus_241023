@@ -37,11 +37,20 @@
     if (showNotice && typeof toastMessageNotice == "function") {
       toastMessageNotice("지하철이 없는 지역구는 교통우선 랭크가 적용되지 않습니다", 2500);
     }
+    if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.updateSortGearIndicator === "function") {
+      window.RealrankusPersonalization.updateSortGearIndicator();
+    }
 
     return true;
   }
 
   function showSorting(){
+    // 2026-12-28: 리스트 우측 상단 랭크 설정을 통합 설정 모달(보기 모드 + 랭크 가중치 + 시작 지역 + 내 예산)로 연결
+    if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+      window.RealrankusPersonalization.openUnifiedSettingsModal();
+      return;
+    }
+
     login_status = true
         
     if(!login_status){      
