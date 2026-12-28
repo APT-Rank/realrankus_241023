@@ -68,7 +68,6 @@
     var cfg = root.B2BConfig;
     return JSON.stringify(app.state.weights) !== JSON.stringify(cfg.DEFAULT_WEIGHTS)
       || JSON.stringify(app.state.enabled) !== JSON.stringify(cfg.DEFAULT_ENABLED)
-      || JSON.stringify(app.state.regulation) !== JSON.stringify(cfg.DEFAULT_REGULATION)
       || JSON.stringify(app.state.thresholds) !== JSON.stringify(cfg.DEFAULT_THRESHOLDS);
   }
 
@@ -482,7 +481,7 @@
         "<tr class='b2b-list-row' data-link='" + esc(ev.link) + "' onclick=\"B2BApp.changeRegion('" + esc(ev.link) + "')\" " +
           "onmouseenter=\"if(typeof bizHighlightMapRegion==='function') bizHighlightMapRegion('" + esc(ev.link) + "', true)\" " +
           "onmouseleave=\"if(typeof bizHighlightMapRegion==='function') bizHighlightMapRegion('" + esc(ev.link) + "', false)\">" +
-          "<td class='col-name'>" + dot + " <strong>" + esc(ev.name) + "</strong>" + (ev.regPenaltyPct > 0 ? "<span class='b2b-reg-tag'>규제</span>" : "") + "</td>" +
+          "<td class='col-name'>" + dot + " <strong>" + esc(ev.name) + "</strong>" + (ev.activeRegs && ev.activeRegs.length > 0 ? "<span class='b2b-reg-tag'>규제</span>" : "") + "</td>" +
           "<td class='col-score'><strong>" + ev.totalScore.toFixed(1) + "</strong> <small>" + ev.grade + "</small></td>" +
           "<td>" + (m.pop.rawValue / 10000).toFixed(1) + "만</td>" +
           "<td>" + popRateStr + "</td>" +
@@ -603,7 +602,7 @@
             "<div class='b2b-sc-grade' style='color:" + gradeTextColor(ev.grade) + "'>" + ev.grade + "</div>" +
           "</div>" +
           "<div class='b2b-sc-meta'>" +
-            (ev.regPenaltyPct > 0 ? "<span class='b2b-sc-reg'>규제 -" + ev.regPenaltyPct + "%</span>" : "<span class='b2b-sc-reg safe'>비규제</span>") +
+            (ev.activeRegs && ev.activeRegs.length > 0 ? "<span class='b2b-sc-reg'>규제지역</span>" : "<span class='b2b-sc-reg safe'>비규제</span>") +
             "<button type='button' class='b2b-pin-mini" + (isPinned ? " pinned" : "") + "' onclick='B2BApp.togglePinCurrent()'>" +
               "<i class='fa-solid fa-thumbtack'></i> " + (isPinned ? "비교함 담김" : "비교함 담기") +
             "</button>" +
@@ -806,7 +805,7 @@
         return v === "적용" ? ("<span class='b2b-reg-val " + (danger ? "danger" : "warn") + "'>● 적용</span>") : "<span class='txt-muted'>미적용</span>";
       };
       html += "<div class='subRegion_info'>" +
-        "<div class='subRegion_title'><div class='subRegion_name'>규제현황 <small>(" + (ev.regPenaltyPct > 0 ? ("-" + ev.regPenaltyPct + "% 감점") : "감점없음") + ")</small></div>" + qnaBtn("regulation") + "</div>" +
+        "<div class='subRegion_title'><div class='subRegion_name'>규제현황</div>" + qnaBtn("regulation") + "</div>" +
         "<div class='b2b-mini-grid cols-4'>" +
           "<div class='mh'>투기과열</div><div class='mh'>조정대상</div><div class='mh'>분상제</div><div class='mh'>토허제</div>" +
           "<div class='mv'>" + rgCell(rg[0], true) + "</div><div class='mv'>" + rgCell(rg[1], true) + "</div><div class='mv'>" + rgCell(rg[2], false) + "</div><div class='mv'>" + rgCell(rg[3], false) + "</div>" +

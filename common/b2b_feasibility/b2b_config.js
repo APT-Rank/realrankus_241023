@@ -50,10 +50,10 @@
     },
 
     DEFAULT_REGULATION: {
-      speculative: 15, // 투기과열지구 감점(%)
-      adjusted: 10,    // 조정대상지역 감점(%)
-      priceCap: 0,     // 분양가상한제 감점(%)
-      landPermit: 0    // 토지거래허가/고분양가심사 감점(%)
+      speculative: 0, // 투기과열지구 감점(%) - 미적용
+      adjusted: 0,    // 조정대상지역 감점(%) - 미적용
+      priceCap: 0,    // 분양가상한제 감점(%) - 미적용
+      landPermit: 0   // 토지거래허가/고분양가심사 감점(%) - 미적용
     },
 
     DEFAULT_THRESHOLDS: {
@@ -154,7 +154,7 @@
         name: "표준 분양성 모델",
         desc: "05_BIZ_valuation_Doosan 표준 가중치 (공급 20% / PIR 14% / 가격/거래 12%)",
         weights: { pop: 10, years: 10, sales_rate: 12, rent_rate: 12, deal: 12, enter_volume: 20, non_sales: 10, PIRBP: 14 },
-        regulation: { speculative: 15, adjusted: 10, priceCap: 0, landPermit: 0 },
+        regulation: { speculative: 0, adjusted: 0, priceCap: 0, landPermit: 0 },
         thresholds: { supplyProperRate: 0.5, supplyHorizon: "1y" }
       },
       {
@@ -162,7 +162,7 @@
         name: "공급부족 집중형",
         desc: "향후 입주 공백기와 미분양 리스크 최소화를 최우선 검토",
         weights: { pop: 10, years: 12, sales_rate: 8, rent_rate: 8, deal: 10, enter_volume: 30, non_sales: 14, PIRBP: 8 },
-        regulation: { speculative: 15, adjusted: 10, priceCap: 5, landPermit: 0 },
+        regulation: { speculative: 0, adjusted: 0, priceCap: 0, landPermit: 0 },
         thresholds: { supplyProperRate: 0.5, supplyHorizon: "3y" }
       },
       {
@@ -170,7 +170,7 @@
         name: "노후교체 수요형",
         desc: "구축 밀집/신축 희소 지역의 갈아타기 수요 및 인구 기반 집중",
         weights: { pop: 16, years: 24, sales_rate: 10, rent_rate: 10, deal: 10, enter_volume: 16, non_sales: 8, PIRBP: 6 },
-        regulation: { speculative: 10, adjusted: 5, priceCap: 0, landPermit: 0 },
+        regulation: { speculative: 0, adjusted: 0, priceCap: 0, landPermit: 0 },
         thresholds: { supplyProperRate: 0.5, supplyHorizon: "2y" }
       },
       {
@@ -178,7 +178,7 @@
         name: "실수요/안정형",
         desc: "미분양 회피, 가계 구매력(PIR/K-HAI), 전세가 하방 지지력 중시",
         weights: { pop: 12, years: 8, sales_rate: 8, rent_rate: 14, deal: 10, enter_volume: 16, non_sales: 16, PIRBP: 16 },
-        regulation: { speculative: 15, adjusted: 10, priceCap: 0, landPermit: 5 },
+        regulation: { speculative: 0, adjusted: 0, priceCap: 0, landPermit: 0 },
         thresholds: { supplyProperRate: 0.6, supplyHorizon: "2y" }
       },
       {
@@ -186,7 +186,7 @@
         name: "가격/거래 모멘텀형",
         desc: "매매/전세 상승 탄력과 거래량 회복세가 뚜렷한 지역 발굴",
         weights: { pop: 8, years: 8, sales_rate: 22, rent_rate: 16, deal: 20, enter_volume: 12, non_sales: 6, PIRBP: 8 },
-        regulation: { speculative: 15, adjusted: 10, priceCap: 0, landPermit: 0 },
+        regulation: { speculative: 0, adjusted: 0, priceCap: 0, landPermit: 0 },
         thresholds: { supplyProperRate: 0.5, supplyHorizon: "1y" }
       }
     ],

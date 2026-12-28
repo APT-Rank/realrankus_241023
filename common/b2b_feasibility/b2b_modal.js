@@ -144,11 +144,8 @@
     if (key === "regulation") {
       return (
         "<div class='b2b-guide-card'>" +
-          "<h6>현재 적용 중인 규제지역 감점률</h6>" +
-          "<ul>" +
-            "<li>투기과열지구: <strong>-" + reg.speculative + "%</strong> / 조정대상지역: <strong>-" + reg.adjusted + "%</strong></li>" +
-            "<li>분양가상한제: <strong>-" + reg.priceCap + "%</strong> / 토지거래허가: <strong>-" + reg.landPermit + "%</strong></li>" +
-          "</ul>" +
+          "<h6>규제지역 현황 안내</h6>" +
+          "<p>투기과열지구, 조정대상지역, 분양가상한제, 토지거래허가구역 지정 여부를 참고 지표로 표시하며 분양성 총점 감점에는 반영하지 않습니다.</p>" +
           "<table class='b2b-guide-table mt-2'>" +
             "<thead><tr><th>구분</th><th>규제지역(조정/투기)</th><th>비규제지역</th></tr></thead>" +
             "<tbody>" +
@@ -241,7 +238,7 @@
     supply: { title: "공급물량 수급 균형 명세", icon: "fa-city", metricKey: "enter_volume", source: "아실 / 부동산R114 / 한국부동산원" },
     non_sales: { title: "미분양 리스크 평가 명세", icon: "fa-triangle-exclamation", metricKey: "non_sales", source: "한국부동산원" },
     PIRBP: { title: "PIR / K-HAI 구매력 평가 명세", icon: "fa-scale-balanced", metricKey: "PIRBP", source: "주택금융통계시스템" },
-    regulation: { title: "규제현황 감점 명세", icon: "fa-gavel", metricKey: null, source: "국토교통부" },
+    regulation: { title: "규제현황 안내", icon: "fa-gavel", metricKey: null, source: "국토교통부" },
     rent_ratio: { title: "전세가율 지표 안내", icon: "fa-percent", metricKey: null, source: "한국부동산원" },
     aptrank_list: { title: "입지평가 TOP 7 안내", icon: "fa-ranking-star", metricKey: null, source: "리얼랭커스(REALRANKUS)" },
     sales_rent_index: { title: "KB부동산 매매/전세 지수 안내", icon: "fa-chart-area", metricKey: null, source: "KB부동산" },
@@ -293,10 +290,11 @@
           "</div>" +
         "</div>";
     } else if (key === "regulation" && ev) {
+      var hasReg = ev.activeRegs && ev.activeRegs.length > 0;
       badgeHtml =
         "<div class='b2b-modal-badges'>" +
-          "<span class='b2b-score-pill' style='background:" + (ev.regPenaltyPct > 0 ? "#E05A5A" : "#2F9E66") + "'>" +
-            (ev.regPenaltyPct > 0 ? ("총점 -" + ev.regPenaltyPct + "% 감점") : "규제 감점 없음") +
+          "<span class='b2b-score-pill' style='background:" + (hasReg ? "#E05A5A" : "#2F9E66") + "'>" +
+            (hasReg ? ("규제 적용: " + esc(ev.activeRegs.join(", "))) : "비규제 지역") +
           "</span>" +
         "</div>";
     }
@@ -372,7 +370,7 @@
         : algoHtml) +
       "<div class='b2b-modal-meta'>" +
         "<span>출처: " + esc(meta.source) + " / 알고리즘: <strong>REALRANKUS</strong></span>" +
-        (mKey || key === "regulation"
+        (mKey
           ? "<button type='button' class='b2b-mini-btn primary' id='b2bJumpToWeightBtn'><i class='fa-solid fa-sliders'></i> 가중치/기준 조절</button>"
           : "") +
       "</div>";
@@ -407,7 +405,7 @@
 
     var rows = [
       { label: "종합 분양성 총점", fn: function (e) { return "<strong>" + e.totalScore.toFixed(1) + "점 (" + e.grade + ")</strong>"; } },
-      { label: "규제 감점", fn: function (e) { return e.regPenaltyPct > 0 ? ("-" + e.regPenaltyPct + "%") : "없음"; } },
+      { label: "규제 현황", fn: function (e) { return (e.activeRegs && e.activeRegs.length > 0) ? e.activeRegs.join(", ") : "비규제"; } },
       { label: "총인구 (3년 증감)", fn: function (e) { return Math.round(e.metrics.pop.rawValue).toLocaleString() + "명 (" + (e.metrics.pop.rate3y >= 0 ? "+" : "") + e.metrics.pop.rate3y.toFixed(1) + "%)"; } },
       { label: "평균 평단가 (30평형)", fn: function (e) { return (e.pyPrices.avg ? "@" + Math.round(e.pyPrices.avg).toLocaleString() : "--") + " / " + (e.pyPrices.py30 ? "@" + Math.round(e.pyPrices.py30).toLocaleString() : "--"); } },
       { label: "평균 노후연차", fn: function (e) { return e.metrics.years.rawValue.toFixed(1) + "년 (" + e.metrics.years.score.toFixed(0) + "점)"; } },

@@ -214,27 +214,6 @@
       );
     }).join("");
 
-    var reg = st.regulation;
-    var regRows = [
-      { key: "speculative", label: "투기과열지구 감점", tip: "reg_speculative", val: reg.speculative },
-      { key: "adjusted", label: "조정대상지역 감점", tip: "reg_adjusted", val: reg.adjusted },
-      { key: "priceCap", label: "분양가상한제 감점", tip: "reg_priceCap", val: reg.priceCap },
-      { key: "landPermit", label: "토지거래허가 감점", tip: "reg_landPermit", val: reg.landPermit }
-    ].map(function (r) {
-      return (
-        "<div class='b2b-ctrl-row compact' data-focus-key='regulation'>" +
-          "<div class='b2b-ctrl-row-head'>" +
-            "<span>" + r.label + " " + tipIcon(r.tip) + "</span>" +
-            "<div class='b2b-ctrl-row-right'>" +
-              "<input type='number' class='b2b-num-input b2b-reg-num' data-reg='" + r.key + "' min='0' max='30' step='1' value='" + r.val + "' />" +
-              "<span class='b2b-unit'>%</span>" +
-            "</div>" +
-          "</div>" +
-          "<input type='range' class='b2b-range b2b-reg-range' data-reg='" + r.key + "' min='0' max='30' step='1' value='" + r.val + "' />" +
-        "</div>"
-      );
-    }).join("");
-
     return (
       previewHtml +
       "<div class='b2b-ctrl-section'>" +
@@ -253,10 +232,6 @@
           "</div>" +
         "</div>" +
         rowsHtml +
-      "</div>" +
-      "<div class='b2b-ctrl-section'>" +
-        "<div class='b2b-ctrl-sec-head'><span>규제지역 총점 감점률</span></div>" +
-        regRows +
       "</div>"
     );
   }
