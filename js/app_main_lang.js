@@ -1548,6 +1548,76 @@ $(document).ready(function () {
         syncPcResponsiveLayout(false);
       }, 50);
     });
+  } else {
+    // 2026-12-28: 모바일 검색 시 가상 키보드로 window.innerHeight가 축소된 상태에서 #dataMap 높이가 고정되어 하단이 잘리는 현상 방지
+    window.__rrStableViewportH = window.innerHeight || document.documentElement.clientHeight || 0;
+    window.__rrStableOrient = (window.innerWidth > window.innerHeight) ? "landscape" : "portrait";
+
+    window.getStableMobileViewportHeight = function () {
+      var curW = window.innerWidth || document.documentElement.clientWidth || 0;
+      var curH = window.innerHeight || document.documentElement.clientHeight || 0;
+      var curOrient = (curW > curH) ? "landscape" : "portrait";
+      var activeEl = document.activeElement;
+      var isInputFocused = !!(activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable));
+
+      if (curOrient !== window.__rrStableOrient) {
+        window.__rrStableOrient = curOrient;
+        window.__rrStableViewportH = curH;
+      } else if (curH >= (window.__rrStableViewportH || 0)) {
+        window.__rrStableViewportH = curH;
+      } else if (!isInputFocused && curH >= (window.__rrStableViewportH || 0) * 0.85) {
+        // 주소창/하단바 토글 수준의 소폭 변화만 반영하고, 키보드 팝업(15% 이상 급축소)은 무시
+        window.__rrStableViewportH = curH;
+      }
+      return Math.max(curH, window.__rrStableViewportH || 0);
+    };
+
+    window.syncMobileMapLayout = function () {
+      if (!isMobile) return;
+      var stableH = window.getStableMobileViewportHeight();
+      var w = window.innerWidth || document.documentElement.clientWidth || 360;
+      var topChromeH = ($("#titleBar").height() || 0) + ($("#selections").height() || 0) + ($("#weight").height() || 0);
+      var bottomBarH = $("#linkToAptrank_bottom").height() || 50;
+      var dongH = $(".dong_selector").is(":visible") ? ($(".dong_selector").height() || 37) : 0;
+
+      var mapTop = topChromeH + 20;
+      var mapH = Math.max(300, stableH - (topChromeH + bottomBarH + 20));
+      $("#dataMap").css({
+        "margin-top": mapTop,
+        height: mapH,
+      });
+
+      var listH = Math.max(240, stableH - (topChromeH + dongH + 23 + bottomBarH));
+      $("#dataList_wrapper").css({
+        height: listH,
+      });
+
+      if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+        defaultMap.setSize(new naver.maps.Size(w, mapH));
+      }
+    };
+
+    var scheduleMobileMapSync = function (delayMs) {
+      clearTimeout(window.__rrMobileResizeTimer);
+      window.__rrMobileResizeTimer = setTimeout(function () {
+        if (typeof window.syncMobileMapLayout === "function") {
+          window.syncMobileMapLayout();
+        }
+      }, delayMs || 120);
+    };
+
+    $(window).on("resize", function () {
+      scheduleMobileMapSync(120);
+    });
+    window.addEventListener("orientationchange", function () {
+      window.__rrStableViewportH = 0;
+      scheduleMobileMapSync(280);
+    });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+      window.visualViewport.addEventListener("resize", function () {
+        scheduleMobileMapSync(120);
+      });
+    }
   }
 
   window.addEventListener("popstate", (event) => {
@@ -2725,16 +2795,23 @@ function updateTable(month, region) {
 
       var topChromeH = $("#titleBar").height() + $("#selections").height() + $("#weight").height();
       var bottomBarH = $("#linkToAptrank_bottom").height();
+      var stableViewH = (isMobile && typeof window.getStableMobileViewportHeight === "function")
+        ? window.getStableMobileViewportHeight()
+        : window.innerHeight;
       $("#dataList_wrapper").css({
         "margin-top": topChromeH + dongSelectorHeight + 25,
-        height: window.innerHeight - (topChromeH + dongSelectorHeight + 23 + bottomBarH),
+        height: stableViewH - (topChromeH + dongSelectorHeight + 23 + bottomBarH),
       });
 
       if (isMobile) {
+        var mobileMapH = Math.max(300, stableViewH - (topChromeH + bottomBarH + 20));
         $("#dataMap").css({
           "margin-top": topChromeH + 20,
-          height: window.innerHeight - (topChromeH + bottomBarH + 20),
+          height: mobileMapH,
         });
+        if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+          defaultMap.setSize(new naver.maps.Size(window.innerWidth || 360, mobileMapH));
+        }
       }
       //동 DB 생성 완료
 
@@ -5070,16 +5147,24 @@ function updateRegionTable(month, region) {
   $("#rearrange").css("visibility", "visible");
   url = pathPrefix + month + "/" + region + ".json" + update_ver;
 
+  var stableRegViewH = (isMobile && typeof window.getStableMobileViewportHeight === "function")
+    ? window.getStableMobileViewportHeight()
+    : window.innerHeight;
+
   $("#dataList_wrapper").css({
     "margin-top": "96px",
-    height: window.innerHeight - ($("#titleBar").height() + $("#selections").height() + 23 + $("#linkToAptrank_bottom").height()),
+    height: stableRegViewH - ($("#titleBar").height() + $("#selections").height() + 23 + $("#linkToAptrank_bottom").height()),
   });
 
   if (isMobile) {
+    var regMapH = Math.max(300, stableRegViewH - ($("#titleBar").height() + $("#selections").height() + $("#linkToAptrank_bottom").height()));
     $("#dataMap").css({
       "margin-top": $("#titleBar").height() + $("#selections").height() + 20,
-      height: window.innerHeight - ($("#titleBar").height() + $("#selections").height() + $("#linkToAptrank_bottom").height()),
+      height: regMapH,
     });
+    if (typeof naver !== "undefined" && naver.maps && typeof naver.maps.Size === "function" && typeof defaultMap !== "undefined" && defaultMap && typeof defaultMap.setSize === "function") {
+      defaultMap.setSize(new naver.maps.Size(window.innerWidth || 360, regMapH));
+    }
   }
   $("#dataList").html("");
 

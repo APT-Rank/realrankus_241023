@@ -94,6 +94,11 @@ function closeUnifiedSearch(){
   $('#inputUnifiedSearch').val("")
   $('#inputUnifiedSearch').blur();
   $('#searchingBox').hide()
+  // 2026-12-28: 모바일 가상 키보드가 닫힌 직후 지도/리스트 높이를 전체 화면 크기로 복원
+  if (typeof window.syncMobileMapLayout === "function") {
+    setTimeout(window.syncMobileMapLayout, 120);
+    setTimeout(window.syncMobileMapLayout, 360);
+  }
   //updateRegion()
 }
 
