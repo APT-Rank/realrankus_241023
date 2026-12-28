@@ -1502,6 +1502,7 @@ $(document).ready(function () {
   if (!isMobile) {
     var syncPcResponsiveLayout = function (isInit) {
       var w = window.innerWidth;
+      var clientW = document.documentElement.clientWidth || w;
       var h = Math.max(window.innerHeight, 500);
       var bottomH = $("#linkToAptrank_bottom").height() || 50;
       var topChromeH = ($("#titleBar").height() || 0) + ($("#selections").height() || 0) + ($("#weight").height() || 0);
@@ -1512,13 +1513,13 @@ $(document).ready(function () {
         var inNarrowMap = document.body.classList.contains("rr-pc-narrow-map");
         $("#mobile_map_list_icon").html(inNarrowMap ? "<i class='fa-solid fa-list'></i>" : "<i class='fa-solid fa-map'></i>");
         $("#mobile_map_list_text").html(inNarrowMap ? tSafe("ui.list_view", "목록보기") : tSafe("ui.map_view", "지도보기"));
-        dw = w;
+        dw = clientW;
         dh = Math.max(300, h - topChromeH - bottomH);
       } else {
         document.body.classList.remove("rr-pc-narrow");
         document.body.classList.remove("rr-pc-narrow-map");
         var listW = w >= 1280 ? 600 : 440;
-        dw = Math.max(320, w - listW);
+        dw = Math.max(320, clientW - listW);
         dh = Math.max(300, h - bottomH);
         // 1024~1279px 중간 PC 폭에서는 지도 시야 확보를 위해 필터 패널을 기본 접힘으로 유지
         if (w < 1280 && !window.__rrUserToggledFilter && typeof filter_ui !== "undefined" && filter_ui) {

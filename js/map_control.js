@@ -210,9 +210,11 @@ function loadMap(center_x, center_y) {
     zoom_level = 16
   }
   else {
-    var listW = window.innerWidth >= 1280 ? 600 : (window.innerWidth >= 1024 ? 440 : 0);
+    var mediaW = window.innerWidth;
+    var clientW = document.documentElement.clientWidth || mediaW;
+    var listW = mediaW >= 1280 ? 600 : (mediaW >= 1024 ? 440 : 0);
     var boundedHeight = Math.max(window.innerHeight, 500);
-    dw = Math.max(320, window.innerWidth - listW);
+    dw = Math.max(320, clientW - listW);
     dh = boundedHeight - ($("#linkToAptrank_bottom").height() || 50);
     zoom_control = true
     zoom_level = 16
