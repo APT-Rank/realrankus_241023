@@ -10,6 +10,14 @@
   var PROJECT_ID = "aptrank-cc61b";
   var FS_BASE = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
   var HEARTBEAT_MS = 30000;
+  var EXCLUDED_EMAILS = {
+    "anitooni@gmail.com": true
+  };
+
+  function isExcludedEmail(email) {
+    var clean = String(email || "").trim().toLowerCase();
+    return Boolean(clean && EXCLUDED_EMAILS[clean]);
+  }
 
   var state = {
     started: false,
@@ -90,7 +98,7 @@
   }
 
   function flushSession(useKeepalive) {
-    if (!state.started || !state.sessionId) return;
+    if (!state.started || !state.sessionId || isExcludedEmail(state.email)) return;
     var now = Date.now();
     fsPatch("b2b_sessions", state.sessionId, {
       tenantId: state.tenantId,
@@ -142,14 +150,24 @@
   var B2BTelemetry = {
     startSession: function (brand, email, isRestore) {
       if (!brand || !brand.tenantId) return;
-      if (state.started && state.email === email && state.tenantId === brand.tenantId) return;
+      var normalizedEmail = String(email || "anonymous").trim().toLowerCase();
+      if (isExcludedEmail(normalizedEmail)) {
+        state.started = false;
+        state.email = normalizedEmail;
+        if (state.hbTimer) {
+          clearInterval(state.hbTimer);
+          state.hbTimer = null;
+        }
+        return;
+      }
+      if (state.started && state.email === normalizedEmail && state.tenantId === brand.tenantId) return;
 
       var now = Date.now();
       var rand = Math.random().toString(36).slice(2, 8);
       state.started = true;
       state.tenantId = String(brand.tenantId || "b2b");
       state.companyName = String(brand.companyName || brand.tenantId || "B2B");
-      state.email = String(email || "anonymous").trim().toLowerCase();
+      state.email = normalizedEmail;
       state.sessionId = "b2b_" + state.tenantId + "_" + now + "_" + rand;
       state.startedAtMs = now;
       state.activeAccumMs = 0;
@@ -178,7 +196,7 @@
     },
 
     logEvent: function (eventType, opts) {
-      if (!state.started) return;
+      if (!state.started || isExcludedEmail(state.email)) return;
       var o = opts || {};
       var now = Date.now();
       var regionName = String(o.regionName || "");

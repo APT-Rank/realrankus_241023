@@ -1032,6 +1032,15 @@
         }
       }
 
+      var EXCLUDED_B2B_EMAILS = {
+        'anitooni@gmail.com': true
+      };
+
+      function isExcludedB2BEmail(email) {
+        var clean = String(email || '').trim().toLowerCase();
+        return Boolean(clean && EXCLUDED_B2B_EMAILS[clean]);
+      }
+
       function loadB2BData() {
         setLoading(true);
         var db = firebase.firestore();
@@ -1042,12 +1051,14 @@
           var sList = [];
           results[0].forEach(function (doc) {
             var d = doc.data() || {};
+            if (isExcludedB2BEmail(d.email)) return;
             d.id = doc.id;
             sList.push(d);
           });
           var eList = [];
           results[1].forEach(function (doc) {
             var d = doc.data() || {};
+            if (isExcludedB2BEmail(d.email)) return;
             d.id = doc.id;
             eList.push(d);
           });
