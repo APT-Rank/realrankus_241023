@@ -529,16 +529,18 @@
       weightedTotal += contrib;
     });
 
-    // 규제 현황 (참고 정보로만 표시, 분양성 총점 감점 미적용)
+    // 규제 현황 및 선택적 총점 감점 (상세 설정 > 가중치에서 ON 시에만 감점 적용, 기본 OFF)
     var regArr = Array.isArray(row["규제현황"]) ? row["규제현황"] : ["미적용", "미적용", "미적용", "미적용"];
+    var regEnabled = Boolean(regCfg && regCfg.enabled);
     var regPenaltyPct = 0;
     var activeRegs = [];
-    if (regArr[0] === "적용") activeRegs.push("투기과열");
-    if (regArr[1] === "적용") activeRegs.push("조정대상");
-    if (regArr[2] === "적용") activeRegs.push("분양가상한제");
-    if (regArr[3] === "적용") activeRegs.push("토지거래허가");
+    if (regArr[0] === "적용") { activeRegs.push("투기과열"); if (regEnabled) regPenaltyPct += toNum(regCfg.speculative, 0); }
+    if (regArr[1] === "적용") { activeRegs.push("조정대상"); if (regEnabled) regPenaltyPct += toNum(regCfg.adjusted, 0); }
+    if (regArr[2] === "적용") { activeRegs.push("분양가상한제"); if (regEnabled) regPenaltyPct += toNum(regCfg.priceCap, 0); }
+    if (regArr[3] === "적용") { activeRegs.push("토지거래허가"); if (regEnabled) regPenaltyPct += toNum(regCfg.landPermit, 0); }
+    regPenaltyPct = regEnabled ? clamp(regPenaltyPct, 0, 80) : 0;
 
-    var totalScore = hasBaseData ? clamp(weightedTotal, 0, 100) : -10;
+    var totalScore = hasBaseData ? clamp(weightedTotal * (1 - regPenaltyPct / 100), 0, 100) : -10;
     var grade = getGrade(totalScore, th);
     var pyPrices = parsePyPrices(row);
 

@@ -31,6 +31,7 @@
     enter_volume: "적정공급량(인구×0.5%~0.6%) 대비 입주/분양 물량의 과부족을 계산합니다. 공급이 부족할수록 높은 점수를 받습니다.",
     non_sales: "연속 미분양 개월수와 증감 추세, 적정공급 대비 미분양 비중을 반영해 미분양 리스크를 감점 평가합니다.",
     PIRBP: "가계 소득 대비 주택가격(PIR)과 대출 상환 부담(K-HAI)의 1년 전 대비 상승폭으로 구매 여력을 평가합니다.",
+    reg_penalty_toggle: "규제지역(투기과열지구, 조정대상지역, 분양가상한제, 토지거래허가구역)에 대해 최종 분양성 총점에서 감점 패널티를 적용할지 선택합니다. 기본값은 끄기(미적용)이며, 켜면 항목별 감점 비율을 직접 조정할 수 있습니다.",
     reg_speculative: "투기과열지구 지정 지역에 대해 최종 분양성 총점에서 설정한 비율(%)만큼 감점합니다.",
     reg_adjusted: "조정대상지역 지정 지역에 대해 최종 분양성 총점에서 설정한 비율(%)만큼 감점합니다.",
     reg_priceCap: "분양가상한제 적용 지역에 대한 사업성 감점 비율(%)입니다. (기본 0%)",
@@ -224,6 +225,28 @@
       );
     }).join("");
 
+    var reg = st.regulation || cfg.DEFAULT_REGULATION;
+    var regOn = Boolean(reg.enabled);
+    var regRows = regOn ? [
+      { key: "speculative", label: "투기과열지구 감점", tip: "reg_speculative", val: reg.speculative },
+      { key: "adjusted", label: "조정대상지역 감점", tip: "reg_adjusted", val: reg.adjusted },
+      { key: "priceCap", label: "분양가상한제 감점", tip: "reg_priceCap", val: reg.priceCap },
+      { key: "landPermit", label: "토지거래허가 감점", tip: "reg_landPermit", val: reg.landPermit }
+    ].map(function (r) {
+      return (
+        "<div class='b2b-ctrl-row compact' data-focus-key='regulation'>" +
+          "<div class='b2b-ctrl-row-head'>" +
+            "<span>" + r.label + " " + tipIcon(r.tip) + "</span>" +
+            "<div class='b2b-ctrl-row-right'>" +
+              "<input type='number' class='b2b-num-input b2b-reg-num' data-reg='" + r.key + "' min='0' max='30' step='1' value='" + r.val + "' />" +
+              "<span class='b2b-unit'>%</span>" +
+            "</div>" +
+          "</div>" +
+          "<input type='range' class='b2b-range b2b-reg-range' data-reg='" + r.key + "' min='0' max='30' step='1' value='" + r.val + "' />" +
+        "</div>"
+      );
+    }).join("") : "<div style='font-size:0.75rem;color:#64748B;padding:4px 2px;'>미적용 상태입니다. 스위치를 켜면 규제지역별 총점 감점률을 조정할 수 있습니다.</div>";
+
     return (
       previewHtml +
       "<div class='b2b-ctrl-section'>" +
@@ -242,6 +265,13 @@
           "</div>" +
         "</div>" +
         rowsHtml +
+      "</div>" +
+      "<div class='b2b-ctrl-section' data-focus-key='regulation'>" +
+        "<div class='b2b-ctrl-sec-head'>" +
+          "<span>규제지역 패널티 감점 " + tipIcon("reg_penalty_toggle") + "</span>" +
+          "<label class='b2b-inline-toggle'><input type='checkbox' id='b2bRegPenaltyToggle' " + (regOn ? "checked" : "") + " /> " + (regOn ? "적용중" : "끄기") + "</label>" +
+        "</div>" +
+        regRows +
       "</div>"
     );
   }
@@ -703,6 +733,21 @@
         renderPanel();
       };
     });
+
+    var regToggle = panel.querySelector("#b2bRegPenaltyToggle");
+    if (regToggle) {
+      regToggle.onchange = function () {
+        if (!st.regulation) st.regulation = cfg.clone(cfg.DEFAULT_REGULATION);
+        st.regulation.enabled = regToggle.checked;
+        if (regToggle.checked && !st.regulation.speculative && !st.regulation.adjusted && !st.regulation.priceCap && !st.regulation.landPermit) {
+          st.regulation.speculative = cfg.DEFAULT_REGULATION.speculative;
+          st.regulation.adjusted = cfg.DEFAULT_REGULATION.adjusted;
+        }
+        st.activePresetId = "custom";
+        appRef.onStateChanged("weights");
+        renderPanel();
+      };
+    }
 
     panel.querySelectorAll(".b2b-reg-range").forEach(function (rng) {
       rng.oninput = function () {

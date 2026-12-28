@@ -142,10 +142,16 @@
     }
 
     if (key === "regulation") {
+      var regStatusHtml = (reg && reg.enabled)
+        ? ("<ul>" +
+            "<li>투기과열지구: <strong>-" + reg.speculative + "%</strong> / 조정대상지역: <strong>-" + reg.adjusted + "%</strong></li>" +
+            "<li>분양가상한제: <strong>-" + reg.priceCap + "%</strong> / 토지거래허가: <strong>-" + reg.landPermit + "%</strong></li>" +
+          "</ul>")
+        : "<p>현재 규제지역 총점 감점은 <strong>끄기(미적용)</strong> 상태입니다. 상세 설정의 가중치 탭에서 규제지역 패널티를 켜고 감점률을 조정할 수 있습니다.</p>";
       return (
         "<div class='b2b-guide-card'>" +
-          "<h6>규제지역 현황 안내</h6>" +
-          "<p>투기과열지구, 조정대상지역, 분양가상한제, 토지거래허가구역 지정 여부를 참고 지표로 표시하며 분양성 총점 감점에는 반영하지 않습니다.</p>" +
+          "<h6>규제지역 현황 및 패널티 설정</h6>" +
+          regStatusHtml +
           "<table class='b2b-guide-table mt-2'>" +
             "<thead><tr><th>구분</th><th>규제지역(조정/투기)</th><th>비규제지역</th></tr></thead>" +
             "<tbody>" +
@@ -294,7 +300,9 @@
       badgeHtml =
         "<div class='b2b-modal-badges'>" +
           "<span class='b2b-score-pill' style='background:" + (hasReg ? "#E05A5A" : "#2F9E66") + "'>" +
-            (hasReg ? ("규제 적용: " + esc(ev.activeRegs.join(", "))) : "비규제 지역") +
+            (ev.regPenaltyPct > 0
+              ? ("총점 -" + ev.regPenaltyPct + "% 감점 (" + esc(ev.activeRegs.join(", ")) + ")")
+              : (hasReg ? ("규제 적용: " + esc(ev.activeRegs.join(", "))) : "비규제 지역")) +
           "</span>" +
         "</div>";
     }
@@ -370,7 +378,7 @@
         : algoHtml) +
       "<div class='b2b-modal-meta'>" +
         "<span>출처: " + esc(meta.source) + " / 알고리즘: <strong>REALRANKUS</strong></span>" +
-        (mKey
+        (mKey || key === "regulation"
           ? "<button type='button' class='b2b-mini-btn primary' id='b2bJumpToWeightBtn'><i class='fa-solid fa-sliders'></i> 가중치/기준 조절</button>"
           : "") +
       "</div>";

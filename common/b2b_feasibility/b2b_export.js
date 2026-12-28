@@ -659,7 +659,9 @@
       );
     }).join("");
 
-    var regTxt = (ev.activeRegs && ev.activeRegs.length > 0) ? ("규제: " + ev.activeRegs.join("/")) : "비규제";
+    var regTxt = ev.regPenaltyPct > 0
+      ? ("규제 감점 -" + ev.regPenaltyPct.toFixed(0) + "% 적용")
+      : ((ev.activeRegs && ev.activeRegs.length > 0) ? ("규제: " + ev.activeRegs.join("/")) : "비규제");
     return (
       "<div style='grid-column:span " + (spanCols || 3) + ";box-sizing:border-box;padding:14px 16px;font-family:\"Noto Sans KR\",sans-serif;color:#0F172A;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:3px;display:flex;flex-direction:column;justify-content:space-between;'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #CBD5E1;padding-bottom:8px;'>" +
@@ -1061,7 +1063,9 @@
 
       var scoreStr = (ev && ev.hasBaseData) ? ev.totalScore.toFixed(1) + "점" : "전국 현황";
       var gradeStr = (ev && ev.hasBaseData) ? ev.grade : "종합 비교";
-      var regStr = (ev && ev.activeRegs && ev.activeRegs.length > 0) ? ("규제: " + ev.activeRegs.join("/")) : "비규제 지역";
+      var regStr = (ev && ev.regPenaltyPct > 0)
+        ? ("규제 감점 -" + ev.regPenaltyPct.toFixed(0) + "%")
+        : ((ev && ev.activeRegs && ev.activeRegs.length > 0) ? ("규제: " + ev.activeRegs.join("/")) : "비규제 지역");
 
       ctx.fillStyle = "#94A3B8";
       ctx.font = "700 16px " + FONT;
