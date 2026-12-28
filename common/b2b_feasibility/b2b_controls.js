@@ -245,7 +245,7 @@
           "<input type='range' class='b2b-range b2b-reg-range' data-reg='" + r.key + "' min='0' max='30' step='1' value='" + r.val + "' />" +
         "</div>"
       );
-    }).join("") : "<div style='font-size:0.75rem;color:#64748B;padding:4px 2px;'>미적용 상태입니다. 스위치를 켜면 규제지역별 총점 감점률을 조정할 수 있습니다.</div>";
+    }).join("") : "<div style='font-size:0.75rem;color:#64748B;padding:4px 2px;'>미적용 상태입니다. 감점을 적용하면 규제지역별 총점 감점률을 조정할 수 있습니다.</div>";
 
     return (
       previewHtml +
@@ -268,8 +268,7 @@
       "</div>" +
       "<div class='b2b-ctrl-section' data-focus-key='regulation'>" +
         "<div class='b2b-ctrl-sec-head'>" +
-          "<span>규제지역 패널티 감점 " + tipIcon("reg_penalty_toggle") + "</span>" +
-          "<label class='b2b-inline-toggle'><input type='checkbox' id='b2bRegPenaltyToggle' " + (regOn ? "checked" : "") + " /> " + (regOn ? "적용중" : "끄기") + "</label>" +
+          "<label class='b2b-inline-toggle' style='font-size:inherit;font-weight:inherit;color:inherit;gap:6px;'><input type='checkbox' id='b2bRegPenaltyToggle' " + (regOn ? "checked" : "") + " /> <span>규제지역 감점</span> " + tipIcon("reg_penalty_toggle") + "</label>" +
         "</div>" +
         regRows +
       "</div>"
