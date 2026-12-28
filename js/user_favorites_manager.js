@@ -55,11 +55,59 @@
     activeComplexMeta: null
   };
 
+  function decodePriceFavEntry(entry) {
+    if (Array.isArray(entry)) {
+      return entry.slice(0, 3).map(function (v) { return v == null ? "" : String(v); });
+    }
+    if (entry && typeof entry === "object" && (entry.v1 || entry.sub || entry.gungu)) {
+      return [
+        String(entry.v0 != null ? entry.v0 : (entry.reg || entry.sido || "")),
+        String(entry.v1 != null ? entry.v1 : (entry.sub || entry.gungu || "")),
+        String(entry.v2 != null ? entry.v2 : (entry.label || entry.name || ""))
+      ];
+    }
+    return null;
+  }
+
+  function normalizePriceFavList(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    var out = [];
+    for (var i = 0; i < rawList.length && out.length < 5; i++) {
+      var tup = decodePriceFavEntry(rawList[i]);
+      if (tup && tup[1]) out.push(tup);
+    }
+    return out;
+  }
+
+  function encodePriceFavForFirestore(rawList) {
+    return normalizePriceFavList(rawList).map(function (tup) {
+      return { v0: tup[0] || "", v1: tup[1] || "", v2: tup[2] || "" };
+    });
+  }
+
+  function sanitizeFirestoreValue(val, insideArray) {
+    if (val === undefined) return null;
+    if (val === null || typeof val !== "object") return val;
+    if (Array.isArray(val)) {
+      var mapped = val.map(function (item) {
+        return sanitizeFirestoreValue(item, true);
+      });
+      return insideArray ? { _items: mapped } : mapped;
+    }
+    var out = {};
+    Object.keys(val).forEach(function (k) {
+      if (val[k] !== undefined) {
+        out[k] = sanitizeFirestoreValue(val[k], false);
+      }
+    });
+    return out;
+  }
+
   function clonePrefs(src) {
     var s = src || {};
     return {
       pricePushLanding: Object.assign({}, DEFAULT_PREFS.pricePushLanding, s.pricePushLanding || {}),
-      priceFav: Array.isArray(s.priceFav) ? s.priceFav.slice(0, 5) : [],
+      priceFav: normalizePriceFavList(s.priceFav),
       homeRegion: Object.assign({}, DEFAULT_PREFS.homeRegion, s.homeRegion || {}),
       myBudget: Object.assign({}, DEFAULT_PREFS.myBudget, s.myBudget || {}),
       newsKeywords: Array.isArray(s.newsKeywords) ? s.newsKeywords.slice(0, 20) : [],
@@ -419,16 +467,24 @@
     var db = getFirestore();
     if (!uid || !db) return Promise.resolve(false);
 
-    var payload = Object.assign({}, next, {
-      uid: uid,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    return db.collection("user_preferences").doc(uid).set(payload, { merge: true })
-      .then(function () { return true; })
-      .catch(function (err) {
-        console.warn("[Prefs] Firestore save failed:", err);
-        return false;
+    try {
+      var safeNext = sanitizeFirestoreValue(Object.assign({}, next, {
+        priceFav: encodePriceFavForFirestore(next.priceFav)
+      }), false);
+      var payload = Object.assign({}, safeNext, {
+        uid: uid,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+      return db.collection("user_preferences").doc(uid).set(payload, { merge: true })
+        .then(function () { return true; })
+        .catch(function (err) {
+          console.warn("[Prefs] Firestore save failed:", err);
+          return false;
+        });
+    } catch (syncErr) {
+      console.warn("[Prefs] Firestore sync save failed:", syncErr);
+      return Promise.resolve(false);
+    }
   }
 
   /* ========== 즐겨찾기 CRUD ========== */

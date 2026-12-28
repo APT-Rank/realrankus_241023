@@ -4314,7 +4314,7 @@ function showDetail(index, forceMapCenter) {
   $("#baseModalLabel").html(titleHtml);
   $("#aptDetail").html(detailHtml);
 
-  // 2026-12-28: 단지 모달 즐겨찾기/알림 액션, 최근 본 단지 기록, 전월 대비 월간 Diff 렌더링
+  // 2026-12-28: 단지 모달 즐겨찾기/알림 액션, 최근 본 단지 기록, 전월 대비 월간 Diff 렌더링 (동기 예외로 모달 오픈 중단 방지)
   var rrComplexMeta = {
     assetType: "apt",
     complexCode: String(searchCode || ""),
@@ -4325,20 +4325,26 @@ function showDetail(index, forceMapCenter) {
     sidoLabel: $("#sido option:selected").text() || "",
     gunguLabel: $("#gungu option:selected").text() || ""
   };
-  if (window.RealrankusFavorites && typeof window.RealrankusFavorites.mountComplexModalActions === "function") {
-    window.RealrankusFavorites.mountComplexModalActions(rrComplexMeta);
-  }
-  if (window.RealrankusPrefs && typeof window.RealrankusPrefs.recordRecentComplex === "function") {
-    window.RealrankusPrefs.recordRecentComplex(rrComplexMeta);
-  }
-  if (window.RealrankusMonthlyDiff && typeof window.RealrankusMonthlyDiff.renderInBaseModal === "function") {
-    window.RealrankusMonthlyDiff.renderInBaseModal({
-      month: selectedMonth,
-      regionKey: selectedSubRegion,
-      complexCode: String(searchCode || ""),
-      currentRecord: aptData.data[index]
-    });
-  }
+  try {
+    if (window.RealrankusFavorites && typeof window.RealrankusFavorites.mountComplexModalActions === "function") {
+      window.RealrankusFavorites.mountComplexModalActions(rrComplexMeta);
+    }
+  } catch (e) { console.warn("[showDetail] mountComplexModalActions failed:", e); }
+  try {
+    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.recordRecentComplex === "function") {
+      window.RealrankusPrefs.recordRecentComplex(rrComplexMeta);
+    }
+  } catch (e) { console.warn("[showDetail] recordRecentComplex failed:", e); }
+  try {
+    if (window.RealrankusMonthlyDiff && typeof window.RealrankusMonthlyDiff.renderInBaseModal === "function") {
+      window.RealrankusMonthlyDiff.renderInBaseModal({
+        month: selectedMonth,
+        regionKey: selectedSubRegion,
+        complexCode: String(searchCode || ""),
+        currentRecord: aptData.data[index]
+      });
+    }
+  } catch (e) { console.warn("[showDetail] renderInBaseModal failed:", e); }
   if (window._rrPendingOpenTalkOnce && typeof comment_slide === "function") {
     window._rrPendingOpenTalkOnce = false;
     setTimeout(function () {
