@@ -213,13 +213,24 @@
       ".rr-pers-save-btn { flex-shrink: 0; width: 100%; min-height: 44px; border: none; border-radius: 12px; background: #e43b46; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; }",
       ".rr-pers-save-btn:hover { opacity: 0.92; }",
       ".rr-act-subtabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }",
+      ".rr-act-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 2px; }",
+      ".rr-act-count { font-size: 12px; font-weight: 600; color: #64748b; }",
+      ".rr-act-clear-btn { border: 1px solid #e2e8f0; background: #ffffff; color: #64748b; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: all 0.14s ease; }",
+      ".rr-act-clear-btn:hover { border-color: #fecdd3; background: #fff1f2; color: #e43b46; }",
       ".rr-act-item { flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 13px; background: #ffffff; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }",
       ".rr-act-item:hover { border-color: #cbd5e1; background: #f8fafc; }",
+      ".rr-act-item.has-del { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }",
+      ".rr-act-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }",
+      ".rr-act-del-btn { flex-shrink: 0; width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent; color: #94a3b8; font-size: 16px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.14s ease; }",
+      ".rr-act-del-btn:hover { background: #fff1f2; color: #e43b46; }",
       ".rr-act-title { font-size: 14px; font-weight: 700; color: #0f172a; }",
       ".rr-act-meta { font-size: 12px; color: #64748b; }",
       ".rr-act-text { font-size: 12.5px; color: #334155; line-height: 1.45; word-break: keep-all; }",
       ".rr-act-kw-wrap { display: flex; flex-wrap: wrap; gap: 7px; }",
-      ".rr-act-kw-chip { border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }",
+      ".rr-act-kw-pill { display: inline-flex; align-items: center; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 999px; overflow: hidden; }",
+      ".rr-act-kw-chip { border: none; background: transparent; color: #0f172a; font-size: 12.5px; font-weight: 600; padding: 6px 6px 6px 12px; cursor: pointer; }",
+      ".rr-act-kw-del { border: none; background: transparent; color: #94a3b8; font-size: 14px; line-height: 1; padding: 6px 10px 6px 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }",
+      ".rr-act-kw-del:hover { color: #e43b46; }",
 
       "@media (max-width: 640px) {",
       "  .rr-viewmode-banner { left: 50%; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); padding: 8px 14px; font-size: 12px; }",
@@ -808,10 +819,43 @@
           body.innerHTML = "<div class='rr-fav-empty'><div class='rr-fav-empty-title'>최근 본 단지가 없어요</div><div class='rr-fav-empty-desc'>단지 상세 정보를 확인하면 여기에 자동으로 기록됩니다.</div></div>";
           return;
         }
-        body.innerHTML = list.map(function (c, i) {
-          var regTxt = [c.sidoLabel, c.gunguLabel].filter(Boolean).join(" ") || c.regionKey || "";
-          return "<div class='rr-act-item' data-act-recent-idx='" + i + "'><div class='rr-act-title'>" + escapeHtml(c.complexName) + "</div><div class='rr-act-meta'>" + escapeHtml(regTxt) + "</div></div>";
-        }).join("");
+        body.innerHTML =
+          "<div class='rr-act-toolbar'>" +
+          "  <span class='rr-act-count'>총 " + list.length + "개</span>" +
+          "  <button type='button' class='rr-act-clear-btn' id='rrClearRecentComplexesBtn'>전체 삭제</button>" +
+          "</div>" +
+          list.map(function (c, i) {
+            var regTxt = [c.sidoLabel, c.gunguLabel].filter(Boolean).join(" ") || c.regionKey || "";
+            return "<div class='rr-act-item has-del' data-act-recent-idx='" + i + "'>" +
+              "<div class='rr-act-item-main'>" +
+              "  <div class='rr-act-title'>" + escapeHtml(c.complexName) + "</div>" +
+              "  <div class='rr-act-meta'>" + escapeHtml(regTxt) + "</div>" +
+              "</div>" +
+              "<button type='button' class='rr-act-del-btn' data-act-recent-del='" + i + "' aria-label='삭제' title='삭제'>&times;</button>" +
+              "</div>";
+          }).join("");
+
+        var clearRecentBtn = body.querySelector("#rrClearRecentComplexesBtn");
+        if (clearRecentBtn) {
+          clearRecentBtn.onclick = function () {
+            if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+              window.RealrankusPrefs.update({ recentComplexes: [] });
+            }
+            renderSub();
+          };
+        }
+        body.querySelectorAll("[data-act-recent-del]").forEach(function (delBtn) {
+          delBtn.onclick = function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var delIdx = Number(delBtn.getAttribute("data-act-recent-del"));
+            var nextList = list.filter(function (_, idx) { return idx !== delIdx; });
+            if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+              window.RealrankusPrefs.update({ recentComplexes: nextList });
+            }
+            renderSub();
+          };
+        });
         body.querySelectorAll("[data-act-recent-idx]").forEach(function (el) {
           el.onclick = function () {
             var c = list[Number(el.getAttribute("data-act-recent-idx"))];
@@ -864,9 +908,62 @@
         body.innerHTML = "<div class='rr-fav-empty'><div class='rr-fav-empty-title'>최근 검색어가 없어요</div><div class='rr-fav-empty-desc'>단지를 검색하면 최근 검색 이력이 저장됩니다.</div></div>";
         return;
       }
-      body.innerHTML = "<div class='rr-act-kw-wrap'>" + searches.slice(0, 20).map(function (kw) {
-        return "<button type='button' class='rr-act-kw-chip' data-act-kw='" + escapeHtml(kw) + "'>" + escapeHtml(kw) + "</button>";
-      }).join("") + "</div>";
+      var visibleSearches = searches.slice(0, 20);
+      body.innerHTML =
+        "<div class='rr-act-toolbar'>" +
+        "  <span class='rr-act-count'>총 " + visibleSearches.length + "개</span>" +
+        "  <button type='button' class='rr-act-clear-btn' id='rrClearRecentSearchesBtn'>전체 삭제</button>" +
+        "</div>" +
+        "<div class='rr-act-kw-wrap'>" + visibleSearches.map(function (kw) {
+          return "<span class='rr-act-kw-pill'>" +
+            "<button type='button' class='rr-act-kw-chip' data-act-kw='" + escapeHtml(kw) + "'>" + escapeHtml(kw) + "</button>" +
+            "<button type='button' class='rr-act-kw-del' data-act-kw-del='" + escapeHtml(kw) + "' aria-label='삭제' title='삭제'>&times;</button>" +
+            "</span>";
+        }).join("") + "</div>";
+
+      var clearSearchBtn = body.querySelector("#rrClearRecentSearchesBtn");
+      if (clearSearchBtn) {
+        clearSearchBtn.onclick = function () {
+          if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+            window.RealrankusPrefs.update({ recentSearches: [] });
+          }
+          try {
+            var curLocal = JSON.parse(localStorage.getItem("recentSearch") || "[]");
+            if (Array.isArray(curLocal)) {
+              var keptNonStrings = curLocal.filter(function (x) { return typeof x !== "string"; });
+              if (keptNonStrings.length > 0) {
+                localStorage.setItem("recentSearch", JSON.stringify(keptNonStrings));
+              } else {
+                localStorage.removeItem("recentSearch");
+              }
+            }
+          } catch (_) {}
+          renderSub();
+        };
+      }
+      body.querySelectorAll("[data-act-kw-del]").forEach(function (delBtn) {
+        delBtn.onclick = function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var targetKw = delBtn.getAttribute("data-act-kw-del");
+          var nextSearches = (Array.isArray(prefs.recentSearches) ? prefs.recentSearches : []).filter(function (x) {
+            return String(x || "").trim() !== String(targetKw || "").trim();
+          });
+          if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+            window.RealrankusPrefs.update({ recentSearches: nextSearches });
+          }
+          try {
+            var curLocal = JSON.parse(localStorage.getItem("recentSearch") || "[]");
+            if (Array.isArray(curLocal)) {
+              var filteredLocal = curLocal.filter(function (x) {
+                return !(typeof x === "string" && x.trim() === String(targetKw || "").trim());
+              });
+              localStorage.setItem("recentSearch", JSON.stringify(filteredLocal));
+            }
+          } catch (_) {}
+          renderSub();
+        };
+      });
       body.querySelectorAll("[data-act-kw]").forEach(function (btn) {
         btn.onclick = function () {
           var kw = btn.getAttribute("data-act-kw");
