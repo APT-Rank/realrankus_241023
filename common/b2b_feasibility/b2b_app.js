@@ -439,6 +439,7 @@
       return e.totalScore;
     };
     rows.sort(function (a, b) { return (getSortVal(a, sortKey) - getSortVal(b, sortKey)) * dirMul; });
+    app._lastKoreaRows = rows.slice();
 
     var headerTitle = isScreener
       ? "<div class='b2b-screener-head'><div><strong><i class='fa-solid fa-filter'></i> 분양 유망 후보지 보기</strong> <span class='b2b-cnt-pill'>" + rows.length + "개 시군구</span></div>" +
@@ -1426,6 +1427,7 @@
       return e.totalScore;
     };
     rows.sort(function (a, b) { return (getVal(a, sortKey) - getVal(b, sortKey)) * dirMul; });
+    app._lastScreenerRows = rows.slice();
 
     var cols = [
       { k: "name", t: "지역명" },
@@ -1493,15 +1495,18 @@
       "<div style='display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;'>" +
         "<div style='font-size:0.8rem;color:#475569;font-weight:600;'>적용 기준: <strong style='color:#0F172A;'>" + esc(modelLabel) + "</strong>" + (app.state.filters.enabled ? " / 필터 적용중" : "") + "</div>" +
         "<div style='display:flex;gap:6px;'>" +
-          "<button type='button' class='b2b-mini-btn' onclick='B2BApp.exportFilteredCSV()'><i class='fa-solid fa-file-csv'></i> CSV 저장</button>" +
+          "<button type='button' class='b2b-mini-btn' onclick=\"B2BApp.exportFilteredCSV('screener')\"><i class='fa-solid fa-file-csv'></i> CSV 저장</button>" +
           "<button type='button' class='b2b-mini-btn primary' onclick='bootstrap.Modal.getInstance(document.getElementById(\"b2bDetailModal\")).hide(); B2BControls.open(\"filter\");'><i class='fa-solid fa-filter'></i> 필터 설정</button>" +
         "</div>" +
       "</div>" +
       "<div class='b2b-mobile-sort-bar' style='display:flex;margin-bottom:8px;'>" + sortPills + "</div>" +
       "<div class='b2b-table-wrap' style='display:block;max-height:64vh;overflow:auto;'><table class='b2b-korea-table'><thead><tr>" + thHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>";
 
+    if (root.B2BModal && typeof root.B2BModal.bindDetailGuards === "function") {
+      root.B2BModal.bindDetailGuards(modalEl);
+    }
     if (!keepOpen && typeof bootstrap !== "undefined") {
-      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      bootstrap.Modal.getOrCreateInstance(modalEl, { focus: false }).show();
     }
   };
   app.openScreenerView = function () {
@@ -1554,10 +1559,34 @@
   app.openCompareModal = function () {
     if (root.B2BModal) root.B2BModal.openCompare(app);
   };
-  app.exportFilteredCSV = function () {
-    var list = app.evaluatedList.filter(function (e) {
-      return !e.isSidoSummary && e.hasBaseData && (!app.state.filters.enabled || root.B2BEngine.passesFilter(e, app.state.filters));
-    });
+  app.exportFilteredCSV = function (source) {
+    var list;
+    if (source === "screener" && Array.isArray(app._lastScreenerRows) && app._lastScreenerRows.length > 0) {
+      list = app._lastScreenerRows.slice();
+    } else if ((app.selectedRegion === "Korea" || app.screenerMode) && Array.isArray(app._lastKoreaRows) && app._lastKoreaRows.length > 0) {
+      list = app._lastKoreaRows.slice();
+    } else {
+      list = app.evaluatedList.filter(function (e) {
+        return !e.isSidoSummary && e.hasBaseData && (!app.state.filters.enabled || root.B2BEngine.passesFilter(e, app.state.filters));
+      });
+      var pyKey = (app.state.filters && app.state.filters.pyPriceType) || "avg";
+      var sortKey = (app.koreaSort && app.koreaSort.key) || "score";
+      var dirMul = (app.koreaSort && app.koreaSort.dir === "asc") ? 1 : -1;
+      var getVal = function (e, k) {
+        if (k === "score") return e.totalScore;
+        if (k === "pop") return e.metrics.pop.rawValue;
+        if (k === "poprate") return e.metrics.pop.rateSelected;
+        if (k === "years") return e.metrics.years.rawValue;
+        if (k === "py") return e.pyPrices[pyKey] || 0;
+        if (k === "sales") return e.metrics.sales_rate.ratePeriod;
+        if (k === "deal") return e.metrics.deal.ratioPct;
+        if (k === "supply") return e.metrics.enter_volume.supplyPct;
+        if (k === "nonsales") return e.metrics.non_sales.current;
+        if (k === "pir") return e.metrics.PIRBP.pirCurrent;
+        return e.totalScore;
+      };
+      list.sort(function (a, b) { return (getVal(a, sortKey) - getVal(b, sortKey)) * dirMul; });
+    }
     root.B2BEngine.exportToCSV(list, "REALRANKUS_" + (app.brand ? app.brand.tenantId : "B2B") + "_분양후보지.csv");
   };
   app.requestAISummary = requestAISummary;

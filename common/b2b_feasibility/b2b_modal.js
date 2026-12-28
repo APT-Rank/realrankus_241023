@@ -451,6 +451,92 @@
     }
   }
 
+  // ====== 모든 모달/드로어 공통 브라우저 Back 히스토리 관리 ======
+  var modalHistoryStack = [];
+  var ignoreNextPopCount = 0;
+  var popstateBound = false;
+
+  function ensurePopstateListener() {
+    if (popstateBound || !window.history || typeof window.history.pushState !== "function") return;
+    popstateBound = true;
+    window.addEventListener("popstate", function () {
+      if (ignoreNextPopCount > 0) {
+        ignoreNextPopCount--;
+        return;
+      }
+      var shareSheet = document.getElementById("rr-universal-share-sheet");
+      if (shareSheet && shareSheet.parentNode) {
+        shareSheet.parentNode.removeChild(shareSheet);
+        return;
+      }
+      if (modalHistoryStack.length > 0) {
+        var top = modalHistoryStack.pop();
+        if (top && typeof top.onClose === "function") {
+          try { top.onClose(); } catch (e) {}
+        }
+      }
+    });
+  }
+
+  var B2BModalHistory = {
+    push: function (id, onClose) {
+      ensurePopstateListener();
+      if (!window.history || typeof window.history.pushState !== "function") return;
+      for (var i = 0; i < modalHistoryStack.length; i++) {
+        if (modalHistoryStack[i].id === id) {
+          modalHistoryStack[i].onClose = onClose;
+          return;
+        }
+      }
+      modalHistoryStack.push({ id: id, onClose: onClose });
+      try {
+        window.history.pushState({ b2bOverlay: id, ts: Date.now() }, "", window.location.href);
+      } catch (e) {}
+    },
+    popByUI: function (id) {
+      var idx = -1;
+      for (var i = modalHistoryStack.length - 1; i >= 0; i--) {
+        if (modalHistoryStack[i].id === id) { idx = i; break; }
+      }
+      if (idx === -1) return;
+      modalHistoryStack.splice(idx, 1);
+      try {
+        if (window.history && window.history.state && window.history.state.b2bOverlay === id) {
+          ignoreNextPopCount++;
+          window.history.back();
+        }
+      } catch (e) {}
+    }
+  };
+  root.B2BModalHistory = B2BModalHistory;
+
+  var detailClosingFromPop = false;
+  function bindDetailModalGuards(el) {
+    if (!el || el.__b2bScrollGuardBound) return;
+    el.__b2bScrollGuardBound = true;
+    el.addEventListener("shown.bs.modal", function () {
+      requestAnimationFrame(restoreBgScroll);
+      B2BModalHistory.push("detailModal", function () {
+        detailClosingFromPop = true;
+        if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+          var inst = bootstrap.Modal.getInstance(el);
+          if (inst) inst.hide();
+        } else {
+          el.classList.remove("show");
+          el.style.display = "none";
+        }
+      });
+    });
+    el.addEventListener("hidden.bs.modal", function () {
+      requestAnimationFrame(restoreBgScroll);
+      if (detailClosingFromPop) {
+        detailClosingFromPop = false;
+      } else {
+        B2BModalHistory.popByUI("detailModal");
+      }
+    });
+  }
+
   function showModal() {
     var el = document.getElementById("b2bDetailModal");
     if (!el) return;
@@ -458,15 +544,7 @@
     var sc = document.getElementById("b2bDetailScrollArea");
     savedDetailScrollTop = sc ? sc.scrollTop : 0;
 
-    if (!el.__b2bScrollGuardBound) {
-      el.__b2bScrollGuardBound = true;
-      el.addEventListener("shown.bs.modal", function () {
-        requestAnimationFrame(restoreBgScroll);
-      });
-      el.addEventListener("hidden.bs.modal", function () {
-        requestAnimationFrame(restoreBgScroll);
-      });
-    }
+    bindDetailModalGuards(el);
 
     if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
       bootstrap.Modal.getOrCreateInstance(el, { focus: false }).show();
@@ -489,6 +567,7 @@
   root.B2BModal = {
     openGuide: openGuideModal,
     openCompare: openCompareModal,
-    close: closeModal
+    close: closeModal,
+    bindDetailGuards: bindDetailModalGuards
   };
 })(window);

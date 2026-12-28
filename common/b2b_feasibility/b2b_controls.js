@@ -87,6 +87,7 @@
   }
 
   function openPanel(tabName, focusKey) {
+    var wasOpen = isOpen;
     if (tabName) activeTab = tabName;
     isOpen = true;
     var panel = document.getElementById("b2bControlPanel");
@@ -94,6 +95,11 @@
     if (panel) panel.classList.add("open");
     if (backdrop) backdrop.classList.add("open");
     document.body.classList.add("b2b-panel-open");
+    if (!wasOpen && root.B2BModalHistory) {
+      root.B2BModalHistory.push("controlPanel", function () {
+        closePanel(true);
+      });
+    }
     renderPanel();
     if (focusKey) {
       setTimeout(function () {
@@ -107,13 +113,17 @@
     }
   }
 
-  function closePanel() {
+  function closePanel(fromPop) {
+    var wasOpen = isOpen;
     isOpen = false;
     var panel = document.getElementById("b2bControlPanel");
     var backdrop = document.getElementById("b2bControlBackdrop");
     if (panel) panel.classList.remove("open");
     if (backdrop) backdrop.classList.remove("open");
     document.body.classList.remove("b2b-panel-open");
+    if (wasOpen && !fromPop && root.B2BModalHistory) {
+      root.B2BModalHistory.popByUI("controlPanel");
+    }
   }
 
   function togglePanel(tabName) {

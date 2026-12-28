@@ -723,7 +723,7 @@
 
   function exportToCSV(evaluatedList, filename) {
     var headers = [
-      "지역명", "시도", "종합총점", "등급", "규제감점(%)",
+      "지역명", "시도", "종합총점", "등급", "규제현황",
       "인구수", "인구3년증감(%)", "인구점수",
       "평균연차", "노후도점수", "평균평단가(만원)", "30평형평단가(만원)",
       "매매흐름", "매매점수", "전세흐름", "전세점수",
@@ -743,7 +743,7 @@
         ev.sido,
         ev.totalScore.toFixed(2),
         ev.grade,
-        ev.regPenaltyPct.toFixed(0),
+        (ev.activeRegs && ev.activeRegs.length > 0) ? ev.activeRegs.join("/") : "비규제",
         Math.round(m.pop.rawValue),
         m.pop.rate3y.toFixed(2),
         m.pop.score.toFixed(1),
