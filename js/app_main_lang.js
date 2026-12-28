@@ -536,7 +536,7 @@ $(document).ready(function () {
     initSorting();
   }
 
-  // 2026-12-28: 즐겨찾기, 내 활동, 실거래/랭커스톡 알림 딥링크(?reg=...&sub=...&code=검색코드) 진입 시 해당 단지 자동 오픈 + 주소창 파라미터 정리
+  // 2026-12-28: 즐겨찾기, 내 활동, 실거래/랭커스톡 알림 딥링크(?reg=...&sub=...&code=검색코드&focus=price) 진입 시 해당 단지 자동 오픈 + 주소창 파라미터 정리
   if (urlParams.has("code") && !urlParams.has("cpx")) {
     var directCode = String(urlParams.get("code") || "").trim();
     if (directCode && selectedSubRegion) {
@@ -544,7 +544,14 @@ $(document).ready(function () {
       searched_region = selectedSubRegion;
     }
   }
-  if (window.location.search && (urlParams.has("code") || urlParams.has("reg") || urlParams.has("sub") || urlParams.has("openTalk") || urlParams.has("from"))) {
+  try {
+    var focusParam = String(urlParams.get("focus") || "").trim().toLowerCase();
+    var decodedHash = decodeURIComponent(window.location.hash || "").trim();
+    if (focusParam === "price" || decodedHash === "#실거래") {
+      window._rrPendingBaseModalFocus = "price";
+    }
+  } catch (_) {}
+  if (window.location.search && (urlParams.has("code") || urlParams.has("reg") || urlParams.has("sub") || urlParams.has("openTalk") || urlParams.has("from") || urlParams.has("focus"))) {
     setTimeout(function () {
       try {
         if (window.history && typeof window.history.replaceState === "function") {
@@ -1283,6 +1290,26 @@ $(document).ready(function () {
     if (this.id == "loginModal") {
       $("#loginModal").css({ "z-index": "1070" });
       $(".modal-backdrop").css({ width: "100%", "z-index": "1060" });
+    }
+    // 2026-12-29: 관심단지 실거래 알림 딥링크(?focus=price 또는 #실거래) 진입 시 실거래 섹션으로 자동 스크롤
+    if (this.id == "baseModal" && window._rrPendingBaseModalFocus === "price") {
+      window._rrPendingBaseModalFocus = null;
+      var modalEl = this;
+      setTimeout(function () {
+        try {
+          var targetHeader = modalEl.querySelector(".realPriceHeaderRow");
+          if (!targetHeader) return;
+          var scrollHost = modalEl.querySelector(".modal-body");
+          if (scrollHost && scrollHost.scrollHeight > scrollHost.clientHeight + 20) {
+            var hostRect = scrollHost.getBoundingClientRect();
+            var tgtRect = targetHeader.getBoundingClientRect();
+            var nextTop = Math.max(0, scrollHost.scrollTop + (tgtRect.top - hostRect.top) - 12);
+            scrollHost.scrollTo({ top: nextTop, behavior: "smooth" });
+          } else {
+            targetHeader.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } catch (_) {}
+      }, 240);
     }
   });
 

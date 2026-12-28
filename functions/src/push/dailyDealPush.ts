@@ -194,8 +194,9 @@ function buildDealPushMessage(deals: DailyDealInput[]): { title: string; body: s
   const kindTag = primary.kind === '분양권' ? ' (분양권)' : '';
   const recordTag = primary.isNewHigh ? '[신고가] ' : primary.isNewLow ? '[신저가] ' : '';
 
+  const sido = primary.regionKey ? String(primary.regionKey).split('_')[1] || '' : '';
   const baseUrl = primary.regionKey
-    ? `https://www.realrankus.com/?reg=${encodeURIComponent(primary.regionKey)}&code=${encodeURIComponent(primary.complexCode)}`
+    ? `https://www.realrankus.com/?reg=${encodeURIComponent(sido)}&sub=${encodeURIComponent(primary.regionKey)}&code=${encodeURIComponent(primary.complexCode)}&focus=price`
     : 'https://www.realrankus.com';
 
   if (sorted.length === 1) {
