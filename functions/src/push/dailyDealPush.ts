@@ -23,6 +23,12 @@ const CONFIG_COLLECTION = 'app_config';
 const CONFIG_DOC_ID = 'daily_deal_push';
 
 export interface DailyDealPushConfig {
+  // 1) 전체 대상 일간 실거래가 업데이트 자동 푸시 (price_update 토픽)
+  priceBroadcastEnabled: boolean;
+  priceBroadcastTimeKst: string; // "HH:MM" (KST)
+  lastPriceIngestDateKst: string; // "YYYY-MM-DD" (실거래가 수집 성공 시 자동 기록)
+  lastPriceBroadcastDateKst: string; // "YYYY-MM-DD"
+  // 2) 관심단지 신규 실거래 자동 푸시 (favorite_alert)
   autoPushEnabled: boolean;
   scheduleEnabled: boolean;
   scheduleTimeKst: string; // "HH:MM" (KST)
@@ -31,10 +37,14 @@ export interface DailyDealPushConfig {
 }
 
 const DEFAULT_DAILY_PUSH_CONFIG: DailyDealPushConfig = {
+  priceBroadcastEnabled: false,
+  priceBroadcastTimeKst: '08:30',
+  lastPriceIngestDateKst: '',
+  lastPriceBroadcastDateKst: '',
   autoPushEnabled: false,
-  scheduleEnabled: false, // 기본 OFF (어드민 푸시 알림 센터에서 활성화 및 시간 설정)
-  scheduleTimeKst: '08:30',
-  deliveryMode: 'night_queue_only',
+  scheduleEnabled: false,
+  scheduleTimeKst: '08:35',
+  deliveryMode: 'always_schedule',
   lastFlushedDateKst: '',
 };
 
@@ -54,6 +64,7 @@ export interface DailyDealInput {
   kind?: string;
   isNewHigh?: boolean;
   isNewLow?: boolean;
+  diffMan?: number;
 }
 
 interface IngestDailyDealsPayload {
@@ -123,12 +134,20 @@ async function loadDailyDealPushConfig(db: admin.firestore.Firestore): Promise<D
     const snap = await db.collection(CONFIG_COLLECTION).doc(CONFIG_DOC_ID).get();
     if (!snap.exists) return { ...DEFAULT_DAILY_PUSH_CONFIG };
     const d = snap.data() || {};
+    const priceBroadcastTimeKst =
+      typeof d.priceBroadcastTimeKst === 'string' && parseScheduleMinutes(d.priceBroadcastTimeKst) !== null
+        ? d.priceBroadcastTimeKst.trim()
+        : DEFAULT_DAILY_PUSH_CONFIG.priceBroadcastTimeKst;
     const scheduleTimeKst =
       typeof d.scheduleTimeKst === 'string' && parseScheduleMinutes(d.scheduleTimeKst) !== null
         ? d.scheduleTimeKst.trim()
         : DEFAULT_DAILY_PUSH_CONFIG.scheduleTimeKst;
-    const deliveryMode = d.deliveryMode === 'always_schedule' ? 'always_schedule' : 'night_queue_only';
+    const deliveryMode = d.deliveryMode === 'night_queue_only' ? 'night_queue_only' : 'always_schedule';
     return {
+      priceBroadcastEnabled: Boolean(d.priceBroadcastEnabled),
+      priceBroadcastTimeKst,
+      lastPriceIngestDateKst: String(d.lastPriceIngestDateKst || '').trim(),
+      lastPriceBroadcastDateKst: String(d.lastPriceBroadcastDateKst || '').trim(),
       autoPushEnabled: Boolean(d.autoPushEnabled),
       scheduleEnabled: Boolean(d.scheduleEnabled),
       scheduleTimeKst,
@@ -141,14 +160,24 @@ async function loadDailyDealPushConfig(db: admin.firestore.Firestore): Promise<D
   }
 }
 
-function formatPriceEok(priceMan: number): string {
-  const eok = Math.round(Number(priceMan || 0) / 100) / 100;
-  return `${eok.toFixed(2)}억`;
+function formatPriceKorean(priceMan: number): string {
+  const totalMan = Math.max(0, Math.round(Number(priceMan || 0)));
+  const eok = Math.floor(totalMan / 10000);
+  const man = totalMan % 10000;
+  if (eok > 0 && man > 0) {
+    return `${eok}억 ${man.toLocaleString('ko-KR')}만`;
+  }
+  if (eok > 0) {
+    return `${eok}억`;
+  }
+  return `${man.toLocaleString('ko-KR')}만`;
 }
 
-function formatShortDate(dateStr: string): string {
-  const s = String(dateStr || '').trim();
-  return s.length >= 10 ? s.slice(2).replace(/-/g, '.') : s;
+function formatDiffMan(diffMan?: number): string {
+  const raw = Number(diffMan);
+  if (!Number.isFinite(raw) || raw === 0) return '';
+  const arrow = raw > 0 ? '▲' : '▼';
+  return ` (${arrow} ${formatPriceKorean(Math.abs(raw))})`;
 }
 
 function buildDealPushMessage(deals: DailyDealInput[]): { title: string; body: string; url: string } {
@@ -156,12 +185,14 @@ function buildDealPushMessage(deals: DailyDealInput[]): { title: string; body: s
     (a, b) => (b.date || '').localeCompare(a.date || '') || (b.priceMan || 0) - (a.priceMan || 0)
   );
   const primary = sorted[0];
-  const pyText = primary.py ? `${primary.py}평` : String(primary.areaLabel || '').split('(')[0];
-  const excluText = primary.excluM2 ? `(${Number(primary.excluM2).toFixed(1)}㎡)` : '';
-  const floorText = primary.floor ? ` ${primary.floor}층` : '';
-  const priceText = formatPriceEok(primary.priceMan);
-  const dateText = formatShortDate(primary.date);
-  const kindTag = primary.kind === '분양권' ? ' [분양권]' : '';
+  const rawPy = primary.py ? `${primary.py}평` : String(primary.areaLabel || '').split('(')[0].trim();
+  const pyText = rawPy || '대표평형';
+  const excluPart = primary.excluM2 ? `(${Number(primary.excluM2).toFixed(2)}㎡)` : '';
+  const floorPart = primary.floor ? ` / ${primary.floor}층` : '';
+  const priceLine = `${formatPriceKorean(primary.priceMan)}${formatDiffMan(primary.diffMan)}`;
+  const specLine = `${pyText}${excluPart}${floorPart}`;
+  const kindTag = primary.kind === '분양권' ? ' (분양권)' : '';
+  const recordTag = primary.isNewHigh ? '[신고가] ' : primary.isNewLow ? '[신저가] ' : '';
 
   const baseUrl = primary.regionKey
     ? `https://www.realrankus.com/?reg=${encodeURIComponent(primary.regionKey)}&code=${encodeURIComponent(primary.complexCode)}`
@@ -169,17 +200,20 @@ function buildDealPushMessage(deals: DailyDealInput[]): { title: string; body: s
 
   if (sorted.length === 1) {
     return {
-      title: `[관심단지 실거래] ${primary.complexName}${kindTag}`,
-      body: `${pyText}${excluText} ${priceText}${floorText} (${dateText})`,
+      title: `${recordTag}${primary.complexName}${kindTag} 실거래 등록`,
+      body: `${priceLine}\n${specLine}`,
       url: baseUrl,
     };
   }
 
   const uniqueComplexes = Array.from(new Set(sorted.map((d) => d.complexName).filter(Boolean)));
-  const titleSuffix = uniqueComplexes.length > 1 ? ` 외 ${uniqueComplexes.length - 1}곳` : ` (${sorted.length}건)`;
+  const title =
+    uniqueComplexes.length > 1
+      ? `${recordTag}${primary.complexName} 외 ${uniqueComplexes.length - 1}곳 실거래 등록`
+      : `${recordTag}${primary.complexName} 실거래 ${sorted.length}건 등록`;
   return {
-    title: `[관심단지 실거래] ${primary.complexName}${titleSuffix}`,
-    body: `${primary.complexName} ${pyText} ${priceText}${floorText} 등 신규 실거래 ${sorted.length}건이 등록되었습니다.`,
+    title,
+    body: `${priceLine}\n${specLine} 외 ${sorted.length - 1}건`,
     url: baseUrl,
   };
 }
@@ -426,6 +460,20 @@ export const ingestDailyDeals = onRequest(
       }
     }
 
+    // 오늘자 실거래가 수집 성공 기록 (전체 실거래가 업데이트 자동 푸시의 안전 가드: 관심단지 푸시 OFF여도 기록)
+    const todayKst = getKstNowParts().dateStr;
+    await db
+      .collection(CONFIG_COLLECTION)
+      .doc(CONFIG_DOC_ID)
+      .set(
+        {
+          lastPriceIngestDateKst: todayKst,
+          lastPriceIngestAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastPriceIngestNewCount: newDeals.length,
+        },
+        { merge: true }
+      );
+
     if (newDeals.length === 0) {
       res.status(200).json({
         ok: true,
@@ -588,7 +636,7 @@ export const ingestDailyDeals = onRequest(
         type: 'daily_favorite_auto',
         target: `favorite_alert (${targetUids.length}명)`,
         title: `[자동] 일간 관심단지 실거래 알림 (${runDate || 'today'})`,
-        body: `신규 ${newDeals.length}건 / 발송 ${totalSent} / 예약·야간대기 ${totalQueued}`,
+        body: `신규 ${newDeals.length}건 / 발송 ${totalSent} / 예약대기 ${totalQueued}`,
         url: 'https://www.realrankus.com',
         sentCount: totalSent,
         failureCount: totalFailed,
@@ -613,11 +661,12 @@ export const ingestDailyDeals = onRequest(
 );
 
 /**
- * 어드민 `app_config/daily_deal_push` 설정에 따라 동작하는 동적 예약 발송 스케줄러.
+ * 어드민 `app_config/daily_deal_push` 설정에 따라 5분마다 실행되는 자동 발송 스케줄러.
  *
- * - 기본값(`scheduleEnabled: false`): 아무것도 발송하지 않고 즉시 종료됩니다.
- * - 어드민에서 `scheduleEnabled: true` + `scheduleTimeKst` (예: "08:30", "09:00")를 저장하면,
- *   해당 KST 시각에 도달했을 때 하루 1회(`lastFlushedDateKst` 가드) 대기 큐를 일괄 발송합니다.
+ * 1) 전체 일간 실거래가 업데이트 자동 푸시 (`price_update` 토픽):
+ *    - `priceBroadcastEnabled === true`이고 설정 시각 도달 시, 오늘자 실거래 수집 성공(`lastPriceIngestDateKst === 오늘`)이 확인된 경우에만 1회 발송.
+ * 2) 관심단지 신규 실거래 자동 푸시 (`favorite_alert`):
+ *    - `autoPushEnabled && scheduleEnabled`이고 설정 시각 도달 시, 대기 중인 관심단지 신규 실거래 큐를 1회 일괄 발송.
  */
 export const flushPendingFavoritePushes = onSchedule(
   {
@@ -630,37 +679,88 @@ export const flushPendingFavoritePushes = onSchedule(
   async () => {
     const db = admin.firestore();
     const cfg = await loadDailyDealPushConfig(db);
-
-    // 어드민에서 예약 자동 발송을 켜지 않았으면 즉시 종료 (기본 OFF)
-    if (!cfg.scheduleEnabled) return;
-
-    const targetMinutes = parseScheduleMinutes(cfg.scheduleTimeKst);
-    if (targetMinutes === null) return;
-
     const nowKst = getKstNowParts();
-    // 이미 오늘 발송 완료된 경우 중복 실행 방지
-    if (cfg.lastFlushedDateKst === nowKst.dateStr) return;
 
-    // 설정 시각 도달 여부 체크 (설정 시각 ~ +20분 윈도우 내 최초 1회 실행)
-    const diff = nowKst.totalMinutes - targetMinutes;
-    if (diff < 0 || diff > 20) return;
+    // 1) 전체 대상 일간 실거래가 업데이트 자동 푸시 (오늘자 수집 성공 시에만 발송)
+    if (cfg.priceBroadcastEnabled && cfg.lastPriceBroadcastDateKst !== nowKst.dateStr) {
+      const priceMinutes = parseScheduleMinutes(cfg.priceBroadcastTimeKst);
+      if (priceMinutes !== null) {
+        const priceDiff = nowKst.totalMinutes - priceMinutes;
+        if (priceDiff >= 0 && priceDiff <= 20 && cfg.lastPriceIngestDateKst === nowKst.dateStr) {
+          const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000);
+          const monthNum = kstDate.getUTCMonth() + 1;
+          const dayNum = kstDate.getUTCDate();
+          const title = `${monthNum}월 ${dayNum}일 아파트 실거래가 데이터가 업데이트되었습니다!`;
+          const body = '관심 단지의 최신 거래가와 가격 변동 추이를 리얼랭커스에서 확인해 보세요.';
+          const clickUrl = 'https://www.realrankus.com/price/?from=push';
+          const platformConfigs = buildHighPriorityPlatformConfigs();
 
-    const result = await executePendingFavoriteFlush(
-      db,
-      `system:schedule(${cfg.scheduleTimeKst})`
-    );
+          const messageId = await admin.messaging().send({
+            topic: 'price_update',
+            notification: { title, body },
+            data: {
+              title,
+              body,
+              url: clickUrl,
+              URL: clickUrl,
+              topic: 'price_update',
+              priorityMode: 'high',
+            },
+            android: platformConfigs.android,
+            apns: platformConfigs.apns,
+          });
 
-    await db
-      .collection(CONFIG_COLLECTION)
-      .doc(CONFIG_DOC_ID)
-      .set(
-        {
-          lastFlushedDateKst: nowKst.dateStr,
-          lastFlushedAt: admin.firestore.FieldValue.serverTimestamp(),
-          lastFlushResult: result,
-        },
-        { merge: true }
-      );
+          await db.collection('push_logs').add({
+            type: 'daily_price_auto',
+            target: 'price_update',
+            priorityMode: 'high',
+            title,
+            body,
+            url: clickUrl,
+            messageId,
+            sentBy: `system:schedule(${cfg.priceBroadcastTimeKst})`,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+
+          await db
+            .collection(CONFIG_COLLECTION)
+            .doc(CONFIG_DOC_ID)
+            .set(
+              {
+                lastPriceBroadcastDateKst: nowKst.dateStr,
+                lastPriceBroadcastAt: admin.firestore.FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+        }
+      }
+    }
+
+    // 2) 관심단지 신규 실거래 자동 푸시 (지정 시각 일괄 발송)
+    if (cfg.autoPushEnabled && cfg.scheduleEnabled && cfg.lastFlushedDateKst !== nowKst.dateStr) {
+      const targetMinutes = parseScheduleMinutes(cfg.scheduleTimeKst);
+      if (targetMinutes !== null) {
+        const diff = nowKst.totalMinutes - targetMinutes;
+        if (diff >= 0 && diff <= 20) {
+          const result = await executePendingFavoriteFlush(
+            db,
+            `system:schedule(${cfg.scheduleTimeKst})`
+          );
+
+          await db
+            .collection(CONFIG_COLLECTION)
+            .doc(CONFIG_DOC_ID)
+            .set(
+              {
+                lastFlushedDateKst: nowKst.dateStr,
+                lastFlushedAt: admin.firestore.FieldValue.serverTimestamp(),
+                lastFlushResult: result,
+              },
+              { merge: true }
+            );
+        }
+      }
+    }
   }
 );
 
