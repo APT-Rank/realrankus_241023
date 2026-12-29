@@ -152,10 +152,10 @@ export const sendTopicPush = onCall(
     const topic = String(data.topic || '').trim();
     const priorityMode: PushPriorityMode = data.priorityMode === 'quiet' ? 'quiet' : 'high';
 
-    // 2026-12-28: price_update / monthly_update 토픽 클릭 시 진입 출처 식별 파라미터 자동 부여
+    // 2026-12-29: /price 경로로 이동하는 모든 푸시(all_users, android_users, price_update 등)에 from=push 자동 부여
     try {
       const parsedClick = new URL(clickUrl);
-      if (topic === 'price_update' && parsedClick.pathname.toLowerCase().startsWith('/price') && !parsedClick.searchParams.has('from')) {
+      if (parsedClick.pathname.toLowerCase().startsWith('/price') && !parsedClick.searchParams.has('from')) {
         parsedClick.searchParams.set('from', 'push');
         clickUrl = parsedClick.toString();
       } else if (topic === 'monthly_update' && (parsedClick.pathname === '/' || parsedClick.pathname === '/index.html') && !parsedClick.searchParams.has('from')) {
