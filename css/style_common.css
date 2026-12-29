@@ -666,8 +666,8 @@ strong, b {
 #appDownloadModal .modal-dialog {
   display: flex;
   align-items: flex-end;
-  width: calc(100% - 28px);
-  max-width: 340px;
+  width: calc(100% - 20px);
+  max-width: 440px;
   min-height: calc(100% - 24px);
   margin: 12px auto calc(12px + env(safe-area-inset-bottom, 0px));
 }
@@ -724,7 +724,7 @@ strong, b {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: 268px;
+  max-width: 340px;
   min-height: 42px;
   padding: 10px 18px;
   margin: 0 0 10px;
