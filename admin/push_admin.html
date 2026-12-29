@@ -946,7 +946,8 @@
               <select id="pushTargetAudience">
                 <option value="self_test">나에게</option>
                 <option value="specific_users">특정 사용자</option>
-                <option value="all_users">전체</option>
+                <option value="all_users">전체 (모든 설치 기기)</option>
+                <option value="category_subscribers">카테고리 구독자 전체</option>
                 <option value="android_users">Android 사용자</option>
                 <option value="ios_users">iOS 사용자</option>
               </select>
@@ -2148,9 +2149,10 @@
           targetSummary = '특정 사용자 ' + uids.length + '명 (' + firstName + (uids.length > 1 ? ' 외 ' + (uids.length - 1) + '명' : '') + ')' +
             (payload.ignoreNightQuiet ? ' [야간 방해금지 무시]' : '');
         } else {
-          payload.sendTopic = audience === 'all_users' ? category : audience;
+          payload.sendTopic = audience === 'category_subscribers' ? category : audience;
           var audienceLabelMap = {
-            all_users: '전체 (' + categoryLabel + ' 구독자)',
+            all_users: '전체 (모든 설치 기기 / all_users)',
+            category_subscribers: '카테고리 구독자 전체 (' + categoryLabel + ')',
             android_users: 'Android 사용자 전체',
             ios_users: 'iOS 사용자 전체'
           };
