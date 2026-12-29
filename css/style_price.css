@@ -16,7 +16,10 @@
   #titleBar {
     position: fixed;
     display: grid;
-    grid-template-columns: 50px 50px 1fr 50px 50px;
+    grid-template-columns: 42px 42px 1fr 42px 42px 42px;
+    align-items: center;
+    padding: 0 4px;
+    box-sizing: border-box;
     top: 0;
     left: 0;
     right: 0;
@@ -26,6 +29,46 @@
     line-height: 50px;
     background-color: #E43B46;
     z-index: 100;
+  }
+
+  #titleBar #rrPriceTopSettings {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: auto;
+    color: #ffffff;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: opacity 0.14s ease, transform 0.12s ease;
+  }
+
+  #titleBar #rrPriceTopSettings:hover {
+    opacity: 0.85;
+  }
+
+  #titleBar #rrPriceTopSettings:active {
+    transform: scale(0.9);
+  }
+
+  @media (max-width: 640px) {
+    #titleBar {
+      grid-template-columns: 36px 36px 1fr 36px 36px 36px;
+      padding: 0 4px;
+    }
+
+    #titleBar #title img {
+      height: 26px !important;
+      width: auto !important;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    #titleBar #rrPriceTopSettings svg {
+      width: 20px;
+      height: 20px;
+    }
   }
 
   .price_content {

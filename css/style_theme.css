@@ -1474,12 +1474,36 @@
     color: #0f172a;
   }
 
-  /* 2026-12-29: Theme 타이틀 좌우 유틸리티 아이콘 리얼랭커스 스타일 통일 */
+  /* 2026-12-29: Theme 타이틀 6칸(좌 2 + 로고 + 우 3) 리얼랭커스 스타일 통일 및 모바일 로고 축소 */
   #titleBar_theme {
-    grid-template-columns: 44px 44px 1fr 44px 44px !important;
+    grid-template-columns: 42px 42px 1fr 42px 42px 42px !important;
     align-items: center !important;
-    padding: 0 6px !important;
+    padding: 0 4px !important;
     box-sizing: border-box !important;
+  }
+
+  @media (max-width: 640px) {
+    #titleBar_theme {
+      grid-template-columns: 36px 36px 1fr 36px 36px 36px !important;
+      padding: 0 4px !important;
+    }
+
+    #titleBar_theme #title img {
+      height: 26px !important;
+      width: auto !important;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    #titleBar_theme .rr-topbar-btn {
+      width: 34px !important;
+      height: 34px !important;
+    }
+
+    #titleBar_theme .rr-topbar-btn svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
   }
 
   #titleBar_theme > #themeShare,

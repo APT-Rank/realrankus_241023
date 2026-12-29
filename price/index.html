@@ -132,7 +132,7 @@
   <script src="../js/request_report.js?v=20261221_03" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261229_04" rel="stylesheet" />
-  <link href="../css/style_price.css?v=20261229_02" rel="stylesheet" />
+  <link href="../css/style_price.css?v=20261229_03" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
   <link href="../css/price_prediction_modal.css?v=20261226_02" rel="stylesheet" />
 
@@ -646,6 +646,9 @@
         <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
         <!--단지 가중치 설정 버튼 표시-->
         <div id='fav' onClick='showFavorite()'><i class="fa-solid fa-star"></i></div>
+        <div id="rrPriceTopSettings" class="rr-topbar-btn" title="리얼랭커스 설정" aria-label="리얼랭커스 설정" onClick="window.RealrankusPersonalization && window.RealrankusPersonalization.openUnifiedSettingsModal('general')">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </div>
         <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right"
           aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
 
@@ -687,10 +690,6 @@
       <!-- <div id="weight" data-bs-toggle='modal' data-bs-target='#baseModal' onClick='showSorting()'></div> -->
       <!-- 2026-10-22: 초기 안내 문구 설정으로 로딩 전 레이아웃 높이 유지 (CLS 방지) -->
       <div id="weight">데이터를 불러오는 중입니다...</div>
-      <button type="button" id="rrPriceSettingsBtn" data-html2canvas-ignore="true" onclick="window.RealrankusPersonalization && window.RealrankusPersonalization.openUnifiedSettingsModal('general')" title="리얼랭커스 설정" aria-label="리얼랭커스 설정" style="position:fixed;top:96px;right:max(8px,calc(50vw - 292px));z-index:95;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border:1px solid rgba(255,255,255,0.42);border-radius:999px;background:rgba(255,255,255,0.16);color:#ffffff;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        <span>설정</span>
-      </button>
 
       <!--단지 검색창-->
       <div id="searchCard">
