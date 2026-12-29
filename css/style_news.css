@@ -1079,13 +1079,29 @@
   }
 
   /* 2026-12-29: News 타이틀 좌우 유틸리티 아이콘 리얼랭커스 스타일 통일 */
+  #titleBar_theme {
+    align-items: center !important;
+  }
+
+  #titleBar_theme > #themeShare,
+  #titleBar_theme > #rearrange,
+  #titleBar_theme > #guide_and_search {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 100% !important;
+    line-height: 1 !important;
+  }
+
   #titleBar_theme .rr-topbar-btn {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    align-self: center !important;
+    justify-self: center !important;
     width: 40px !important;
     height: 40px !important;
-    margin: 0 auto !important;
+    margin: auto !important;
     padding: 0 !important;
     border-radius: 50%;
     background: transparent !important;
