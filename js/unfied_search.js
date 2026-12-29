@@ -3,6 +3,9 @@
  * - 2026-12-07: isolate admin dashboard in /admin and add all-services analytics tracker
  * - 2026-12-28: 지역내검색 라디오 제거 및 항상 전국 통합 검색(unifiedAptSearch)으로 단순화
  */
+var _rrUnifiedSearchTimer = null;
+var _rrLastUnifiedQuery = null;
+
 function goSearchBySearchType(){
   if(selectedRegion == "Korea"){
     $("#searchingBox").css({'top':'96px'})
@@ -12,7 +15,31 @@ function goSearchBySearchType(){
   }
 
   searchType = "global";
-  unifiedAptSearch();
+  var rawVal = ($('#inputUnifiedSearch').val() || "").trim();
+  if (rawVal.length < 2) {
+    if (_rrUnifiedSearchTimer) { clearTimeout(_rrUnifiedSearchTimer); _rrUnifiedSearchTimer = null; }
+    _rrLastUnifiedQuery = null;
+    unifiedAptSearch();
+    return;
+  }
+
+  if (rawVal === _rrLastUnifiedQuery) return;
+  if (_rrUnifiedSearchTimer) clearTimeout(_rrUnifiedSearchTimer);
+
+  // 입력 중 즉시 검색 중 스피너 표시 후 디바운스 실행 (한글 조합/연속 입력 중 멈춤 방지)
+  var loadingMsg = (typeof tSafe === "function")
+    ? tSafe("ui.report.searching_loading", "검색 중...")
+    : "검색 중...";
+  $('#searchingBox').html(
+    "<div style='display:flex;align-items:center;justify-content:center;gap:8px;padding:28px 12px;color:#475569;font-size:0.9em;font-weight:600;'>" +
+    "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true' style='color:#E43B46;'></span>" +
+    "<span>" + loadingMsg + "</span></div>"
+  ).show();
+
+  _rrUnifiedSearchTimer = setTimeout(function () {
+    _rrUnifiedSearchTimer = null;
+    unifiedAptSearch();
+  }, 160);
 }
 
 function showUnifiedSearchBar(){  
@@ -81,6 +108,8 @@ function removeRecent(index){
 }
 
 function closeUnifiedSearch(){
+  if (_rrUnifiedSearchTimer) { clearTimeout(_rrUnifiedSearchTimer); _rrUnifiedSearchTimer = null; }
+  _rrLastUnifiedQuery = null;
   $("#unifiedSearchCard").stop(true, false).animate({
     opacity: 0.0,
     top: '-150px'

@@ -8141,98 +8141,220 @@ removeRecent = function (index) {
 };
 
 var unifiedInput = "";
-unifiedAptSearch = function () {
-  $('#searchingBox').html("");
-  var unifiedInput_base = $('#inputUnifiedSearch').val()
-  unifiedInput = unifiedInput_base.trim()
+var _rrSearchIndexSrc = null;
+var _rrSearchIndexArr = [];
+var _rrUnifiedLastMatches = [];
+var _rrUnifiedLastTerms = [];
+var _rrUnifiedRenderedCount = 0;
+var RR_UNIFIED_SEARCH_PAGE_SIZE = 80;
 
-  var unifiedInput_arr = []
-  var unifiedInput_arr_base = unifiedInput.split(" ")
+function rrEscapeRegex(str) {
+  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-  if (unifiedInput_arr_base.length == 1) {
-    unifiedInput_arr[0] = unifiedInput_arr_base[0]
+function rrEscapeHtmlSearch(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function rrEscapeJsArg(str) {
+  return String(str == null ? "" : str)
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, "&quot;");
+}
+
+function rrHighlightSearchText(text, terms, clsName) {
+  var safeText = rrEscapeHtmlSearch(text);
+  if (!terms || terms.length === 0) return safeText;
+  var parts = [];
+  for (var i = 0; i < terms.length; i++) {
+    if (terms[i]) parts.push(rrEscapeRegex(rrEscapeHtmlSearch(terms[i])));
   }
-  else if (unifiedInput_arr_base.length == 2) {
-    unifiedInput_arr[0] = unifiedInput_arr_base[0]
-    unifiedInput_arr[1] = unifiedInput_arr_base[1]
+  if (!parts.length) return safeText;
+  var re = new RegExp("(" + parts.join("|") + ")", "gi");
+  return safeText.replace(re, "<span class='" + clsName + "'>$1</span>");
+}
+
+function rrGetUnifiedSearchIndex() {
+  if (typeof searchingData === "undefined" || !searchingData || !Array.isArray(searchingData.data)) {
+    return null;
   }
-  else {
-    var inputStr = ""
-    for (var k = 1; k < unifiedInput_arr_base.length; k++) {
-      inputStr += unifiedInput_arr_base[k]
+  if (_rrSearchIndexSrc === searchingData.data && _rrSearchIndexArr.length === searchingData.data.length) {
+    return _rrSearchIndexArr;
+  }
+  var src = searchingData.data;
+  var idx = new Array(src.length);
+  for (var i = 0; i < src.length; i++) {
+    var row = src[i];
+    var nm = String(row["아파트명"] || "");
+    var ad = String(row["법정동주소"] || "");
+    idx[i] = {
+      row: row,
+      name: nm,
+      addr: ad,
+      key: (nm + " " + ad).toLowerCase()
+    };
+  }
+  _rrSearchIndexSrc = src;
+  _rrSearchIndexArr = idx;
+  return idx;
+}
+
+function rrBuildUnifiedResultRowsHtml(matches, startIdx, endIdx, terms) {
+  var htmlParts = [];
+  var isMulti = terms.length > 1;
+  var addrCls = isMulti ? "colorTxt2" : "colorTxt";
+  for (var i = startIdx; i < endIdx; i++) {
+    var item = matches[i];
+    var row = item.row;
+    var code = rrEscapeJsArg(row["검색코드"]);
+    var sido = rrEscapeJsArg(row["sido"]);
+    var gungu = rrEscapeJsArg(row["gungu"]);
+    var aptNameArg = rrEscapeJsArg(item.name);
+    var aptAddrArg = rrEscapeJsArg(item.addr);
+    htmlParts.push(
+      "<div class='searchedListBox' onClick='searchingUpdate(\"" + code + "\",\"" + sido + "\",\"" + gungu + "\",\"" + aptNameArg + "\",\"" + aptAddrArg + "\")'>" +
+      "<div class='searched_apt_name'>" + rrHighlightSearchText(item.name, terms, "colorTxt") + "</div>" +
+      "<div class='searched_apt_info'>" + rrHighlightSearchText(item.addr, terms, addrCls) + "</div>" +
+      "</div>"
+    );
+  }
+  return htmlParts.join("");
+}
+
+window.rrLoadMoreUnifiedSearch = function () {
+  var nextEnd = Math.min(_rrUnifiedLastMatches.length, _rrUnifiedRenderedCount + RR_UNIFIED_SEARCH_PAGE_SIZE);
+  if (nextEnd <= _rrUnifiedRenderedCount) return;
+  var moreHtml = rrBuildUnifiedResultRowsHtml(_rrUnifiedLastMatches, _rrUnifiedRenderedCount, nextEnd, _rrUnifiedLastTerms);
+  _rrUnifiedRenderedCount = nextEnd;
+  var $moreWrap = $("#rrUnifiedSearchMoreWrap");
+  if ($moreWrap.length) {
+    $moreWrap.before(moreHtml);
+    if (_rrUnifiedRenderedCount >= _rrUnifiedLastMatches.length) {
+      $moreWrap.remove();
+    } else {
+      var remain = _rrUnifiedLastMatches.length - _rrUnifiedRenderedCount;
+      $moreWrap.find("button").text(
+        isEn
+          ? ("Show more (" + remain.toLocaleString() + " remaining)")
+          : ("검색 결과 더 보기 (" + remain.toLocaleString() + "건 남음)")
+      );
     }
-    unifiedInput_arr[0] = unifiedInput_arr_base[0]
-    unifiedInput_arr[1] = inputStr
+  }
+};
+
+unifiedAptSearch = function () {
+  var boxEl = document.getElementById("searchingBox");
+  if (!boxEl) return;
+
+  var unifiedInput_base = $('#inputUnifiedSearch').val() || "";
+  unifiedInput = unifiedInput_base.trim();
+  if (typeof _rrLastUnifiedQuery !== "undefined") {
+    _rrLastUnifiedQuery = unifiedInput.length >= 2 ? unifiedInput : null;
+  }
+
+  var unifiedInput_arr = [];
+  var unifiedInput_arr_base = unifiedInput.split(/\s+/).filter(Boolean);
+  if (unifiedInput_arr_base.length === 1) {
+    unifiedInput_arr[0] = unifiedInput_arr_base[0];
+  } else if (unifiedInput_arr_base.length === 2) {
+    unifiedInput_arr[0] = unifiedInput_arr_base[0];
+    unifiedInput_arr[1] = unifiedInput_arr_base[1];
+  } else if (unifiedInput_arr_base.length > 2) {
+    unifiedInput_arr[0] = unifiedInput_arr_base[0];
+    unifiedInput_arr[1] = unifiedInput_arr_base.slice(1).join("");
   }
 
   if (unifiedInput.length >= 2) {
-    if (unifiedInput_arr.length == 1) {
-      for (var i = 0; i < searchingData.data.length; i++) {
-        var aptName = searchingData.data[i]["아파트명"]
-        var searchName = searchingData.data[i]["아파트명"] + " " + searchingData.data[i]["법정동주소"]
+    var searchIdx = rrGetUnifiedSearchIndex();
+    if (!searchIdx) {
+      boxEl.innerHTML =
+        "<div style='display:flex;align-items:center;justify-content:center;gap:8px;padding:28px 12px;color:#475569;font-size:0.9em;font-weight:600;'>" +
+        "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true' style='color:#E43B46;'></span>" +
+        "<span>" + tSafe("ui.report.searching_loading", "검색 데이터를 불러오는 중...") + "</span></div>";
+      boxEl.style.display = "block";
+      return;
+    }
 
-        if (searchName.indexOf(unifiedInput) >= 0) {
-          var aptName = searchingData.data[i]["아파트명"]
-          var aptAddress = searchingData.data[i]["법정동주소"]
-          var code = searchingData.data[i]["검색코드"]
-          var sido = searchingData.data[i]["sido"]
-          var gungu = searchingData.data[i]["gungu"]
-
-          var addon_html = "<div class='searchedListBox' onClick='searchingUpdate(\"" + code + "\",\"" + sido + "\",\"" + gungu + "\",\"" + aptName + "\",\"" + aptAddress + "\")'>";
-          addon_html += "<div class='searched_apt_name'>" + aptName + "</div>"
-          addon_html += "<div class='searched_apt_info'>" + aptAddress + "</div>";
-          addon_html += "</div>"
-
-          $('#searchingBox').append(addon_html);
-          $('#searchingBox').show()
+    var matches = [];
+    if (unifiedInput_arr.length === 1) {
+      var q0 = unifiedInput_arr[0].toLowerCase();
+      for (var i = 0; i < searchIdx.length; i++) {
+        if (searchIdx[i].key.indexOf(q0) >= 0) {
+          matches.push(searchIdx[i]);
         }
       }
-      $(".searched_apt_name:contains('" + unifiedInput + "')").each(function () {
-        var regex = new RegExp(unifiedInput, 'gi')
-        $(this).html($(this).text().replace(regex, "<span class='colorTxt'>" + unifiedInput + "</span>"));
-      })
-      $(".searched_apt_info:contains('" + unifiedInput + "')").each(function () {
-        var regex2 = new RegExp(unifiedInput, 'gi')
-        $(this).html($(this).text().replace(regex2, "<span class='colorTxt'>" + unifiedInput + "</span>"));
-      })
-    }
-    else {
-      for (var i = 0; i < searchingData.data.length; i++) {
-        var aptName = searchingData.data[i]["아파트명"]
-        var searchName = searchingData.data[i]["아파트명"] + " " + searchingData.data[i]["법정동주소"]
-
-        if (searchName.indexOf(unifiedInput_arr[0]) >= 0 && searchName.indexOf(unifiedInput_arr[1]) >= 0) {
-
-          var aptName = searchingData.data[i]["아파트명"]
-          var aptAddress = searchingData.data[i]["법정동주소"]
-          var code = searchingData.data[i]["검색코드"]
-          var sido = searchingData.data[i]["sido"]
-          var gungu = searchingData.data[i]["gungu"]
-
-          var addon_html = "<div class='searchedListBox' onClick='searchingUpdate(\"" + code + "\",\"" + sido + "\",\"" + gungu + "\",\"" + aptName + "\",\"" + aptAddress + "\")'>";
-          addon_html += "<div class='searched_apt_name'>" + aptName + "</div>"
-          addon_html += "<div class='searched_apt_info'>" + aptAddress + "</div>";
-          addon_html += "</div>"
-
-          $('#searchingBox').append(addon_html);
-          $('#searchingBox').show()
+    } else {
+      var qa = unifiedInput_arr[0].toLowerCase();
+      var qb = unifiedInput_arr[1].toLowerCase();
+      for (var j = 0; j < searchIdx.length; j++) {
+        var kStr = searchIdx[j].key;
+        if (kStr.indexOf(qa) >= 0 && kStr.indexOf(qb) >= 0) {
+          matches.push(searchIdx[j]);
         }
       }
-
-      $(".searched_apt_name:contains('" + unifiedInput_arr[0] + "')" + "," + ".searched_apt_name:contains('" + unifiedInput_arr[1] + "')").each(function () {
-        var regex3 = new RegExp(unifiedInput_arr[0], 'gi')
-        var regex4 = new RegExp(unifiedInput_arr[1], 'gi')
-        $(this).html($(this).text().replace(regex3, "<span class='colorTxt'>" + unifiedInput_arr[0] + "</span>").replace(regex4, "<span class='colorTxt'>" + unifiedInput_arr[1] + "</span>"))
-      })
-
-      $(".searched_apt_info:contains('" + unifiedInput_arr[0] + "')" + "," + ".searched_apt_info:contains('" + unifiedInput_arr[1] + "')").each(function () {
-        var regex5 = new RegExp(unifiedInput_arr[0], 'gi')
-        var regex6 = new RegExp(unifiedInput_arr[1], 'gi')
-        $(this).html($(this).text().replace(regex5, "<span class='colorTxt2'>" + unifiedInput_arr[0] + "</span>").replace(regex6, "<span class='colorTxt2'>" + unifiedInput_arr[1] + "</span>"))
-      })
     }
-    $('#searchingBox').append("<div style='height: 3em'></div>");
 
+    _rrUnifiedLastMatches = matches;
+    _rrUnifiedLastTerms = unifiedInput_arr;
+
+    if (matches.length === 0) {
+      boxEl.innerHTML =
+        "<div style='font-size:0.9em;font-weight:600;color:#64748b;text-align:center;padding:30px 12px;'>" +
+        tSafe("ui.report.no_search_result", "일치하는 단지가 없습니다.") +
+        "</div><div style='height:3em'></div>";
+      boxEl.style.display = "block";
+      if (window.RRAnalytics) {
+        clearTimeout(window.__rrZeroSearchTimer);
+        var _zeroQuery = unifiedInput;
+        window.__rrZeroSearchTimer = setTimeout(function () {
+          if ($('#searchingBox .searchedListBox').length === 0) {
+            window.RRAnalytics.trackZeroSearch(_zeroQuery);
+          }
+        }, 1200);
+      }
+      return;
+    }
+
+    clearTimeout(window.__rrZeroSearchTimer);
+
+    var initialEnd = Math.min(matches.length, RR_UNIFIED_SEARCH_PAGE_SIZE);
+    _rrUnifiedRenderedCount = initialEnd;
+
+    var outParts = [];
+    if (matches.length > RR_UNIFIED_SEARCH_PAGE_SIZE) {
+      var summaryTxt = isEn
+        ? ("Showing top " + initialEnd + " of " + matches.length.toLocaleString() + " matches (type more to narrow down)")
+        : ("총 " + matches.length.toLocaleString() + "건 중 상위 " + initialEnd + "건 표시 (검색어를 더 입력하면 정확해집니다)");
+      outParts.push(
+        "<div style='padding:7px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:0.78em;font-weight:600;text-align:center;'>" +
+        summaryTxt + "</div>"
+      );
+    }
+
+    outParts.push(rrBuildUnifiedResultRowsHtml(matches, 0, initialEnd, unifiedInput_arr));
+
+    if (matches.length > initialEnd) {
+      var remainCount = matches.length - initialEnd;
+      var moreLabel = isEn
+        ? ("Show more (" + remainCount.toLocaleString() + " remaining)")
+        : ("검색 결과 더 보기 (" + remainCount.toLocaleString() + "건 남음)");
+      outParts.push(
+        "<div id='rrUnifiedSearchMoreWrap' style='padding:10px 12px;text-align:center;'>" +
+        "<button type='button' onclick='rrLoadMoreUnifiedSearch()' style='width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:3px;background:#ffffff;color:#334155;font-size:0.85em;font-weight:700;cursor:pointer;'>" +
+        moreLabel + "</button></div>"
+      );
+    }
+
+    outParts.push("<div style='height: 3em'></div>");
+    boxEl.innerHTML = outParts.join("");
+    boxEl.style.display = "block";
+    boxEl.scrollTop = 0;
   }
   else {
     var noticeText = tSafe("ui.report.unified_search_notice", "빠른 검색 속도를 위해 <br> 두 글자 이상부터 검색할 수 있도록 해 두었어요!");
@@ -8254,8 +8376,8 @@ unifiedAptSearch = function () {
         addon_html += "</div>"
       }
     }
-    $('#searchingBox').html("");
-    $('#searchingBox').append(addon_html);
+    boxEl.innerHTML = addon_html;
+    boxEl.style.display = "block";
   }
 };
 
