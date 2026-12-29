@@ -504,7 +504,7 @@
     <main class="main-wrap">
       <div class="dashboard-shell">
         <aside class="dashboard-sidebar" aria-label="블로그 현황 메뉴">
-          <div class="tabs-bar" id="blogMainTabs" role="tablist">
+          <div class="tabs-bar" id="blogMainTabs" data-cols="4" role="tablist">
             <button type="button" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
               <i class="fa-solid fa-chart-line"></i>
               <span>유입 개요</span>
@@ -757,9 +757,18 @@
       </div>
     </main>
 
-    <button type="button" class="mobile-filter-fab" id="btnMobileFilterFab" aria-label="조회 필터 열기">
-      <i class="fa-solid fa-sliders"></i>
-      <span id="mobileFilterSummary">최근 7일</span>
+    <div class="mobile-floating-filter" id="mobileFloatingFilter" role="region" aria-label="모바일 블로그 필터 바">
+      <button type="button" class="mobile-floating-summary" id="btnMobileFilterToggle" aria-expanded="false" aria-controls="filterBar">
+        <i class="fa-solid fa-newspaper" style="color:#93c5fd;"></i>
+        <span id="mobileFilterSummary">블로그 현황 / 최근 7일</span>
+        <i class="fa-solid fa-chevron-up mobile-floating-chevron"></i>
+      </button>
+      <button type="button" class="mobile-floating-refresh" id="btnMobileRefresh" aria-label="새로고침" title="새로고침">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <button type="button" class="mobile-scroll-top-btn" id="btnMobileScrollTop" aria-label="최상단으로 이동" title="최상단으로 이동">
+      <i class="fa-solid fa-arrow-up"></i>
     </button>
   </div>
 
@@ -1292,9 +1301,9 @@
           state.rangeDays = Number(rangeSel.value || 7);
           var mob = document.getElementById('mobileFilterSummary');
           if (mob && rangeSel.options[rangeSel.selectedIndex]) {
-            mob.textContent = rangeSel.options[rangeSel.selectedIndex].text;
+            mob.textContent = '블로그 현황 / ' + rangeSel.options[rangeSel.selectedIndex].text;
           }
-          closeMobileFilter();
+          setMobileFilterOpen(false);
           refreshAll();
         });
       }
@@ -1306,23 +1315,42 @@
       // Refresh
       var btnRef = document.getElementById('btnRefreshBlog');
       if (btnRef) btnRef.addEventListener('click', refreshAll);
+      var btnMobRef = document.getElementById('btnMobileRefresh');
+      if (btnMobRef) btnMobRef.addEventListener('click', refreshAll);
 
       // Mobile filter sheet
       var filterBar = document.getElementById('filterBar');
       var backdrop = document.getElementById('mobileFilterBackdrop');
-      function openMobileFilter() {
-        if (filterBar) filterBar.classList.add('is-sheet-open');
-        if (backdrop) backdrop.classList.add('is-visible');
+      var floatingBar = document.getElementById('mobileFloatingFilter');
+      var btnMobToggle = document.getElementById('btnMobileFilterToggle');
+      function setMobileFilterOpen(open) {
+        if (filterBar) filterBar.classList.toggle('is-sheet-open', open);
+        if (backdrop) {
+          backdrop.classList.toggle('is-open', open);
+          backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+        }
+        if (floatingBar) floatingBar.classList.toggle('is-sheet-open', open);
+        if (btnMobToggle) btnMobToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('mobile-sheet-lock', open);
       }
-      function closeMobileFilter() {
-        if (filterBar) filterBar.classList.remove('is-sheet-open');
-        if (backdrop) backdrop.classList.remove('is-visible');
+      if (btnMobToggle) {
+        btnMobToggle.addEventListener('click', function () {
+          setMobileFilterOpen(!(filterBar && filterBar.classList.contains('is-sheet-open')));
+        });
       }
-      var fab = document.getElementById('btnMobileFilterFab');
-      if (fab) fab.addEventListener('click', openMobileFilter);
       var btnCloseSheet = document.getElementById('btnCloseMobileFilter');
-      if (btnCloseSheet) btnCloseSheet.addEventListener('click', closeMobileFilter);
-      if (backdrop) backdrop.addEventListener('click', closeMobileFilter);
+      if (btnCloseSheet) btnCloseSheet.addEventListener('click', function () { setMobileFilterOpen(false); });
+      if (backdrop) backdrop.addEventListener('click', function () { setMobileFilterOpen(false); });
+
+      var btnScrollTop = document.getElementById('btnMobileScrollTop');
+      if (btnScrollTop) {
+        window.addEventListener('scroll', function () {
+          btnScrollTop.classList.toggle('is-visible', window.scrollY > 260);
+        }, { passive: true });
+        btnScrollTop.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
 
       // Logout
       var btnLogout = document.getElementById('btnLogout');
