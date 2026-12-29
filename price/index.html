@@ -1611,6 +1611,9 @@
 
     selectedRegion = $("#sido option:selected").val()
     selectedSubRegion = $("#gungu option:selected").val()
+    if (selectedRegion && selectedSubRegion) {
+      saveLocalStorage();
+    }
 
     var selectedGunguText = getSelectedGunguBaseLabel();
     if (selectedGunguText == "전체" || selectedGunguText == "전체 실거래") {
