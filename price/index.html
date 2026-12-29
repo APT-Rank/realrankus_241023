@@ -1179,7 +1179,8 @@
           margin: "0 auto"
         });
       } else {
-        var leftPos = Math.round(favRect.left + (favRect.width / 2) - (modalW / 2));
+        // 별표 아이콘 우측 끝에 모달 우측 끝을 맞춰 800px 리스트 영역 안쪽으로 표시
+        var leftPos = Math.round(favRect.right - modalW);
         leftPos = Math.max(12, Math.min(window.innerWidth - modalW - 12, leftPos));
         var topPos = Math.round(favRect.bottom + 8);
         var maxH = Math.max(200, window.innerHeight - topPos - 16);
