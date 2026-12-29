@@ -207,6 +207,14 @@
       ".rr-offcanvas-gear-btn:active { transform: scale(0.92); }",
       "#offcanvasRight .offcanvas-header .btn-close { margin-left: 0 !important; }",
 
+      /* 서브 서비스 상단 헤더 톱니바퀴 버튼 (... 버튼 왼쪽 배치용) */
+      ".rr-hdr-gear-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 34px; height: 34px; padding: 0; border: none; border-radius: 50%; background: transparent; color: #ffffff; cursor: pointer; flex-shrink: 0; transition: opacity 0.14s ease, transform 0.12s ease; vertical-align: middle; }",
+      ".rr-hdr-gear-btn:hover { opacity: 0.82; }",
+      ".rr-hdr-gear-btn:active { transform: scale(0.9); }",
+      ".rr-hdr-gear-btn.is-dark-ink { color: #334155; }",
+      ".rr-hdr-gear-btn.is-dark-ink:hover { background: rgba(15,23,42,0.07); opacity: 1; }",
+      ".rr-hdr-gear-btn svg { display: block; pointer-events: none; }",
+
       /* 서비스 설정 내부 보조 컨트롤 */
       ".rr-svc-pill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }",
       ".rr-svc-pill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }",
