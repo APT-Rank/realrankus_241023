@@ -132,7 +132,7 @@
   <script src="../js/request_report.js?v=20261221_03" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261226_03" rel="stylesheet" />
-  <link href="../css/style_price.css?v=20261226_04" rel="stylesheet" />
+  <link href="../css/style_price.css?v=20261229_01" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
   <link href="../css/price_prediction_modal.css?v=20261226_02" rel="stylesheet" />
 
@@ -1157,12 +1157,12 @@
 
     fav_top_pos = $("#fav").position().top + $("#fav").height() - 20
     if (isMobile) {
-      fav_left_pos = $("#fav").offset().left - $("#favModalContent").width() / 2 - 65
+      $("#favModalContent").css({ "top": fav_top_pos, "left": 0, "margin": "0 auto" });
     }
     else {
-      fav_left_pos = $("#fav").offset().left - 800 - $("#favModalContent").width() / 2
+      fav_left_pos = $("#fav").offset().left - 800 - $("#favModalContent").width() / 2;
+      $("#favModalContent").css({ "top": fav_top_pos, "left": fav_left_pos });
     }
-    $("#favModalContent").css({ "top": fav_top_pos, "left": fav_left_pos })
 
     const url = new URL(window.location.href)
     const urlParams = url.searchParams
@@ -3450,7 +3450,7 @@
     var tipBtn = (window.RealrankusTooltip && typeof window.RealrankusTooltip.buttonHtml === "function")
       ? window.RealrankusTooltip.buttonHtml("실거래 알림 지정 지역 이동", "실거래가 업데이트 알림을 클릭해 접속할 때 아래에서 지정한 지역 화면으로 즉시 이동합니다.")
       : "";
-    fav_html += "<div style='padding:10px 12px;margin-bottom:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:12.5px;'>";
+    fav_html += "<div style='padding:10px 12px;margin-bottom:8px;border:1px solid #dce3ec;border-radius:3px;background:#ffffff;font-size:12.5px;'>";
     fav_html += "  <div style='display:flex;align-items:center;justify-content:space-between;gap:8px;'>";
     fav_html += "    <span style='font-weight:700;color:#0f172a;'>알림 클릭 시 지정 지역 이동" + tipBtn + "</span>";
     fav_html += "    <input type='checkbox' " + (landing.enabled ? "checked" : "") + " onchange='rrTogglePricePushDirectFromFav(this.checked)' style='width:18px;height:18px;cursor:pointer;accent-color:#e43b46;'>";
@@ -3485,7 +3485,7 @@
 
         fav_html += "<div class='fav_list' style='gap:6px;'>"
         fav_html += "<div class='fav_region' onClick='gotoFav(\"" + price_fav[i][0] + "\", \"" + price_fav[i][1] + "\")'>" + region_name + "</div>"
-        fav_html += "<button type='button' onClick='rrSetPricePushTargetFromFav(\"" + price_fav[i][0] + "\", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")' style='border:1px solid " + (isPinned ? "#e43b46" : "#cbd5e1") + ";background:" + (isPinned ? "#fff1f2" : "#ffffff") + ";color:" + (isPinned ? "#e43b46" : "#475569") + ";font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;white-space:nowrap;cursor:pointer;'>" + (isPinned ? "알림 지정됨" : "알림 지정") + "</button>"
+        fav_html += "<button type='button' onClick='rrSetPricePushTargetFromFav(\"" + price_fav[i][0] + "\", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")' style='border:1px solid " + (isPinned ? "#e43b46" : "#cbd5e1") + ";background:" + (isPinned ? "#fff1f2" : "#ffffff") + ";color:" + (isPinned ? "#e43b46" : "#475569") + ";font-size:11px;font-weight:700;padding:3px 7px;border-radius:3px;white-space:nowrap;flex-shrink:0;cursor:pointer;'>" + (isPinned ? "알림 지정됨" : "알림 지정") + "</button>"
         fav_html += "<div class='fav_remove' onClick='removeFav(" + i + ", \"" + price_fav[i][1] + "\", \"" + price_fav[i][2] + "\")'><i class='fa-solid fa-circle-minus'></i></div>"
         fav_html += "</div>"
       }

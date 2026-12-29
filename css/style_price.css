@@ -1014,7 +1014,8 @@
   }
 
   #favModalContent {
-    width: 300px
+    width: min(340px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
   }
 
   #favModalLabel {
@@ -1023,8 +1024,13 @@
   }
 
   .fav_region {
-    font-size: 0.85em;
+    font-size: 0.84em;
     font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
   .fav_region:active {
@@ -1033,18 +1039,26 @@
   }
 
   .fav_remove {
-    color: #aaa;
-    text-align: center;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 
   .fav_list {
     display: grid;
-    grid-template-columns: 1fr 30px;
-    padding: 10px;
-    border-bottom: 1px solid #ccc;
-    background-color: #eee;
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 10px;
+    border: 1px solid #dce3ec;
+    background-color: #ffffff;
     margin-top: 8px;
-    border-radius: 5px;
+    border-radius: 3px;
   }
 
   .popRank {
