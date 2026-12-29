@@ -741,8 +741,9 @@
     bindAuthAndOffcanvas();
   }
 
-  function renderAlertSettingsInto(containerEl) {
+  function renderAlertSettingsInto(containerEl, options) {
     if (!containerEl) return;
+    var scope = (options && options.scope) ? String(options.scope) : "all";
     var platform = detectAppPlatform();
     var st = loadPrefsState();
     var landing = loadPricePushLanding();
@@ -801,38 +802,96 @@
       "</div>"
     ].join("") : "";
 
-    containerEl.innerHTML = [
-      "<div style='display:flex;flex-direction:column;gap:12px;'>",
-      osBannerHtml,
-      webBannerHtml,
+    var masterOffHintHtml = (scope !== "all" && !st.masterEnabled) ? [
+      "<div id='rrNotiMasterOffHint' class='rr-noti-os-banner' style='display:flex;'>",
+      "  <div class='rr-noti-os-text'>기본설정의 전체 알림 받기가 꺼져 있어 세부 알림이 비활성화되어 있습니다.</div>",
+      "  <button type='button' id='rrNotiEnableMasterBtn' class='rr-noti-os-btn'>전체 알림 켜기</button>",
+      "</div>"
+    ].join("") : "";
+
+    var masterGroupHtml = [
       "  <div class='rr-noti-group rr-noti-group--master'>",
       makeRow("masterEnabled", "전체 알림 받기", "리얼랭커스 앱의 모든 알림을 켜거나 끕니다", st.masterEnabled, false),
-      "  </div>",
+      "  </div>"
+    ].join("");
+
+    var priceGroupHtml = [
       "  <div class='rr-noti-group'>",
-      "    <div class='rr-noti-group-label'>실거래 알림</div>",
+      "    <div class='rr-noti-group-label'>실거래가 알림</div>",
       makeRow("price_update", "실거래가 업데이트 알림", "주요 신고가 및 실거래가 정기 업데이트 소식", st.prefs.price_update, subDisabled),
       makeRow("price_push_direct", "실거래 알림 클릭 시 지정 지역 바로 이동" + tipPriceDirect, "Price 실거래 업데이트 알림 진입 시 지정한 지역으로 바로 이동합니다", landing.enabled, subDisabled || !st.prefs.price_update, "rr-noti-row--sub"),
       buildPriceLandingPanelHtml(landing, subDisabled || !st.prefs.price_update),
+      "  </div>"
+    ].join("");
+
+    var aptDealGroupHtml = [
+      "  <div class='rr-noti-group'>",
+      "    <div class='rr-noti-group-label'>관심단지 실거래 알림</div>",
       makeRow("favorite_alert", "관심단지 신규 실거래 알림", "즐겨찾기한 단지의 새로운 실거래 등록 알림", st.prefs.favorite_alert, subDisabled),
       makeRow("favorite_deal_record_only", "신고가 및 신저가 거래만 받기" + tipRecordOnly, "관심단지 실거래 중 최고가 또는 최저가 경신 거래만 받습니다", st.prefs.favorite_deal_record_only, subDisabled || !st.prefs.favorite_alert, "rr-noti-row--sub"),
-      "  </div>",
+      "  </div>"
+    ].join("");
+
+    var aptTalkGroupHtml = [
       "  <div class='rr-noti-group'>",
       "    <div class='rr-noti-group-label'>랭커스톡 알림</div>",
       makeRow("comment_alert", "내 글과 댓글의 새 답글 알림", "내가 작성한 랭커스톡에 새 답글이 달리면 알려드립니다", st.prefs.comment_alert, subDisabled),
       makeRow("favorite_talk_alert", "관심단지 새 랭커스톡 알림" + tipFavTalk, "즐겨찾기한 단지에 새 랭커스톡 글이 올라오면 알려드립니다", st.prefs.favorite_talk_alert, subDisabled),
-      "  </div>",
+      "  </div>"
+    ].join("");
+
+    var aptMonthlyGroupHtml = [
+      "  <div class='rr-noti-group'>",
+      "    <div class='rr-noti-group-label'>월간 정기 업데이트</div>",
+      makeRow("monthly_update", "월간 정기 업데이트 안내", "매월 아파트 랭킹 및 입지 데이터 정기 업데이트 소식", st.prefs.monthly_update, subDisabled),
+      "  </div>"
+    ].join("");
+
+    var allUpdateGroupHtml = [
       "  <div class='rr-noti-group'>",
       "    <div class='rr-noti-group-label'>정기 업데이트 및 소식</div>",
       makeRow("monthly_update", "월간 정기 업데이트 안내", "매월 아파트 랭킹 및 입지 데이터 정기 업데이트 소식", st.prefs.monthly_update, subDisabled),
       makeRow("notice_event", "공지 및 신규 기능 알림", "신규 기능 오픈, 이벤트 및 혜택 안내 (선택)", st.prefs.notice_event, subDisabled),
-      "  </div>",
+      "  </div>"
+    ].join("");
+
+    var quietGroupHtml = [
       "  <div class='rr-noti-group'>",
       "    <div class='rr-noti-group-label'>방해 금지</div>",
       makeRow("night_quiet", "야간 알림 제한 (21시~08시)" + tipNightQuiet, "밤 9시부터 다음날 오전 8시까지 알림 발송을 제한합니다", st.prefs.night_quiet, subDisabled),
-      "  </div>",
+      "  </div>"
+    ].join("");
+
+    var groupsHtml = "";
+    if (scope === "apt") {
+      groupsHtml = masterOffHintHtml + aptDealGroupHtml + aptTalkGroupHtml + aptMonthlyGroupHtml;
+    } else if (scope === "price") {
+      groupsHtml = masterOffHintHtml + priceGroupHtml;
+    } else {
+      groupsHtml = masterGroupHtml + priceGroupHtml + aptDealGroupHtml + aptTalkGroupHtml + allUpdateGroupHtml + quietGroupHtml;
+    }
+
+    containerEl.innerHTML = [
+      "<div style='display:flex;flex-direction:column;gap:12px;'>",
+      osBannerHtml,
+      webBannerHtml,
+      groupsHtml,
       "  <div class='rr-noti-foot'>변경한 알림 설정은 즉시 자동 저장됩니다.</div>",
       "</div>"
     ].join("");
+
+    var enableMasterBtn = containerEl.querySelector("#rrNotiEnableMasterBtn");
+    if (enableMasterBtn) {
+      enableMasterBtn.onclick = function () {
+        var cur = loadPrefsState();
+        cur.masterEnabled = true;
+        savePrefsState(cur);
+        applyTopicsToNative(cur);
+        syncFirestore(cur);
+        updateOffcanvasBadge();
+        renderAlertSettingsInto(containerEl, options);
+      };
+    }
 
     var openSettingsBtn = containerEl.querySelector("#rrNotiOpenSettingsBtn");
     if (openSettingsBtn) {

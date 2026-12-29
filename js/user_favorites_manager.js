@@ -1104,9 +1104,12 @@
     var allItems = state.favoritesList || [];
     if (countPill) countPill.textContent = allItems.length + " / " + MAX_FAVORITES;
 
+    var forcedAsset = backdrop._assetFilter || null;
     var hasOp = allItems.some(function (x) { return x.assetType === "op"; });
     if (tabsWrap) {
-      if (hasOp) {
+      if (forcedAsset) {
+        tabsWrap.style.display = "none";
+      } else if (hasOp) {
         tabsWrap.style.display = "flex";
         tabsWrap.innerHTML =
           "<button type='button' class='rr-fav-tab" + (state.activeModalTab === "all" ? " is-active" : "") + "' data-fav-tab='all'>전체 (" + allItems.length + ")</button>" +
@@ -1124,17 +1127,22 @@
       }
     }
 
+    var effectiveFilter = forcedAsset || state.activeModalTab;
     var filtered = allItems.filter(function (x) {
-      if (state.activeModalTab === "apt") return x.assetType !== "op";
-      if (state.activeModalTab === "op") return x.assetType === "op";
+      if (effectiveFilter === "apt") return x.assetType !== "op";
+      if (effectiveFilter === "op") return x.assetType === "op";
       return true;
     });
 
     if (filtered.length === 0) {
+      var emptyTitle = effectiveFilter === "op" ? "저장된 즐겨찾기 오피스텔이 없어요" : "저장된 즐겨찾기 단지가 없어요";
+      var emptyDesc = effectiveFilter === "op"
+        ? "오피스텔 상세 화면 상단의 별표 버튼을 누르면<br>즐겨찾기 목록에서 바로 모아볼 수 있습니다."
+        : "단지 상세 화면 상단의 별표 버튼을 누르면<br>즐겨찾기와 실거래, 랭커스톡 알림을 바로 설정할 수 있습니다.";
       body.innerHTML =
         "<div class='rr-fav-empty'>" +
-        "  <div class='rr-fav-empty-title'>저장된 즐겨찾기 단지가 없어요</div>" +
-        "  <div class='rr-fav-empty-desc'>단지 상세 화면 상단의 별표 버튼을 누르면<br>즐겨찾기와 실거래, 랭커스톡 알림을 바로 설정할 수 있습니다.</div>" +
+        "  <div class='rr-fav-empty-title'>" + emptyTitle + "</div>" +
+        "  <div class='rr-fav-empty-desc'>" + emptyDesc + "</div>" +
         "</div>";
       if (footerWrap) footerWrap.style.display = "none";
       return;
@@ -1144,7 +1152,7 @@
       "월간 변화 브리핑 안내",
       "현재 최신 월간 데이터와 직전 월 데이터를 비교해 즐겨찾기 단지의 순위, 실거래, 입지 환경 변화를 요약해 드립니다."
     );
-    var html = [
+    var html = effectiveFilter === "op" ? [] : [
       "<div id='rrFavBriefingBox' class='rr-fav-briefing-box' style='display:none;'>",
       "  <div class='rr-fav-briefing-head'>",
       "    <div class='rr-fav-briefing-title'>이번 달 내 관심단지 변화 요약" + briefingHelp + "</div>",
@@ -1613,7 +1621,7 @@
     recordRecentSearch: recordRecentSearch
   };
 
-  function renderFavoritesInto(containerEl, onCloseHost) {
+  function renderFavoritesInto(containerEl, onCloseHost, options) {
     if (!containerEl) return;
     containerEl.innerHTML =
       "<div id='rrFavTabs' class='rr-fav-tabs' style='display:none;padding:0 0 10px 0;'></div>" +
@@ -1624,7 +1632,8 @@
       querySelector: function (sel) { return containerEl.querySelector(sel); },
       querySelectorAll: function (sel) { return containerEl.querySelectorAll(sel); },
       _isEmbedded: true,
-      _closeHost: onCloseHost
+      _closeHost: onCloseHost,
+      _assetFilter: (options && options.assetFilter) ? String(options.assetFilter) : null
     };
     renderFavoritesModalContent(fakeBackdrop);
   }
