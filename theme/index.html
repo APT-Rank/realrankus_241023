@@ -99,7 +99,7 @@
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261226_03" rel="stylesheet"/>
-  <link href="../css/style_theme.css?v=20261229_02" rel="stylesheet"/>
+  <link href="../css/style_theme.css?v=20261229_03" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -968,8 +968,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 100% !important;
-    height: 50px;
+    width: 40px !important;
+    height: 40px !important;
   }
   #themeShare .tShare[data-sharing="1"] > svg,
   #themeShare .tShare[data-sharing="1"] > i,
@@ -1757,10 +1757,10 @@
     }
     */
 
-    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only rr-topbar-btn' onClick='RRThemePro.shareShortUrl(this)' title='테마 공유' aria-label='테마 공유'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
+    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only rr-topbar-btn' onClick='RRThemePro.shareShortUrl(this)' title='테마 공유' aria-label='테마 공유'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     $('#themeShare').html(shareHtml)
 
-    tripGuide_html = "<div id='tripGuide' class='rr-topbar-btn' title='임장 경로' aria-label='임장 경로' data-bs-toggle='modal' data-bs-target='#toggleModal1' onClick='showDistance(routeArray)'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='6' cy='19' r='3'/><circle cx='18' cy='5' r='3'/><path d='M9 19h5.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H15'/></svg></div>"
+    tripGuide_html = "<div id='tripGuide' class='rr-topbar-btn' title='임장 경로' aria-label='임장 경로' data-bs-toggle='modal' data-bs-target='#toggleModal1' onClick='showDistance(routeArray)'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='6' cy='19' r='3'/><circle cx='18' cy='5' r='3'/><path d='M9 19h5.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H15'/></svg></div>"
     search_html = "<div id='search' class='rr-topbar-btn' title='단지 검색' aria-label='단지 검색' onClick='showAptSearchBar()'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.8'/><line x1='20.2' y1='20.2' x2='15.6' y2='15.6'/></svg></div>"
 
     if(selectedSubRegion == 'hPriceRatio' || selectedSubRegion == 'ratioFrom202107'){      
