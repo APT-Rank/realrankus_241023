@@ -1779,11 +1779,16 @@
   }
 
   function getServiceSettings() {
+    var localSs = null;
+    try {
+      var rawLocal = localStorage.getItem("rr_service_settings_v1");
+      if (rawLocal) localSs = JSON.parse(rawLocal);
+    } catch (_) {}
     var prefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
-    var ss = (prefs && prefs.serviceSettings) ? prefs.serviceSettings : null;
-    if (!ss) {
-      try { ss = JSON.parse(localStorage.getItem("rr_service_settings_v1") || "{}"); } catch (_) { ss = {}; }
-    }
+    var prefSs = (prefs && prefs.serviceSettings && typeof prefs.serviceSettings === "object") ? prefs.serviceSettings : {};
+    var ss = (localSs && typeof localSs === "object" && Object.keys(localSs).length > 0) ? localSs : prefSs;
+    var opCfg = Object.assign({ viewMode: "all", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", sortPreset: "sortDefault", customWeights: { l: 0, t: 0, i: 0, e: 0 } }, ss.op || {});
+    opCfg.customWeights = Object.assign({ l: 0, t: 0, i: 0, e: 0 }, opCfg.customWeights || {});
     return {
       price: Object.assign({ regionMode: "korea", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", defaultFilter: "rearrangeAll", listStyle: "detail" }, ss.price || {}),
       biz: Object.assign({ palette: "basic", regionMode: "last", customReg: "Korea", customSub: "1000000000_Korea" }, ss.biz || {}),
@@ -1791,7 +1796,7 @@
       theme: Object.assign({ defaultTheme: "under200M", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", applyBudget: false }, ss.theme || {}),
       news: Object.assign({ defaultCategory: "all", defaultKeywordOnly: false }, ss.news || {}),
       priceCal: Object.assign({ avgMode: "simple", targetPyeong: 34, targetHouseholds: 500, excludeRecon: true, housingOpt: "Housing_KO_region", cpiOpt: "CPI_KO", depOpt: "DEP_default", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam" }, ss.priceCal || {}),
-      op: Object.assign({ viewMode: "all", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam" }, ss.op || {})
+      op: opCfg
     };
   }
 
@@ -2306,6 +2311,7 @@
       var val = themeSel.value;
       withSettingsLoading(backdrop, function () {
         patchServiceSettings("theme", { defaultTheme: val });
+        try { localStorage.setItem("lastTheme", val); } catch (_) {}
         if (detectCurrentServiceTab() === "theme") {
           if (typeof window.selectThemeFromPicker === "function") {
             window.selectThemeFromPicker(val);
@@ -2636,6 +2642,9 @@
           kws = [val].concat(kws).slice(0, 20);
           withSettingsLoading(backdrop, function () {
             if (window.RealrankusPrefs) window.RealrankusPrefs.update({ newsKeywords: kws });
+            if (detectCurrentServiceTab() === "news" && typeof window.rrRefreshNewsInterestUi === "function") {
+              window.rrRefreshNewsInterestUi();
+            }
             draw();
           });
         } else {
@@ -2651,6 +2660,9 @@
           kws = kws.filter(function (x) { return x !== del; });
           withSettingsLoading(backdrop, function () {
             if (window.RealrankusPrefs) window.RealrankusPrefs.update({ newsKeywords: kws });
+            if (detectCurrentServiceTab() === "news" && typeof window.rrRefreshNewsInterestUi === "function") {
+              window.rrRefreshNewsInterestUi();
+            }
             draw();
           });
         };
@@ -2662,8 +2674,12 @@
         withSettingsLoading(backdrop, function () {
           patchServiceSettings("news", { defaultKeywordOnly: cfg.defaultKeywordOnly });
           if (detectCurrentServiceTab() === "news") {
-            var fBtn = document.getElementById("rrNewsInterestBtn") || document.querySelector("[data-rr-news-interest]");
-            if (fBtn && fBtn.classList.contains("is-active") !== cfg.defaultKeywordOnly) fBtn.click();
+            if (typeof window.rrSetNewsInterestOnly === "function") {
+              window.rrSetNewsInterestOnly(cfg.defaultKeywordOnly);
+            } else {
+              var fBtn = document.getElementById("rrNewsInterestToggle");
+              if (fBtn) fBtn.click();
+            }
           }
         });
       });
@@ -2814,7 +2830,7 @@
   function renderOpSettingsInto(containerEl, backdrop) {
     var cfg = getServiceSettings().op;
     var isOp = detectCurrentServiceTab() === "op";
-    var curOpSort = (typeof window.sortSelection === "string" && isOp && window.sortSelection) ? window.sortSelection : (localStorage.getItem("rr_op_sort_preset_v1") || "sortDefault");
+    var curOpSort = (typeof window.sortSelection === "string" && isOp && window.sortSelection) ? window.sortSelection : (cfg.sortPreset || localStorage.getItem("rr_op_sort_preset_v1") || "sortDefault");
     var presets = [
       ["sortDefault", "균형잡힌"],
       ["sortLiving", "주거우선"],
@@ -2825,10 +2841,11 @@
     ];
     var regNow = (isOp && window.selectedRegion) ? window.selectedRegion : "Seoul";
     var supportsTransOp = (regNow === "Seoul" || regNow === "Incheon" || regNow === "Gyeonggi" || regNow === "Busan" || regNow === "Daegu" || regNow === "Daejeon" || regNow === "Gwangju");
-    var wL = (isOp && typeof window.valLiving !== "undefined") ? Number(window.valLiving) : 0;
-    var wT = (isOp && typeof window.valTrans !== "undefined") ? Number(window.valTrans) : 0;
-    var wI = (isOp && typeof window.valInfra !== "undefined") ? Number(window.valInfra) : 0;
-    var wE = (isOp && typeof window.valEdu !== "undefined") ? Number(window.valEdu) : 0;
+    var savedW = cfg.customWeights || {};
+    var wL = (isOp && typeof window.valLiving !== "undefined") ? Number(window.valLiving) : Number(savedW.l || 0);
+    var wT = (isOp && typeof window.valTrans !== "undefined") ? Number(window.valTrans) : Number(savedW.t || 0);
+    var wI = (isOp && typeof window.valInfra !== "undefined") ? Number(window.valInfra) : Number(savedW.i || 0);
+    var wE = (isOp && typeof window.valEdu !== "undefined") ? Number(window.valEdu) : Number(savedW.e || 0);
     var slidersDisabled = curOpSort !== "sortCustom";
 
     containerEl.innerHTML =
@@ -2878,6 +2895,10 @@
 
     function applyOpWeightLive(preset, nL, nT, nI, nE) {
       try { localStorage.setItem("rr_op_sort_preset_v1", preset); } catch (_) {}
+      patchServiceSettings("op", {
+        sortPreset: preset,
+        customWeights: { l: nL, t: supportsTransOp ? nT : 0, i: nI, e: nE }
+      });
       if (!isOp) return;
       try {
         window.sortSelection = preset;
@@ -3279,9 +3300,21 @@
   }
 
   /* ========== 각 서비스 초기 진입 시 저장된 서비스별 설정 자동 반영 ========== */
-  function applyServiceSettingsOnBoot() {
+  var bootStartedAtMs = Date.now();
+  var lastAppliedBootSig = "";
+  var bootObserversBound = {};
+
+  function applyServiceSettingsOnBoot(fromRemoteSync) {
     var curSvc = detectCurrentServiceTab();
+    if (curSvc === "general" || curSvc === "apt") return;
+    if (fromRemoteSync && (Date.now() - bootStartedAtMs) > 6000) return;
+
     var ss = getServiceSettings();
+    var svcSig = "";
+    try { svcSig = JSON.stringify(ss[curSvc] || {}); } catch (_) {}
+    if (fromRemoteSync && svcSig && svcSig === lastAppliedBootSig) return;
+    lastAppliedBootSig = svcSig;
+
     var urlParams = new URLSearchParams(window.location.search || "");
     var hasUrlReg = urlParams.has("reg") || urlParams.has("sub") || urlParams.has("preg") || urlParams.has("psub") || urlParams.has("from");
 
@@ -3294,21 +3327,27 @@
             var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
             if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
           }
-        }, 750);
+        }, 550);
       }
-      if (prCfg.defaultFilter && prCfg.defaultFilter !== "rearrangeAll") {
-        setTimeout(function () {
+      var tryApplyPriceListPrefs = function (attempt) {
+        var appliedAny = false;
+        if (prCfg.defaultFilter && prCfg.defaultFilter !== "rearrangeAll") {
           var fEl = document.getElementById(prCfg.defaultFilter);
-          if (fEl) fEl.click();
-        }, 950);
-      }
-      if (prCfg.listStyle === "simple") {
-        setTimeout(function () {
-          if (typeof window.simple_and_detail === "function" && !window.simple_view) {
-            try { window.simple_and_detail(); } catch (_) {}
+          if (fEl) {
+            if (!fEl.checked) fEl.click();
+            appliedAny = true;
           }
-        }, 1000);
-      }
+        } else {
+          appliedAny = Boolean(document.getElementById("rearrangeAll"));
+        }
+        if (prCfg.listStyle === "simple" && typeof window.simple_and_detail === "function" && !window.simple_view && document.querySelector(".compare_price_container")) {
+          try { window.simple_and_detail(); } catch (_) {}
+        }
+        if (!appliedAny && attempt < 16) {
+          setTimeout(function () { tryApplyPriceListPrefs(attempt + 1); }, 300);
+        }
+      };
+      setTimeout(function () { tryApplyPriceListPrefs(0); }, 500);
     } else if (curSvc === "biz") {
       if (ss.biz && ss.biz.palette && ss.biz.palette !== "basic") {
         setTimeout(function () {
@@ -3328,18 +3367,24 @@
         }, 700);
       }
     } else if (curSvc === "cityclass") {
-      if (ss.cityclass && ss.cityclass.defaultTab && ss.cityclass.defaultTab !== "menu_select_price") {
-        setTimeout(function () {
+      if (ss.cityclass && ss.cityclass.defaultTab) {
+        var tryApplyCc = function (attempt) {
           var radioEl = document.getElementById(ss.cityclass.defaultTab);
           if (radioEl && typeof window.change_menu === "function") {
-            radioEl.checked = true;
-            try { window.change_menu(radioEl); } catch (_) {}
+            if (!radioEl.checked) {
+              radioEl.checked = true;
+              try { window.change_menu(radioEl); } catch (_) {}
+            }
+          } else if (attempt < 10) {
+            setTimeout(function () { tryApplyCc(attempt + 1); }, 250);
           }
-        }, 550);
+        };
+        setTimeout(function () { tryApplyCc(0); }, 450);
       }
     } else if (curSvc === "theme") {
       var listEl = document.getElementById("themeDataList");
-      if (listEl && typeof MutationObserver !== "undefined") {
+      if (listEl && typeof MutationObserver !== "undefined" && !bootObserversBound.theme) {
+        bootObserversBound.theme = true;
         var tObsTimer = null;
         var tObs = new MutationObserver(function () {
           if (!getServiceSettings().theme.applyBudget) return;
@@ -3348,13 +3393,6 @@
         });
         tObs.observe(listEl, { childList: true });
       }
-      if (!urlParams.has("theme") && ss.theme && ss.theme.defaultTheme && ss.theme.defaultTheme !== "under200M") {
-        setTimeout(function () {
-          if (typeof window.selectThemeFromPicker === "function") {
-            try { window.selectThemeFromPicker(ss.theme.defaultTheme); } catch (_) {}
-          }
-        }, 500);
-      }
       if (!hasUrlReg && ss.theme && ss.theme.regionMode && ss.theme.regionMode !== "last") {
         setTimeout(function () {
           if (ss.theme.regionMode === "custom" && ss.theme.customReg && ss.theme.customSub) applyLiveRegionToCurrentService(ss.theme.customReg, ss.theme.customSub);
@@ -3362,7 +3400,21 @@
             var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
             if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
           }
-        }, 650);
+        }, 450);
+      }
+      if (!urlParams.has("theme") && ss.theme && ss.theme.defaultTheme) {
+        var tryApplyTheme = function (attempt) {
+          var targetTheme = ss.theme.defaultTheme;
+          var curSel = document.getElementById("theme");
+          if (curSel && typeof window.selectThemeFromPicker === "function") {
+            if (String(window.selectedTheme || curSel.value || "") !== String(targetTheme)) {
+              try { window.selectThemeFromPicker(targetTheme); } catch (_) {}
+            }
+          } else if (attempt < 10) {
+            setTimeout(function () { tryApplyTheme(attempt + 1); }, 250);
+          }
+        };
+        setTimeout(function () { tryApplyTheme(0); }, 550);
       }
       if (ss.theme && ss.theme.applyBudget) {
         setTimeout(applyThemeBudgetFilterLive, 950);
@@ -3371,14 +3423,18 @@
       if (ss.news && ss.news.defaultCategory && ss.news.defaultCategory !== "all") {
         setTimeout(function () {
           var tabBtn = document.querySelector(".news-topic-tab[data-cat='" + ss.news.defaultCategory + "']");
-          if (tabBtn) tabBtn.click();
+          if (tabBtn && !tabBtn.classList.contains("active")) tabBtn.click();
         }, 450);
       }
       if (ss.news && ss.news.defaultKeywordOnly) {
-        setTimeout(function () {
-          var fBtn = document.getElementById("rrNewsInterestBtn") || document.querySelector("[data-rr-news-interest]");
-          if (fBtn && !fBtn.classList.contains("is-active")) fBtn.click();
-        }, 650);
+        var tryApplyNewsKw = function (attempt) {
+          if (typeof window.rrSetNewsInterestOnly === "function") {
+            window.rrSetNewsInterestOnly(true);
+          } else if (attempt < 12) {
+            setTimeout(function () { tryApplyNewsKw(attempt + 1); }, 250);
+          }
+        };
+        setTimeout(function () { tryApplyNewsKw(0); }, 550);
       }
     } else if (curSvc === "priceCal") {
       setTimeout(function () {
@@ -3394,19 +3450,19 @@
         }
         if (pc.excludeRecon === false) {
           var chk = document.getElementById("chkExcludeRecon");
-          if (chk) { chk.checked = false; if (typeof window.onTargetCriteriaChanged === "function") window.onTargetCriteriaChanged(true); }
+          if (chk && chk.checked) { chk.checked = false; if (typeof window.onTargetCriteriaChanged === "function") window.onTargetCriteriaChanged(true); }
         }
         if (pc.housingOpt && pc.housingOpt !== "Housing_KO_region") {
           var hEl = document.getElementById("housingPrice_sel");
-          if (hEl) { hEl.value = pc.housingOpt; if (typeof window.onHousingOptionChange === "function") window.onHousingOptionChange(); }
+          if (hEl && hEl.value !== pc.housingOpt) { hEl.value = pc.housingOpt; if (typeof window.onHousingOptionChange === "function") window.onHousingOptionChange(); }
         }
         if (pc.cpiOpt && pc.cpiOpt !== "CPI_KO") {
           var cEl = document.getElementById("CPI_sel");
-          if (cEl) { cEl.value = pc.cpiOpt; if (typeof window.onCpiOptionChange === "function") window.onCpiOptionChange(); }
+          if (cEl && cEl.value !== pc.cpiOpt) { cEl.value = pc.cpiOpt; if (typeof window.onCpiOptionChange === "function") window.onCpiOptionChange(); }
         }
         if (pc.depOpt && pc.depOpt !== "DEP_default") {
           var dEl = document.getElementById("DEP_sel");
-          if (dEl) { dEl.value = pc.depOpt; if (typeof window.onDepOptionChange === "function") window.onDepOptionChange(pc.depOpt); }
+          if (dEl && dEl.value !== pc.depOpt) { dEl.value = pc.depOpt; if (typeof window.onDepOptionChange === "function") window.onDepOptionChange(pc.depOpt); }
         }
         if (!hasUrlReg && pc.regionMode && pc.regionMode !== "last") {
           if (pc.regionMode === "custom" && pc.customReg && pc.customSub) applyLiveRegionToCurrentService(pc.customReg, pc.customSub);
@@ -3418,7 +3474,8 @@
       }, 850);
     } else if (curSvc === "op") {
       var opListEl = document.getElementById("dataList");
-      if (opListEl && typeof MutationObserver !== "undefined") {
+      if (opListEl && typeof MutationObserver !== "undefined" && !bootObserversBound.op) {
+        bootObserversBound.op = true;
         var oObsTimer = null;
         var oObs = new MutationObserver(function () {
           if (getServiceSettings().op.viewMode !== "fav") return;
@@ -3435,6 +3492,40 @@
             if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
           }
         }, 650);
+      }
+      var savedOpPreset = (ss.op && ss.op.sortPreset) || localStorage.getItem("rr_op_sort_preset_v1") || "sortDefault";
+      if (savedOpPreset && savedOpPreset !== "sortDefault") {
+        var tryApplyOpSort = function (attempt) {
+          if (window.sortData && typeof window.rearrange === "function") {
+            var regNow = window.selectedRegion || "Seoul";
+            var supT = (regNow === "Seoul" || regNow === "Incheon" || regNow === "Gyeonggi" || regNow === "Busan" || regNow === "Daegu" || regNow === "Daejeon" || regNow === "Gwangju");
+            var nL = 0, nT = 0, nI = 0, nE = 0;
+            if (savedOpPreset === "sortLiving") { nL = 100; nT = supT ? 40 : 0; nI = 40; nE = 20; }
+            else if (savedOpPreset === "sortTrans") { nL = 30; nT = 100; nI = 50; nE = 20; }
+            else if (savedOpPreset === "sortInfra") { nL = supT ? 20 : 60; nT = supT ? 60 : 0; nI = 100; nE = 20; }
+            else if (savedOpPreset === "sortEdu") { nL = supT ? 40 : 50; nT = supT ? 30 : 0; nI = supT ? 30 : 50; nE = 100; }
+            else if (savedOpPreset === "sortCustom" && ss.op && ss.op.customWeights) {
+              nL = Number(ss.op.customWeights.l || 0);
+              nT = supT ? Number(ss.op.customWeights.t || 0) : 0;
+              nI = Number(ss.op.customWeights.i || 0);
+              nE = Number(ss.op.customWeights.e || 0);
+            }
+            var tot = nL + (supT ? nT : 0) + nI + nE;
+            if (tot > 0 && window.sortSelection !== savedOpPreset) {
+              try {
+                window.sortSelection = savedOpPreset;
+                window.valLiving = nL; window.valTrans = supT ? nT : 0; window.valInfra = nI; window.valEdu = nE;
+                window.valLiving_temp = nL; window.valTrans_temp = supT ? nT : 0; window.valInfra_temp = nI; window.valEdu_temp = nE;
+                if (typeof window.showWeight === "function") window.showWeight();
+                window.rearrange(window.sortData, nL / tot, supT ? (nT / tot) : 0, nI / tot, nE / tot);
+                if (typeof window.aptSearch === "function") window.aptSearch();
+              } catch (_) {}
+            }
+          } else if (attempt < 14) {
+            setTimeout(function () { tryApplyOpSort(attempt + 1); }, 250);
+          }
+        };
+        setTimeout(function () { tryApplyOpSort(0); }, 700);
       }
       if (ss.op && ss.op.viewMode === "fav") {
         setTimeout(applyOpViewModeLive, 950);
@@ -3543,6 +3634,7 @@
         if (prefs && prefs.homeRegion) {
           try { localStorage.setItem(STORAGE_HOME_REGION, JSON.stringify(prefs.homeRegion)); } catch (_) {}
         }
+        applyServiceSettingsOnBoot(true);
       });
     }
     // I-1: 즐겨찾기 실시간 추가/해제 시 현재 즐겨찾기만 보기 화면 즉시 반영 (0개 남으면 전체 보기 복귀)

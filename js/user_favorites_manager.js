@@ -41,6 +41,13 @@
     recentSearches: [],
     recentComplexes: [],
     serviceSettings: {
+      price: {
+        regionMode: "korea", // "korea" | "last" | "home" | "custom"
+        customReg: "Seoul",
+        customSub: "1168000000_Seoul_Gangnam",
+        defaultFilter: "rearrangeAll",
+        listStyle: "detail"
+      },
       biz: {
         palette: "basic",
         regionMode: "last", // "last" | "home" | "korea" | "custom"
@@ -77,7 +84,9 @@
         viewMode: "all", // "all" | "fav"
         regionMode: "last", // "last" | "home" | "custom"
         customReg: "Seoul",
-        customSub: "1168000000_Seoul_Gangnam"
+        customSub: "1168000000_Seoul_Gangnam",
+        sortPreset: "sortDefault",
+        customWeights: { l: 0, t: 0, i: 0, e: 0 }
       }
     }
   };
@@ -146,13 +155,16 @@
   function cloneServiceSettings(src) {
     var s = (src && typeof src === "object") ? src : {};
     var def = DEFAULT_PREFS.serviceSettings;
+    var opMerged = Object.assign({}, def.op, s.op || {});
+    opMerged.customWeights = Object.assign({}, def.op.customWeights, (s.op && s.op.customWeights) || {});
     return {
+      price: Object.assign({}, def.price, s.price || {}),
       biz: Object.assign({}, def.biz, s.biz || {}),
       cityclass: Object.assign({}, def.cityclass, s.cityclass || {}),
       theme: Object.assign({}, def.theme, s.theme || {}),
       news: Object.assign({}, def.news, s.news || {}),
       priceCal: Object.assign({}, def.priceCal, s.priceCal || {}),
-      op: Object.assign({}, def.op, s.op || {})
+      op: opMerged
     };
   }
 
@@ -507,6 +519,9 @@
             }
           } catch (_) {}
           state.prefs = merged;
+          if (remote && remote.serviceSettings && typeof remote.serviceSettings === "object") {
+            try { localStorage.setItem("rr_service_settings_v1", JSON.stringify(merged.serviceSettings)); } catch (_) {}
+          }
           saveLocalPrefsCache();
           emitPrefsChange();
         } else {
