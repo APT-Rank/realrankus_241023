@@ -1023,7 +1023,9 @@
     if (selectedMapCode) animateSelectedMarker(selectedMapCode);
   }
 
-  function renderRegionMarkers(regionRows, bounds, level) {
+  function renderRegionMarkers(regionRows, bounds, level, markerScale) {
+    var scaleVal = (typeof markerScale === "number" && markerScale > 0) ? markerScale : 1;
+    var scaleStyle = scaleVal !== 1 ? " style='transform:scale(" + scaleVal + ");transform-origin:center bottom;'" : "";
     regionRows.forEach(function (item) {
       if (item.Level !== level) return;
       var lat = Number(item.lat);
@@ -1036,7 +1038,7 @@
       var complexCount = Number(item.complex_num);
       var summary = price + (Number.isFinite(complexCount) && complexCount > 0 ? " | " + complexCount.toLocaleString("ko-KR") + "개" : "");
       var sizeClass = level === "Level0" ? "lv0" : level === "Level1" ? "lv1" : "lv2";
-      var content = "<div class='v2-map-area-marker v2-map-area-marker-" + sizeClass + "' title='" + safe(fullName) + "'><div class='v2-map-area-name'>" + safe(name) + "</div><div class='v2-map-area-price'>" + safe(summary) + "</div></div>";
+      var content = "<div class='v2-map-area-marker v2-map-area-marker-" + sizeClass + "'" + scaleStyle + " title='" + safe(fullName) + "'><div class='v2-map-area-name'>" + safe(name) + "</div><div class='v2-map-area-price'>" + safe(summary) + "</div></div>";
       var position = new naver.maps.LatLng(lat, lng);
       var marker = new naver.maps.Marker({
         map: map,
@@ -1089,8 +1091,21 @@
     var regionZoom = mobile ? 13 : 14;
     var districtZoom = mobile ? 10 : 11;
     var level = zoom >= regionZoom ? "Level2" : zoom >= districtZoom ? "Level1" : "Level0";
+    // 2026-12-29: 리얼랭커스(map_control.js)와 동일하게 축척에 따라 지역 마커 크기를 단계별 스케일링
+    var regionScale = 1;
+    if (level === "Level1") {
+      var lv1TopZoom = regionZoom - 1;
+      if (zoom >= lv1TopZoom) regionScale = 0.95;
+      else if (zoom === lv1TopZoom - 1) regionScale = 0.8;
+      else regionScale = 0.68;
+    } else if (level === "Level0") {
+      var lv0TopZoom = districtZoom - 1;
+      if (zoom >= lv0TopZoom) regionScale = 1;
+      else if (zoom === lv0TopZoom - 1) regionScale = 0.85;
+      else regionScale = 0.72;
+    }
     if (zoom >= singleZoom) renderComplexMarkers(activeMapData.search.data, bounds, activeMapData.search.month);
-    else renderRegionMarkers(activeMapData.regions, bounds, level);
+    else renderRegionMarkers(activeMapData.regions, bounds, level, regionScale);
   }
 
   function renderMap() {

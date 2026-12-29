@@ -99,7 +99,7 @@
   <script src="../js/ad_aptrank_theme.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261226_03" rel="stylesheet"/>
-  <link href="../css/style_theme.css?v=20261227_01" rel="stylesheet"/>
+  <link href="../css/style_theme.css?v=20261229_01" rel="stylesheet"/>
   <link href="../css/slider.css" rel="stylesheet"/>
   <link href="../css/distance.css" rel="stylesheet"/>
 
@@ -1261,17 +1261,30 @@
   <div id="container">
     <div id="centerBox">
       <div id="titleBar_theme">
-        <!--검색 버튼 표시-->
+        <!--공유 버튼 표시-->
         <div id='themeShare'></div>        
-        <div id="rearrange" class="position-relative" onClick='showRearrangeBar(this)'><i class="fa-solid fa-arrow-down-wide-short"></i></div>
+        <div id="rearrange" class="position-relative rr-topbar-btn" title="정렬 기준" aria-label="정렬 기준" onClick='showRearrangeBar(this)'>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3.5" y1="6" x2="14.5" y2="6"></line>
+            <line x1="3.5" y1="12" x2="11.5" y2="12"></line>
+            <line x1="3.5" y1="18" x2="8.5" y2="18"></line>
+            <polyline points="14.5 15 18 18.5 21.5 15"></polyline>
+            <line x1="18" y1="8.5" x2="18" y2="18.5"></line>
+          </svg>
+        </div>
         <!--타이틀 표시-->
         <div id="title" onClick='scrollUp()'><img src="./apt-rank_theme_blank.png" height="34px"/></div>
-        <!--공유 버튼-->
-        <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
+        <!--검색/임장경로 버튼-->
         <div id="guide_and_search">          
         </div>
-        <!--단지 가중치 설정 버튼 표시-->
-        <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right" aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
+        <!--전체 메뉴 버튼 표시-->
+        <div id="help" class="rr-topbar-btn" title="전체 메뉴" aria-label="전체 메뉴" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2.25"></circle>
+            <circle cx="12" cy="12" r="2.25"></circle>
+            <circle cx="19" cy="12" r="2.25"></circle>
+          </svg>
+        </div>
 
       </div>
 
@@ -1741,11 +1754,11 @@
     }
     */
 
-    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only' style='font-size:1.5em;color:#ffffff;height:50px;' onClick='RRThemePro.shareShortUrl(this)' title='테마 공유' aria-label='테마 공유'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
+    shareHtml = "<div class='tShare rr-share-btn rr-share-icon-only rr-topbar-btn' onClick='RRThemePro.shareShortUrl(this)' title='테마 공유' aria-label='테마 공유'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.59' y1='13.51' x2='15.42' y2='17.49'/><line x1='15.41' y1='6.51' x2='8.59' y2='10.49'/></svg></div>"
     $('#themeShare').html(shareHtml)
 
-    tripGuide_html = "<div id='tripGuide' data-bs-toggle='modal' data-bs-target='#toggleModal1' id='myModal' onClick='showDistance(routeArray)'><i class='fa-solid fa-route'></i></div>"
-    search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
+    tripGuide_html = "<div id='tripGuide' class='rr-topbar-btn' title='임장 경로' aria-label='임장 경로' data-bs-toggle='modal' data-bs-target='#toggleModal1' onClick='showDistance(routeArray)'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='6' cy='19' r='3'/><circle cx='18' cy='5' r='3'/><path d='M9 19h5.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H15'/></svg></div>"
+    search_html = "<div id='search' class='rr-topbar-btn' title='단지 검색' aria-label='단지 검색' onClick='showAptSearchBar()'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.8'/><line x1='20.2' y1='20.2' x2='15.6' y2='15.6'/></svg></div>"
 
     if(selectedSubRegion == 'hPriceRatio' || selectedSubRegion == 'ratioFrom202107'){      
       $('#guide_and_search').html(search_html)

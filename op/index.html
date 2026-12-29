@@ -101,7 +101,7 @@
   <script src="/js/ad_oprank.js?v=20261218_05" type="text/javascript"></script>
 
   <link href="/css/style_common.css?v=20261226_03" rel="stylesheet"/>
-  <link href="/css/style_op.css?v=20261226_05" rel="stylesheet"/>
+  <link href="/css/style_op.css?v=20261229_01" rel="stylesheet"/>
   <link href="/css/slider_op.css" rel="stylesheet"/>
   <link rel="stylesheet" href="/op/op_v2.css?v=20261226_01">
 
@@ -165,16 +165,38 @@
     <div id="centerBox">
       <div id="titleBar">
         <!--검색 버튼 표시-->
-        <div id='search' role='button' tabindex='0' aria-label='통합 검색'><i class="fas fa-search"></i></div>
+        <div id='search' class='rr-topbar-btn' role='button' tabindex='0' title='통합 검색' aria-label='통합 검색'>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.8"></circle>
+            <line x1="20.2" y1="20.2" x2="15.6" y2="15.6"></line>
+          </svg>
+        </div>
         <!--재정렬 버튼 표시-->
-        <div id="rearrange" class="position-relative" role="button" tabindex="0" aria-label="정렬"><i class="fa-solid fa-arrow-down-wide-short"></i></div>
+        <div id="rearrange" class="position-relative rr-topbar-btn" role="button" tabindex="0" title="정렬 기준" aria-label="정렬 기준">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3.5" y1="6" x2="14.5" y2="6"></line>
+            <line x1="3.5" y1="12" x2="11.5" y2="12"></line>
+            <line x1="3.5" y1="18" x2="8.5" y2="18"></line>
+            <polyline points="14.5 15 18 18.5 21.5 15"></polyline>
+            <line x1="18" y1="8.5" x2="18" y2="18.5"></line>
+          </svg>
+        </div>
         <!--타이틀 표시-->
         <div id="title" onClick='scrollUp()'>오피스텔랭크</div>
-        <!--공유 버튼-->
-        <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
         <!--단지 가중치 설정 버튼 표시-->
-        <div id='sort' class="position-relative" data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showSorting()'><i class="fa-solid fa-sliders"></i></div>
-        <div id="help" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" id="offcanvas_right" aria-controls="offcanvasRight"><i class="fa-solid fa-ellipsis"></i></div>
+        <div id='sort' class="position-relative rr-topbar-btn" title="오피스텔랭크 설정" aria-label="오피스텔랭크 설정" data-bs-toggle='modal' data-bs-target='#exampleModal' onClick='showSorting()'>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </div>
+        <div id="help" class="rr-topbar-btn" title="전체 메뉴" aria-label="전체 메뉴" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2.25"></circle>
+            <circle cx="12" cy="12" r="2.25"></circle>
+            <circle cx="19" cy="12" r="2.25"></circle>
+          </svg>
+        </div>
 
       </div>
 
@@ -2232,4 +2254,4 @@
     $("#exampleModal").modal("show"); //offcanvas
   }
 </script>
-<script src="/op/op_v2.js?v=20261225_01"></script>
+<script src="/op/op_v2.js?v=20261229_01"></script>

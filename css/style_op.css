@@ -1157,3 +1157,40 @@
   #loginModal .modal-footer {
     border-top: 1px solid #dce3ec !important;
   }
+
+  /* 2026-12-29: OP 타이틀 좌우 유틸리티 아이콘 리얼랭커스 스타일 통일 */
+  #titleBar > .rr-topbar-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border-radius: 50%;
+    background: transparent !important;
+    border: none !important;
+    color: #ffffff !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    transition: opacity 0.14s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #titleBar > .rr-topbar-btn:hover {
+    color: #ffffff !important;
+    opacity: 0.85;
+  }
+
+  #titleBar > .rr-topbar-btn:active {
+    transform: scale(0.9);
+    opacity: 0.72;
+  }
+
+  #titleBar > .rr-topbar-btn svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.24));
+    pointer-events: none;
+  }
