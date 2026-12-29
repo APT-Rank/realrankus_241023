@@ -16,7 +16,7 @@
   #titleBar {
     position: fixed;
     display: grid;
-    grid-template-columns: 42px 42px 1fr 42px 42px 42px;
+    grid-template-columns: 42px 42px 42px 1fr 42px 42px 42px;
     align-items: center;
     padding: 0 4px;
     box-sizing: border-box;
@@ -54,12 +54,12 @@
 
   @media (max-width: 640px) {
     #titleBar {
-      grid-template-columns: 36px 36px 1fr 36px 36px 36px;
+      grid-template-columns: 34px 34px 34px 1fr 34px 34px 34px;
       padding: 0 4px;
     }
 
     #titleBar #title img {
-      height: 26px !important;
+      height: 31px !important;
       width: auto !important;
       max-width: 100%;
       object-fit: contain;
