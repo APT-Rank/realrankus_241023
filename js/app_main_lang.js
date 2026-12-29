@@ -5171,7 +5171,7 @@ function priceChartDraw(priceChart, sales_history_price, sales_history_date, sVa
  * @param {string} region - 전국 코드 ("1000000000_Korea")
  */
 function updateRegionTable(month, region) {
-  $("#sort").css("visibility", "hidden");
+  $("#sort").css("visibility", "visible");
   $("#rearrange").css("visibility", "visible");
   url = pathPrefix + month + "/" + region + ".json" + update_ver;
 
