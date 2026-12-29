@@ -246,12 +246,33 @@
           var active = modeButton.dataset.searchMode === searchMode;
           modeButton.checked = active;
         });
-        byId("v2GlobalSearchHint").textContent = searchMode === "global" ? "전국 오피스텔 · 두 글자 이상 입력해 주세요" : "선택한 시군구 · 두 글자 이상 입력해 주세요";
-        searchNational();
+        byId("v2GlobalSearchHint").textContent = searchMode === "global" ? "전국 오피스텔 / 두 글자 이상 입력해 주세요" : "선택한 시군구 / 두 글자 이상 입력해 주세요";
+        searchNational(true);
       });
     });
-    byId("v2GlobalSearchInput").addEventListener("input", searchNational);
+    byId("v2GlobalSearchInput").addEventListener("input", function () { searchNational(false); });
     searchResultsPanel.addEventListener("click", function (event) {
+      var moreBtn = event.target.closest("[data-op-search-more]");
+      if (moreBtn) {
+        appendMoreOpSearchResults();
+        return;
+      }
+      var globalBtn = event.target.closest("[data-result]");
+      if (globalBtn) {
+        var gMatch = _opLastGlobalMatches[Number(globalBtn.dataset.result)];
+        if (gMatch) openSearchResult(gMatch, _opLastGlobalMonth);
+        return;
+      }
+      var localBtn = event.target.closest("[data-local-result]");
+      if (localBtn) {
+        var lIndex = Number(localBtn.dataset.localResult);
+        var lItem = itemFor(lIndex);
+        if (lItem) {
+          var lEntry = [lItem["오피스텔명"], lItem["법정동주소"] || lItem["도로명주소"], window.selectedRegion, window.selectedSubRegion, lIndex, lItem["검색코드"] || lIndex];
+          openSearchResult(lEntry, window.selectedMonth);
+        }
+        return;
+      }
       var remove = event.target.closest("[data-remove-recent]");
       if (remove) {
         var recents = readRecentSearches();
@@ -629,54 +650,143 @@
     }).join("") : "");
   }
 
-  function searchNational() {
+  var _opSearchTimer = null;
+  var _opLastGlobalMatches = [];
+  var _opLastGlobalMonth = "";
+  var _opLastTerms = [];
+  var _opLastRenderedCount = 0;
+  var OP_SEARCH_PAGE_SIZE = 80;
+
+  function renderOpGlobalResultSlice(matches, startIdx, endIdx, terms) {
+    var htmlParts = [];
+    for (var i = startIdx; i < endIdx; i++) {
+      var entry = matches[i];
+      htmlParts.push(
+        "<div class='searchedListBox' role='option' data-result='" + i + "'>" +
+        "<div class='searched_apt_name'>" + highlightSearchMatch(entry[0], terms) + "</div>" +
+        "<div class='searched_apt_info'>" + highlightSearchMatch(entry[1], terms) + "</div>" +
+        "</div>"
+      );
+    }
+    return htmlParts.join("");
+  }
+
+  function appendMoreOpSearchResults() {
+    var nextEnd = Math.min(_opLastGlobalMatches.length, _opLastRenderedCount + OP_SEARCH_PAGE_SIZE);
+    if (nextEnd <= _opLastRenderedCount) return;
+    var moreWrap = document.getElementById("v2OpSearchMoreWrap");
+    if (!moreWrap) return;
+    moreWrap.insertAdjacentHTML("beforebegin", renderOpGlobalResultSlice(_opLastGlobalMatches, _opLastRenderedCount, nextEnd, _opLastTerms));
+    _opLastRenderedCount = nextEnd;
+    if (_opLastRenderedCount >= _opLastGlobalMatches.length) {
+      moreWrap.remove();
+    } else {
+      var remain = _opLastGlobalMatches.length - _opLastRenderedCount;
+      var btn = moreWrap.querySelector("[data-op-search-more]");
+      if (btn) btn.textContent = "검색 결과 더 보기 (" + remain.toLocaleString("ko-KR") + "건 남음)";
+    }
+  }
+
+  function runOpNationalSearch(rawQuery) {
     var input = byId("v2GlobalSearchInput");
-    var rawQuery = input.value.trim();
-    var query = rawQuery.toLocaleLowerCase("ko-KR");
+    if (!input || input.value.trim() !== rawQuery) return;
     var terms = rawQuery.split(/\s+/).filter(Boolean);
     if (terms.length > 2) terms = [terms[0], terms.slice(1).join("")];
+    var lowerTerms = terms.map(function (t) { return t.toLowerCase(); });
     var results = byId("v2GlobalSearchResultItems");
-    if (query.length < 2) { renderRecentSearches(); return; }
-    byId("v2GlobalSearchResults").classList.add("has-query");
-    var matching = function (text) {
-      var normalized = String(text || "").toLocaleLowerCase("ko-KR");
-      return terms.every(function (term) { return normalized.indexOf(term.toLocaleLowerCase("ko-KR")) >= 0; });
-    };
+
     if (searchMode === "local") {
-      var localMatches = getData().map(function (item, index) {
+      var localData = getData();
+      var localMatches = [];
+      for (var li = 0; li < localData.length; li++) {
+        var item = localData[li];
         var name = String(item["오피스텔명"] || "");
         var address = String(item["법정동주소"] || item["도로명주소"] || "");
-        return { item: item, index: index, name: name, address: address };
-      }).filter(function (match) { return matching(match.name + " " + match.address); });
-      byId("v2GlobalSearchHint").textContent = localMatches.length ? localMatches.length + "개 결과" : "현재 지역에서 검색 결과가 없습니다.";
-      results.innerHTML = localMatches.map(function (match) {
-        return "<div class='searchedListBox' role='option' data-local-result='" + match.index + "'><div class='searched_apt_name'>" + highlightSearchMatch(match.name, terms) + "</div><div class='searched_apt_info'>" + highlightSearchMatch(match.address, terms) + "</div></div>";
-      }).join("") + "<div style='height:3em'></div>";
-      results.querySelectorAll("[data-local-result]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          var index = Number(button.dataset.localResult);
-          var item = itemFor(index);
-          if (!item) return;
-          var entry = [item["오피스텔명"], item["법정동주소"] || item["도로명주소"], window.selectedRegion, window.selectedSubRegion, index, item["검색코드"] || index];
-          openSearchResult(entry, window.selectedMonth);
-        });
-      });
+        var hay = (name + " " + address).toLowerCase();
+        var ok = true;
+        for (var lt = 0; lt < lowerTerms.length; lt++) {
+          if (hay.indexOf(lowerTerms[lt]) < 0) { ok = false; break; }
+        }
+        if (ok) localMatches.push({ index: li, name: name, address: address });
+      }
+      byId("v2GlobalSearchHint").textContent = localMatches.length ? localMatches.length.toLocaleString("ko-KR") + "개 결과" : "현재 지역에서 검색 결과가 없습니다.";
+      var localParts = [];
+      var localLimit = Math.min(localMatches.length, OP_SEARCH_PAGE_SIZE);
+      for (var k = 0; k < localLimit; k++) {
+        var lm = localMatches[k];
+        localParts.push(
+          "<div class='searchedListBox' role='option' data-local-result='" + lm.index + "'>" +
+          "<div class='searched_apt_name'>" + highlightSearchMatch(lm.name, terms) + "</div>" +
+          "<div class='searched_apt_info'>" + highlightSearchMatch(lm.address, terms) + "</div>" +
+          "</div>"
+        );
+      }
+      results.innerHTML = localParts.join("") + "<div style='height:3em'></div>";
       return;
     }
-    byId("v2GlobalSearchHint").textContent = "검색 중입니다…";
+
     loadSearchIndex(window.selectedMonth).then(function (data) {
       if (input.value.trim() !== rawQuery || searchMode !== "global") return;
-      var matches = data.entries.filter(function (entry) { return matching(entry[0] + " " + entry[1]); });
-      byId("v2GlobalSearchHint").textContent = matches.length ? matches.length + "개 결과" : "검색 결과가 없습니다.";
-      results.innerHTML = matches.map(function (entry, index) {
-        return "<div class='searchedListBox' role='option' data-result='" + index + "'><div class='searched_apt_name'>" + highlightSearchMatch(entry[0], terms) + "</div><div class='searched_apt_info'>" + highlightSearchMatch(entry[1], terms) + "</div></div>";
-      }).join("") + "<div style='height:3em'></div>";
-      results.querySelectorAll("[data-result]").forEach(function (button) {
-        button.addEventListener("click", function () { openSearchResult(matches[Number(button.dataset.result)], data.month); });
-      });
+      var entries = data.entries || [];
+      if (!data._lcKeys || data._lcKeys.length !== entries.length) {
+        data._lcKeys = new Array(entries.length);
+        for (var ci = 0; ci < entries.length; ci++) {
+          data._lcKeys[ci] = (String(entries[ci][0] || "") + " " + String(entries[ci][1] || "")).toLowerCase();
+        }
+      }
+      var matches = [];
+      var lcKeys = data._lcKeys;
+      var q0 = lowerTerms[0];
+      var q1 = lowerTerms.length > 1 ? lowerTerms[1] : "";
+      for (var i = 0; i < entries.length; i++) {
+        var key = lcKeys[i];
+        if (key.indexOf(q0) >= 0 && (!q1 || key.indexOf(q1) >= 0)) {
+          matches.push(entries[i]);
+        }
+      }
+      _opLastGlobalMatches = matches;
+      _opLastGlobalMonth = data.month;
+      _opLastTerms = terms;
+      var initialEnd = Math.min(matches.length, OP_SEARCH_PAGE_SIZE);
+      _opLastRenderedCount = initialEnd;
+
+      byId("v2GlobalSearchHint").textContent = matches.length
+        ? (matches.length > OP_SEARCH_PAGE_SIZE
+          ? ("총 " + matches.length.toLocaleString("ko-KR") + "개 중 상위 " + initialEnd + "개 표시")
+          : (matches.length.toLocaleString("ko-KR") + "개 결과"))
+        : "검색 결과가 없습니다.";
+
+      var html = renderOpGlobalResultSlice(matches, 0, initialEnd, terms);
+      if (matches.length > initialEnd) {
+        var remain = matches.length - initialEnd;
+        html += "<div id='v2OpSearchMoreWrap' style='padding:10px 12px;text-align:center;'><button type='button' data-op-search-more='1' style='width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:3px;background:#ffffff;color:#334155;font-size:0.85em;font-weight:700;cursor:pointer;'>검색 결과 더 보기 (" + remain.toLocaleString("ko-KR") + "건 남음)</button></div>";
+      }
+      results.innerHTML = html + "<div style='height:3em'></div>";
     }).catch(function () {
       byId("v2GlobalSearchResultItems").innerHTML = "<div class='v2-search-empty'>검색 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>";
     });
+  }
+
+  function searchNational(immediate) {
+    var input = byId("v2GlobalSearchInput");
+    if (!input) return;
+    var rawQuery = input.value.trim();
+    if (_opSearchTimer) { clearTimeout(_opSearchTimer); _opSearchTimer = null; }
+    if (rawQuery.length < 2) { renderRecentSearches(); return; }
+    byId("v2GlobalSearchResults").classList.add("has-query");
+    byId("v2GlobalSearchHint").textContent = "검색 중...";
+    byId("v2GlobalSearchResultItems").innerHTML =
+      "<div style='display:flex;align-items:center;justify-content:center;gap:8px;padding:24px 12px;color:#475569;font-size:0.88em;font-weight:600;'>" +
+      "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true' style='color:#293249;'></span>" +
+      "<span>검색 중...</span></div>";
+    if (immediate) {
+      runOpNationalSearch(rawQuery);
+      return;
+    }
+    _opSearchTimer = setTimeout(function () {
+      _opSearchTimer = null;
+      runOpNationalSearch(rawQuery);
+    }, 160);
   }
 
   function openSearchResult(entry, month, keepMapView) {

@@ -1135,56 +1135,51 @@ function setPrice(number){
 
 function region_search(){
   if (typeof window.$ !== "function") return;
-  $('#searchingBox').html("");
+  var boxEl = document.getElementById("searchingBox");
+  if (!boxEl) return;
 
-  var display_limit = 0
-  if(isMobile){
-    display_limit = 5
+  var display_limit = isMobile ? 5 : 10;
+  unifiedInput = String($('#inputSearch').val() || "").trim();
+  if (unifiedInput.length < 1) {
+    boxEl.innerHTML = "";
+    boxEl.style.display = "none";
+    return;
   }
-  else{
-    display_limit = 10
-  }
 
-  unifiedInput = $('#inputSearch').val()
-  if(unifiedInput.length < 1){
-    $('#searchingBox').hide()
-  }
-  if(unifiedInput.length >= 1){
-    var searching_count = 0
-    for(var i = 0 ; i < searchingDB.length ; i++){
-      var regionName = searchingDB[i][0]
-      var regionIndex = searchingDB[i][1]
-      
-      if(regionName.indexOf(unifiedInput) >= 0){
-        searching_count += 1
+  var safeQuery = unifiedInput.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  var hlRegex = new RegExp("(" + safeQuery + ")", "gi");
+  var qLower = unifiedInput.toLowerCase();
+  var htmlParts = [];
+  var searching_count = 0;
 
-        var addon_html = "<div class='searchedListBox' onClick='goPosition(" + regionIndex + ")'>";
-        addon_html += "<div class='searched_reg_name'>" + regionName + "</div>"        
-        addon_html += "</div>"
-
-        $('#searchingBox').append(addon_html);
-        if(searching_count >= display_limit){
-          $('#searchingBox').css({'height' : '25em', 'overflow-y' : 'auto'})
-        }
-        else{
-          if(searching_count == 0){
-            $('#searchingBox').hide()
-          }
-          else{
-            $('#searchingBox').show()
-            $('#searchingBox').css({'height' : 'auto', 'overflow-y' : 'none'})
-          }          
-        }
-      }
+  for (var i = 0; i < searchingDB.length; i++) {
+    var regionName = String(searchingDB[i][0] || "");
+    var regionIndex = searchingDB[i][1];
+    if (regionName.toLowerCase().indexOf(qLower) >= 0) {
+      searching_count += 1;
+      var highlighted = regionName.replace(hlRegex, "<span class='colorTxt'>$1</span>");
+      htmlParts.push(
+        "<div class='searchedListBox' onClick='goPosition(" + regionIndex + ")'>" +
+        "<div class='searched_reg_name' style='font-size:0.9em;height:3em;line-height:3em;'>" + highlighted + "</div>" +
+        "</div>"
+      );
     }
+  }
 
-    $(".searched_reg_name:contains('" + unifiedInput + "')").each(function(){
-      var regex = new RegExp(unifiedInput, 'gi')
-      $(this).html( $(this).text().replace(regex, "<span class='colorTxt'>"+unifiedInput+"</span>") );
-    })
+  if (searching_count === 0) {
+    boxEl.innerHTML = "";
+    boxEl.style.display = "none";
+    return;
+  }
 
-    $(".searched_reg_name").css({'font-size':'0.9em', 'height':'3em', 'line-height':'3em'})
-
+  boxEl.innerHTML = htmlParts.join("");
+  boxEl.style.display = "block";
+  if (searching_count >= display_limit) {
+    boxEl.style.height = "25em";
+    boxEl.style.overflowY = "auto";
+  } else {
+    boxEl.style.height = "auto";
+    boxEl.style.overflowY = "hidden";
   }
 }
 function goPosition(index){

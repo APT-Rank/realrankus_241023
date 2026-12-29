@@ -2511,7 +2511,9 @@ function clearInput() {
   renderCompareSearchByRegion();
 }
 
-function compareSearch() {
+var _rrCompareSearchTimer = null;
+
+function compareSearchNow() {
   var raw = ($("#compareInputSearch").val() || "").trim();
   if (!raw) {
     renderCompareSearchByRegion();
@@ -2533,12 +2535,16 @@ function compareSearch() {
   var matched = [];
   for (var i = 0; i < list.length; i++) {
     var item = list[i];
-    var hay = (
-      String(item["아파트명"] || "") + " " +
-      String(item["법정동주소"] || "") + " " +
-      String(item["APT_Name_EN"] || "") + " " +
-      String(item["Law_Addr_EN"] || "")
-    ).toLowerCase();
+    var hay = item._cmpSearchKey;
+    if (hay === undefined) {
+      hay = (
+        String(item["아파트명"] || "") + " " +
+        String(item["법정동주소"] || "") + " " +
+        String(item["APT_Name_EN"] || "") + " " +
+        String(item["Law_Addr_EN"] || "")
+      ).toLowerCase();
+      item._cmpSearchKey = hay;
+    }
 
     if (hay.indexOf(kw1) >= 0 && (!kw2 || hay.indexOf(kw2) >= 0)) {
       matched.push(item);
@@ -2546,6 +2552,24 @@ function compareSearch() {
     }
   }
   renderCompareSearchResultItems(matched, kw2 ? [parts[0], parts.slice(1).join(" ")] : [parts[0]]);
+}
+
+function compareSearch() {
+  var raw = ($("#compareInputSearch").val() || "").trim();
+  if (_rrCompareSearchTimer) { clearTimeout(_rrCompareSearchTimer); _rrCompareSearchTimer = null; }
+  if (!raw || raw.length < 2) {
+    compareSearchNow();
+    return;
+  }
+  $("#complex_compare_search_list").html(
+    "<div class='cmp5-search-notice' style='display:flex;align-items:center;justify-content:center;gap:8px;'>" +
+    "<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true' style='color:#E43B46;'></span>" +
+    "<span>" + (isCompareEn() ? "Searching..." : "검색 중...") + "</span></div>"
+  );
+  _rrCompareSearchTimer = setTimeout(function () {
+    _rrCompareSearchTimer = null;
+    compareSearchNow();
+  }, 150);
 }
 
 function highlightSearchText(text, keywords) {
