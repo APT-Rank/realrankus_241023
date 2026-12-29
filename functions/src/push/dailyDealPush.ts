@@ -22,10 +22,20 @@ const ADMIN_ALLOWED_UIDS = new Set([
 const CONFIG_COLLECTION = 'app_config';
 const CONFIG_DOC_ID = 'daily_deal_push';
 
+export type PriceBroadcastTopic = 'all_users' | 'price_update' | 'android_users' | 'ios_users';
+
+const ALLOWED_PRICE_BROADCAST_TOPICS = new Set<PriceBroadcastTopic>([
+  'all_users',
+  'price_update',
+  'android_users',
+  'ios_users',
+]);
+
 export interface DailyDealPushConfig {
-  // 1) 전체 대상 일간 실거래가 업데이트 자동 푸시 (price_update 토픽)
+  // 1) 전체 대상 일간 실거래가 업데이트 자동 푸시
   priceBroadcastEnabled: boolean;
   priceBroadcastTimeKst: string; // "HH:MM" (KST)
+  priceBroadcastTopic: PriceBroadcastTopic;
   lastPriceIngestDateKst: string; // "YYYY-MM-DD" (실거래가 수집 성공 시 자동 기록)
   lastPriceBroadcastDateKst: string; // "YYYY-MM-DD"
   // 2) 관심단지 신규 실거래 자동 푸시 (favorite_alert)
@@ -39,6 +49,7 @@ export interface DailyDealPushConfig {
 const DEFAULT_DAILY_PUSH_CONFIG: DailyDealPushConfig = {
   priceBroadcastEnabled: false,
   priceBroadcastTimeKst: '08:30',
+  priceBroadcastTopic: 'all_users',
   lastPriceIngestDateKst: '',
   lastPriceBroadcastDateKst: '',
   autoPushEnabled: false,
@@ -143,9 +154,14 @@ async function loadDailyDealPushConfig(db: admin.firestore.Firestore): Promise<D
         ? d.scheduleTimeKst.trim()
         : DEFAULT_DAILY_PUSH_CONFIG.scheduleTimeKst;
     const deliveryMode = d.deliveryMode === 'night_queue_only' ? 'night_queue_only' : 'always_schedule';
+    const rawTopic = String(d.priceBroadcastTopic || '').trim() as PriceBroadcastTopic;
+    const priceBroadcastTopic: PriceBroadcastTopic = ALLOWED_PRICE_BROADCAST_TOPICS.has(rawTopic)
+      ? rawTopic
+      : DEFAULT_DAILY_PUSH_CONFIG.priceBroadcastTopic;
     return {
       priceBroadcastEnabled: Boolean(d.priceBroadcastEnabled),
       priceBroadcastTimeKst,
+      priceBroadcastTopic,
       lastPriceIngestDateKst: String(d.lastPriceIngestDateKst || '').trim(),
       lastPriceBroadcastDateKst: String(d.lastPriceBroadcastDateKst || '').trim(),
       autoPushEnabled: Boolean(d.autoPushEnabled),
@@ -696,15 +712,16 @@ export const flushPendingFavoritePushes = onSchedule(
           const clickUrl = 'https://www.realrankus.com/price/?from=push';
           const platformConfigs = buildHighPriorityPlatformConfigs();
 
+          const targetTopic = cfg.priceBroadcastTopic || 'all_users';
           const messageId = await admin.messaging().send({
-            topic: 'price_update',
+            topic: targetTopic,
             notification: { title, body },
             data: {
               title,
               body,
               url: clickUrl,
               URL: clickUrl,
-              topic: 'price_update',
+              topic: targetTopic,
               priorityMode: 'high',
             },
             android: platformConfigs.android,
@@ -713,7 +730,7 @@ export const flushPendingFavoritePushes = onSchedule(
 
           await db.collection('push_logs').add({
             type: 'daily_price_auto',
-            target: 'price_update',
+            target: targetTopic,
             priorityMode: 'high',
             title,
             body,

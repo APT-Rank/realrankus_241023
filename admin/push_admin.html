@@ -1042,11 +1042,20 @@
               <label><input type="checkbox" id="priceBroadcastEnabledCheck" /> 오늘자 실거래가 업데이트 자동 발송 활성화</label>
             </div>
             <div class="push-field">
+              <label for="priceBroadcastTopicSelect">자동 발송 대상</label>
+              <select id="priceBroadcastTopicSelect">
+                <option value="all_users">전체 (모든 설치 기기 / all_users)</option>
+                <option value="price_update">실거래가 알림 구독자 (price_update)</option>
+                <option value="android_users">Android 사용자 전체 (android_users)</option>
+                <option value="ios_users">iOS 사용자 전체 (ios_users)</option>
+              </select>
+            </div>
+            <div class="push-field">
               <label for="priceBroadcastTimeInput">매일 자동 발송 시각 (KST / 5분 단위)</label>
               <input type="time" id="priceBroadcastTimeInput" value="08:30" step="300" />
             </div>
             <p class="auto-push-hint">
-              오늘자 실거래가(price) 수집 및 업데이트가 정상 완료된 날에만 실거래가 알림 구독자 전체에게 1회 발송됩니다. 수집 실패 또는 미갱신 시 발송되지 않습니다.
+              오늘자 실거래가(price) 수집 및 업데이트가 정상 완료된 날에만 선택한 발송 대상으로 1회 발송됩니다. 수집 실패 또는 미갱신 시 발송되지 않습니다.
             </p>
           </div>
 
@@ -1566,6 +1575,14 @@
       function updateAutoPushBadges(cfg, pendingCount) {
         var priceOn = Boolean(cfg && cfg.priceBroadcastEnabled);
         var priceTime = (cfg && cfg.priceBroadcastTimeKst) || '08:30';
+        var priceTopic = (cfg && cfg.priceBroadcastTopic) || 'all_users';
+        var priceTopicShortMap = {
+          all_users: '전체기기',
+          price_update: '구독자',
+          android_users: 'Android',
+          ios_users: 'iOS'
+        };
+        var priceTopicShort = priceTopicShortMap[priceTopic] || priceTopic;
         var favOn = Boolean(cfg && cfg.autoPushEnabled && cfg.scheduleEnabled);
         var favTime = (cfg && cfg.scheduleTimeKst) || '08:35';
         var anyOn = priceOn || favOn;
@@ -1586,7 +1603,7 @@
         }
         if (priceBadge) {
           priceBadge.className = 'auto-status-pill ' + (priceOn ? 'is-on' : 'is-off');
-          priceBadge.textContent = '전체 실거래 ' + (priceOn ? 'ON (' + priceTime + ')' : 'OFF');
+          priceBadge.textContent = '전체 실거래 ' + (priceOn ? 'ON (' + priceTime + ' / ' + priceTopicShort + ')' : 'OFF');
         }
         if (favBadge) {
           favBadge.className = 'auto-status-pill ' + (favOn ? 'is-on' : 'is-off');
@@ -1618,9 +1635,12 @@
           var doc = results[0];
           var pendingSnap = results[1] || { size: 0 };
           var d = (doc && doc.exists && doc.data()) || {};
+          var allowedBroadcastTopics = ['all_users', 'price_update', 'android_users', 'ios_users'];
+          var rawBroadcastTopic = String(d.priceBroadcastTopic || '').trim();
           var cfg = {
             priceBroadcastEnabled: Boolean(d.priceBroadcastEnabled),
             priceBroadcastTimeKst: (typeof d.priceBroadcastTimeKst === 'string' && /^\d{2}:\d{2}$/.test(d.priceBroadcastTimeKst)) ? d.priceBroadcastTimeKst : '08:30',
+            priceBroadcastTopic: allowedBroadcastTopics.indexOf(rawBroadcastTopic) !== -1 ? rawBroadcastTopic : 'all_users',
             lastPriceIngestDateKst: d.lastPriceIngestDateKst || '',
             lastPriceBroadcastDateKst: d.lastPriceBroadcastDateKst || '',
             autoPushEnabled: Boolean(d.autoPushEnabled),
@@ -1630,10 +1650,12 @@
             lastFlushedAt: d.lastFlushedAt || null
           };
           var elPriceOn = document.getElementById('priceBroadcastEnabledCheck');
+          var elPriceTopic = document.getElementById('priceBroadcastTopicSelect');
           var elPriceTime = document.getElementById('priceBroadcastTimeInput');
           var elFavOn = document.getElementById('autoPushEnabledCheck');
           var elFavTime = document.getElementById('autoScheduleTimeInput');
           if (elPriceOn) elPriceOn.checked = cfg.priceBroadcastEnabled;
+          if (elPriceTopic) elPriceTopic.value = cfg.priceBroadcastTopic;
           if (elPriceTime) elPriceTime.value = cfg.priceBroadcastTimeKst;
           if (elFavOn) elFavOn.checked = Boolean(cfg.autoPushEnabled && cfg.scheduleEnabled);
           if (elFavTime) elFavTime.value = cfg.scheduleTimeKst;
@@ -1648,6 +1670,8 @@
         btnSaveAutoPush.addEventListener('click', function () {
           var res = document.getElementById('autoPushSaveResult');
           var priceOn = Boolean(document.getElementById('priceBroadcastEnabledCheck').checked);
+          var priceTopicEl = document.getElementById('priceBroadcastTopicSelect');
+          var priceTopic = priceTopicEl ? String(priceTopicEl.value || 'all_users').trim() : 'all_users';
           var priceTime = String(document.getElementById('priceBroadcastTimeInput').value || '08:30').trim();
           var favOn = Boolean(document.getElementById('autoPushEnabledCheck').checked);
           var favTime = String(document.getElementById('autoScheduleTimeInput').value || '08:35').trim();
@@ -1665,6 +1689,7 @@
           var adminUser = firebase.auth().currentUser;
           var payload = {
             priceBroadcastEnabled: priceOn,
+            priceBroadcastTopic: priceTopic,
             priceBroadcastTimeKst: priceTime,
             autoPushEnabled: favOn,
             scheduleEnabled: favOn,
@@ -1679,7 +1704,7 @@
               return loadAutoPushConfig().then(function () {
                 res.className = 'push-result ok';
                 res.textContent = '자동 발송 설정이 저장되었습니다. (' +
-                  '전체 실거래 ' + (priceOn ? 'ON ' + priceTime : 'OFF') + ' / 관심단지 ' + (favOn ? 'ON ' + favTime : 'OFF') + ')';
+                  '전체 실거래 ' + (priceOn ? 'ON ' + priceTime + ' / ' + priceTopic : 'OFF') + ' / 관심단지 ' + (favOn ? 'ON ' + favTime : 'OFF') + ')';
                 showToast('자동 푸시 설정이 저장되었습니다.');
               });
             })
