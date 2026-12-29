@@ -132,7 +132,7 @@
   <script src="../js/request_report.js?v=20261221_03" type="text/javascript"></script>
 
   <link href="../css/style_common.css?v=20261226_03" rel="stylesheet" />
-  <link href="../css/style_price.css?v=20261229_01" rel="stylesheet" />
+  <link href="../css/style_price.css?v=20261229_02" rel="stylesheet" />
   <link href="../css/slider.css" rel="stylesheet" />
   <link href="../css/price_prediction_modal.css?v=20261226_02" rel="stylesheet" />
 
@@ -1157,32 +1157,47 @@
 
     fav_top_pos = $("#fav").position().top + $("#fav").height() - 20
     // 2026-12-29: 즐겨찾기 모달 위치 계산 (모바일: 중앙 정렬 / PC 웹: 별표 아이콘(#fav) 바로 아래 동적 배치)
+    // .modal-dialog 자체에 좌표를 적용하고 transform을 제거해 fade-in 직후 왼쪽으로 튀는 현상 방지
     window.positionFavModalUnderStar = function () {
+      var $dialog = $("#favModal .modal-dialog");
       var $content = $("#favModalContent");
       var favEl = document.getElementById("fav");
-      if (!$content.length || !favEl) return;
+      if (!$dialog.length || !favEl) return;
       var favRect = favEl.getBoundingClientRect();
+      var modalW = Math.min(340, window.innerWidth - 24);
+      $content.css({ position: "", top: "", left: "", margin: "" });
       if (isMobile) {
-        $content.css({
+        var mobTop = Math.round(favRect.bottom + 4);
+        var mobMaxH = Math.max(200, window.innerHeight - mobTop - 16);
+        $dialog.css({
           position: "relative",
-          top: Math.round(favRect.bottom + 4) + "px",
-          left: "0px",
+          top: mobTop + "px",
+          left: "auto",
+          width: modalW + "px",
+          maxWidth: modalW + "px",
+          maxHeight: mobMaxH + "px",
           margin: "0 auto"
         });
       } else {
-        var modalW = Math.min(340, window.innerWidth - 24);
         var leftPos = Math.round(favRect.left + (favRect.width / 2) - (modalW / 2));
         leftPos = Math.max(12, Math.min(window.innerWidth - modalW - 12, leftPos));
         var topPos = Math.round(favRect.bottom + 8);
-        $content.css({
+        var maxH = Math.max(200, window.innerHeight - topPos - 16);
+        $dialog.css({
           position: "fixed",
           top: topPos + "px",
           left: leftPos + "px",
+          width: modalW + "px",
+          maxWidth: modalW + "px",
+          maxHeight: maxH + "px",
           margin: "0px"
         });
       }
     };
     window.positionFavModalUnderStar();
+    $("#favModal").off("show.bs.modal.favPos").on("show.bs.modal.favPos", function () {
+      window.positionFavModalUnderStar();
+    });
     $(window).on("resize.favModalPos", function () {
       if ($("#favModal").hasClass("show")) {
         window.positionFavModalUnderStar();

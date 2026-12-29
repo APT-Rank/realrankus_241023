@@ -1009,12 +1009,17 @@
     width: 100%;
   }
 
+  #favModal.modal.fade .modal-dialog {
+    transform: none !important;
+    transition: none !important;
+  }
+
   #favModalHeader {
     padding: 0.8em 0.8em;
   }
 
   #favModalContent {
-    width: min(340px, calc(100vw - 24px));
+    width: 100%;
     max-width: calc(100vw - 24px);
   }
 
