@@ -1782,13 +1782,13 @@ function setAppDownloadModal() {
     }
   } catch (_) {}
 
-  var tAppDesc = tSafe('ui.app_download_desc', '리얼랭커스 앱을 설치하시면,<br><strong>실거래가와 월간 랭킹 업데이트</strong>를<br>푸시 알림으로 가장 빠르게 받아보실 수 있어요!<div class=\'app-download-sub\'>더 넓은 화면 / 5MB 미만 가벼운 앱</div>');
+  var tAppDesc = tSafe('ui.app_download_desc', '리얼랭커스 앱을 설치하시면,<br><strong>실거래가와 월간 랭킹 업데이트</strong>를<br>알림으로 가장 빠르게 받아보실 수 있어요!<div class=\'app-download-sub\'>더 넓은 화면 / 5MB 미만 가벼운 앱</div>');
   var tAppBtn = tSafe('ui.app_download_btn', '무료 앱 설치하고 알림 받기');
   var tAppCancel = tSafe('ui.app_download_cancel', '괜찮아요, 모바일 웹으로 볼게요');
 
   appDownload_html = `      
       <div class="modal fade" id="appDownloadModal" tabindex="-1" role="dialog" aria-labelledby="appDownloadModalLabel" aria-hidden="true">      
-      <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-dialog" role="document">
         <div class="modal-content" id="appDownloadModaloutline">
           <div class="modal-body" id="appDownloadModalBody">
             <div class="app-download-icon-wrap"><img src="https://www.realrankus.com/apt-rank-152x152.png" width="64" height="64" alt="리얼랭커스 앱 아이콘"></div>
