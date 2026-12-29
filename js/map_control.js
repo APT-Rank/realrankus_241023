@@ -1978,9 +1978,9 @@ function createLevel2Marker(markers, incremental) {
   }
 
   for (var i = 0; i < markers.length; i++) {
-    full_name = markers[i]['법정동명']
+    full_name = String(markers[i]['법정동명'] || '').trim()
     //console.log(markers[i]['법정동명'])
-    full_name_array = full_name.split(" ")
+    full_name_array = full_name.split(/\s+/)
     dong_name = full_name_array[full_name_array.length - 1]
 
     find_sido = (markers[i]['name_en'].split("_"))[0]
@@ -2091,9 +2091,9 @@ function createLevel1Marker(markers, incremental, markerScale) {
   }
 
   for (var i in markers) {
-    full_name = markers[i]['법정동명']
+    full_name = String(markers[i]['법정동명'] || '').trim()
     //console.log(markers[i]['법정동명'])
-    full_name_array = full_name.split(" ")
+    full_name_array = full_name.split(/\s+/)
     dong_name = full_name_array[full_name_array.length - 1]
 
     find_sido = (markers[i]['name_en'].split("_"))[0]
@@ -2191,7 +2191,7 @@ function createLevel0Marker(markers, incremental) {
   }
 
   for (var i in markers) {
-    full_name = markers[i]['법정동명']
+    full_name = String(markers[i]['법정동명'] || '').trim()
     find_sido = markers[i]['name_en']
 
     if (isEn && find_sido) {
