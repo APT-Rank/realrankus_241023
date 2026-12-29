@@ -707,7 +707,7 @@ export const flushPendingFavoritePushes = onSchedule(
           const kstDate = new Date(Date.now() + 9 * 60 * 60 * 1000);
           const monthNum = kstDate.getUTCMonth() + 1;
           const dayNum = kstDate.getUTCDate();
-          const title = `${monthNum}월 ${dayNum}일 아파트 실거래가 데이터가 업데이트되었습니다!`;
+          const title = `${monthNum}월 ${dayNum}일 실거래 업데이트`;
           const body = '관심 단지의 최신 거래가와 가격 변동 추이를 리얼랭커스에서 확인해 보세요.';
           const clickUrl = 'https://www.realrankus.com/price/?from=push';
           const platformConfigs = buildHighPriorityPlatformConfigs();
