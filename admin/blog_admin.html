@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>리얼랭커스 블로그 현황 및 유입 분석 (ADMIN)</title>
+
+  <link rel="shortcut icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="apple-touch-icon" href="./icons/admin-icon-192.png?v=20261215_03" />
+  <link rel="manifest" href="./manifest.json?v=20261215_03" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./css/style_admin_dashboard.css?v=20261226_02" />
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.8.1/firebase-database.js"></script>
+  <script src="./js/admin_auth.js"></script>
+  <script defer src="./js/admin_nav.js?v=20261230_01"></script>
+
+  <style>
+    .blog-content-stack { display: grid; gap: 16px; }
+    .blog-tab-panel { display: none; gap: 16px; }
+    .blog-tab-panel.active { display: grid; }
+    .blog-filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .blog-select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+    }
+    .blog-select:focus { border-color: #0f172a; }
+    .blog-quick-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .blog-quick-link:hover {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+    }
+    .blog-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .blog-tab-badge {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .dashboard-sidebar .tab-btn.active .blog-tab-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .blog-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .blog-kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .blog-kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .blog-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 5px;
+      letter-spacing: -0.02em;
+    }
+    .blog-kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .blog-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .blog-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .blog-card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .blog-card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .blog-2col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .blog-chart-box {
+      width: 100%;
+      height: 290px;
+    }
+    .blog-chart-box.sm {
+      height: 250px;
+    }
+    .blog-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 6px 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .blog-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+    .blog-legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .blog-legend-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .blog-legend-val {
+      margin-left: auto;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .blog-notice-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .blog-notice-banner strong { color: var(--text-primary); }
+
+    .blog-search {
+      padding: 7px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-family: inherit;
+      min-width: 220px;
+      outline: none;
+    }
+    .blog-search:focus { border-color: #0f172a; }
+
+    .blog-table-wrap { width: 100%; overflow-x: auto; }
+    .blog-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .blog-table th {
+      text-align: left;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    .blog-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    .blog-table tbody tr:hover { background: #f8fafc; }
+    .blog-rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+    }
+    .blog-rank-badge.top3 {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .blog-post-link {
+      color: var(--text-primary);
+      font-weight: 700;
+      text-decoration: none;
+      word-break: keep-all;
+    }
+    .blog-post-link:hover {
+      color: var(--brand-red);
+      text-decoration: underline;
+    }
+    .blog-post-slug {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .blog-bar-track {
+      width: 100%;
+      min-width: 72px;
+      height: 7px;
+      background: var(--bg-surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .blog-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #0f172a;
+    }
+    .blog-empty {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 26px 12px !important;
+      font-size: 12.5px;
+    }
+
+    .cta-metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cta-metric-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: grid;
+      gap: 4px;
+    }
+    .cta-metric-k {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .cta-metric-v {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .cta-metric-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .year-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .year-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .year-chip span {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .sheet-close-btn {
+      appearance: none;
+      border: 0;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-primary-sm {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    @media (max-width: 1120px) {
+      .blog-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cta-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .blog-2col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      #filterBar .subpage-filter-bar-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px 16px 6px;
+      }
+      #filterBar .blog-filter-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      #filterBar .blog-toolbar-right {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .blog-kpi-grid { gap: 8px; }
+      .blog-kpi-card { padding: 12px; border-radius: 12px; }
+      .blog-kpi-val { font-size: 18px; }
+      .blog-card { padding: 14px 13px; border-radius: 12px; }
+      .blog-search { width: 100%; min-width: 0; }
+      .blog-chart-box { height: 240px; }
+
+      .blog-table.mobile-cards, .blog-table.mobile-cards tbody { display: block; width: 100%; }
+      .blog-table.mobile-cards thead { display: none; }
+      .blog-table.mobile-cards tbody tr {
+        display: grid;
+        gap: 4px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .blog-table.mobile-cards tbody td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0;
+        border: 0;
+        font-size: 12.5px;
+        text-align: right;
+      }
+      .blog-table.mobile-cards tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 64px;
+        text-align: left;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .blog-table.mobile-cards tbody td.blog-empty {
+        display: block;
+        text-align: center;
+        padding: 18px 8px !important;
+      }
+      .blog-table.mobile-cards tbody td.blog-empty::before { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="authGate">
+    <div class="spinner-ring"></div>
+    <div style="font-weight: 700; font-size: 15px;">관리자 권한 확인 중...</div>
+  </div>
+
+  <div id="dashboardApp" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-title" draggable="false" onclick="window.location.href='./dashboard.html'" title="관제센터 초기 화면으로 이동">리얼랭커스 관제센터</span>
+          <span class="brand-sub" id="adminEmailBadge"></span>
+        </div>
+        <button type="button" class="mobile-nav-hamburger" id="btnMobileNavMenu" data-shared-hamburger="1" aria-label="메뉴 열기" aria-expanded="false" aria-controls="adminNavLinks">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <nav class="nav-links" id="adminNavLinks">
+          <button type="button" class="nav-pill danger" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="mobile-filter-backdrop" id="mobileFilterBackdrop" aria-hidden="true"></div>
+
+    <section class="subpage-filter-bar" id="filterBar" aria-label="블로그 조회 필터">
+      <div class="subpage-filter-bar-inner">
+        <div class="mobile-filter-sheet-head">
+          <span class="mobile-filter-sheet-title"><i class="fa-solid fa-newspaper"></i> 블로그 조회 필터</span>
+          <button type="button" class="sheet-close-btn" id="btnCloseMobileFilter" aria-label="닫기">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="blog-filter-controls">
+          <select id="blogRangeFilter" class="blog-select" aria-label="조회 기간 선택">
+            <option value="1">오늘 (1일)</option>
+            <option value="7" selected>최근 7일</option>
+            <option value="14">최근 14일</option>
+            <option value="30">최근 30일</option>
+            <option value="90">최근 90일</option>
+          </select>
+          <a class="blog-quick-link" href="https://blog.realrankus.com/" target="_blank" rel="noopener">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> 자체 블로그
+          </a>
+          <a class="blog-quick-link" href="https://blog.naver.com/realrankus" target="_blank" rel="noopener">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> 네이버 블로그
+          </a>
+          <a class="blog-quick-link" href="https://app.pagescms.org/github/APT-Rank/realrankus-blog/main/collection/drafts/new" target="_blank" rel="noopener">
+            <i class="fa-solid fa-pen-to-square"></i> 초안 글쓰기
+          </a>
+        </div>
+
+        <div class="status-meta blog-toolbar-right">
+          <span><span class="live-dot"></span><span id="blogUpdatedText" class="num">불러오는 중...</span></span>
+          <button type="button" class="btn-primary-sm" id="btnRefreshBlog">
+            <i class="fa-solid fa-rotate"></i> 새로고침
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main class="main-wrap">
+      <div class="dashboard-shell">
+        <aside class="dashboard-sidebar" aria-label="블로그 현황 메뉴">
+          <div class="tabs-bar" id="blogMainTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
+              <i class="fa-solid fa-chart-line"></i>
+              <span>유입 개요</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="posts" role="tab" aria-selected="false">
+              <i class="fa-solid fa-ranking-star"></i>
+              <span>인기 브리핑</span>
+              <span class="blog-tab-badge num" id="tabBadgePosts">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="cta" role="tab" aria-selected="false">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i>
+              <span>전환 및 공유</span>
+              <span class="blog-tab-badge num" id="tabBadgeCta">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="sources" role="tab" aria-selected="false">
+              <i class="fa-solid fa-globe"></i>
+              <span>유입 출처</span>
+              <span class="blog-tab-badge num" id="tabBadgeSources">0</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="dashboard-main-col">
+          <div class="dashboard-content blog-content-stack" id="blogContent" aria-busy="true">
+            <div class="dashboard-skeleton" id="blogSkeleton" role="status" aria-live="polite">
+              <div class="skeleton-message">blog.realrankus.com 유입 통계와 발행 현황을 불러오는 중입니다...</div>
+              <div class="skeleton-kpis cols-4" aria-hidden="true">
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+                <div class="skeleton-card"><span></span><span></span></div>
+              </div>
+              <div class="skeleton-panels" aria-hidden="true">
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+                <div class="skeleton-card skeleton-chart"><span></span><span></span></div>
+              </div>
+            </div>
+
+            <!-- TAB 1: 유입 개요 -->
+            <div class="blog-tab-panel active" id="blogTab-overview">
+              <div class="blog-notice-banner" id="blogEmptyNotice" style="display:none;">
+                <div>
+                  <strong>집계 시작 안내:</strong> 선택한 기간에 아직 수집된 블로그 유입 기록이 없습니다. <strong>blog.realrankus.com</strong> 방문이 발생하면 실시간으로 누적됩니다.
+                </div>
+                <a class="blog-quick-link" href="https://blog.realrankus.com/" target="_blank" rel="noopener">블로그 방문하기</a>
+              </div>
+
+              <section class="blog-kpi-grid">
+                <div class="blog-kpi-card">
+                  <div class="blog-kpi-label">기간 페이지뷰 (PV)</div>
+                  <div class="blog-kpi-val num" id="kpiBlogPv">-</div>
+                  <div class="blog-kpi-sub num" id="kpiBlogPvSub">글 상세 - / 홈 -</div>
+                </div>
+                <div class="blog-kpi-card">
+                  <div class="blog-kpi-label">순 방문자 (일일 UV 합계)</div>
+                  <div class="blog-kpi-val num" id="kpiBlogUv">-</div>
+                  <div class="blog-kpi-sub num" id="kpiBlogUvSub">일 평균 PV - / 방문당 - PV</div>
+                </div>
+                <div class="blog-kpi-card">
+                  <div class="blog-kpi-label">서비스 전환 클릭 (CTA)</div>
+                  <div class="blog-kpi-val num" id="kpiBlogCta">-</div>
+                  <div class="blog-kpi-sub num" id="kpiBlogCtaSub">전환율 -% / 공유 -건</div>
+                </div>
+                <div class="blog-kpi-card">
+                  <div class="blog-kpi-label">자체 블로그 발행 현황</div>
+                  <div class="blog-kpi-val num" id="kpiBlogTotalPosts">-</div>
+                  <div class="blog-kpi-sub num" id="kpiBlogPostsSub">blog.realrankus.com</div>
+                </div>
+              </section>
+
+              <section class="blog-card">
+                <div class="blog-card-head">
+                  <div>
+                    <h2>일별 블로그 유입 추이 (PV / UV)</h2>
+                    <p class="blog-card-sub">blog.realrankus.com 일자별 페이지뷰와 순 방문자 추이</p>
+                  </div>
+                </div>
+                <div id="chartDailyTrend" class="blog-chart-box"></div>
+                <div id="legendDailyTrend" class="blog-legend-grid"></div>
+              </section>
+
+              <section class="blog-2col">
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>유입 채널 분포</h2>
+                      <p class="blog-card-sub">네이버, 구글, 카카오톡, 리얼랭커스, 직접 유입 비중</p>
+                    </div>
+                  </div>
+                  <div id="chartChannels" class="blog-chart-box sm"></div>
+                  <div id="legendChannels" class="blog-legend-grid"></div>
+                </div>
+
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>접속 환경 분포</h2>
+                      <p class="blog-card-sub">모바일 웹, 데스크톱, 인앱 브라우저 및 리얼랭커스 앱</p>
+                    </div>
+                  </div>
+                  <div id="chartEnv" class="blog-chart-box sm"></div>
+                  <div id="legendEnv" class="blog-legend-grid"></div>
+                </div>
+              </section>
+            </div>
+
+            <!-- TAB 2: 인기 브리핑 -->
+            <div class="blog-tab-panel" id="blogTab-posts">
+              <section class="blog-card">
+                <div class="blog-card-head">
+                  <div>
+                    <h2>기간 내 인기 브리핑 TOP</h2>
+                    <p class="blog-card-sub">조회수가 높은 리얼랭커스 브리핑 글 순위 (클릭 시 원문 이동)</p>
+                  </div>
+                  <input type="search" id="blogPostSearch" class="blog-search" placeholder="글 제목 또는 슬러그 검색..." />
+                </div>
+                <div class="blog-table-wrap">
+                  <table class="blog-table mobile-cards">
+                    <thead>
+                      <tr>
+                        <th style="width:52px;">순위</th>
+                        <th>브리핑 제목</th>
+                        <th style="width:110px;">작성일</th>
+                        <th style="width:92px; text-align:right;">조회수</th>
+                        <th style="width:120px;">비중</th>
+                      </tr>
+                    </thead>
+                    <tbody id="blogTopPostsBody">
+                      <tr><td colspan="5" class="blog-empty">데이터를 불러오는 중입니다...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="blog-card">
+                <div class="blog-card-head">
+                  <div>
+                    <h2>연도별 발행 현황 및 최근 브리핑</h2>
+                    <p class="blog-card-sub">blog.realrankus.com 실시간 발행 메타데이터 기준</p>
+                  </div>
+                </div>
+                <div class="year-chip-list" id="blogYearChips"></div>
+                <div class="blog-table-wrap">
+                  <table class="blog-table mobile-cards">
+                    <thead>
+                      <tr>
+                        <th style="width:110px;">작성일</th>
+                        <th>제목</th>
+                        <th style="width:210px;">태그</th>
+                      </tr>
+                    </thead>
+                    <tbody id="blogRecentPostsBody">
+                      <tr><td colspan="3" class="blog-empty">발행 목록을 불러오는 중입니다...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+
+            <!-- TAB 3: 전환 및 공유 -->
+            <div class="blog-tab-panel" id="blogTab-cta">
+              <section class="blog-card">
+                <div class="blog-card-head">
+                  <div>
+                    <h2>블로그 전환(CTA) 및 공유 성과</h2>
+                    <p class="blog-card-sub">블로그 독자가 리얼랭커스 본 서비스, 앱, 카톡 브리핑방으로 이동한 클릭 수</p>
+                  </div>
+                </div>
+                <div class="cta-metric-grid" id="ctaMetricCards"></div>
+              </section>
+
+              <section class="blog-2col">
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>전환 항목별 비교</h2>
+                      <p class="blog-card-sub">기간 내 클릭 비중 비교</p>
+                    </div>
+                  </div>
+                  <div id="chartCtaBar" class="blog-chart-box sm"></div>
+                </div>
+
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>일별 전환 및 공유 추이</h2>
+                      <p class="blog-card-sub">일자별 서비스 이동 클릭(CTA)과 글 공유 수</p>
+                    </div>
+                  </div>
+                  <div id="chartCtaTrend" class="blog-chart-box sm"></div>
+                  <div id="legendCtaTrend" class="blog-legend-grid"></div>
+                </div>
+              </section>
+            </div>
+
+            <!-- TAB 4: 유입 출처 -->
+            <div class="blog-tab-panel" id="blogTab-sources">
+              <section class="blog-2col">
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>상세 리퍼러 도메인 TOP</h2>
+                      <p class="blog-card-sub">외부 사이트에서 blog.realrankus.com으로 유입된 도메인</p>
+                    </div>
+                  </div>
+                  <div class="blog-table-wrap">
+                    <table class="blog-table mobile-cards">
+                      <thead>
+                        <tr>
+                          <th style="width:52px;">순위</th>
+                          <th>리퍼러 도메인</th>
+                          <th style="width:90px; text-align:right;">유입수</th>
+                          <th style="width:100px;">비중</th>
+                        </tr>
+                      </thead>
+                      <tbody id="blogReferrerBody">
+                        <tr><td colspan="4" class="blog-empty">리퍼러 기록이 아직 없습니다.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="blog-card">
+                  <div class="blog-card-head">
+                    <div>
+                      <h2>UTM 캠페인 유입 TOP</h2>
+                      <p class="blog-card-sub">utm_source 및 utm_campaign 파라미터 기준 유입</p>
+                    </div>
+                  </div>
+                  <div class="blog-table-wrap">
+                    <table class="blog-table mobile-cards">
+                      <thead>
+                        <tr>
+                          <th style="width:52px;">순위</th>
+                          <th>UTM 키</th>
+                          <th style="width:90px; text-align:right;">유입수</th>
+                          <th style="width:100px;">비중</th>
+                        </tr>
+                      </thead>
+                      <tbody id="blogUtmBody">
+                        <tr><td colspan="4" class="blog-empty">UTM 유입 기록이 아직 없습니다.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <button type="button" class="mobile-filter-fab" id="btnMobileFilterFab" aria-label="조회 필터 열기">
+      <i class="fa-solid fa-sliders"></i>
+      <span id="mobileFilterSummary">최근 7일</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var firebaseConfig = {
+        apiKey: "AIzaSyAivJVoqhrDQzuslEAoizhb5ByGhpQGHzE",
+        authDomain: "aptrank-cc61b.firebaseapp.com",
+        databaseURL: "https://aptrank-cc61b-default-rtdb.firebaseio.com",
+        projectId: "aptrank-cc61b",
+        storageBucket: "aptrank-cc61b.appspot.com",
+        messagingSenderId: "987401326011",
+        appId: "1:987401326011:web:d5a08de82a2aa2aed7489e"
+      };
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+      var CHANNEL_META = {
+        naver: { label: '네이버', color: '#03c75a' },
+        google: { label: '구글', color: '#4285f4' },
+        kakao: { label: '카카오톡', color: '#eab308' },
+        daum: { label: '다음', color: '#2563eb' },
+        realrankus: { label: '리얼랭커스', color: '#e43b46' },
+        sns: { label: 'SNS / 유튜브', color: '#8b5cf6' },
+        direct: { label: '직접 유입', color: '#0f172a' },
+        other: { label: '기타 외부', color: '#64748b' }
+      };
+
+      var ENV_META = {
+        mobile_web: { label: '모바일 웹', color: '#0f172a' },
+        desktop_web: { label: '데스크톱 웹', color: '#3b82f6' },
+        inapp_kakao: { label: '카카오 인앱', color: '#eab308' },
+        inapp_naver: { label: '네이버 인앱', color: '#03c75a' },
+        inapp_instagram: { label: '인스타 인앱', color: '#ec4899' },
+        app_android: { label: 'Android 앱', color: '#10b981' },
+        app_ios: { label: 'iOS 앱', color: '#6366f1' }
+      };
+
+      var CTA_META = [
+        { key: 'realrankus_web', label: '리얼랭커스 웹 이동', color: '#e43b46' },
+        { key: 'kakao_room', label: '카카오 브리핑방', color: '#eab308' },
+        { key: 'android_app', label: 'Android 앱 설치', color: '#10b981' },
+        { key: 'ios_app', label: 'iOS 앱 설치', color: '#3b82f6' },
+        { key: 'naver_blog', label: '네이버 블로그 이동', color: '#03c75a' },
+        { key: 'share', label: '글 공유하기', color: '#8b5cf6' },
+        { key: 'related_post', label: '추천/이전다음 글', color: '#0f172a' }
+      ];
+
+      var state = {
+        rangeDays: 7,
+        activeTab: 'overview',
+        dailyMap: {},
+        postMeta: { total: 0, byYear: {}, recent: [], posts: {} },
+        topPostsCache: [],
+        charts: {}
+      };
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+      function getKstDateList(days) {
+        var list = [];
+        var nowKst = Date.now() + 9 * 60 * 60 * 1000;
+        for (var i = days - 1; i >= 0; i--) {
+          var d = new Date(nowKst - i * 86400000);
+          list.push(d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()));
+        }
+        return list;
+      }
+
+      function getChart(id) {
+        var el = document.getElementById(id);
+        if (!el) return null;
+        if (!state.charts[id]) {
+          state.charts[id] = echarts.init(el);
+        }
+        return state.charts[id];
+      }
+
+      function resizeCharts() {
+        Object.keys(state.charts).forEach(function (k) {
+          if (state.charts[k]) state.charts[k].resize();
+        });
+      }
+
+      function renderLegend(containerId, items) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        if (!items || !items.length) {
+          el.innerHTML = '';
+          return;
+        }
+        el.innerHTML = items.map(function (it) {
+          return '<div class="blog-legend-item">' +
+            '<span class="blog-legend-dot" style="background:' + esc(it.color) + '"></span>' +
+            '<span class="blog-legend-name">' + esc(it.label) + '</span>' +
+            '<span class="blog-legend-val num">' + esc(it.valText) + '</span>' +
+            '</div>';
+        }).join('');
+      }
+
+      function fetchPostMeta() {
+        return fetch('https://blog.realrankus.com/posts-meta.json', { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (json) {
+            if (json && typeof json === 'object') {
+              state.postMeta = {
+                total: Number(json.total || 0),
+                byYear: json.byYear || {},
+                recent: Array.isArray(json.recent) ? json.recent : [],
+                posts: json.posts || {}
+              };
+            }
+          })
+          .catch(function (err) {
+            console.warn('[blog_admin] posts-meta.json fetch failed:', err);
+          });
+      }
+
+      function fetchDailyMetrics(dateList) {
+        var db = firebase.database();
+        return Promise.all(dateList.map(function (d) {
+          return db.ref('AdminMetrics/daily/' + d).once('value').then(function (snap) {
+            return { date: d, val: snap.val() || {} };
+          }).catch(function () {
+            return { date: d, val: {} };
+          });
+        })).then(function (rows) {
+          var map = {};
+          rows.forEach(function (r) { map[r.date] = r.val; });
+          state.dailyMap = map;
+        });
+      }
+
+      function renderAll() {
+        var dates = getKstDateList(state.rangeDays);
+        var totalPv = 0;
+        var totalUv = 0;
+        var totalHomePv = 0;
+        var totalPostPv = 0;
+        var totalCta = 0;
+        var totalShare = 0;
+
+        var dailyPv = [];
+        var dailyUv = [];
+        var dailyCta = [];
+        var dailyShare = [];
+
+        var channelSums = {};
+        var envSums = {};
+        var postSums = {};
+        var ctaSums = {};
+        var refSums = {};
+        var utmSums = {};
+
+        dates.forEach(function (d) {
+          var row = state.dailyMap[d] || {};
+          var bm = row.blog_metrics || {};
+          var pv = Number(bm.pv || 0);
+          var uv = Number(bm.uv || 0);
+          var hpv = Number(bm.home_pv || 0);
+          var ppv = Number(bm.post_pv || 0);
+          var cta = Number(bm.cta_total || 0);
+          var sh = Number(bm.share_total || 0);
+
+          totalPv += pv;
+          totalUv += uv;
+          totalHomePv += hpv;
+          totalPostPv += ppv;
+          totalCta += cta;
+          totalShare += sh;
+
+          dailyPv.push(pv);
+          dailyUv.push(uv);
+          dailyCta.push(cta);
+          dailyShare.push(sh);
+
+          var chObj = row.blog_channels || {};
+          Object.keys(chObj).forEach(function (k) {
+            channelSums[k] = (channelSums[k] || 0) + Number(chObj[k] || 0);
+          });
+          var envObj = row.blog_env || {};
+          Object.keys(envObj).forEach(function (k) {
+            envSums[k] = (envSums[k] || 0) + Number(envObj[k] || 0);
+          });
+          var postObj = row.blog_posts || {};
+          Object.keys(postObj).forEach(function (k) {
+            postSums[k] = (postSums[k] || 0) + Number(postObj[k] || 0);
+          });
+          var ctaObj = row.blog_cta || {};
+          Object.keys(ctaObj).forEach(function (k) {
+            ctaSums[k] = (ctaSums[k] || 0) + Number(ctaObj[k] || 0);
+          });
+          var refObj = row.blog_referrers || {};
+          Object.keys(refObj).forEach(function (k) {
+            refSums[k] = (refSums[k] || 0) + Number(refObj[k] || 0);
+          });
+          var utmObj = row.blog_utm || {};
+          Object.keys(utmObj).forEach(function (k) {
+            utmSums[k] = (utmSums[k] || 0) + Number(utmObj[k] || 0);
+          });
+        });
+
+        // Empty notice
+        var noticeEl = document.getElementById('blogEmptyNotice');
+        if (noticeEl) noticeEl.style.display = totalPv === 0 ? 'flex' : 'none';
+
+        // KPIs
+        var avgDailyPv = dates.length ? (totalPv / dates.length) : 0;
+        var pvPerUv = totalUv > 0 ? (totalPv / totalUv) : 0;
+        var ctaRate = totalPv > 0 ? ((totalCta / totalPv) * 100) : 0;
+
+        document.getElementById('kpiBlogPv').textContent = totalPv.toLocaleString();
+        document.getElementById('kpiBlogPvSub').textContent = '글 상세 ' + totalPostPv.toLocaleString() + ' / 홈 ' + totalHomePv.toLocaleString();
+        document.getElementById('kpiBlogUv').textContent = totalUv.toLocaleString();
+        document.getElementById('kpiBlogUvSub').textContent = '일 평균 ' + avgDailyPv.toFixed(1) + ' PV / 방문당 ' + pvPerUv.toFixed(2) + ' PV';
+        document.getElementById('kpiBlogCta').textContent = totalCta.toLocaleString();
+        document.getElementById('kpiBlogCtaSub').textContent = '전환율 ' + ctaRate.toFixed(1) + '% / 공유 ' + totalShare.toLocaleString() + '건';
+
+        var years = Object.keys(state.postMeta.byYear || {}).sort();
+        document.getElementById('kpiBlogTotalPosts').textContent = state.postMeta.total > 0 ? (state.postMeta.total.toLocaleString() + '편') : '-';
+        document.getElementById('kpiBlogPostsSub').textContent = years.length
+          ? (years[0] + '~' + years[years.length - 1] + '년 브리핑 아카이브')
+          : 'blog.realrankus.com';
+
+        // Badges
+        var postKeysCount = Object.keys(postSums).length;
+        var sourceCount = Object.keys(refSums).length + Object.keys(utmSums).length;
+        document.getElementById('tabBadgePosts').textContent = postKeysCount.toLocaleString();
+        document.getElementById('tabBadgeCta').textContent = (totalCta + totalShare).toLocaleString();
+        document.getElementById('tabBadgeSources').textContent = sourceCount.toLocaleString();
+
+        // Chart 1: Daily Trend
+        var shortDates = dates.map(function (d) { return d.slice(5); });
+        var cTrend = getChart('chartDailyTrend');
+        if (cTrend) {
+          cTrend.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: 42, right: 20, top: 20, bottom: 28 },
+            xAxis: { type: 'category', data: shortDates, axisLabel: { fontSize: 11, color: '#64748b' } },
+            yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e2e8f0', type: 'dashed' } }, axisLabel: { fontSize: 11, color: '#64748b' } },
+            series: [
+              { name: '페이지뷰 (PV)', type: 'bar', data: dailyPv, barMaxWidth: 28, itemStyle: { color: '#0f172a', borderRadius: [5, 5, 0, 0] } },
+              { name: '순 방문자 (UV)', type: 'line', smooth: true, data: dailyUv, symbolSize: 6, lineStyle: { width: 2.5, color: '#e43b46' }, itemStyle: { color: '#e43b46' } }
+            ]
+          }, true);
+        }
+        renderLegend('legendDailyTrend', [
+          { label: '페이지뷰 (PV)', color: '#0f172a', valText: totalPv.toLocaleString() },
+          { label: '순 방문자 (UV)', color: '#e43b46', valText: totalUv.toLocaleString() }
+        ]);
+
+        // Chart 2: Channels
+        var channelEntries = Object.keys(channelSums).map(function (k) {
+          var meta = CHANNEL_META[k] || { label: k, color: '#94a3b8' };
+          return { key: k, label: meta.label, color: meta.color, value: channelSums[k] };
+        }).filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+        var channelTotal = channelEntries.reduce(function (acc, x) { return acc + x.value; }, 0);
+
+        var cCh = getChart('chartChannels');
+        if (cCh) {
+          cCh.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            series: [{
+              type: 'pie',
+              radius: ['46%', '74%'],
+              center: ['50%', '50%'],
+              avoidLabelOverlap: true,
+              label: { show: false },
+              data: channelEntries.length
+                ? channelEntries.map(function (x) { return { name: x.label, value: x.value, itemStyle: { color: x.color } }; })
+                : [{ name: '데이터 없음', value: 1, itemStyle: { color: '#e2e8f0' } }]
+            }]
+          }, true);
+        }
+        renderLegend('legendChannels', channelEntries.map(function (x) {
+          var pct = channelTotal > 0 ? ((x.value / channelTotal) * 100).toFixed(1) + '%' : '0%';
+          return { label: x.label, color: x.color, valText: x.value.toLocaleString() + ' (' + pct + ')' };
+        }));
+
+        // Chart 3: Env
+        var envEntries = Object.keys(envSums).map(function (k) {
+          var meta = ENV_META[k] || { label: k, color: '#64748b' };
+          return { key: k, label: meta.label, color: meta.color, value: envSums[k] };
+        }).filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+        var envTotal = envEntries.reduce(function (acc, x) { return acc + x.value; }, 0);
+
+        var cEnv = getChart('chartEnv');
+        if (cEnv) {
+          cEnv.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            grid: { left: 86, right: 24, top: 14, bottom: 24 },
+            xAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e2e8f0', type: 'dashed' } }, axisLabel: { fontSize: 11, color: '#64748b' } },
+            yAxis: {
+              type: 'category',
+              inverse: true,
+              data: envEntries.length ? envEntries.map(function (x) { return x.label; }) : ['기록 없음'],
+              axisLabel: { fontSize: 11.5, color: '#334155', fontWeight: 600 }
+            },
+            series: [{
+              type: 'bar',
+              barMaxWidth: 20,
+              data: envEntries.length
+                ? envEntries.map(function (x) { return { value: x.value, itemStyle: { color: x.color, borderRadius: [0, 5, 5, 0] } }; })
+                : [0]
+            }]
+          }, true);
+        }
+        renderLegend('legendEnv', envEntries.map(function (x) {
+          var pct = envTotal > 0 ? ((x.value / envTotal) * 100).toFixed(1) + '%' : '0%';
+          return { label: x.label, color: x.color, valText: x.value.toLocaleString() + ' (' + pct + ')' };
+        }));
+
+        // Top Posts
+        state.topPostsCache = Object.keys(postSums).map(function (slug) {
+          var meta = (state.postMeta.posts && state.postMeta.posts[slug]) || null;
+          return {
+            slug: slug,
+            title: (meta && meta.title) ? meta.title : slug,
+            date: (meta && meta.date) ? meta.date : '-',
+            views: postSums[slug]
+          };
+        }).sort(function (a, b) { return b.views - a.views; });
+        renderTopPostsTable();
+        renderPublishMetaSection();
+
+        // CTA Tab
+        var ctaCardsEl = document.getElementById('ctaMetricCards');
+        if (ctaCardsEl) {
+          ctaCardsEl.innerHTML = CTA_META.map(function (m) {
+            var cnt = Number(ctaSums[m.key] || 0);
+            var rate = totalPv > 0 ? ((cnt / totalPv) * 100).toFixed(1) + '% / PV' : '0.0% / PV';
+            return '<div class="cta-metric-card">' +
+              '<div class="cta-metric-k">' + esc(m.label) + '</div>' +
+              '<div class="cta-metric-v num">' + cnt.toLocaleString() + '</div>' +
+              '<div class="cta-metric-sub num">' + rate + '</div>' +
+              '</div>';
+          }).join('');
+        }
+
+        var cCtaBar = getChart('chartCtaBar');
+        if (cCtaBar) {
+          cCtaBar.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            grid: { left: 108, right: 24, top: 14, bottom: 24 },
+            xAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e2e8f0', type: 'dashed' } }, axisLabel: { fontSize: 11, color: '#64748b' } },
+            yAxis: {
+              type: 'category',
+              inverse: true,
+              data: CTA_META.map(function (m) { return m.label; }),
+              axisLabel: { fontSize: 11.5, color: '#334155', fontWeight: 600 }
+            },
+            series: [{
+              type: 'bar',
+              barMaxWidth: 20,
+              data: CTA_META.map(function (m) {
+                return { value: Number(ctaSums[m.key] || 0), itemStyle: { color: m.color, borderRadius: [0, 5, 5, 0] } };
+              })
+            }]
+          }, true);
+        }
+
+        var cCtaTrend = getChart('chartCtaTrend');
+        if (cCtaTrend) {
+          cCtaTrend.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: 40, right: 18, top: 18, bottom: 26 },
+            xAxis: { type: 'category', data: shortDates, axisLabel: { fontSize: 11, color: '#64748b' } },
+            yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e2e8f0', type: 'dashed' } }, axisLabel: { fontSize: 11, color: '#64748b' } },
+            series: [
+              { name: 'CTA 전환 클릭', type: 'bar', data: dailyCta, barMaxWidth: 22, itemStyle: { color: '#0f172a', borderRadius: [4, 4, 0, 0] } },
+              { name: '공유하기', type: 'line', smooth: true, data: dailyShare, symbolSize: 6, lineStyle: { width: 2.5, color: '#8b5cf6' }, itemStyle: { color: '#8b5cf6' } }
+            ]
+          }, true);
+        }
+        renderLegend('legendCtaTrend', [
+          { label: 'CTA 전환 클릭', color: '#0f172a', valText: totalCta.toLocaleString() },
+          { label: '공유하기', color: '#8b5cf6', valText: totalShare.toLocaleString() }
+        ]);
+
+        // Sources Tab (Referrers & UTM)
+        renderSimpleRankTable('blogReferrerBody', refSums, '리퍼러 기록이 아직 없습니다.', function (k) {
+          return k.replace(/_/g, '.');
+        });
+        renderSimpleRankTable('blogUtmBody', utmSums, 'UTM 유입 기록이 아직 없습니다.', function (k) {
+          return k.replace(/__/g, ' / ');
+        });
+      }
+
+      function renderTopPostsTable() {
+        var tbody = document.getElementById('blogTopPostsBody');
+        if (!tbody) return;
+        var q = String((document.getElementById('blogPostSearch') && document.getElementById('blogPostSearch').value) || '').trim().toLowerCase();
+        var list = state.topPostsCache.filter(function (p) {
+          if (!q) return true;
+          return p.title.toLowerCase().indexOf(q) !== -1 || p.slug.toLowerCase().indexOf(q) !== -1;
+        });
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="blog-empty">' + (q ? '검색 결과가 없습니다.' : '선택한 기간의 글 조회 기록이 아직 없습니다.') + '</td></tr>';
+          return;
+        }
+        var maxV = list[0].views || 1;
+        var totalV = list.reduce(function (acc, x) { return acc + x.views; }, 0) || 1;
+        tbody.innerHTML = list.slice(0, 50).map(function (p, idx) {
+          var pct = Math.round((p.views / maxV) * 100);
+          var sharePct = ((p.views / totalV) * 100).toFixed(1) + '%';
+          var url = 'https://blog.realrankus.com/posts/' + encodeURIComponent(p.slug) + '/';
+          return '<tr>' +
+            '<td data-label="순위"><span class="blog-rank-badge' + (idx < 3 ? ' top3' : '') + ' num">' + (idx + 1) + '</span></td>' +
+            '<td data-label="브리핑 제목"><a class="blog-post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a><span class="blog-post-slug">' + esc(p.slug) + '</span></td>' +
+            '<td data-label="작성일" class="num" style="color:var(--text-secondary);">' + esc(p.date) + '</td>' +
+            '<td data-label="조회수" class="num" style="text-align:right; font-weight:800;">' + p.views.toLocaleString() + '</td>' +
+            '<td data-label="비중"><div style="display:flex;align-items:center;gap:6px;"><div class="blog-bar-track"><div class="blog-bar-fill" style="width:' + pct + '%;"></div></div><span class="num" style="font-size:11px;color:var(--text-muted);min-width:36px;text-align:right;">' + sharePct + '</span></div></td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      function renderPublishMetaSection() {
+        var chipsEl = document.getElementById('blogYearChips');
+        var recentBody = document.getElementById('blogRecentPostsBody');
+        var byYear = state.postMeta.byYear || {};
+        var years = Object.keys(byYear).sort().reverse();
+        if (chipsEl) {
+          chipsEl.innerHTML = years.length
+            ? years.map(function (y) {
+                return '<div class="year-chip">' + esc(y) + '년 <span class="num">' + Number(byYear[y] || 0).toLocaleString() + '편</span></div>';
+              }).join('')
+            : '<div class="year-chip">발행 메타 로딩 대기</div>';
+        }
+        if (recentBody) {
+          var rec = state.postMeta.recent || [];
+          if (!rec.length) {
+            recentBody.innerHTML = '<tr><td colspan="3" class="blog-empty">최근 발행 목록을 불러오지 못했습니다.</td></tr>';
+            return;
+          }
+          recentBody.innerHTML = rec.map(function (p) {
+            var url = 'https://blog.realrankus.com/posts/' + encodeURIComponent(p.slug) + '/';
+            var tagText = (p.tags || []).map(function (t) { return '#' + t; }).join(' ');
+            return '<tr>' +
+              '<td data-label="작성일" class="num" style="color:var(--text-secondary);">' + esc(p.date) + '</td>' +
+              '<td data-label="제목"><a class="blog-post-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a></td>' +
+              '<td data-label="태그" style="font-size:11.5px; color:var(--text-muted);">' + esc(tagText || '-') + '</td>' +
+              '</tr>';
+          }).join('');
+        }
+      }
+
+      function renderSimpleRankTable(tbodyId, mapObj, emptyText, formatter) {
+        var tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        var entries = Object.keys(mapObj).map(function (k) {
+          return { key: k, label: formatter ? formatter(k) : k, val: Number(mapObj[k] || 0) };
+        }).filter(function (x) { return x.val > 0; }).sort(function (a, b) { return b.val - a.val; });
+
+        if (!entries.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="blog-empty">' + esc(emptyText) + '</td></tr>';
+          return;
+        }
+        var maxV = entries[0].val || 1;
+        var totalV = entries.reduce(function (acc, x) { return acc + x.val; }, 0) || 1;
+        tbody.innerHTML = entries.slice(0, 30).map(function (e, idx) {
+          var pct = Math.round((e.val / maxV) * 100);
+          var share = ((e.val / totalV) * 100).toFixed(1) + '%';
+          return '<tr>' +
+            '<td data-label="순위"><span class="blog-rank-badge' + (idx < 3 ? ' top3' : '') + ' num">' + (idx + 1) + '</span></td>' +
+            '<td data-label="출처" style="font-weight:700; word-break:break-all;">' + esc(e.label) + '</td>' +
+            '<td data-label="유입수" class="num" style="text-align:right; font-weight:800;">' + e.val.toLocaleString() + '</td>' +
+            '<td data-label="비중"><div style="display:flex;align-items:center;gap:6px;"><div class="blog-bar-track"><div class="blog-bar-fill" style="width:' + pct + '%;"></div></div><span class="num" style="font-size:11px;color:var(--text-muted);min-width:36px;text-align:right;">' + share + '</span></div></td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      function setLoading(loading) {
+        var sk = document.getElementById('blogSkeleton');
+        var content = document.getElementById('blogContent');
+        if (sk) sk.style.display = loading ? 'grid' : 'none';
+        if (content) content.setAttribute('aria-busy', loading ? 'true' : 'false');
+      }
+
+      function refreshAll() {
+        var btn = document.getElementById('btnRefreshBlog');
+        if (btn) btn.disabled = true;
+        setLoading(true);
+        var dates = getKstDateList(state.rangeDays);
+        return Promise.all([
+          fetchDailyMetrics(dates),
+          fetchPostMeta()
+        ]).then(function () {
+          setLoading(false);
+          renderAll();
+          var nowStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+          var upd = document.getElementById('blogUpdatedText');
+          if (upd) upd.textContent = nowStr + ' 기준';
+          setTimeout(resizeCharts, 60);
+        }).finally(function () {
+          if (btn) btn.disabled = false;
+        });
+      }
+
+      // Tabs
+      document.getElementById('blogMainTabs').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.tab-btn[data-tab]');
+        if (!btn) return;
+        var tab = btn.getAttribute('data-tab');
+        state.activeTab = tab;
+        document.querySelectorAll('#blogMainTabs .tab-btn').forEach(function (b) {
+          var active = b.getAttribute('data-tab') === tab;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.blog-tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'blogTab-' + tab);
+        });
+        setTimeout(resizeCharts, 40);
+      });
+
+      // Range filter
+      var rangeSel = document.getElementById('blogRangeFilter');
+      if (rangeSel) {
+        rangeSel.addEventListener('change', function () {
+          state.rangeDays = Number(rangeSel.value || 7);
+          var mob = document.getElementById('mobileFilterSummary');
+          if (mob && rangeSel.options[rangeSel.selectedIndex]) {
+            mob.textContent = rangeSel.options[rangeSel.selectedIndex].text;
+          }
+          closeMobileFilter();
+          refreshAll();
+        });
+      }
+
+      // Post search
+      var searchInp = document.getElementById('blogPostSearch');
+      if (searchInp) searchInp.addEventListener('input', renderTopPostsTable);
+
+      // Refresh
+      var btnRef = document.getElementById('btnRefreshBlog');
+      if (btnRef) btnRef.addEventListener('click', refreshAll);
+
+      // Mobile filter sheet
+      var filterBar = document.getElementById('filterBar');
+      var backdrop = document.getElementById('mobileFilterBackdrop');
+      function openMobileFilter() {
+        if (filterBar) filterBar.classList.add('is-sheet-open');
+        if (backdrop) backdrop.classList.add('is-visible');
+      }
+      function closeMobileFilter() {
+        if (filterBar) filterBar.classList.remove('is-sheet-open');
+        if (backdrop) backdrop.classList.remove('is-visible');
+      }
+      var fab = document.getElementById('btnMobileFilterFab');
+      if (fab) fab.addEventListener('click', openMobileFilter);
+      var btnCloseSheet = document.getElementById('btnCloseMobileFilter');
+      if (btnCloseSheet) btnCloseSheet.addEventListener('click', closeMobileFilter);
+      if (backdrop) backdrop.addEventListener('click', closeMobileFilter);
+
+      // Logout
+      var btnLogout = document.getElementById('btnLogout');
+      if (btnLogout) {
+        btnLogout.addEventListener('click', function () {
+          firebase.auth().signOut().then(function () { window.location.replace('./index.html'); });
+        });
+      }
+
+      window.addEventListener('resize', resizeCharts);
+
+      // Admin Auth Gate
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (!user || !isAllowedAdminUser(user)) {
+          window.location.replace('./index.html');
+          return;
+        }
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashboardApp').style.display = 'block';
+        document.getElementById('adminEmailBadge').textContent = user.email || user.uid;
+        if (window.RRAdminNav && typeof window.RRAdminNav.syncLayoutVars === 'function') {
+          window.requestAnimationFrame(window.RRAdminNav.syncLayoutVars);
+        }
+        refreshAll();
+      });
+    })();
+  </script>
+</body>
+
+</html>
