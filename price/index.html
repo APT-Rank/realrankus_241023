@@ -3492,6 +3492,7 @@
 
   function rrGetPriceSubListBySido(sidoVal) {
     var map = {
+      Korea: typeof inKorea !== "undefined" ? inKorea : [["전체 시도", "1000000000_Korea"]],
       Seoul: typeof inSeoul !== "undefined" ? inSeoul : [],
       Busan: typeof inBusan !== "undefined" ? inBusan : [],
       Incheon: typeof inIncheon !== "undefined" ? inIncheon : [],
@@ -3523,8 +3524,11 @@
   }
 
   function rrResolvePriceFavMeta(sidoVal, subVal) {
-    if (!sidoVal || sidoVal === "Korea" || !subVal || subVal === "1000000000_Korea") return null;
+    if (!sidoVal || !subVal) return null;
     var subStr = String(subVal);
+    if (sidoVal === "Korea" || subStr === "1000000000_Korea") {
+      return { level: "lv1", regId: "lv1_1000000000_Korea", regName: "전국" };
+    }
     var isVol = subStr.indexOf("vol_") === 0;
     var cleanCode = stripPriceVolPrefix(subStr);
     var sidoLabel = rrGetPriceSidoLabel(sidoVal);
@@ -3557,6 +3561,14 @@
     return { level: level, regId: regId, regName: regName };
   }
 
+  function rrIsPriceFavRegistered(regId) {
+    if (!regId || !Array.isArray(price_fav)) return false;
+    for (var i = 0; i < price_fav.length; i++) {
+      if (price_fav[i] && price_fav[i][1] === regId) return true;
+    }
+    return false;
+  }
+
   function rrPopulateFavAddGungu(sidoVal, preferredSub) {
     var $sel = $("#favAddGungu");
     if (!$sel.length) return;
@@ -3575,14 +3587,26 @@
     } else if (list.length > 0) {
       $sel.val(list[0][1]);
     }
+    $sel.prop("disabled", sidoVal === "Korea");
   }
+
+  var _rrLastFavPickerSido = "";
+  var _rrLastFavPickerSub = "";
 
   function rrAddFavoriteFromModal(useCurrent) {
     var sidoVal = useCurrent ? selectedRegion : $("#favAddSido").val();
     var subVal = useCurrent ? selectedSubRegion : $("#favAddGungu").val();
+    if (!useCurrent) {
+      _rrLastFavPickerSido = sidoVal || "";
+      _rrLastFavPickerSub = subVal || "";
+    }
     var meta = rrResolvePriceFavMeta(sidoVal, subVal);
     if (!meta) {
       toastr.info("즐겨찾기할 시/도와 지역을 선택해 주세요.");
+      return;
+    }
+    if (rrIsPriceFavRegistered(meta.regId)) {
+      toastr.info("'" + meta.regName + "'은(는) 이미 즐겨찾기에 등록되어 있어요.");
       return;
     }
     addRemoveFav(meta.level, meta.regId, meta.regName);
@@ -3603,31 +3627,7 @@
     fav_html += "  <div style='margin-top:4px;color:#64748b;font-size:11.5px;'>" + (landing.enabled ? ("지정 지역: " + (landing.label || "아래 즐겨찾기에서 지정해 주세요")) : "끄면 기본 전국 또는 마지막 본 지역으로 열립니다") + "</div>";
     fav_html += "</div>";
 
-    if (price_fav.length == 0) {
-      var curMeta = rrResolvePriceFavMeta(selectedRegion, selectedSubRegion);
-      var initSido = (selectedRegion && selectedRegion !== "Korea") ? selectedRegion : "Seoul";
-      var sidoOpts = "";
-      if (typeof regions !== "undefined" && Array.isArray(regions)) {
-        for (var r = 0; r < regions.length; r++) {
-          if (regions[r][1] === "Korea") continue;
-          var selAttr = regions[r][1] === initSido ? " selected" : "";
-          sidoOpts += "<option value='" + regions[r][1] + "'" + selAttr + ">" + regions[r][0] + "</option>";
-        }
-      }
-      fav_html += "<div style='padding:12px;border:1px solid #dce3ec;border-radius:3px;background:#ffffff;'>";
-      fav_html += "  <div style='font-size:12.5px;font-weight:700;color:#0f172a;text-align:center;margin-bottom:4px;'>저장된 즐겨찾기가 없어요</div>";
-      fav_html += "  <div style='font-size:11.5px;color:#64748b;text-align:center;margin-bottom:10px;'>관심 지역을 바로 추가하거나 목록의 별표로 등록할 수 있어요</div>";
-      if (curMeta) {
-        fav_html += "  <button type='button' onClick='rrAddFavoriteFromModal(true)' style='width:100%;padding:8px 10px;margin-bottom:10px;border:1px solid #e43b46;border-radius:3px;background:#fff1f2;color:#e43b46;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;'><i class='fa-solid fa-star'></i><span>현재 지역 추가 (" + curMeta.regName + ")</span></button>";
-      }
-      fav_html += "  <div style='display:grid;grid-template-columns:1fr 1.25fr;gap:6px;margin-bottom:8px;'>";
-      fav_html += "    <select id='favAddSido' onchange='rrPopulateFavAddGungu(this.value)' style='width:100%;height:34px;padding:0 8px;border:1px solid #cbd5e1;border-radius:3px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;'>" + sidoOpts + "</select>";
-      fav_html += "    <select id='favAddGungu' style='width:100%;height:34px;padding:0 8px;border:1px solid #cbd5e1;border-radius:3px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;'></select>";
-      fav_html += "  </div>";
-      fav_html += "  <button type='button' onClick='rrAddFavoriteFromModal(false)' style='width:100%;padding:8px 10px;border:none;border-radius:3px;background:#0f172a;color:#ffffff;font-size:12.5px;font-weight:700;cursor:pointer;'><i class='fa-solid fa-plus' style='margin-right:5px;'></i>선택 지역 즐겨찾기 추가</button>";
-      fav_html += "</div>";
-    }
-    else {
+    if (price_fav.length > 0) {
       for (i = 0; i < price_fav.length; i++) {
         var fav_deal_count = 0;
         for (j = 0; j < (count_data.data).length; j++) {
@@ -3656,10 +3656,43 @@
         fav_html += "</div>"
       }
     }
+
+    if (price_fav.length < 5) {
+      var curMeta = rrResolvePriceFavMeta(selectedRegion, selectedSubRegion);
+      var showQuickCurrent = curMeta && !rrIsPriceFavRegistered(curMeta.regId);
+      var initSido = _rrLastFavPickerSido || selectedRegion || "Korea";
+      var sidoOpts = "";
+      if (typeof regions !== "undefined" && Array.isArray(regions)) {
+        for (var r = 0; r < regions.length; r++) {
+          var selAttr = regions[r][1] === initSido ? " selected" : "";
+          sidoOpts += "<option value='" + regions[r][1] + "'" + selAttr + ">" + regions[r][0] + "</option>";
+        }
+      }
+      fav_html += "<div style='padding:10px 12px;" + (price_fav.length > 0 ? "margin-top:8px;" : "") + "border:1px solid #dce3ec;border-radius:3px;background:#ffffff;'>";
+      if (price_fav.length == 0) {
+        fav_html += "  <div style='font-size:12.5px;font-weight:700;color:#0f172a;text-align:center;margin-bottom:4px;'>저장된 즐겨찾기가 없어요</div>";
+        fav_html += "  <div style='font-size:11.5px;color:#64748b;text-align:center;margin-bottom:10px;'>관심 지역을 최대 5개까지 추가할 수 있어요</div>";
+      } else {
+        fav_html += "  <div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;'>";
+        fav_html += "    <span style='font-size:12px;font-weight:700;color:#0f172a;'>즐겨찾기 추가</span>";
+        fav_html += "    <span style='font-size:11px;font-weight:600;color:#64748b;'>" + price_fav.length + " / 5</span>";
+        fav_html += "  </div>";
+      }
+      if (showQuickCurrent) {
+        fav_html += "  <button type='button' onClick='rrAddFavoriteFromModal(true)' style='width:100%;padding:7px 10px;margin-bottom:8px;border:1px solid #e43b46;border-radius:3px;background:#fff1f2;color:#e43b46;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;'><i class='fa-solid fa-star'></i><span>현재 지역 추가 (" + curMeta.regName + ")</span></button>";
+      }
+      fav_html += "  <div style='display:grid;grid-template-columns:1fr 1.25fr;gap:6px;margin-bottom:8px;'>";
+      fav_html += "    <select id='favAddSido' onchange='rrPopulateFavAddGungu(this.value)' style='width:100%;height:34px;padding:0 8px;border:1px solid #cbd5e1;border-radius:3px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;'>" + sidoOpts + "</select>";
+      fav_html += "    <select id='favAddGungu' style='width:100%;height:34px;padding:0 8px;border:1px solid #cbd5e1;border-radius:3px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;'></select>";
+      fav_html += "  </div>";
+      fav_html += "  <button type='button' onClick='rrAddFavoriteFromModal(false)' style='width:100%;padding:8px 10px;border:none;border-radius:3px;background:#0f172a;color:#ffffff;font-size:12.5px;font-weight:700;cursor:pointer;'><i class='fa-solid fa-plus' style='margin-right:5px;'></i>선택 지역 즐겨찾기 추가</button>";
+      fav_html += "</div>";
+    }
     $("#favList").html(fav_html)
-    if (price_fav.length == 0) {
-      var initAddSido = (selectedRegion && selectedRegion !== "Korea") ? selectedRegion : "Seoul";
-      rrPopulateFavAddGungu(initAddSido, selectedSubRegion);
+    if (price_fav.length < 5) {
+      var initAddSido = _rrLastFavPickerSido || selectedRegion || "Korea";
+      var initAddSub = _rrLastFavPickerSido ? _rrLastFavPickerSub : selectedSubRegion;
+      rrPopulateFavAddGungu(initAddSido, initAddSub);
     }
     if (typeof window.positionFavModalUnderStar === "function") {
       window.positionFavModalUnderStar();
@@ -3677,7 +3710,7 @@
     region_name = String(region || "").replace("lv1_", "").replace("lv2_", "");
     var parts = region_name.split("_");
     var nextReg = (parts.length >= 2 && parts[1]) ? parts[1] : "Korea";
-    var nextSub = (level == "lv1") ? ("vol_" + region_name) : region_name;
+    var nextSub = (region_name === "1000000000_Korea") ? "1000000000_Korea" : ((level == "lv1") ? ("vol_" + region_name) : region_name);
     try {
       if (typeof $ !== "undefined") $("#favModal").modal("hide");
     } catch (_) {}
