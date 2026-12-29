@@ -2487,13 +2487,13 @@
   function renderOpSettingsInto(containerEl, backdrop) {
     var cfg = getServiceSettings().op;
     var isOp = detectCurrentServiceTab() === "op";
-    var curOpSort = (typeof window.sortSelection === "string" && isOp) ? window.sortSelection : (localStorage.getItem("rr_op_sort_preset_v1") || "Balanced");
+    var curOpSort = (typeof window.sortSelection === "string" && isOp && window.sortSelection) ? window.sortSelection : (localStorage.getItem("rr_op_sort_preset_v1") || "sortDefault");
     var presets = [
-      ["Balanced", "균형잡힌"],
-      ["Living", "주거우선"],
-      ["Trans", "교통우선"],
-      ["Infra", "인프라우선"],
-      ["Edu", "교육우선"]
+      ["sortDefault", "균형잡힌"],
+      ["sortLiving", "주거우선"],
+      ["sortTrans", "교통우선"],
+      ["sortInfra", "인프라우선"],
+      ["sortEdu", "교육우선"]
     ];
 
     containerEl.innerHTML =
@@ -2536,14 +2536,29 @@
         inp.closest(".rr-radio-card").classList.add("is-checked");
         withSettingsLoading(backdrop, function () {
           try { localStorage.setItem("rr_op_sort_preset_v1", preset); } catch (_) {}
-          if (isOp && typeof window.setWeight === "function") {
+          if (isOp) {
             try {
+              if (typeof window.setRangeValue === "function") window.setRangeValue({ id: preset });
               window.sortSelection = preset;
-              window.setWeight(preset);
-              if (typeof window.updateTable === "function" && window.selectedMonth && window.selectedSubRegion) {
+              if (typeof window.valLiving_temp !== "undefined") window.valLiving = window.valLiving_temp;
+              if (typeof window.valTrans_temp !== "undefined") window.valTrans = window.valTrans_temp;
+              if (typeof window.valInfra_temp !== "undefined") window.valInfra = window.valInfra_temp;
+              if (typeof window.valEdu_temp !== "undefined") window.valEdu = window.valEdu_temp;
+              if (typeof window.showWeight === "function") window.showWeight();
+              if (preset !== "sortDefault" && typeof window.rearrange === "function" && window.sortData) {
+                var reg = window.selectedRegion || "";
+                var hasTr = (reg === "Seoul" || reg === "Incheon" || reg === "Gyeonggi" || reg === "Busan" || reg === "Daegu" || reg === "Daejeon" || reg === "Gwangju");
+                var tot = Number(window.valLiving || 0) + (hasTr ? Number(window.valTrans || 0) : 0) + Number(window.valInfra || 0) + Number(window.valEdu || 0);
+                if (tot > 0) {
+                  window.rearrange(window.sortData, Number(window.valLiving || 0) / tot, hasTr ? (Number(window.valTrans || 0) / tot) : 0, Number(window.valInfra || 0) / tot, Number(window.valEdu || 0) / tot);
+                }
+                if (typeof window.aptSearch === "function") window.aptSearch();
+              } else if (typeof window.updateTable === "function" && window.selectedMonth && window.selectedSubRegion) {
                 window.updateTable(window.selectedMonth, window.selectedSubRegion);
               }
-            } catch (_) {}
+            } catch (err) {
+              console.warn("[OP Settings] weight apply failed:", err);
+            }
           }
         });
       });

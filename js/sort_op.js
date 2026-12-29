@@ -53,6 +53,10 @@
   }
 
   function showSorting(){
+    if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.openUnifiedSettingsModal === "function") {
+      window.RealrankusPersonalization.openUnifiedSettingsModal("op");
+      return;
+    }
     if(!login_status){
       showLogin()
       return
