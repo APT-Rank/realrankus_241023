@@ -1291,10 +1291,13 @@
       <div id="themeSelections">        
         <div id="sido_selection"><select id="sido" onChange="sidoChange()"></select></div>
         <div id="gungu_selection"><select id="gungu" onChange="updateRegion()"></select></div>        
-        <div id="theme_selection">
-          <button type="button" id="themePickerTrigger" class="theme-picker-trigger" onclick="openThemePicker()" aria-haspopup="dialog" aria-expanded="false">
+        <div id="theme_selection" style="display:flex;align-items:center;gap:5px;padding-right:8px;">
+          <button type="button" id="themePickerTrigger" class="theme-picker-trigger" onclick="openThemePicker()" aria-haspopup="dialog" aria-expanded="false" style="flex:1;min-width:0;">
             <span id="themePickerTriggerLabel" class="theme-picker-trigger-label">공시가격 2억 이하</span>
             <i class="fa-solid fa-chevron-down theme-picker-trigger-caret" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="rrThemeSettingsBtn" data-html2canvas-ignore="true" onclick="window.RealrankusPersonalization && window.RealrankusPersonalization.openUnifiedSettingsModal('theme')" title="리얼랭커스 설정" aria-label="리얼랭커스 설정" style="flex-shrink:0;width:32px;height:32px;padding:0;border:1px solid rgba(255,255,255,0.45);border-radius:6px;background:rgba(255,255,255,0.16);color:#ffffff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           </button>
           <select id="theme" onChange="updateTheme()">
             <optgroup label="투자 / 의사결정 큐레이션">
