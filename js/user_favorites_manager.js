@@ -55,7 +55,10 @@
         customSub: "1000000000_Korea"
       },
       cityclass: {
-        defaultTab: "menu_select_price"
+        defaultTab: "menu_select_price",
+        regionMode: "last", // "last" | "home" | "custom"
+        customReg: "Seoul",
+        customSub: "1168000000_Seoul_Gangnam"
       },
       theme: {
         defaultTheme: "under200M",

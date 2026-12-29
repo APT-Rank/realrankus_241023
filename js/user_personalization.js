@@ -1792,7 +1792,7 @@
     return {
       price: Object.assign({ regionMode: "korea", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", defaultFilter: "rearrangeAll", listStyle: "detail" }, ss.price || {}),
       biz: Object.assign({ palette: "basic", regionMode: "last", customReg: "Korea", customSub: "1000000000_Korea" }, ss.biz || {}),
-      cityclass: Object.assign({ defaultTab: "menu_select_price" }, ss.cityclass || {}),
+      cityclass: Object.assign({ defaultTab: "menu_select_price", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", customSidoLabel: "서울시", customGunguLabel: "강남구" }, ss.cityclass || {}),
       theme: Object.assign({ defaultTheme: "under200M", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", applyBudget: false }, ss.theme || {}),
       news: Object.assign({ defaultCategory: "all", defaultKeywordOnly: false }, ss.news || {}),
       priceCal: Object.assign({ avgMode: "simple", targetPyeong: 34, targetHouseholds: 500, excludeRecon: true, housingOpt: "Housing_KO_region", cpiOpt: "CPI_KO", depOpt: "DEP_default", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam" }, ss.priceCal || {}),
@@ -2253,6 +2253,19 @@
     });
   }
 
+  function resolveRegionLabels(sidoKey, subKey) {
+    var sidoLabel = "";
+    for (var i = 0; i < SIDO_LIST.length; i++) {
+      if (SIDO_LIST[i][0] === sidoKey) { sidoLabel = SIDO_LIST[i][1]; break; }
+    }
+    var gunguLabel = "";
+    var list = getGunguListForSido(sidoKey);
+    for (var j = 0; j < list.length; j++) {
+      if (Array.isArray(list[j]) && list[j][1] === subKey) { gunguLabel = list[j][0]; break; }
+    }
+    return { sidoLabel: sidoLabel, gunguLabel: gunguLabel };
+  }
+
   function renderCityClassSettingsInto(containerEl, backdrop) {
     var cfg = getServiceSettings().cityclass;
     containerEl.innerHTML =
@@ -2281,6 +2294,28 @@
             }
           }
         });
+      });
+    });
+
+    renderRegionModeControl(containerEl, "rrCc", cfg, false, function (next) {
+      var lbls = resolveRegionLabels(next.customReg, next.customSub);
+      var payload = Object.assign({}, next, {
+        customSidoLabel: lbls.sidoLabel,
+        customGunguLabel: lbls.gunguLabel
+      });
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("cityclass", payload);
+        if (detectCurrentServiceTab() === "cityclass" && typeof window.ccMoveToRegion === "function") {
+          if (payload.regionMode === "custom" && (payload.customSidoLabel || payload.customGunguLabel)) {
+            window.ccMoveToRegion(payload.customSidoLabel, payload.customGunguLabel);
+          } else if (payload.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.label) {
+              var parts = String(hr.label).trim().split(/\s+/);
+              window.ccMoveToRegion(parts[0] || "", parts.slice(1).join(" "));
+            }
+          }
+        }
       });
     });
   }
@@ -3380,6 +3415,26 @@
           }
         };
         setTimeout(function () { tryApplyCc(0); }, 450);
+      }
+      if (ss.cityclass && ss.cityclass.regionMode && ss.cityclass.regionMode !== "last") {
+        var tryMoveCc = function (attempt) {
+          if (typeof window.ccMoveToRegion === "function" && window._ccLastRegionData && typeof window.defaultMap !== "undefined" && window.defaultMap) {
+            if (ss.cityclass.regionMode === "custom") {
+              var sLbl = ss.cityclass.customSidoLabel || resolveRegionLabels(ss.cityclass.customReg, ss.cityclass.customSub).sidoLabel;
+              var gLbl = ss.cityclass.customGunguLabel || resolveRegionLabels(ss.cityclass.customReg, ss.cityclass.customSub).gunguLabel;
+              if (sLbl || gLbl) window.ccMoveToRegion(sLbl, gLbl);
+            } else if (ss.cityclass.regionMode === "home") {
+              var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+              if (hr.label) {
+                var parts = String(hr.label).trim().split(/\s+/);
+                window.ccMoveToRegion(parts[0] || "", parts.slice(1).join(" "));
+              }
+            }
+          } else if (attempt < 12) {
+            setTimeout(function () { tryMoveCc(attempt + 1); }, 300);
+          }
+        };
+        setTimeout(function () { tryMoveCc(0); }, 650);
       }
     } else if (curSvc === "theme") {
       var listEl = document.getElementById("themeDataList");

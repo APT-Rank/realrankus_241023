@@ -52,6 +52,7 @@ async function drawMap(region_data, sido_list, gungu_list, _retryCount){
   coord_x = region_data[0]['lng']
 
   origin_yx = new naver.maps.LatLng(coord_y, coord_x);  
+  window._ccLastRegionData = region_data;
 
   var savedLat = localStorage.getItem('cc_last_lat');
   var savedLng = localStorage.getItem('cc_last_lng');
@@ -60,6 +61,15 @@ async function drawMap(region_data, sido_list, gungu_list, _retryCount){
   if (savedLat && savedLng) {
     coord_y = savedLat;
     coord_x = savedLng;
+  }
+
+  var prefCenter = (typeof window.ccResolvePreferredStartCenter === "function")
+    ? window.ccResolvePreferredStartCenter(region_data)
+    : null;
+  if (prefCenter && prefCenter.lat && prefCenter.lng) {
+    coord_y = prefCenter.lat;
+    coord_x = prefCenter.lng;
+    savedZoom = null;
   }
 
   if(isMobile){
@@ -681,3 +691,63 @@ function applyCurrentLocation(lat, lng, accuracy) {
     toastMessageNotice(toastMsg, 2000);
   }
 }
+
+function ccNormalizeSidoName(str) {
+  return String(str || "").replace(/\s+/g, "").replace(/특별자치시|특별자치도|특별시|광역시|시|도/g, "");
+}
+
+function ccFindRegionCentroid(regionData, sidoLabel, gunguLabel) {
+  if (!Array.isArray(regionData) || regionData.length === 0) return null;
+  var normSido = ccNormalizeSidoName(sidoLabel);
+  var normGungu = String(gunguLabel || "").replace(/\s+/g, "");
+  var sumLat = 0, sumLng = 0, cnt = 0;
+  for (var i = 0; i < regionData.length; i++) {
+    var r = regionData[i];
+    if (!r || !r.lat || !r.lng) continue;
+    var rSido = ccNormalizeSidoName(r["시도"]);
+    var rGungu = String(r["군구"] || "").replace(/\s+/g, "");
+    var sidoOk = !normSido || rSido === normSido || rSido.indexOf(normSido) > -1 || normSido.indexOf(rSido) > -1;
+    var gunguOk = !normGungu || rGungu === normGungu || rGungu.indexOf(normGungu) > -1 || normGungu.indexOf(rGungu) > -1;
+    if (sidoOk && gunguOk) {
+      sumLat += Number(r.lat);
+      sumLng += Number(r.lng);
+      cnt++;
+    }
+  }
+  if (cnt === 0) return null;
+  return { lat: sumLat / cnt, lng: sumLng / cnt };
+}
+
+window.ccResolvePreferredStartCenter = function (regionData) {
+  try {
+    var rawSvc = JSON.parse(localStorage.getItem("rr_service_settings_v1") || "{}");
+    var cc = rawSvc && rawSvc.cityclass ? rawSvc.cityclass : null;
+    if (!cc || !cc.regionMode || cc.regionMode === "last") return null;
+    var sidoLabel = "", gunguLabel = "";
+    if (cc.regionMode === "custom") {
+      sidoLabel = cc.customSidoLabel || "";
+      gunguLabel = cc.customGunguLabel || "";
+    } else if (cc.regionMode === "home") {
+      var hr = JSON.parse(localStorage.getItem("rr_home_region_v1") || "{}");
+      if (hr && hr.label) {
+        var parts = String(hr.label).trim().split(/\s+/);
+        sidoLabel = parts[0] || "";
+        gunguLabel = parts.slice(1).join(" ");
+      }
+    }
+    if (!sidoLabel && !gunguLabel) return null;
+    return ccFindRegionCentroid(regionData, sidoLabel, gunguLabel);
+  } catch (_) {
+    return null;
+  }
+};
+
+window.ccMoveToRegion = function (sidoLabel, gunguLabel) {
+  if (typeof defaultMap === "undefined" || !defaultMap || typeof naver === "undefined" || !naver.maps) return false;
+  var data = window._ccLastRegionData || (typeof price_index !== "undefined" && Array.isArray(price_index) ? price_index : null);
+  var center = ccFindRegionCentroid(data, sidoLabel, gunguLabel);
+  if (!center) return false;
+  defaultMap.setCenter(new naver.maps.LatLng(center.lat, center.lng));
+  defaultMap.setZoom(isMobile ? 13 : 14);
+  return true;
+};
