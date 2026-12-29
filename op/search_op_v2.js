@@ -190,77 +190,15 @@ function showSearchBar(){
               if(rearrangeAPTSelection == "rearrangeNew"){ sortName = "신축순" }
               if(rearrangeAPTSelection == "rearrangeHouse"){ sortName = "세대수순" }
 
+              var complex_grade = (typeof setGrade === "function") ? setGrade(aptValue) : "";
               var addon_html = "<div class='listBox' data-bs-toggle='modal' data-bs-target='#exampleModal' id='myModal' onClick='showDetail(" + i + ")'>";
-
-                if(selectedMonth == "202201"){
-                  addon_html += "<div class='rank_content'>"
-
-                  if(sortSelection == "sortDefault"){
-                    addon_html += "<div class='rank'>" + rank + "위</div>";
-                  }
-                  else{
-                    addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                    addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                  }
-                  addon_html += "</div>"
-                }
-
-                else{
-                  addon_html += "<div class='rank_content'>"
-
-                  if(sortSelection != "sortDefault"){
-                    addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                  }
-                  else{
-                    //addon_html += "<div class='rank'>" + rank + "위</div>";
-                    addon_html += "<div class='rank'>" + (i+1) + "위</div>";
-                  }
-
-                  if(sortSelection == "sortDefault"){
-                    if(rearrangeAPTSelection == "rearrangeScore" || rearrangeAPTSelection == "rearrangeRank" ){
-                      if(sortData.data[i]["rank_gap"] == 0){
-                        addon_html += "<div class='ranksame'> -- </div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] == 9999){
-                        addon_html += "<div class='ranksame'> NEW! </div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] > 0){
-                        addon_html += "<div class='rankup'> ▲" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                      }
-                      else if(sortData.data[i]["rank_gap"] < 0){
-                        addon_html += "<div class='rankdown'> ▼" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                      }
-                    }
-                    else{
-                      addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                    }
-                  }
-                  else{
-                    addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                  }
-
-                  /*
-                  if(sortSelection == "sortDefault"){
-                    if(sortData.data[i]["rank_gap"] == 0){
-                      addon_html += "<div class='ranksame'> -- </div>"
-                    }
-                    else if(sortData.data[i]["rank_gap"] == 9999){
-                      addon_html += "<div class='ranksame'> NEW! </div>"
-                    }
-                    else if(sortData.data[i]["rank_gap"] > 0){
-                      addon_html += "<div class='rankup'> ▲" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                    }
-                    else if(sortData.data[i]["rank_gap"] < 0){
-                      addon_html += "<div class='rankdown'> ▼" + Math.abs(sortData.data[i]["rank_gap"]) + "</div>"
-                    }
-                  }
-                  else{
-                    addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>"
-                  }
-                  */
-
-                  addon_html += "</div>"
-                }
+              addon_html += "<div class='rank_content'>";
+              addon_html += "<div class='ranksame'>RANK</div>";
+              addon_html += "<div class='rank'>" + complex_grade + "</div>";
+              if (sortSelection != "sortDefault" || (rearrangeAPTSelection && rearrangeAPTSelection != "rearrangeScore")) {
+                addon_html += "<div class='ranksame' style='color:gray'>(" + sortName + ")</div>";
+              }
+              addon_html += "</div>";
 
               addon_html += "<div class='content'>";
               //addon_html += "<div class='apt_name'>" + aptName + " " + apt_p + "(" + apt_m + ")</div>"
@@ -298,7 +236,6 @@ function showSearchBar(){
               }
 
               addon_html += "</div>";
-              addon_html += "<div class='value_score'>" + ( Math.round( aptValue * 100 ) / 100 ).toFixed(2) + "점</div>"
               addon_html += "</div>"
 
               $('#dataList').append(addon_html);

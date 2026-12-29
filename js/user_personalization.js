@@ -2493,8 +2493,16 @@
       ["sortLiving", "주거우선"],
       ["sortTrans", "교통우선"],
       ["sortInfra", "인프라우선"],
-      ["sortEdu", "교육우선"]
+      ["sortEdu", "교육우선"],
+      ["sortCustom", "사용자정의"]
     ];
+    var regNow = (isOp && window.selectedRegion) ? window.selectedRegion : "Seoul";
+    var supportsTransOp = (regNow === "Seoul" || regNow === "Incheon" || regNow === "Gyeonggi" || regNow === "Busan" || regNow === "Daegu" || regNow === "Daejeon" || regNow === "Gwangju");
+    var wL = (isOp && typeof window.valLiving !== "undefined") ? Number(window.valLiving) : 0;
+    var wT = (isOp && typeof window.valTrans !== "undefined") ? Number(window.valTrans) : 0;
+    var wI = (isOp && typeof window.valInfra !== "undefined") ? Number(window.valInfra) : 0;
+    var wE = (isOp && typeof window.valEdu !== "undefined") ? Number(window.valEdu) : 0;
+    var slidersDisabled = curOpSort !== "sortCustom";
 
     containerEl.innerHTML =
       "<div class='rr-pers-form-group'>" +
@@ -2506,12 +2514,68 @@
       "</div>" +
       "<div class='rr-pers-form-group'>" +
       "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>오피스텔 랭크 가중치</div></div>" +
-      "  <div class='rr-svc-pill-grid'>" +
+      "  <div class='rr-rank-preset-grid'>" +
       presets.map(function (p) {
         return "<label class='rr-radio-card" + (curOpSort === p[0] ? " is-checked" : "") + "'><input type='radio' name='rrOpPreset' value='" + p[0] + "'" + (curOpSort === p[0] ? " checked" : "") + "><span>" + p[1] + "</span></label>";
       }).join("") +
       "  </div>" +
+      "  <div class='rr-rank-slider-list'>" +
+      "    <div class='rr-rank-slider-row" + (slidersDisabled ? " is-disabled" : "") + "'><span class='rr-rank-slider-label'>주거</span><input type='range' id='rrOpRankL' class='rr-custom-range' min='0' max='100' step='10' value='" + wL + "'" + (slidersDisabled ? " disabled" : "") + "><span class='rr-rank-slider-val' id='rrOpRankLVal'>" + wL + "%</span></div>" +
+      "    <div class='rr-rank-slider-row" + ((slidersDisabled || !supportsTransOp) ? " is-disabled" : "") + "'><span class='rr-rank-slider-label'>교통</span><input type='range' id='rrOpRankT' class='rr-custom-range' min='0' max='100' step='10' value='" + (supportsTransOp ? wT : 0) + "'" + ((slidersDisabled || !supportsTransOp) ? " disabled" : "") + "><span class='rr-rank-slider-val' id='rrOpRankTVal'>" + (supportsTransOp ? wT : 0) + "%</span></div>" +
+      "    <div class='rr-rank-slider-row" + (slidersDisabled ? " is-disabled" : "") + "'><span class='rr-rank-slider-label'>인프라</span><input type='range' id='rrOpRankI' class='rr-custom-range' min='0' max='100' step='10' value='" + wI + "'" + (slidersDisabled ? " disabled" : "") + "><span class='rr-rank-slider-val' id='rrOpRankIVal'>" + wI + "%</span></div>" +
+      "    <div class='rr-rank-slider-row" + (slidersDisabled ? " is-disabled" : "") + "'><span class='rr-rank-slider-label'>학군</span><input type='range' id='rrOpRankE' class='rr-custom-range' min='0' max='100' step='10' value='" + wE + "'" + (slidersDisabled ? " disabled" : "") + "><span class='rr-rank-slider-val' id='rrOpRankEVal'>" + wE + "%</span></div>" +
+      "  </div>" +
       "</div>";
+
+    var sL = containerEl.querySelector("#rrOpRankL");
+    var sT = containerEl.querySelector("#rrOpRankT");
+    var sI = containerEl.querySelector("#rrOpRankI");
+    var sE = containerEl.querySelector("#rrOpRankE");
+    var vL = containerEl.querySelector("#rrOpRankLVal");
+    var vT = containerEl.querySelector("#rrOpRankTVal");
+    var vI = containerEl.querySelector("#rrOpRankIVal");
+    var vE = containerEl.querySelector("#rrOpRankEVal");
+
+    function paintOpSliders(dis) {
+      [[sL, vL, dis], [sT, vT, dis || !supportsTransOp], [sI, vI, dis], [sE, vE, dis]].forEach(function (pair) {
+        var el = pair[0], valEl = pair[1], isDis = pair[2];
+        if (!el) return;
+        el.disabled = isDis;
+        el.style.setProperty("--rr-pct", Number(el.value) + "%");
+        if (valEl) valEl.textContent = Number(el.value) + "%";
+        var row = el.closest(".rr-rank-slider-row");
+        if (row) row.classList.toggle("is-disabled", isDis);
+      });
+    }
+    paintOpSliders(slidersDisabled);
+
+    function applyOpWeightLive(preset, nL, nT, nI, nE) {
+      try { localStorage.setItem("rr_op_sort_preset_v1", preset); } catch (_) {}
+      if (!isOp) return;
+      try {
+        window.sortSelection = preset;
+        window.valLiving = nL;
+        window.valTrans = supportsTransOp ? nT : 0;
+        window.valInfra = nI;
+        window.valEdu = nE;
+        window.valLiving_temp = nL;
+        window.valTrans_temp = supportsTransOp ? nT : 0;
+        window.valInfra_temp = nI;
+        window.valEdu_temp = nE;
+        if (typeof window.showWeight === "function") window.showWeight();
+        if (preset !== "sortDefault" && typeof window.rearrange === "function" && window.sortData) {
+          var tot = Number(window.valLiving || 0) + (supportsTransOp ? Number(window.valTrans || 0) : 0) + Number(window.valInfra || 0) + Number(window.valEdu || 0);
+          if (tot > 0) {
+            window.rearrange(window.sortData, Number(window.valLiving || 0) / tot, supportsTransOp ? (Number(window.valTrans || 0) / tot) : 0, Number(window.valInfra || 0) / tot, Number(window.valEdu || 0) / tot);
+          }
+          if (typeof window.aptSearch === "function") window.aptSearch();
+        } else if (typeof window.updateTable === "function" && window.selectedMonth && window.selectedSubRegion) {
+          window.updateTable(window.selectedMonth, window.selectedSubRegion);
+        }
+      } catch (err) {
+        console.warn("[OP Settings] weight apply failed:", err);
+      }
+    }
 
     containerEl.querySelectorAll("input[name='rrOpVm']").forEach(function (inp) {
       inp.addEventListener("change", function () {
@@ -2534,33 +2598,43 @@
         var preset = inp.value;
         containerEl.querySelectorAll("input[name='rrOpPreset']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
         inp.closest(".rr-radio-card").classList.add("is-checked");
+
+        var nL = 0, nT = 0, nI = 0, nE = 0;
+        if (preset === "sortLiving") { nL = 100; nT = supportsTransOp ? 40 : 0; nI = 40; nE = 20; }
+        else if (preset === "sortTrans") { nL = 30; nT = 100; nI = 50; nE = 20; }
+        else if (preset === "sortInfra") { nL = supportsTransOp ? 20 : 60; nT = supportsTransOp ? 60 : 0; nI = 100; nE = 20; }
+        else if (preset === "sortEdu") { nL = supportsTransOp ? 40 : 50; nT = supportsTransOp ? 30 : 0; nI = supportsTransOp ? 30 : 50; nE = 100; }
+        else if (preset === "sortCustom") {
+          nL = Number(sL.value) || 50;
+          nT = supportsTransOp ? (Number(sT.value) || 50) : 0;
+          nI = Number(sI.value) || 50;
+          nE = Number(sE.value) || 50;
+        }
+        sL.value = nL; sT.value = nT; sI.value = nI; sE.value = nE;
+        paintOpSliders(preset !== "sortCustom");
+
         withSettingsLoading(backdrop, function () {
-          try { localStorage.setItem("rr_op_sort_preset_v1", preset); } catch (_) {}
-          if (isOp) {
-            try {
-              if (typeof window.setRangeValue === "function") window.setRangeValue({ id: preset });
-              window.sortSelection = preset;
-              if (typeof window.valLiving_temp !== "undefined") window.valLiving = window.valLiving_temp;
-              if (typeof window.valTrans_temp !== "undefined") window.valTrans = window.valTrans_temp;
-              if (typeof window.valInfra_temp !== "undefined") window.valInfra = window.valInfra_temp;
-              if (typeof window.valEdu_temp !== "undefined") window.valEdu = window.valEdu_temp;
-              if (typeof window.showWeight === "function") window.showWeight();
-              if (preset !== "sortDefault" && typeof window.rearrange === "function" && window.sortData) {
-                var reg = window.selectedRegion || "";
-                var hasTr = (reg === "Seoul" || reg === "Incheon" || reg === "Gyeonggi" || reg === "Busan" || reg === "Daegu" || reg === "Daejeon" || reg === "Gwangju");
-                var tot = Number(window.valLiving || 0) + (hasTr ? Number(window.valTrans || 0) : 0) + Number(window.valInfra || 0) + Number(window.valEdu || 0);
-                if (tot > 0) {
-                  window.rearrange(window.sortData, Number(window.valLiving || 0) / tot, hasTr ? (Number(window.valTrans || 0) / tot) : 0, Number(window.valInfra || 0) / tot, Number(window.valEdu || 0) / tot);
-                }
-                if (typeof window.aptSearch === "function") window.aptSearch();
-              } else if (typeof window.updateTable === "function" && window.selectedMonth && window.selectedSubRegion) {
-                window.updateTable(window.selectedMonth, window.selectedSubRegion);
-              }
-            } catch (err) {
-              console.warn("[OP Settings] weight apply failed:", err);
-            }
-          }
+          applyOpWeightLive(preset, nL, nT, nI, nE);
         });
+      });
+    });
+
+    var opSlideTimer = null;
+    [sL, sT, sI, sE].forEach(function (sl) {
+      if (!sl) return;
+      sl.addEventListener("input", function () {
+        paintOpSliders(false);
+        if (opSlideTimer) clearTimeout(opSlideTimer);
+        opSlideTimer = setTimeout(function () {
+          var nL = Number(sL.value) || 0;
+          var nT = supportsTransOp ? (Number(sT.value) || 0) : 0;
+          var nI = Number(sI.value) || 0;
+          var nE = Number(sE.value) || 0;
+          if (nL + nT + nI + nE <= 0) return;
+          withSettingsLoading(backdrop, function () {
+            applyOpWeightLive("sortCustom", nL, nT, nI, nE);
+          });
+        }, 280);
       });
     });
 
