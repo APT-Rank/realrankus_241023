@@ -757,7 +757,10 @@
   #titleBar_theme_m{   
     position: fixed;
     display: grid;
-    grid-template-columns: 100px 1fr 50px 50px;
+    grid-template-columns: 114px 1fr 38px 38px 38px;
+    align-items: center;
+    padding: 0 4px;
+    box-sizing: border-box;
     width: 100%;    
     line-height: 40px;    
     z-index: 500;
@@ -2713,12 +2716,23 @@
   }
 
   /* 2026-12-15: CityClass 메인(플랫 글래스) 및 시총MAP/급지요약 우측하단 플로팅 버튼 그룹 */
-  .cc-header-share-slot-m {
+  .cc-header-share-slot-m,
+  .cc-header-gear-slot-m {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-right: 0;
+    width: 38px;
+    height: 40px;
+    padding: 0;
+  }
+  #titleBar_theme_m #help_m {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 40px;
+    line-height: 1;
   }
   .cc-share-btn {
     position: relative;
@@ -2751,7 +2765,7 @@
   }
   .cc-share-btn-m {
     position: absolute;
-    right: 4px;
+    right: 3px;
     top: 50%;
     transform: translateY(-50%);
     width: 32px;
