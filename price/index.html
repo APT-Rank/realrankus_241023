@@ -1156,13 +1156,38 @@
     //console.log($("#fav").offset().left)
 
     fav_top_pos = $("#fav").position().top + $("#fav").height() - 20
-    if (isMobile) {
-      $("#favModalContent").css({ "top": fav_top_pos, "left": 0, "margin": "0 auto" });
-    }
-    else {
-      fav_left_pos = $("#fav").offset().left - 800 - $("#favModalContent").width() / 2;
-      $("#favModalContent").css({ "top": fav_top_pos, "left": fav_left_pos });
-    }
+    // 2026-12-29: 즐겨찾기 모달 위치 계산 (모바일: 중앙 정렬 / PC 웹: 별표 아이콘(#fav) 바로 아래 동적 배치)
+    window.positionFavModalUnderStar = function () {
+      var $content = $("#favModalContent");
+      var favEl = document.getElementById("fav");
+      if (!$content.length || !favEl) return;
+      var favRect = favEl.getBoundingClientRect();
+      if (isMobile) {
+        $content.css({
+          position: "relative",
+          top: Math.round(favRect.bottom + 4) + "px",
+          left: "0px",
+          margin: "0 auto"
+        });
+      } else {
+        var modalW = Math.min(340, window.innerWidth - 24);
+        var leftPos = Math.round(favRect.left + (favRect.width / 2) - (modalW / 2));
+        leftPos = Math.max(12, Math.min(window.innerWidth - modalW - 12, leftPos));
+        var topPos = Math.round(favRect.bottom + 8);
+        $content.css({
+          position: "fixed",
+          top: topPos + "px",
+          left: leftPos + "px",
+          margin: "0px"
+        });
+      }
+    };
+    window.positionFavModalUnderStar();
+    $(window).on("resize.favModalPos", function () {
+      if ($("#favModal").hasClass("show")) {
+        window.positionFavModalUnderStar();
+      }
+    });
 
     const url = new URL(window.location.href)
     const urlParams = url.searchParams
@@ -3491,6 +3516,9 @@
       }
     }
     $("#favList").html(fav_html)
+    if (typeof window.positionFavModalUnderStar === "function") {
+      window.positionFavModalUnderStar();
+    }
     $("#favModal").modal("show")
   }
 
