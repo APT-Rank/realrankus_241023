@@ -2335,7 +2335,9 @@
       });
     }
     showWeight()
-    //saveLocalStorage()    
+    if (selectedRegion && selectedSubRegion) {
+      saveLocalStorage();
+    }
   }
 
   function Korean_price(price) {
