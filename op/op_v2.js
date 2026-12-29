@@ -1031,7 +1031,7 @@
       var lat = Number(item.lat);
       var lng = Number(item.lng);
       if (!inCurrentBounds(lat, lng, bounds)) return;
-      var fullName = String(item["법정동명"] || "지역");
+      var fullName = String(item["법정동명"] || "지역").trim() || "지역";
       var name = level === "Level0" ? fullName : fullName.split(/\s+/).pop();
       var rawPrice = Number(item.avg_price);
       var price = Number.isFinite(rawPrice) && rawPrice > 0 ? (rawPrice / 10000).toFixed(2) + "억" : "--";
