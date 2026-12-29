@@ -105,7 +105,8 @@
     if (UserAgent.match(/iPhone|ipad|Android|Windows CE|BlackBerry|Symbian|Windows Phone|webOS|Opera Mini|Opera Mobi|POLARIS|IEMobile|lgtelecom|nokia|SonyEricsson/i) != null || UserAgent.match(/LG|SAMSUNG|Samsung/) != null)
     {
       if(scr_width < scr_height){
-        location.href = "https://www.realrankus.com/moneyflow/index_m.html" + (window.location.search || ""); /* 모바일 홈페이지 경로 */
+        var mobileBase = (window.location.origin && window.location.origin !== "null") ? (window.location.origin + "/moneyflow/index_m.html") : "./index_m.html";
+        location.href = mobileBase + (window.location.search || ""); /* 모바일 홈페이지 경로 */
       }
     }
   </script> 

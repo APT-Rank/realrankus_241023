@@ -115,13 +115,12 @@
     if (UserAgent.match(/iPhone|ipad|Android|Windows CE|BlackBerry|Symbian|Windows Phone|webOS|Opera Mini|Opera Mobi|POLARIS|IEMobile|lgtelecom|nokia|SonyEricsson/i) != null || UserAgent.match(/LG|SAMSUNG|Samsung/) != null)
     {
       if(scr_width < scr_height){
+        var mobileBase = (window.location.origin && window.location.origin !== "null") ? (window.location.origin + "/biz/index_m.html") : "./index_m.html";
         if (window.__SHARED_BIZ__) {
           try { sessionStorage.setItem("rr_shared_biz_pending", JSON.stringify(window.__SHARED_BIZ__)); } catch (_) {}
-          location.href = "https://www.realrankus.com/biz/index_m.html";
+          location.href = mobileBase;
         } else {
-          var targetMobileUrl = new URL("./index_m.html", window.location.href);
-          targetMobileUrl.search = window.location.search || "";
-          location.href = targetMobileUrl.toString(); /* 모바일 홈페이지 경로 */
+          location.href = mobileBase + (window.location.search || ""); /* 모바일 홈페이지 경로 */
         }
       }
     }
