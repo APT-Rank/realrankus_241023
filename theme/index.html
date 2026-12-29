@@ -2669,7 +2669,7 @@
   function ListUp(listData, type){
     $('html').scrollTop(0)    
     $('#themeDataList').html("");
-    var search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
+    var search_html = "<div id='search' class='rr-topbar-btn' title='단지 검색' aria-label='단지 검색' onClick='showAptSearchBar()'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.8'/><line x1='20.2' y1='20.2' x2='15.6' y2='15.6'/></svg></div>"
     $('#guide_and_search').html(search_html)
     $("#rearrange").css("visibility", "visible")
     $("#themeShare").css("visibility", "visible")
@@ -3072,7 +3072,7 @@
   function renderRatioThemeList(listData, type){
     $('html').scrollTop(0)
     $('#themeDataList').html("");
-    var search_html = "<div id='search' onClick='showAptSearchBar()'><i class='fas fa-search'></i></div>"
+    var search_html = "<div id='search' class='rr-topbar-btn' title='단지 검색' aria-label='단지 검색' onClick='showAptSearchBar()'><svg viewBox='0 0 24 24' width='23' height='23' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.8'/><line x1='20.2' y1='20.2' x2='15.6' y2='15.6'/></svg></div>"
     $('#guide_and_search').html(search_html)
     $("#themeShare").css("visibility", "visible")
     $("#rearrange").css("visibility", "visible")
