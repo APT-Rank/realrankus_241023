@@ -374,7 +374,8 @@ function showHideMarker(zoom, suppressSelectionAnimation) {
     } else if (zoom < zoom_levels[2] && zoom >= zoom_levels[3]) {
       var lv1TopZoom = zoom_levels[2] - 1;
       if (zoom >= lv1TopZoom) lv1ZoomScale = 0.95;
-      else lv1ZoomScale = 0.8;
+      else if (zoom === lv1TopZoom - 1) lv1ZoomScale = 0.8;
+      else lv1ZoomScale = isMobile ? 0.68 : 0.8;
       nextRegionTier = "lv1_" + lv1ZoomScale;
     } else if (zoom < zoom_levels[3] && zoom >= zoom_levels[4]) {
       nextRegionTier = "lv0";

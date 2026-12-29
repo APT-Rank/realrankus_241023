@@ -1096,11 +1096,13 @@
     if (level === "Level1") {
       var lv1TopZoom = regionZoom - 1;
       if (zoom >= lv1TopZoom) regionScale = 0.95;
-      else regionScale = 0.8;
+      else if (zoom === lv1TopZoom - 1) regionScale = 0.8;
+      else regionScale = mobile ? 0.68 : 0.8;
     } else if (level === "Level0") {
       var lv0TopZoom = districtZoom - 1;
       if (zoom >= lv0TopZoom) regionScale = 1;
-      else regionScale = 0.85;
+      else if (zoom === lv0TopZoom - 1) regionScale = 0.85;
+      else regionScale = mobile ? 0.72 : 0.85;
     }
     if (zoom >= singleZoom) renderComplexMarkers(activeMapData.search.data, bounds, activeMapData.search.month);
     else renderRegionMarkers(activeMapData.regions, bounds, level, regionScale);
