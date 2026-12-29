@@ -1025,28 +1025,67 @@
     opacity: 1;
   }
 
-  /* 커스텀 테마 선택 피커 (카테고리 구분감 강화 리디자인) */
+  /* 커스텀 테마 선택 피커 — #sido/#gungu 네이티브 select와 높이/좌표/화살표/폰트 완전 통일 */
+  #themeSelections {
+    display: grid !important;
+    grid-template-columns: 0.8fr 1.5fr 1.3fr !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 9px 10px !important;
+    box-sizing: border-box !important;
+  }
+  #themeSelections > #sido_selection,
+  #themeSelections > #gungu_selection,
+  #themeSelections > #theme_selection {
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+  #themeSelections #sido,
+  #themeSelections #gungu,
+  #themeSelections .theme-picker-trigger {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 22px 0 8px !important;
+    border: 0 !important;
+    border-radius: 2px !important;
+    -webkit-border-radius: 2px !important;
+    background-color: #FFFFFF !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 7px center !important;
+    background-size: 10px 6px !important;
+    color: #111111 !important;
+    font-family: inherit !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    line-height: 28px !important;
+    box-sizing: border-box !important;
+    vertical-align: middle !important;
+    text-align: left !important;
+    cursor: pointer;
+    outline: 0 !important;
+  }
+  #themeSelections #sido,
+  #themeSelections #gungu {
+    display: block !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   #theme_selection #theme {
     display: none !important;
-  }
-  .theme-picker-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    width: 95%;
-    height: 2em;
-    font-size: 0.8em;
-    margin-right: 2px;
-    padding: 0 7px 0 8px;
-    border: none;
-    border-radius: 0;
-    background-color: #FFFFFF;
-    color: #111111;
-    cursor: pointer;
-    box-sizing: border-box;
-    vertical-align: middle;
-    text-align: left;
   }
   .theme-picker-trigger-label {
     min-width: 0;
@@ -1054,12 +1093,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1;
   }
   .theme-picker-trigger-caret {
-    font-size: 10px;
-    color: #475569;
-    flex-shrink: 0;
+    display: none !important;
   }
   .tp-overlay {
     position: fixed;
