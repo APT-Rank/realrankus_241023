@@ -170,11 +170,52 @@
       ".rr-guest-gate-btn { margin-top: 8px; min-width: 180px; min-height: 44px; padding: 10px 20px; border: none; border-radius: 12px; background: #e43b46; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; }",
       ".rr-guest-gate-btn:hover { opacity: 0.92; }",
 
-      /* 통합 설정 상단 4탭 바 */
+      /* 통합 설정 상단 4탭 바 (레거시 호환) + 2단 통합 설정 레이아웃 (PC 좌측 리스트 + 모바일 4x2 그리드) */
       ".rr-unified-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 10px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }",
       ".rr-unified-tab { border: 1px solid transparent; background: transparent; color: #64748b; font-size: 12.5px; font-weight: 700; padding: 9px 6px; border-radius: 10px; cursor: pointer; text-align: center; white-space: nowrap; transition: all 0.15s ease; }",
       ".rr-unified-tab:hover { color: #0f172a; background: rgba(15,23,42,0.04); }",
       ".rr-unified-tab.is-active { background: #ffffff; border-color: #e43b46; color: #e43b46; box-shadow: 0 2px 6px rgba(228,59,70,0.12); }",
+
+      ".rr-fav-backdrop.rr-center-modal.rr-wide-settings .rr-fav-modal { max-width: 760px; position: relative; }",
+      ".rr-unified-shell { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }",
+      ".rr-unified-sidebar { width: 172px; flex-shrink: 0; background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }",
+      ".rr-unified-side-label { font-size: 11px; font-weight: 700; color: #94a3b8; padding: 4px 10px 3px; letter-spacing: 0.02em; }",
+      ".rr-unified-side-div { height: 1px; background: #e2e8f0; margin: 8px 6px; }",
+      ".rr-unified-side-btn { width: 100%; border: 1px solid transparent; background: transparent; color: #475569; font-size: 13px; font-weight: 700; padding: 9px 11px; border-radius: 10px; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 6px; transition: all 0.14s ease; }",
+      ".rr-unified-side-btn:hover { background: rgba(15,23,42,0.045); color: #0f172a; }",
+      ".rr-unified-side-btn.is-active { background: #ffffff; border-color: #e43b46; color: #e43b46; box-shadow: 0 2px 6px rgba(228,59,70,0.12); }",
+      ".rr-unified-cur-dot { width: 6px; height: 6px; border-radius: 50%; background: #e43b46; flex-shrink: 0; }",
+      ".rr-unified-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }",
+      ".rr-unified-mobile-nav { display: none; flex-shrink: 0; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 8px 10px; flex-direction: column; gap: 6px; }",
+      ".rr-unified-grid-mobile { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }",
+      ".rr-unified-mbtn { border: 1px solid #e2e8f0; background: #ffffff; color: #475569; font-size: 11.5px; font-weight: 700; padding: 7px 3px; min-height: 32px; border-radius: 8px; cursor: pointer; text-align: center; white-space: nowrap; letter-spacing: -0.03em; transition: all 0.14s ease; }",
+      ".rr-unified-mbtn.is-active { background: #e43b46; border-color: #e43b46; color: #ffffff; box-shadow: 0 2px 6px rgba(228,59,70,0.22); }",
+      ".rr-unified-personal-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }",
+      ".rr-unified-pbtn { border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; padding: 5px 4px; border-radius: 7px; cursor: pointer; text-align: center; white-space: nowrap; }",
+      ".rr-unified-pbtn.is-active { background: #0f172a; border-color: #0f172a; color: #ffffff; }",
+
+      /* 실시간 설정 반영 스피너 오버레이 */
+      ".rr-settings-loading { position: absolute; inset: 0; z-index: 40; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: inherit; }",
+      ".rr-settings-loading.is-visible { display: flex; }",
+      ".rr-settings-spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fecdd3; border-top-color: #e43b46; animation: rrSettingsSpin 0.72s linear infinite; }",
+      ".rr-settings-loading-txt { font-size: 13px; font-weight: 700; color: #0f172a; background: #ffffff; border: 1px solid #e2e8f0; padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(15,23,42,0.08); }",
+      "@keyframes rrSettingsSpin { to { transform: rotate(360deg); } }",
+
+      /* Offcanvas 헤더 톱니바퀴 버튼 */
+      ".rr-offcanvas-gear-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 32px; height: 32px; margin-left: auto; margin-right: 8px; padding: 0; border: 1px solid rgba(255,255,255,0.24); border-radius: 9px; background: rgba(255,255,255,0.12); color: #ffffff !important; cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease, transform 0.15s ease; }",
+      ".rr-offcanvas-gear-btn:hover { background: rgba(255,255,255,0.24); }",
+      ".rr-offcanvas-gear-btn:active { transform: scale(0.92); }",
+      "#offcanvasRight .offcanvas-header .btn-close { margin-left: 0 !important; }",
+
+      /* 서비스 설정 내부 보조 컨트롤 */
+      ".rr-svc-pill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }",
+      ".rr-svc-pill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }",
+      ".rr-svc-pill-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }",
+      ".rr-svc-kw-row { display: flex; gap: 6px; }",
+      ".rr-svc-kw-add { flex-shrink: 0; padding: 0 14px; min-height: 38px; border: none; border-radius: 9px; background: #e43b46; color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; }",
+      ".rr-svc-reset-btn { width: 100%; min-height: 40px; border: 1px solid #fecdd3; border-radius: 10px; background: #fff1f2; color: #be123c; font-size: 13px; font-weight: 700; cursor: pointer; }",
+      ".rr-svc-reset-btn:hover { background: #ffe4e6; }",
+      ".rr-svc-note { font-size: 11.5px; color: #64748b; line-height: 1.45; word-break: keep-all; }",
 
       /* 폼 그룹 및 라디오 카드 */
       ".rr-pers-form-group { flex-shrink: 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }",
@@ -233,6 +274,9 @@
       ".rr-act-kw-del:hover { color: #e43b46; }",
 
       "@media (max-width: 640px) {",
+      "  .rr-unified-sidebar { display: none; }",
+      "  .rr-unified-mobile-nav { display: flex; }",
+      "  .rr-fav-backdrop.rr-center-modal.rr-wide-settings .rr-fav-modal { max-width: 100%; }",
       "  .rr-viewmode-banner { left: 50%; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); padding: 8px 14px; font-size: 12px; }",
       "  .rr-unified-tabs { padding: 6px 10px; gap: 4px; }",
       "  .rr-unified-tab { font-size: 11.5px; padding: 6px 4px; min-height: 30px; border-radius: 8px; }",
@@ -1268,7 +1312,9 @@
         var nT = rT ? Number(rT.value) : 0;
         var nI = rI ? Number(rI.value) : 0;
         var nE = rE ? Number(rE.value) : 0;
-        applyRankWeightsLive(pendingSort, nL, nT, nI, nE);
+        withSettingsLoading(document.getElementById("rrUnifiedSettingsBackdrop"), function () {
+          applyRankWeightsLive(pendingSort, nL, nT, nI, nE);
+        });
       }, 350);
     }
 
@@ -1328,7 +1374,9 @@
         if (currentViewMode !== "all") {
           resetDongFilterToAll();
         }
-        applyViewModeToMain(false);
+        withSettingsLoading(document.getElementById("rrUnifiedSettingsBackdrop"), function () {
+          applyViewModeToMain(false);
+        });
       });
     });
 
@@ -1560,19 +1608,992 @@
     if (btn) btn.onclick = function () { openLoginFromSettings(onCloseHost); };
   }
 
-  /* ========== 통합 설정 중앙 모달 (상단 4개 탭: 기본 설정 / 즐겨찾기 관리 / 알람 설정 / 내 활동) ========== */
+  /* ========== 8개 서비스 통합 설정 헬퍼 & 실시간 스피너 ========== */
+  var SERVICE_TABS = [
+    { id: "general", label: "기본설정" },
+    { id: "apt", label: "아파트분석" },
+    { id: "biz", label: "지역분석" },
+    { id: "cityclass", label: "급지표" },
+    { id: "theme", label: "테마검색" },
+    { id: "news", label: "뉴스" },
+    { id: "priceCal", label: "분양가계산" },
+    { id: "op", label: "오피스텔분석" }
+  ];
+
+  var PERSONAL_TABS = [
+    { id: "favorites", label: "즐겨찾기 관리" },
+    { id: "alerts", label: "알람 설정" },
+    { id: "activity", label: "내 활동" }
+  ];
+
+  var THEME_OPTIONS_GROUPS = [
+    {
+      label: "투자 / 의사결정 큐레이션",
+      items: [
+        ["budgetRank", "예산별 최고 랭크"],
+        ["valueUndervalued", "고랭크 저평가"],
+        ["gapRank", "실투자금(갭)별 고랭크"],
+        ["jeonseHigh", "전세가율 상위"],
+        ["newLarge", "신축 대단지"],
+        ["nearHigh", "신고가 / 최고가 근접"]
+      ]
+    },
+    {
+      label: "입지 특화",
+      items: [
+        ["eduTop", "교육 특화 (70점+)"],
+        ["transTop", "교통 특화 (85점+)"]
+      ]
+    },
+    {
+      label: "실거래가 변동",
+      items: [
+        ["hPriceRatio", "최고가 대비 변동"],
+        ["ratioFrom202107", "'21.7월 대비 변동"]
+      ]
+    },
+    {
+      label: "건물 / 공시가 스펙",
+      items: [
+        ["under100M", "공시가격 1억 이하"],
+        ["under200M", "공시가격 2억 이하"],
+        ["under5floor", "5층 이하 단지"],
+        ["over30year", "30년 이상 단지"],
+        ["newApt", "분양권"],
+        ["rebuild", "재건축"]
+      ]
+    }
+  ];
+
+  var CITYCLASS_TABS = [
+    ["menu_select_price", "#평단가"],
+    ["menu_select_balanced", "#균형잡힌"],
+    ["menu_select_edu", "#교육우선"],
+    ["menu_select_infra", "#인프라우선"],
+    ["menu_select_living", "#주거우선"],
+    ["menu_select_trans", "#출퇴근 교통"]
+  ];
+
+  var NEWS_CATS = [
+    ["all", "#전체"],
+    ["real_estate", "#부동산, 시세"],
+    ["presale", "#청약, 분양, 재건축"],
+    ["policy", "#정책, 대출, 세금"],
+    ["macro", "#금리, 환율, 거시"],
+    ["market", "#증시, 자산시장"],
+    ["world", "#세계정세, 금융"]
+  ];
+
+  function detectCurrentServiceTab() {
+    var p = (location.pathname || "/").toLowerCase();
+    if (p.indexOf("/biz") === 0) return "biz";
+    if (p.indexOf("/cityclass") === 0) return "cityclass";
+    if (p.indexOf("/theme") === 0) return "theme";
+    if (p.indexOf("/newsinfo") === 0) return "news";
+    if (p.indexOf("/pricecal") === 0) return "priceCal";
+    if (p.indexOf("/op") === 0) return "op";
+    if (p === "/" || p === "/index.html" || p.indexOf("/en") === 0) return "apt";
+    return "general";
+  }
+
+  function getServiceSettings() {
+    var prefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
+    var ss = (prefs && prefs.serviceSettings) ? prefs.serviceSettings : null;
+    if (!ss) {
+      try { ss = JSON.parse(localStorage.getItem("rr_service_settings_v1") || "{}"); } catch (_) { ss = {}; }
+    }
+    return {
+      biz: Object.assign({ palette: "basic", regionMode: "last", customReg: "Korea", customSub: "1000000000_Korea" }, ss.biz || {}),
+      cityclass: Object.assign({ defaultTab: "menu_select_price" }, ss.cityclass || {}),
+      theme: Object.assign({ defaultTheme: "under200M", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam", applyBudget: false }, ss.theme || {}),
+      news: Object.assign({ defaultCategory: "all", defaultKeywordOnly: false }, ss.news || {}),
+      priceCal: Object.assign({ avgMode: "simple", targetPyeong: 34, targetHouseholds: 500, excludeRecon: true, housingOpt: "Housing_KO_region", cpiOpt: "CPI_KO", depOpt: "DEP_default", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam" }, ss.priceCal || {}),
+      op: Object.assign({ viewMode: "all", regionMode: "last", customReg: "Seoul", customSub: "1168000000_Seoul_Gangnam" }, ss.op || {})
+    };
+  }
+
+  function patchServiceSettings(serviceKey, partial) {
+    var cur = getServiceSettings();
+    cur[serviceKey] = Object.assign({}, cur[serviceKey] || {}, partial || {});
+    try { localStorage.setItem("rr_service_settings_v1", JSON.stringify(cur)); } catch (_) {}
+    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.update === "function") {
+      window.RealrankusPrefs.update({ serviceSettings: cur });
+    }
+    return cur;
+  }
+
+  function withSettingsLoading(backdrop, taskFn, message) {
+    var overlay = backdrop ? backdrop.querySelector("#rrSettingsLoading") : null;
+    var txtEl = overlay ? overlay.querySelector(".rr-settings-loading-txt") : null;
+    var startedAt = Date.now();
+    if (overlay) {
+      if (txtEl) txtEl.textContent = message || "설정 반영 중...";
+      overlay.classList.add("is-visible");
+    }
+    var finish = function () {
+      var elapsed = Date.now() - startedAt;
+      var remain = Math.max(0, 220 - elapsed);
+      setTimeout(function () {
+        if (overlay) overlay.classList.remove("is-visible");
+      }, remain);
+    };
+    setTimeout(function () {
+      try {
+        var ret = typeof taskFn === "function" ? taskFn() : null;
+        if (ret && typeof ret.then === "function") {
+          ret.then(finish, finish);
+        } else {
+          finish();
+        }
+      } catch (err) {
+        console.warn("[Settings] live apply error:", err);
+        finish();
+      }
+    }, 35);
+  }
+
+  function applyLiveRegionToCurrentService(reg, sub) {
+    if (!reg || !sub) return;
+    var sidoEl = document.getElementById("sido");
+    var gunguEl = document.getElementById("gungu");
+    if (!sidoEl || !gunguEl) return;
+    var curSvc = detectCurrentServiceTab();
+    if (curSvc === "priceCal") {
+      sidoEl.value = reg;
+      if (typeof window.onSidoChange === "function") {
+        try { window.onSidoChange(); } catch (_) {}
+      }
+      setTimeout(function () {
+        gunguEl.value = sub;
+        if (typeof window.onGunguChange === "function") {
+          try { window.onGunguChange(); } catch (_) {}
+        }
+      }, 60);
+      return;
+    }
+    if (typeof window.$ === "function") {
+      window.$("#sido").val(reg).prop("selected", true);
+    } else {
+      sidoEl.value = reg;
+    }
+    if (typeof window.optionChange === "function") {
+      try { window.optionChange(sub); } catch (_) {}
+    }
+    setTimeout(function () {
+      if (typeof window.$ === "function") {
+        window.$("#gungu").val(sub).prop("selected", true);
+      } else {
+        gunguEl.value = sub;
+      }
+      if (typeof window.updateRegion === "function") {
+        try { window.updateRegion(); } catch (_) {}
+      }
+    }, 60);
+  }
+
+  function applyThemeBudgetFilterLive() {
+    if (detectCurrentServiceTab() !== "theme") return;
+    var ss = getServiceSettings();
+    var apply = Boolean(ss.theme && ss.theme.applyBudget);
+    var listEl = document.getElementById("themeDataList");
+    if (!listEl) return;
+    var cards = listEl.querySelectorAll(".listBox2, .theme-card, [data-complex-code]");
+    if (!apply) {
+      cards.forEach(function (el) { el.style.display = ""; });
+      var oldBanner = listEl.querySelector("#rrThemeBudgetNotice");
+      if (oldBanner && oldBanner.parentNode) oldBanner.parentNode.removeChild(oldBanner);
+      return;
+    }
+    var prefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
+    var b = (prefs && prefs.myBudget) ? prefs.myBudget : { minPriceEok: 0, maxPriceEok: 20, minPy: 15, maxPy: 45 };
+    var minP = Number(b.minPriceEok) || 0;
+    var maxP = Number(b.maxPriceEok) || 999;
+    var minPy = Number(b.minPy) || 0;
+    var maxPy = Number(b.maxPy) || 999;
+    var shown = 0;
+    var total = 0;
+    cards.forEach(function (el) {
+      total++;
+      var txt = el.textContent || "";
+      var priceMatch = txt.match(/(\d+(?:\.\d+)?)\s*억/);
+      var pyMatch = txt.match(/(\d+(?:\.\d+)?)\s*평/);
+      var ok = true;
+      if (priceMatch) {
+        var pVal = parseFloat(priceMatch[1]);
+        if (!isNaN(pVal) && (pVal < minP || pVal > maxP)) ok = false;
+      }
+      if (ok && pyMatch) {
+        var pyVal = parseFloat(pyMatch[1]);
+        if (!isNaN(pyVal) && (pyVal < minPy || pyVal > maxPy)) ok = false;
+      }
+      el.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    var notice = listEl.querySelector("#rrThemeBudgetNotice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "rrThemeBudgetNotice";
+      notice.style.cssText = "margin:8px 0;padding:9px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between;";
+      listEl.insertBefore(notice, listEl.firstChild);
+    }
+    notice.innerHTML = "<span>내 예산 조건(" + minP + "~" + maxP + "억, " + minPy + "~" + maxPy + "평) 적용 중 (" + shown + "/" + total + "개)</span>" +
+      "<button type='button' style='border:none;background:#e43b46;color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;cursor:pointer;'>해제</button>";
+    var offBtn = notice.querySelector("button");
+    if (offBtn) {
+      offBtn.onclick = function () {
+        patchServiceSettings("theme", { applyBudget: false });
+        applyThemeBudgetFilterLive();
+      };
+    }
+  }
+
+  function applyOpViewModeLive() {
+    if (detectCurrentServiceTab() !== "op") return;
+    var ss = getServiceSettings();
+    var mode = (ss.op && ss.op.viewMode) || "all";
+    var listEl = document.getElementById("dataList");
+    if (!listEl) return;
+    var cards = listEl.querySelectorAll(".listBox2");
+    if (mode !== "fav") {
+      cards.forEach(function (el) { el.style.display = ""; });
+      var oldBanner = listEl.querySelector("#rrOpFavNotice");
+      if (oldBanner && oldBanner.parentNode) oldBanner.parentNode.removeChild(oldBanner);
+      return;
+    }
+    var shown = 0;
+    cards.forEach(function (el) {
+      var idStr = String(el.id || "");
+      var code = idStr.indexOf("aptSelect_") === 0 ? idStr.slice(10) : (el.getAttribute("data-code") || "");
+      var isFav = window.RealrankusFavorites && typeof window.RealrankusFavorites.isFavorite === "function" && window.RealrankusFavorites.isFavorite(code);
+      el.style.display = isFav ? "" : "none";
+      if (isFav) shown++;
+    });
+    var notice = listEl.querySelector("#rrOpFavNotice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "rrOpFavNotice";
+      notice.style.cssText = "margin:8px 0;padding:9px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between;";
+      listEl.insertBefore(notice, listEl.firstChild);
+    }
+    notice.innerHTML = "<span>즐겨찾기 오피스텔만 보기 중 (" + shown + "개)</span>" +
+      "<button type='button' style='border:none;background:#e43b46;color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;cursor:pointer;'>전체 보기</button>";
+    var offBtn = notice.querySelector("button");
+    if (offBtn) {
+      offBtn.onclick = function () {
+        patchServiceSettings("op", { viewMode: "all" });
+        applyOpViewModeLive();
+      };
+    }
+  }
+
+  function renderRegionModeControl(containerEl, prefix, cfg, allowKorea, onChanged) {
+    var mode = cfg.regionMode || "last";
+    var customReg = normalizeSidoKey(cfg.customReg) || "Seoul";
+    var customSub = cfg.customSub || "";
+    var sidoOpts = "<option value=''>시/도 선택</option>" + SIDO_LIST.map(function (s) {
+      return "<option value='" + escapeHtml(s[0]) + "'" + (customReg === s[0] ? " selected" : "") + ">" + escapeHtml(s[1]) + "</option>";
+    }).join("");
+    var modes = [
+      ["last", "마지막 본 지역"],
+      ["home", "기본설정 지역"]
+    ];
+    if (allowKorea) modes.push(["korea", "전국"]);
+    modes.push(["custom", "직접 지정"]);
+
+    var wrap = document.createElement("div");
+    wrap.className = "rr-pers-form-group";
+    wrap.innerHTML =
+      "<div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 시작 지역</div></div>" +
+      "<div class='rr-svc-pill-grid" + (modes.length === 4 ? " cols-2" : "") + "'>" +
+      modes.map(function (m) {
+        return "<label class='rr-radio-card" + (mode === m[0] ? " is-checked" : "") + "'><input type='radio' name='" + prefix + "_regmode' value='" + m[0] + "'" + (mode === m[0] ? " checked" : "") + "><span>" + m[1] + "</span></label>";
+      }).join("") +
+      "</div>" +
+      "<div class='rr-pers-grid-2' id='" + prefix + "_custom_wrap' style='display:" + (mode === "custom" ? "grid" : "none") + ";margin-top:4px;'>" +
+      "  <div class='rr-pers-field'><label>시/도</label><select id='" + prefix + "_sido' class='rr-pers-select'>" + sidoOpts + "</select></div>" +
+      "  <div class='rr-pers-field'><label>시/군/구</label><select id='" + prefix + "_gungu' class='rr-pers-select'><option value=''>시/군/구 선택</option></select></div>" +
+      "</div>";
+    containerEl.appendChild(wrap);
+
+    var customWrap = wrap.querySelector("#" + prefix + "_custom_wrap");
+    var sidoSel = wrap.querySelector("#" + prefix + "_sido");
+    var gunguSel = wrap.querySelector("#" + prefix + "_gungu");
+
+    function fillGungu(sKey, selSub) {
+      var render = function () {
+        var list = getGunguListForSido(sKey);
+        gunguSel.innerHTML = "<option value=''>시/군/구 선택</option>" + list.map(function (g) {
+          return "<option value='" + escapeHtml(g[1]) + "'" + (selSub === g[1] ? " selected" : "") + ">" + escapeHtml(g[0]) + "</option>";
+        }).join("");
+      };
+      if (sKey && !Array.isArray(window.inSeoul)) {
+        ensureMenuSelectBoxLoaded().then(render);
+      } else {
+        render();
+      }
+    }
+    if (customReg) fillGungu(customReg, customSub);
+
+    wrap.querySelectorAll("input[name='" + prefix + "_regmode']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        wrap.querySelectorAll(".rr-radio-card").forEach(function (c) { c.classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        var nextMode = inp.value;
+        customWrap.style.display = nextMode === "custom" ? "grid" : "none";
+        onChanged({ regionMode: nextMode, customReg: sidoSel.value || customReg, customSub: gunguSel.value || customSub });
+      });
+    });
+    sidoSel.addEventListener("change", function () {
+      fillGungu(sidoSel.value, "");
+      onChanged({ regionMode: "custom", customReg: sidoSel.value, customSub: "" });
+    });
+    gunguSel.addEventListener("change", function () {
+      onChanged({ regionMode: "custom", customReg: sidoSel.value, customSub: gunguSel.value });
+    });
+  }
+
+  function renderBasicSettingsInto(containerEl, backdrop, onCloseHost) {
+    var prefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
+    var hr = (prefs && prefs.homeRegion) ? prefs.homeRegion : {};
+    var b = (prefs && prefs.myBudget) ? prefs.myBudget : { enabled: false, minPriceEok: 0, maxPriceEok: 20, minPy: 15, maxPy: 45 };
+    var normalizedReg = normalizeSidoKey(hr.reg);
+    var curLang = (localStorage.getItem("selectedLanguage") === "en" || (location.pathname || "").toLowerCase().indexOf("/en") === 0) ? "en" : "ko";
+
+    var sidoOpts = "<option value=''>시/도 선택</option>" + SIDO_LIST.map(function (s) {
+      return "<option value='" + escapeHtml(s[0]) + "'" + (normalizedReg === s[0] ? " selected" : "") + ">" + escapeHtml(s[1]) + "</option>";
+    }).join("");
+
+    var loggedIn = isUserLoggedIn();
+    containerEl.innerHTML = [
+      (!loggedIn
+        ? "<div class='rr-guest-banner'><div class='rr-guest-banner-text'>비로그인 상태에서는 이 브라우저에만 저장됩니다. 로그인하면 PC와 모바일 앱에서 자동 동기화됩니다.</div><button type='button' id='rrBasicLoginBtn' class='rr-guest-banner-btn'>로그인</button></div>"
+        : ""),
+      "<div class='rr-pers-form-group'>",
+      "  <div class='rr-pers-form-head'>",
+      "    <div class='rr-pers-form-title'>내 기본 시작 지역 사용" + tipHtml("내 기본 시작 지역", "전 서비스의 기본 시작 지역으로 활용되며, 아파트분석 접속 시 지정한 지역으로 바로 시작합니다.") + "</div>",
+      "    <label class='rr-fav-mini-switch'><input type='checkbox' id='rrBasicHomeEnabled'" + (hr.enabled ? " checked" : "") + "><span class='rr-fav-mini-slider'></span></label>",
+      "  </div>",
+      "  <div class='rr-pers-grid-2'>",
+      "    <div class='rr-pers-field'><label>시/도</label><select id='rrBasicHomeSido' class='rr-pers-select'>" + sidoOpts + "</select></div>",
+      "    <div class='rr-pers-field'><label>시/군/구</label><select id='rrBasicHomeGungu' class='rr-pers-select'><option value=''>시/군/구 선택</option></select></div>",
+      "  </div>",
+      "</div>",
+      "<div class='rr-pers-form-group'>",
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>내 예산 조건" + tipHtml("내 예산 조건", "아파트분석 '내 예산 단지 보기'와 테마검색 '내 예산 조건 적용'에 실시간으로 연동됩니다.") + "</div></div>",
+      "  <div class='rr-pers-grid-2'>",
+      "    <div class='rr-pers-field'><label>최소 매매가 (억)</label><input type='number' step='0.5' min='0' id='rrBasicMinPrice' class='rr-pers-input' value='" + escapeHtml(b.minPriceEok != null ? b.minPriceEok : 0) + "'></div>",
+      "    <div class='rr-pers-field'><label>최대 매매가 (억)</label><input type='number' step='0.5' min='0' id='rrBasicMaxPrice' class='rr-pers-input' value='" + escapeHtml(b.maxPriceEok != null ? b.maxPriceEok : 20) + "'></div>",
+      "    <div class='rr-pers-field'><label>최소 평형 (평)</label><input type='number' step='1' min='5' id='rrBasicMinPy' class='rr-pers-input' value='" + escapeHtml(b.minPy != null ? b.minPy : 15) + "'></div>",
+      "    <div class='rr-pers-field'><label>최대 평형 (평)</label><input type='number' step='1' min='5' id='rrBasicMaxPy' class='rr-pers-input' value='" + escapeHtml(b.maxPy != null ? b.maxPy : 45) + "'></div>",
+      "  </div>",
+      "</div>",
+      "<div class='rr-pers-form-group'>",
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>표시 언어</div></div>",
+      "  <div class='rr-svc-pill-grid cols-2'>",
+      "    <label class='rr-radio-card" + (curLang === "ko" ? " is-checked" : "") + "'><input type='radio' name='rrBasicLang' value='ko'" + (curLang === "ko" ? " checked" : "") + "><span>한국어</span></label>",
+      "    <label class='rr-radio-card" + (curLang === "en" ? " is-checked" : "") + "'><input type='radio' name='rrBasicLang' value='en'" + (curLang === "en" ? " checked" : "") + "><span>English</span></label>",
+      "  </div>",
+      "</div>",
+      "<div class='rr-pers-form-group'>",
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>설정 초기화</div></div>",
+      "  <div class='rr-svc-note'>저장된 서비스별 설정, 보기 모드, 내 예산 조건을 기본값으로 되돌립니다. (즐겨찾기 단지는 유지됩니다)</div>",
+      "  <button type='button' id='rrResetAllSettingsBtn' class='rr-svc-reset-btn'>전체 설정 기본값으로 초기화</button>",
+      "</div>"
+    ].join("");
+
+    var loginBtn = containerEl.querySelector("#rrBasicLoginBtn");
+    if (loginBtn) loginBtn.onclick = function () { openLoginFromSettings(onCloseHost); };
+
+    var homeEn = containerEl.querySelector("#rrBasicHomeEnabled");
+    var sidoEl = containerEl.querySelector("#rrBasicHomeSido");
+    var gunguEl = containerEl.querySelector("#rrBasicHomeGungu");
+
+    function saveHome() {
+      var curPrefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
+      var curHr = (curPrefs && curPrefs.homeRegion) ? curPrefs.homeRegion : {};
+      var sText = sidoEl.options[sidoEl.selectedIndex] ? sidoEl.options[sidoEl.selectedIndex].text : "";
+      var gText = gunguEl.options[gunguEl.selectedIndex] ? gunguEl.options[gunguEl.selectedIndex].text : "";
+      var nextHr = Object.assign({}, curHr, {
+        enabled: Boolean(homeEn.checked),
+        reg: sidoEl.value || "",
+        sub: gunguEl.value || "",
+        label: [sText, gText].filter(function (x) { return x && x.indexOf("선택") === -1; }).join(" ")
+      });
+      try { localStorage.setItem(STORAGE_HOME_REGION, JSON.stringify(nextHr)); } catch (_) {}
+      if (window.RealrankusPrefs) window.RealrankusPrefs.update({ homeRegion: nextHr });
+    }
+
+    function fillGungu(sKey, selSub) {
+      var render = function () {
+        var list = getGunguListForSido(sKey);
+        gunguEl.innerHTML = "<option value=''>시/군/구 선택</option>" + list.map(function (g) {
+          return "<option value='" + escapeHtml(g[1]) + "'" + (selSub === g[1] ? " selected" : "") + ">" + escapeHtml(g[0]) + "</option>";
+        }).join("");
+      };
+      if (sKey && !Array.isArray(window.inSeoul)) ensureMenuSelectBoxLoaded().then(render);
+      else render();
+    }
+    if (normalizedReg) fillGungu(normalizedReg, hr.sub);
+    homeEn.addEventListener("change", saveHome);
+    sidoEl.addEventListener("change", function () { fillGungu(sidoEl.value, ""); saveHome(); });
+    gunguEl.addEventListener("change", saveHome);
+
+    var bTimer = null;
+    ["#rrBasicMinPrice", "#rrBasicMaxPrice", "#rrBasicMinPy", "#rrBasicMaxPy"].forEach(function (sel) {
+      var inp = containerEl.querySelector(sel);
+      if (!inp) return;
+      var onEdit = function () {
+        var nextB = {
+          enabled: true,
+          minPriceEok: Math.max(0, Number(containerEl.querySelector("#rrBasicMinPrice").value) || 0),
+          maxPriceEok: Math.max(0, Number(containerEl.querySelector("#rrBasicMaxPrice").value) || 0),
+          minPy: Math.max(1, Number(containerEl.querySelector("#rrBasicMinPy").value) || 1),
+          maxPy: Math.max(1, Number(containerEl.querySelector("#rrBasicMaxPy").value) || 99)
+        };
+        if (bTimer) clearTimeout(bTimer);
+        bTimer = setTimeout(function () {
+          if (window.RealrankusPrefs) window.RealrankusPrefs.update({ myBudget: nextB });
+          var curSvc = detectCurrentServiceTab();
+          if (curSvc === "apt" && currentViewMode === "budget") {
+            withSettingsLoading(backdrop, function () { applyViewModeToMain(true); });
+          } else if (curSvc === "theme" && getServiceSettings().theme.applyBudget) {
+            withSettingsLoading(backdrop, function () { applyThemeBudgetFilterLive(); });
+          }
+        }, 320);
+      };
+      inp.addEventListener("input", onEdit);
+      inp.addEventListener("change", onEdit);
+    });
+
+    containerEl.querySelectorAll("input[name='rrBasicLang']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var lang = inp.value;
+        withSettingsLoading(backdrop, function () {
+          try { localStorage.setItem("selectedLanguage", lang); } catch (_) {}
+          if (lang === "en" && (location.pathname === "/" || location.pathname === "/index.html")) {
+            window.location.href = "/en/index.html";
+          } else if (lang === "ko" && (location.pathname || "").toLowerCase().indexOf("/en") === 0) {
+            window.location.href = "/index.html";
+          } else {
+            notifyToast("info", lang === "en" ? "Language set to English." : "표시 언어가 한국어로 설정되었습니다.");
+          }
+        }, "언어 설정 반영 중...");
+      });
+    });
+
+    var resetBtn = containerEl.querySelector("#rrResetAllSettingsBtn");
+    if (resetBtn) {
+      resetBtn.onclick = function () {
+        withSettingsLoading(backdrop, function () {
+          currentViewMode = "all";
+          try {
+            localStorage.removeItem("rr_service_settings_v1");
+            localStorage.removeItem(STORAGE_HOME_REGION);
+          } catch (_) {}
+          if (window.RealrankusPrefs) {
+            window.RealrankusPrefs.update({
+              homeRegion: { enabled: false, reg: "", sub: "", label: "", complexEnabled: false, complexCode: "", complexName: "" },
+              myBudget: { enabled: false, minPriceEok: 0, maxPriceEok: 20, minPy: 15, maxPy: 45 },
+              serviceSettings: {}
+            });
+          }
+          if (isMainHomePage()) applyViewModeToMain(true);
+          if (detectCurrentServiceTab() === "theme") applyThemeBudgetFilterLive();
+          if (detectCurrentServiceTab() === "op") applyOpViewModeLive();
+          if (detectCurrentServiceTab() === "biz" && typeof window.bizSetPalette === "function") window.bizSetPalette("basic");
+          notifyToast("success", "전체 설정이 기본값으로 초기화되었습니다.");
+          renderBasicSettingsInto(containerEl, backdrop, onCloseHost);
+        }, "설정 초기화 중...");
+      };
+    }
+  }
+
+  function renderBizSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().biz;
+    var palettes = [
+      ["basic", "기본 (신호등)"],
+      ["soft", "소프트"],
+      ["editorial", "틸 / 코랄"]
+    ];
+    containerEl.innerHTML =
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>지도 컬러 테마</div></div>" +
+      "  <div class='rr-svc-pill-grid'>" +
+      palettes.map(function (p) {
+        return "<label class='rr-radio-card" + (cfg.palette === p[0] ? " is-checked" : "") + "'><input type='radio' name='rrBizPal' value='" + p[0] + "'" + (cfg.palette === p[0] ? " checked" : "") + "><span>" + p[1] + "</span></label>";
+      }).join("") +
+      "  </div>" +
+      "</div>";
+
+    containerEl.querySelectorAll("input[name='rrBizPal']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        containerEl.querySelectorAll("input[name='rrBizPal']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        var pal = inp.value;
+        withSettingsLoading(backdrop, function () {
+          patchServiceSettings("biz", { palette: pal });
+          if (detectCurrentServiceTab() === "biz" && typeof window.bizSetPalette === "function") {
+            window.bizSetPalette(pal);
+          }
+        });
+      });
+    });
+
+    renderRegionModeControl(containerEl, "rrBiz", cfg, true, function (next) {
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("biz", next);
+        if (detectCurrentServiceTab() === "biz") {
+          if (next.regionMode === "korea") applyLiveRegionToCurrentService("Korea", "1000000000_Korea");
+          else if (next.regionMode === "custom" && next.customReg && next.customSub) applyLiveRegionToCurrentService(next.customReg, next.customSub);
+          else if (next.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }
+      });
+    });
+  }
+
+  function renderCityClassSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().cityclass;
+    containerEl.innerHTML =
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 급지 기준 탭</div></div>" +
+      "  <div class='rr-svc-note'>급지표 진입 시 기본으로 선택될 급지 산출 기준입니다. 급지표 화면에서는 즉시 전환됩니다.</div>" +
+      "  <div class='rr-svc-pill-grid'>" +
+      CITYCLASS_TABS.map(function (t) {
+        return "<label class='rr-radio-card" + (cfg.defaultTab === t[0] ? " is-checked" : "") + "'><input type='radio' name='rrCcTab' value='" + t[0] + "'" + (cfg.defaultTab === t[0] ? " checked" : "") + "><span>" + t[1] + "</span></label>";
+      }).join("") +
+      "  </div>" +
+      "</div>";
+
+    containerEl.querySelectorAll("input[name='rrCcTab']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        containerEl.querySelectorAll("input[name='rrCcTab']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        var tabId = inp.value;
+        withSettingsLoading(backdrop, function () {
+          patchServiceSettings("cityclass", { defaultTab: tabId });
+          if (detectCurrentServiceTab() === "cityclass") {
+            var radioEl = document.getElementById(tabId);
+            if (radioEl) {
+              radioEl.checked = true;
+              if (typeof window.change_menu === "function") window.change_menu(radioEl);
+            }
+          }
+        });
+      });
+    });
+  }
+
+  function renderThemeSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().theme;
+    var optHtml = THEME_OPTIONS_GROUPS.map(function (grp) {
+      return "<optgroup label='" + escapeHtml(grp.label) + "'>" + grp.items.map(function (it) {
+        return "<option value='" + escapeHtml(it[0]) + "'" + (cfg.defaultTheme === it[0] ? " selected" : "") + ">" + escapeHtml(it[1]) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+
+    containerEl.innerHTML =
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 시작 테마</div></div>" +
+      "  <select id='rrThemeDefaultSel' class='rr-pers-select'>" + optHtml + "</select>" +
+      "</div>" +
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'>" +
+      "    <div class='rr-pers-form-title'>내 예산 조건 자동 적용</div>" +
+      "    <label class='rr-fav-mini-switch'><input type='checkbox' id='rrThemeApplyBudget'" + (cfg.applyBudget ? " checked" : "") + "><span class='rr-fav-mini-slider'></span></label>" +
+      "  </div>" +
+      "  <div class='rr-svc-note'>기본설정에서 지정한 매매가 및 희망 평형 범위에 맞는 테마 단지만 필터링해 표시합니다.</div>" +
+      "</div>";
+
+    var themeSel = containerEl.querySelector("#rrThemeDefaultSel");
+    themeSel.addEventListener("change", function () {
+      var val = themeSel.value;
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("theme", { defaultTheme: val });
+        if (detectCurrentServiceTab() === "theme") {
+          if (typeof window.selectThemeFromPicker === "function") {
+            window.selectThemeFromPicker(val);
+          } else {
+            var el = document.getElementById("theme");
+            if (el) el.value = val;
+            if (typeof window.updateTheme === "function") window.updateTheme();
+          }
+        }
+      });
+    });
+
+    var budgetChk = containerEl.querySelector("#rrThemeApplyBudget");
+    budgetChk.addEventListener("change", function () {
+      var on = Boolean(budgetChk.checked);
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("theme", { applyBudget: on });
+        applyThemeBudgetFilterLive();
+      });
+    });
+
+    renderRegionModeControl(containerEl, "rrTheme", cfg, false, function (next) {
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("theme", next);
+        if (detectCurrentServiceTab() === "theme") {
+          if (next.regionMode === "custom" && next.customReg && next.customSub) applyLiveRegionToCurrentService(next.customReg, next.customSub);
+          else if (next.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }
+      });
+    });
+  }
+
+  function renderNewsSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().news;
+    var prefs = window.RealrankusPrefs ? window.RealrankusPrefs.get() : {};
+    var kws = Array.isArray(prefs.newsKeywords) ? prefs.newsKeywords.slice() : [];
+
+    function draw() {
+      containerEl.innerHTML =
+        "<div class='rr-pers-form-group'>" +
+        "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>관심 키워드 관리</div></div>" +
+        "  <div class='rr-svc-kw-row'>" +
+        "    <input type='text' id='rrNewsKwInput' class='rr-pers-input' placeholder='지역, 단지명 또는 키워드 입력 (예: 분당, 재건축)'>" +
+        "    <button type='button' id='rrNewsKwAddBtn' class='rr-svc-kw-add'>추가</button>" +
+        "  </div>" +
+        "  <div class='rr-act-kw-wrap'>" +
+        (kws.length > 0
+          ? kws.map(function (kw) {
+              return "<span class='rr-act-kw-pill'><span class='rr-act-kw-chip' style='cursor:default;'>" + escapeHtml(kw) + "</span><button type='button' class='rr-act-kw-del' data-news-kw-del='" + escapeHtml(kw) + "' aria-label='삭제'>&times;</button></span>";
+            }).join("")
+          : "<span class='rr-svc-note'>등록된 관심 키워드가 없습니다.</span>") +
+        "  </div>" +
+        "</div>" +
+        "<div class='rr-pers-form-group'>" +
+        "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 토픽 탭</div></div>" +
+        "  <div class='rr-svc-pill-grid cols-2'>" +
+        NEWS_CATS.map(function (c) {
+          return "<label class='rr-radio-card" + (cfg.defaultCategory === c[0] ? " is-checked" : "") + "'><input type='radio' name='rrNewsCat' value='" + c[0] + "'" + (cfg.defaultCategory === c[0] ? " checked" : "") + "><span>" + c[1] + "</span></label>";
+        }).join("") +
+        "  </div>" +
+        "</div>" +
+        "<div class='rr-pers-form-group'>" +
+        "  <div class='rr-pers-form-head'>" +
+        "    <div class='rr-pers-form-title'>관심 키워드 필터 기본 적용</div>" +
+        "    <label class='rr-fav-mini-switch'><input type='checkbox' id='rrNewsKwOnly'" + (cfg.defaultKeywordOnly ? " checked" : "") + "><span class='rr-fav-mini-slider'></span></label>" +
+        "  </div>" +
+        "  <div class='rr-svc-note'>뉴스 화면 진입 시 등록한 관심 키워드 관련 기사를 우선 필터링해 보여줍니다.</div>" +
+        "</div>";
+
+      var inp = containerEl.querySelector("#rrNewsKwInput");
+      var addBtn = containerEl.querySelector("#rrNewsKwAddBtn");
+      var doAdd = function () {
+        var val = (inp.value || "").trim();
+        if (!val) return;
+        if (kws.indexOf(val) === -1) {
+          kws = [val].concat(kws).slice(0, 20);
+          withSettingsLoading(backdrop, function () {
+            if (window.RealrankusPrefs) window.RealrankusPrefs.update({ newsKeywords: kws });
+            draw();
+          });
+        } else {
+          inp.value = "";
+        }
+      };
+      addBtn.onclick = doAdd;
+      inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); doAdd(); } });
+
+      containerEl.querySelectorAll("[data-news-kw-del]").forEach(function (btn) {
+        btn.onclick = function () {
+          var del = btn.getAttribute("data-news-kw-del");
+          kws = kws.filter(function (x) { return x !== del; });
+          withSettingsLoading(backdrop, function () {
+            if (window.RealrankusPrefs) window.RealrankusPrefs.update({ newsKeywords: kws });
+            draw();
+          });
+        };
+      });
+
+      containerEl.querySelectorAll("input[name='rrNewsCat']").forEach(function (r) {
+        r.addEventListener("change", function () {
+          cfg.defaultCategory = r.value;
+          containerEl.querySelectorAll("input[name='rrNewsCat']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+          r.closest(".rr-radio-card").classList.add("is-checked");
+          withSettingsLoading(backdrop, function () {
+            patchServiceSettings("news", { defaultCategory: cfg.defaultCategory });
+            if (detectCurrentServiceTab() === "news") {
+              var tabBtn = document.querySelector(".news-topic-tab[data-cat='" + cfg.defaultCategory + "']");
+              if (tabBtn) tabBtn.click();
+            }
+          });
+        });
+      });
+
+      var kwOnly = containerEl.querySelector("#rrNewsKwOnly");
+      kwOnly.addEventListener("change", function () {
+        cfg.defaultKeywordOnly = Boolean(kwOnly.checked);
+        withSettingsLoading(backdrop, function () {
+          patchServiceSettings("news", { defaultKeywordOnly: cfg.defaultKeywordOnly });
+          if (detectCurrentServiceTab() === "news") {
+            var fBtn = document.getElementById("rrNewsInterestBtn") || document.querySelector("[data-rr-news-interest]");
+            if (fBtn && fBtn.classList.contains("is-active") !== cfg.defaultKeywordOnly) fBtn.click();
+          }
+        });
+      });
+    }
+    draw();
+  }
+
+  function renderPriceCalSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().priceCal;
+    var pyList = [17, 24, 27, 30, 34, 45, 55];
+    var hhList = [[300, "~300"], [500, "500"], [1000, "1,000+"], [0, "무관"]];
+
+    containerEl.innerHTML =
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 산출 방식</div></div>" +
+      "  <div class='rr-svc-pill-grid cols-2'>" +
+      "    <label class='rr-radio-card" + (cfg.avgMode === "simple" ? " is-checked" : "") + "'><input type='radio' name='rrPcAvg' value='simple'" + (cfg.avgMode === "simple" ? " checked" : "") + "><span>단순평균</span></label>" +
+      "    <label class='rr-radio-card" + (cfg.avgMode === "weighted" ? " is-checked" : "") + "'><input type='radio' name='rrPcAvg' value='weighted'" + (cfg.avgMode === "weighted" ? " checked" : "") + "><span>유사도 가중</span></label>" +
+      "  </div>" +
+      "</div>" +
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>목표 평형 및 세대수 기준</div></div>" +
+      "  <div class='rr-pers-grid-2'>" +
+      "    <div class='rr-pers-field'><label>기본 목표 평형</label><select id='rrPcPyeong' class='rr-pers-select'>" +
+      pyList.map(function (p) { return "<option value='" + p + "'" + (Number(cfg.targetPyeong) === p ? " selected" : "") + ">" + p + "평</option>"; }).join("") +
+      "    </select></div>" +
+      "    <div class='rr-pers-field'><label>목표 세대수</label><select id='rrPcHh' class='rr-pers-select'>" +
+      hhList.map(function (h) { return "<option value='" + h[0] + "'" + (Number(cfg.targetHouseholds) === h[0] ? " selected" : "") + ">" + h[1] + "</option>"; }).join("") +
+      "    </select></div>" +
+      "  </div>" +
+      "  <div class='rr-pers-form-head' style='margin-top:4px;'>" +
+      "    <div class='rr-pers-form-title' style='font-size:13px;'>재건축 단지 제외</div>" +
+      "    <label class='rr-fav-mini-switch'><input type='checkbox' id='rrPcExclRecon'" + (cfg.excludeRecon !== false ? " checked" : "") + "><span class='rr-fav-mini-slider'></span></label>" +
+      "  </div>" +
+      "</div>" +
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>기본 시장 보정 프리셋</div></div>" +
+      "  <div class='rr-pers-field'><label>주택가격상승률 기준</label><select id='rrPcHousing' class='rr-pers-select'>" +
+      "    <option value='Housing_KO_region'" + (cfg.housingOpt === "Housing_KO_region" ? " selected" : "") + ">선택 지역</option>" +
+      "    <option value='Housing_KO'" + (cfg.housingOpt === "Housing_KO" ? " selected" : "") + ">Korea</option>" +
+      "    <option value='Housing_OECD'" + (cfg.housingOpt === "Housing_OECD" ? " selected" : "") + ">OECD</option>" +
+      "    <option value='Housing_US'" + (cfg.housingOpt === "Housing_US" ? " selected" : "") + ">US</option>" +
+      "  </select></div>" +
+      "  <div class='rr-pers-grid-2'>" +
+      "    <div class='rr-pers-field'><label>소비자물가 (CPI)</label><select id='rrPcCpi' class='rr-pers-select'>" +
+      "      <option value='CPI_KO'" + (cfg.cpiOpt === "CPI_KO" ? " selected" : "") + ">Korea</option>" +
+      "      <option value='CPI_OECD'" + (cfg.cpiOpt === "CPI_OECD" ? " selected" : "") + ">OECD</option>" +
+      "      <option value='CPI_US'" + (cfg.cpiOpt === "CPI_US" ? " selected" : "") + ">US</option>" +
+      "    </select></div>" +
+      "    <div class='rr-pers-field'><label>연차별 감가 (HUG)</label><select id='rrPcDep' class='rr-pers-select'>" +
+      "      <option value='DEP_default'" + (cfg.depOpt === "DEP_default" ? " selected" : "") + ">HUG 기본값</option>" +
+      "      <option value='DEP_CUSTOM'" + (cfg.depOpt === "DEP_CUSTOM" ? " selected" : "") + ">직접설정</option>" +
+      "    </select></div>" +
+      "  </div>" +
+      "</div>";
+
+    var isPc = detectCurrentServiceTab() === "priceCal";
+    containerEl.querySelectorAll("input[name='rrPcAvg']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        containerEl.querySelectorAll("input[name='rrPcAvg']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        withSettingsLoading(backdrop, function () {
+          patchServiceSettings("priceCal", { avgMode: inp.value });
+          if (isPc && typeof window.setAvgMode === "function") window.setAvgMode(inp.value);
+        });
+      });
+    });
+    containerEl.querySelector("#rrPcPyeong").addEventListener("change", function (ev) {
+      var py = Number(ev.target.value) || 34;
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { targetPyeong: py });
+        if (isPc && typeof window.setTargetPyeong === "function") window.setTargetPyeong(py);
+      });
+    });
+    containerEl.querySelector("#rrPcHh").addEventListener("change", function (ev) {
+      var hh = Number(ev.target.value);
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { targetHouseholds: hh });
+        if (isPc && typeof window.setTargetHouseholds === "function") window.setTargetHouseholds(hh);
+      });
+    });
+    containerEl.querySelector("#rrPcExclRecon").addEventListener("change", function (ev) {
+      var checked = Boolean(ev.target.checked);
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { excludeRecon: checked });
+        if (isPc) {
+          var el = document.getElementById("chkExcludeRecon");
+          if (el) el.checked = checked;
+          if (typeof window.onTargetCriteriaChanged === "function") window.onTargetCriteriaChanged(true);
+        }
+      });
+    });
+    containerEl.querySelector("#rrPcHousing").addEventListener("change", function (ev) {
+      var v = ev.target.value;
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { housingOpt: v });
+        if (isPc) {
+          var el = document.getElementById("housingPrice_sel");
+          if (el) el.value = v;
+          if (typeof window.onHousingOptionChange === "function") window.onHousingOptionChange();
+        }
+      });
+    });
+    containerEl.querySelector("#rrPcCpi").addEventListener("change", function (ev) {
+      var v = ev.target.value;
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { cpiOpt: v });
+        if (isPc) {
+          var el = document.getElementById("CPI_sel");
+          if (el) el.value = v;
+          if (typeof window.onCpiOptionChange === "function") window.onCpiOptionChange();
+        }
+      });
+    });
+    containerEl.querySelector("#rrPcDep").addEventListener("change", function (ev) {
+      var v = ev.target.value;
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", { depOpt: v });
+        if (isPc) {
+          var el = document.getElementById("DEP_sel");
+          if (el) el.value = v;
+          if (typeof window.onDepOptionChange === "function") window.onDepOptionChange(v);
+        }
+      });
+    });
+
+    renderRegionModeControl(containerEl, "rrPc", cfg, false, function (next) {
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("priceCal", next);
+        if (isPc) {
+          if (next.regionMode === "custom" && next.customReg && next.customSub) applyLiveRegionToCurrentService(next.customReg, next.customSub);
+          else if (next.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }
+      });
+    });
+  }
+
+  function renderOpSettingsInto(containerEl, backdrop) {
+    var cfg = getServiceSettings().op;
+    var isOp = detectCurrentServiceTab() === "op";
+    var curOpSort = (typeof window.sortSelection === "string" && isOp) ? window.sortSelection : (localStorage.getItem("rr_op_sort_preset_v1") || "Balanced");
+    var presets = [
+      ["Balanced", "균형잡힌"],
+      ["Living", "주거우선"],
+      ["Trans", "교통우선"],
+      ["Infra", "인프라우선"],
+      ["Edu", "교육우선"]
+    ];
+
+    containerEl.innerHTML =
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>오피스텔 보기 모드</div></div>" +
+      "  <div class='rr-svc-pill-grid cols-2'>" +
+      "    <label class='rr-radio-card" + (cfg.viewMode !== "fav" ? " is-checked" : "") + "'><input type='radio' name='rrOpVm' value='all'" + (cfg.viewMode !== "fav" ? " checked" : "") + "><span>전체 보기</span></label>" +
+      "    <label class='rr-radio-card" + (cfg.viewMode === "fav" ? " is-checked" : "") + "'><input type='radio' name='rrOpVm' value='fav'" + (cfg.viewMode === "fav" ? " checked" : "") + "><span>즐겨찾기만 보기</span></label>" +
+      "  </div>" +
+      "</div>" +
+      "<div class='rr-pers-form-group'>" +
+      "  <div class='rr-pers-form-head'><div class='rr-pers-form-title'>오피스텔 랭크 가중치</div></div>" +
+      "  <div class='rr-svc-pill-grid'>" +
+      presets.map(function (p) {
+        return "<label class='rr-radio-card" + (curOpSort === p[0] ? " is-checked" : "") + "'><input type='radio' name='rrOpPreset' value='" + p[0] + "'" + (curOpSort === p[0] ? " checked" : "") + "><span>" + p[1] + "</span></label>";
+      }).join("") +
+      "  </div>" +
+      "</div>";
+
+    containerEl.querySelectorAll("input[name='rrOpVm']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        if (inp.value === "fav" && !isUserLoggedIn()) {
+          inp.checked = false;
+          notifyToast("info", "즐겨찾기만 보기는 로그인 후 이용할 수 있어요.");
+          return;
+        }
+        containerEl.querySelectorAll("input[name='rrOpVm']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        withSettingsLoading(backdrop, function () {
+          patchServiceSettings("op", { viewMode: inp.value });
+          applyOpViewModeLive();
+        });
+      });
+    });
+
+    containerEl.querySelectorAll("input[name='rrOpPreset']").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var preset = inp.value;
+        containerEl.querySelectorAll("input[name='rrOpPreset']").forEach(function (x) { x.closest(".rr-radio-card").classList.remove("is-checked"); });
+        inp.closest(".rr-radio-card").classList.add("is-checked");
+        withSettingsLoading(backdrop, function () {
+          try { localStorage.setItem("rr_op_sort_preset_v1", preset); } catch (_) {}
+          if (isOp && typeof window.setWeight === "function") {
+            try {
+              window.sortSelection = preset;
+              window.setWeight(preset);
+              if (typeof window.updateTable === "function" && window.selectedMonth && window.selectedSubRegion) {
+                window.updateTable(window.selectedMonth, window.selectedSubRegion);
+              }
+            } catch (_) {}
+          }
+        });
+      });
+    });
+
+    renderRegionModeControl(containerEl, "rrOp", cfg, false, function (next) {
+      withSettingsLoading(backdrop, function () {
+        patchServiceSettings("op", next);
+        if (isOp) {
+          if (next.regionMode === "custom" && next.customReg && next.customSub) applyLiveRegionToCurrentService(next.customReg, next.customSub);
+          else if (next.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }
+      });
+    });
+  }
+
+  /* ========== 통합 설정 중앙 모달 (PC 좌측 카테고리 리스트 + 모바일 4x2 그리드 + 실시간 스피너) ========== */
   function openUnifiedSettingsModal(initialTab) {
     var existing = document.getElementById("rrUnifiedSettingsBackdrop");
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
 
-    var activeTab = initialTab || "general";
-    if (["general", "favorites", "alerts", "activity"].indexOf(activeTab) === -1) activeTab = "general";
+    var curService = detectCurrentServiceTab();
+    var validTabs = SERVICE_TABS.map(function (t) { return t.id; }).concat(PERSONAL_TABS.map(function (t) { return t.id; }));
+    var activeTab = initialTab || curService;
+    if (validTabs.indexOf(activeTab) === -1) activeTab = curService;
 
     var backdrop = document.createElement("div");
     backdrop.id = "rrUnifiedSettingsBackdrop";
-    backdrop.className = "rr-fav-backdrop rr-center-modal";
+    backdrop.className = "rr-fav-backdrop rr-center-modal rr-wide-settings";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
+
+    var sidebarHtml =
+      "<div class='rr-unified-side-label'>서비스 설정</div>" +
+      SERVICE_TABS.map(function (t) {
+        var dot = (t.id === curService && t.id !== "general") ? "<span class='rr-unified-cur-dot' title='현재 페이지'></span>" : "";
+        return "<button type='button' class='rr-unified-side-btn' data-utab='" + t.id + "'><span>" + t.label + "</span>" + dot + "</button>";
+      }).join("") +
+      "<div class='rr-unified-side-div'></div>" +
+      "<div class='rr-unified-side-label'>내 정보</div>" +
+      PERSONAL_TABS.map(function (t) {
+        return "<button type='button' class='rr-unified-side-btn' data-utab='" + t.id + "'><span>" + t.label + "</span></button>";
+      }).join("");
+
+    var mobileNavHtml =
+      "<div class='rr-unified-grid-mobile' role='tablist'>" +
+      SERVICE_TABS.map(function (t) {
+        return "<button type='button' class='rr-unified-mbtn' data-utab='" + t.id + "'>" + t.label + "</button>";
+      }).join("") +
+      "</div>" +
+      "<div class='rr-unified-personal-bar'>" +
+      PERSONAL_TABS.map(function (t) {
+        return "<button type='button' class='rr-unified-pbtn' data-utab='" + t.id + "'>" + t.label + "</button>";
+      }).join("") +
+      "</div>";
 
     backdrop.innerHTML = [
       "<div class='rr-fav-modal'>",
@@ -1580,13 +2601,15 @@
       "    <div class='rr-fav-title-wrap'><h3 class='rr-fav-title'>리얼랭커스 설정</h3></div>",
       "    <button type='button' class='rr-fav-close' aria-label='닫기'>&times;</button>",
       "  </div>",
-      "  <div class='rr-unified-tabs' role='tablist'>",
-      "    <button type='button' class='rr-unified-tab' data-utab='general'>기본 설정</button>",
-      "    <button type='button' class='rr-unified-tab' data-utab='favorites'>즐겨찾기 관리</button>",
-      "    <button type='button' class='rr-unified-tab' data-utab='alerts'>알람 설정</button>",
-      "    <button type='button' class='rr-unified-tab' data-utab='activity'>내 활동</button>",
+      "  <div class='rr-unified-mobile-nav'>" + mobileNavHtml + "</div>",
+      "  <div class='rr-unified-shell'>",
+      "    <aside class='rr-unified-sidebar' role='tablist'>" + sidebarHtml + "</aside>",
+      "    <div class='rr-unified-main'><div id='rrUnifiedBody' class='rr-fav-body'></div></div>",
       "  </div>",
-      "  <div id='rrUnifiedBody' class='rr-fav-body'></div>",
+      "  <div id='rrSettingsLoading' class='rr-settings-loading' aria-live='polite'>",
+      "    <div class='rr-settings-spinner'></div>",
+      "    <div class='rr-settings-loading-txt'>설정 반영 중...</div>",
+      "  </div>",
       "</div>"
     ].join("");
 
@@ -1622,7 +2645,21 @@
       body.scrollTop = 0;
 
       if (activeTab === "general") {
+        renderBasicSettingsInto(body, backdrop, closeModal);
+      } else if (activeTab === "apt") {
         renderGeneralTabInto(body, closeModal);
+      } else if (activeTab === "biz") {
+        renderBizSettingsInto(body, backdrop);
+      } else if (activeTab === "cityclass") {
+        renderCityClassSettingsInto(body, backdrop);
+      } else if (activeTab === "theme") {
+        renderThemeSettingsInto(body, backdrop);
+      } else if (activeTab === "news") {
+        renderNewsSettingsInto(body, backdrop);
+      } else if (activeTab === "priceCal") {
+        renderPriceCalSettingsInto(body, backdrop);
+      } else if (activeTab === "op") {
+        renderOpSettingsInto(body, backdrop);
       } else if (activeTab === "favorites") {
         if (!isUserLoggedIn()) {
           renderGuestGateInto(
@@ -1681,6 +2718,184 @@
     renderActiveTab();
     void backdrop.offsetHeight;
     backdrop.classList.add("is-open");
+  }
+
+  /* ========== Offcanvas 헤더 톱니바퀴 버튼 주입 (전 서비스 공통) ========== */
+  function injectOffcanvasSettingsGear() {
+    var offcanvas = document.getElementById("offcanvasRight");
+    if (!offcanvas) return;
+    var header = offcanvas.querySelector(".offcanvas-header");
+    if (!header || header.querySelector("#rrOffcanvasGearBtn")) return;
+    var closeBtn = header.querySelector(".btn-close");
+    var gearBtn = document.createElement("button");
+    gearBtn.type = "button";
+    gearBtn.id = "rrOffcanvasGearBtn";
+    gearBtn.className = "rr-offcanvas-gear-btn";
+    gearBtn.title = "리얼랭커스 설정";
+    gearBtn.setAttribute("aria-label", "리얼랭커스 설정");
+    gearBtn.innerHTML =
+      "<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" +
+      "<circle cx='12' cy='12' r='3.2'></circle>" +
+      "<path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'></path>" +
+      "</svg>";
+    gearBtn.onclick = function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try {
+        if (window.bootstrap && window.bootstrap.Offcanvas) {
+          var inst = window.bootstrap.Offcanvas.getInstance(offcanvas);
+          if (inst) inst.hide();
+        }
+      } catch (_) {}
+      setTimeout(function () {
+        openUnifiedSettingsModal();
+      }, 160);
+    };
+    if (closeBtn) {
+      header.insertBefore(gearBtn, closeBtn);
+    } else {
+      header.appendChild(gearBtn);
+    }
+  }
+
+  /* ========== 각 서비스 초기 진입 시 저장된 서비스별 설정 자동 반영 ========== */
+  function applyServiceSettingsOnBoot() {
+    var curSvc = detectCurrentServiceTab();
+    var ss = getServiceSettings();
+    var urlParams = new URLSearchParams(window.location.search || "");
+    var hasUrlReg = urlParams.has("reg") || urlParams.has("sub");
+
+    if (curSvc === "biz") {
+      if (ss.biz && ss.biz.palette && ss.biz.palette !== "basic") {
+        setTimeout(function () {
+          if (typeof window.bizSetPalette === "function") {
+            try { window.bizSetPalette(ss.biz.palette); } catch (_) {}
+          }
+        }, 350);
+      }
+      if (!hasUrlReg && ss.biz && ss.biz.regionMode && ss.biz.regionMode !== "last") {
+        setTimeout(function () {
+          if (ss.biz.regionMode === "korea") applyLiveRegionToCurrentService("Korea", "1000000000_Korea");
+          else if (ss.biz.regionMode === "custom" && ss.biz.customReg && ss.biz.customSub) applyLiveRegionToCurrentService(ss.biz.customReg, ss.biz.customSub);
+          else if (ss.biz.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }, 700);
+      }
+    } else if (curSvc === "cityclass") {
+      if (ss.cityclass && ss.cityclass.defaultTab && ss.cityclass.defaultTab !== "menu_select_price") {
+        setTimeout(function () {
+          var radioEl = document.getElementById(ss.cityclass.defaultTab);
+          if (radioEl && typeof window.change_menu === "function") {
+            radioEl.checked = true;
+            try { window.change_menu(radioEl); } catch (_) {}
+          }
+        }, 550);
+      }
+    } else if (curSvc === "theme") {
+      var listEl = document.getElementById("themeDataList");
+      if (listEl && typeof MutationObserver !== "undefined") {
+        var tObsTimer = null;
+        var tObs = new MutationObserver(function () {
+          if (!getServiceSettings().theme.applyBudget) return;
+          if (tObsTimer) clearTimeout(tObsTimer);
+          tObsTimer = setTimeout(applyThemeBudgetFilterLive, 80);
+        });
+        tObs.observe(listEl, { childList: true });
+      }
+      if (!urlParams.has("theme") && ss.theme && ss.theme.defaultTheme && ss.theme.defaultTheme !== "under200M") {
+        setTimeout(function () {
+          if (typeof window.selectThemeFromPicker === "function") {
+            try { window.selectThemeFromPicker(ss.theme.defaultTheme); } catch (_) {}
+          }
+        }, 500);
+      }
+      if (!hasUrlReg && ss.theme && ss.theme.regionMode && ss.theme.regionMode !== "last") {
+        setTimeout(function () {
+          if (ss.theme.regionMode === "custom" && ss.theme.customReg && ss.theme.customSub) applyLiveRegionToCurrentService(ss.theme.customReg, ss.theme.customSub);
+          else if (ss.theme.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }, 650);
+      }
+      if (ss.theme && ss.theme.applyBudget) {
+        setTimeout(applyThemeBudgetFilterLive, 950);
+      }
+    } else if (curSvc === "news") {
+      if (ss.news && ss.news.defaultCategory && ss.news.defaultCategory !== "all") {
+        setTimeout(function () {
+          var tabBtn = document.querySelector(".news-topic-tab[data-cat='" + ss.news.defaultCategory + "']");
+          if (tabBtn) tabBtn.click();
+        }, 450);
+      }
+      if (ss.news && ss.news.defaultKeywordOnly) {
+        setTimeout(function () {
+          var fBtn = document.getElementById("rrNewsInterestBtn") || document.querySelector("[data-rr-news-interest]");
+          if (fBtn && !fBtn.classList.contains("is-active")) fBtn.click();
+        }, 650);
+      }
+    } else if (curSvc === "priceCal") {
+      setTimeout(function () {
+        var pc = ss.priceCal || {};
+        if (pc.avgMode && pc.avgMode !== "simple" && typeof window.setAvgMode === "function") {
+          try { window.setAvgMode(pc.avgMode); } catch (_) {}
+        }
+        if (pc.targetPyeong && Number(pc.targetPyeong) !== 34 && typeof window.setTargetPyeong === "function") {
+          try { window.setTargetPyeong(Number(pc.targetPyeong)); } catch (_) {}
+        }
+        if (pc.targetHouseholds !== undefined && Number(pc.targetHouseholds) !== 500 && typeof window.setTargetHouseholds === "function") {
+          try { window.setTargetHouseholds(Number(pc.targetHouseholds)); } catch (_) {}
+        }
+        if (pc.excludeRecon === false) {
+          var chk = document.getElementById("chkExcludeRecon");
+          if (chk) { chk.checked = false; if (typeof window.onTargetCriteriaChanged === "function") window.onTargetCriteriaChanged(true); }
+        }
+        if (pc.housingOpt && pc.housingOpt !== "Housing_KO_region") {
+          var hEl = document.getElementById("housingPrice_sel");
+          if (hEl) { hEl.value = pc.housingOpt; if (typeof window.onHousingOptionChange === "function") window.onHousingOptionChange(); }
+        }
+        if (pc.cpiOpt && pc.cpiOpt !== "CPI_KO") {
+          var cEl = document.getElementById("CPI_sel");
+          if (cEl) { cEl.value = pc.cpiOpt; if (typeof window.onCpiOptionChange === "function") window.onCpiOptionChange(); }
+        }
+        if (pc.depOpt && pc.depOpt !== "DEP_default") {
+          var dEl = document.getElementById("DEP_sel");
+          if (dEl) { dEl.value = pc.depOpt; if (typeof window.onDepOptionChange === "function") window.onDepOptionChange(pc.depOpt); }
+        }
+        if (!hasUrlReg && pc.regionMode && pc.regionMode !== "last") {
+          if (pc.regionMode === "custom" && pc.customReg && pc.customSub) applyLiveRegionToCurrentService(pc.customReg, pc.customSub);
+          else if (pc.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }
+      }, 850);
+    } else if (curSvc === "op") {
+      var opListEl = document.getElementById("dataList");
+      if (opListEl && typeof MutationObserver !== "undefined") {
+        var oObsTimer = null;
+        var oObs = new MutationObserver(function () {
+          if (getServiceSettings().op.viewMode !== "fav") return;
+          if (oObsTimer) clearTimeout(oObsTimer);
+          oObsTimer = setTimeout(applyOpViewModeLive, 80);
+        });
+        oObs.observe(opListEl, { childList: true });
+      }
+      if (!hasUrlReg && ss.op && ss.op.regionMode && ss.op.regionMode !== "last") {
+        setTimeout(function () {
+          if (ss.op.regionMode === "custom" && ss.op.customReg && ss.op.customSub) applyLiveRegionToCurrentService(ss.op.customReg, ss.op.customSub);
+          else if (ss.op.regionMode === "home") {
+            var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
+            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+          }
+        }, 650);
+      }
+      if (ss.op && ss.op.viewMode === "fav") {
+        setTimeout(applyOpViewModeLive, 950);
+      }
+    }
   }
 
   window.addEventListener("popstate", function () {
@@ -1775,8 +2990,10 @@
 
   function init() {
     injectStyles();
+    injectOffcanvasSettingsGear();
     bindDataListAutoFilterObserver();
     consumePendingSearchKeyword();
+    applyServiceSettingsOnBoot();
     if (window.RealrankusPrefs && typeof window.RealrankusPrefs.onChange === "function") {
       window.RealrankusPrefs.onChange(function (prefs) {
         if (prefs && prefs.homeRegion) {
@@ -1824,6 +3041,8 @@
     applyQuickFilters: applyViewModeToMain,
     updateSortGearIndicator: updateSortGearIndicator,
     shouldShowComplexOnMap: function (code) { return doesComplexPassViewMode(code, null); },
-    getViewMode: function () { return currentViewMode; }
+    getViewMode: function () { return currentViewMode; },
+    getServiceSettings: getServiceSettings,
+    patchServiceSettings: patchServiceSettings
   };
 })();

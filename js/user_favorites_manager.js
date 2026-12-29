@@ -39,7 +39,47 @@
     },
     newsKeywords: [],
     recentSearches: [],
-    recentComplexes: []
+    recentComplexes: [],
+    serviceSettings: {
+      biz: {
+        palette: "basic",
+        regionMode: "last", // "last" | "home" | "korea" | "custom"
+        customReg: "Korea",
+        customSub: "1000000000_Korea"
+      },
+      cityclass: {
+        defaultTab: "menu_select_price"
+      },
+      theme: {
+        defaultTheme: "under200M",
+        regionMode: "last", // "last" | "home" | "custom"
+        customReg: "Seoul",
+        customSub: "1168000000_Seoul_Gangnam",
+        applyBudget: false
+      },
+      news: {
+        defaultCategory: "all",
+        defaultKeywordOnly: false
+      },
+      priceCal: {
+        avgMode: "simple",
+        targetPyeong: 34,
+        targetHouseholds: 500,
+        excludeRecon: true,
+        housingOpt: "Housing_KO_region",
+        cpiOpt: "CPI_KO",
+        depOpt: "DEP_default",
+        regionMode: "last", // "last" | "home" | "custom"
+        customReg: "Seoul",
+        customSub: "1168000000_Seoul_Gangnam"
+      },
+      op: {
+        viewMode: "all", // "all" | "fav"
+        regionMode: "last", // "last" | "home" | "custom"
+        customReg: "Seoul",
+        customSub: "1168000000_Seoul_Gangnam"
+      }
+    }
   };
 
   var state = {
@@ -103,6 +143,19 @@
     return out;
   }
 
+  function cloneServiceSettings(src) {
+    var s = (src && typeof src === "object") ? src : {};
+    var def = DEFAULT_PREFS.serviceSettings;
+    return {
+      biz: Object.assign({}, def.biz, s.biz || {}),
+      cityclass: Object.assign({}, def.cityclass, s.cityclass || {}),
+      theme: Object.assign({}, def.theme, s.theme || {}),
+      news: Object.assign({}, def.news, s.news || {}),
+      priceCal: Object.assign({}, def.priceCal, s.priceCal || {}),
+      op: Object.assign({}, def.op, s.op || {})
+    };
+  }
+
   function clonePrefs(src) {
     var s = src || {};
     return {
@@ -112,7 +165,8 @@
       myBudget: Object.assign({}, DEFAULT_PREFS.myBudget, s.myBudget || {}),
       newsKeywords: Array.isArray(s.newsKeywords) ? s.newsKeywords.slice(0, 20) : [],
       recentSearches: Array.isArray(s.recentSearches) ? s.recentSearches.slice(0, 20) : [],
-      recentComplexes: Array.isArray(s.recentComplexes) ? s.recentComplexes.slice(0, 30) : []
+      recentComplexes: Array.isArray(s.recentComplexes) ? s.recentComplexes.slice(0, 30) : [],
+      serviceSettings: cloneServiceSettings(s.serviceSettings)
     };
   }
 
@@ -180,6 +234,13 @@
           state.prefs.pricePushLanding = Object.assign({}, DEFAULT_PREFS.pricePushLanding, lParsed);
         }
       }
+      var ssRaw = localStorage.getItem("rr_service_settings_v1");
+      if (ssRaw) {
+        var ssParsed = JSON.parse(ssRaw);
+        if (ssParsed && typeof ssParsed === "object") {
+          state.prefs.serviceSettings = cloneServiceSettings(ssParsed);
+        }
+      }
     } catch (_) {}
   }
 
@@ -187,6 +248,7 @@
     try {
       localStorage.setItem(STORAGE_PREFS_CACHE, JSON.stringify(state.prefs));
       localStorage.setItem(STORAGE_PRICE_LANDING, JSON.stringify(state.prefs.pricePushLanding));
+      localStorage.setItem("rr_service_settings_v1", JSON.stringify(state.prefs.serviceSettings || DEFAULT_PREFS.serviceSettings));
     } catch (_) {}
   }
 
