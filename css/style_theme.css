@@ -1476,7 +1476,7 @@
 
   /* 2026-12-29: Theme 타이틀 좌/우 3칸 대칭(총 7칸) 로고 정중앙 정렬 및 모바일 로고 31px */
   #titleBar_theme {
-    grid-template-columns: 42px 42px 42px 1fr 42px 42px 42px !important;
+    grid-template-columns: 46px 46px 46px 1fr 46px 46px 46px !important;
     align-items: center !important;
     padding: 0 4px !important;
     box-sizing: border-box !important;
@@ -1484,7 +1484,7 @@
 
   @media (max-width: 640px) {
     #titleBar_theme {
-      grid-template-columns: 34px 34px 34px 1fr 34px 34px 34px !important;
+      grid-template-columns: 40px 40px 40px 1fr 40px 40px 40px !important;
       padding: 0 4px !important;
     }
 
