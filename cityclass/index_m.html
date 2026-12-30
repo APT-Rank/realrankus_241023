@@ -485,8 +485,10 @@
 
     var option = "<div id='costModalTitle_m'>"
     option += "<div><select id='sidogungu_m' onChange='showCostsum()'>";
-    for (i = 0; i < regions.length; i++) {
-      option += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>";
+    if (typeof regions !== "undefined" && Array.isArray(regions)) {
+      for (i = 0; i < regions.length; i++) {
+        option += "<option value='" + regions[i][1] + "'>" + regions[i][0] + "</option>";
+      }
     }
     option += "</select></div></div>";
     $("#costTitle").html(option);    
@@ -538,6 +540,7 @@
   var edu_index = ""
   var sido_list = ""
   var gungu_list = ""
+  var cost_treemap = ""
 
   var auxDataLoaded = false;
   var auxDataPromise = null;

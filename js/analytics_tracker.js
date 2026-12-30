@@ -467,6 +467,7 @@
       var rawSrc = String(details.source || "");
       if (
         rawMsg.indexOf("__firefox__") !== -1 ||
+        rawMsg.indexOf("The database connection is closing") !== -1 ||
         rawStack.indexOf("inpage.js") !== -1 ||
         rawSrc.indexOf("inpage.js") !== -1 ||
         rawStack.indexOf("chrome-extension://") !== -1 ||
