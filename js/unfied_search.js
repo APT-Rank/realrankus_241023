@@ -396,7 +396,6 @@ function searchingUpdate(code, sido, gungu, aptName, aptAddress){
 
   if (defaultMap && defaultMapReady) {
     removeMarkers()
-    defaultMap.setZoom(17)
   }
   
   //$('body').append("<div id='pageLoadingBack'><div class='spinner-grow text-pageLoading' role='status'></div><div id='loadingInfo' style='font-size: 0.85em; color: white'><br>검색 정보를 불러오고 있어요~!</div></div>")
@@ -406,7 +405,7 @@ function searchingUpdate(code, sido, gungu, aptName, aptAddress){
   selectedSubRegion = gungu
   $("#sido").val(sido).prop("selected", true);  
   sortSelection = "sortDefault"  
-  optionChange(selectedSubRegion)
+  optionChange(selectedSubRegion, sido)
   closeUnifiedSearch()  
 
   updateRegion()

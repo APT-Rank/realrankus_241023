@@ -3176,6 +3176,9 @@ function updateTable(month, region) {
         selectedComplex = "";
       }
 
+      if (typeof complex_list_like_status === "function") {
+        complex_list_like_status();
+      }
       if (requestedSearchedCode) {
         var searchPosition = searchAndShow(requestedSearchedCode);
         if (searchPosition >= 0 && aptData.data[searchPosition]) {
@@ -3203,9 +3206,6 @@ function updateTable(month, region) {
           searched_code = "";
           searched_region = "";
         }
-      }
-      if (typeof complex_list_like_status === "function") {
-        complex_list_like_status();
       }
       var pendingShortPred = window.__pendingShortPred || null;
       if (pendingShortPred) {
@@ -3513,19 +3513,7 @@ function showDetail(index, forceMapCenter) {
 
   detail_complex = aptName;
   detail_searchCode = searchCode;
-  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name, aptName);
-
-  //firebase database comment path
-  if (typeof comment_db !== "undefined" && comment_db) {
-    docRef = comment_db
-      .collection("realrankus_comment")
-      .doc(selectedSubRegion)
-      .collection("complex")
-      .doc(searchCode + "");
-  }
-  if (typeof setWriteBox === "function") setWriteBox();
-  if (typeof read_comment === "function") read_comment("top");
-  //}
+  // 2026-12-30: 방문/랭커스톡 로딩은 #aptDetail DOM 주입 완료 후 실행(타 지역구 검색 점프 시 DOM 덮어쓰기 경합 방지)
 
   var rent_info = aptData.data[index]["rent_info"];
   var rent_ratio = aptData.data[index]["rent_ratio"];
@@ -4476,8 +4464,22 @@ function showDetail(index, forceMapCenter) {
   checkFloorplan3dAvailability(searchCode);
   $("#footer").html(footerHtml);
 
-  let randomIndex = Math.floor(Math.random() * default_comment.length);
-  $("#comment_sample").html("<div>" + default_comment[randomIndex] + "</div>");
+  // 2026-12-30: #aptDetail DOM이 완전히 마운트된 직후 방문/랭커스톡 로드 실행
+  realrankus_visit(searchCode, $("#sido option:selected").text(), short_name, short_name + " " + dong_name, aptName);
+  if (typeof comment_db !== "undefined" && comment_db) {
+    docRef = comment_db
+      .collection("realrankus_comment")
+      .doc(selectedSubRegion)
+      .collection("complex")
+      .doc(searchCode + "");
+  }
+  if (typeof setWriteBox === "function") setWriteBox();
+  if (typeof read_comment === "function") {
+    read_comment("top");
+  } else {
+    let randomIndex = Math.floor(Math.random() * default_comment.length);
+    $("#comment_sample").html("<div>" + default_comment[randomIndex] + "</div>");
+  }
 
   //임장기 로딩해서 넣는 함수
   setTimeout(function () {

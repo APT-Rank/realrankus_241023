@@ -44,6 +44,8 @@ function _rrPrefetchUserRegionLikes(regionId) {
 	return p;
 }
 
+var _rrRegionLikeTotalsInFlight = Object.create(null);
+
 function complex_list_like_status(){
 	if (typeof firebase === "undefined" || !firebase.database) return;
 	var current_region_id = selectedSubRegion
@@ -52,32 +54,40 @@ function complex_list_like_status(){
 	// 로그인 유저의 해당 지역 좋아요 전체를 1회 프리로드
 	_rrPrefetchUserRegionLikes(current_region_id);
 
-	firebase.database().ref().child("realrankus_complex_like_total").child(current_region_id).get().then((snapshot) => {
-		if(snapshot.exists()){
-			var rawVal = snapshot.val() || {};
-			_rrRegionLikeTotalsCache[current_region_id] = rawVal;
-			complex_list = Object.entries(rawVal)
-			complex_list.forEach((complexes) => {
-				complex_code = complexes[0].split("_")[1]
-				complex_like_num = (Number(complexes[1]['Living']) || 0) + (Number(complexes[1]['Trans']) || 0) + (Number(complexes[1]['Infra']) || 0) + (Number(complexes[1]['Edu']) || 0)
-				$("#complex_like_num_" + complex_code).html(complex_like_num)
-				if(complex_like_num > 0){
-					$("#complex_" + complex_code).css({'color' : '#E43B46'})
-					$("#complex_" + complex_code).parent('div').parent('div').addClass('liked')
-				}
-				else{
-					$("#complex_" + complex_code).css({'color' : '#999'})
-					$("#complex_" + complex_code).parent('div').parent('div').removeClass('liked')
-				}
+	if (!_rrRegionLikeTotalsInFlight[current_region_id]) {
+		_rrRegionLikeTotalsInFlight[current_region_id] = firebase.database().ref()
+			.child("realrankus_complex_like_total")
+			.child(current_region_id)
+			.get()
+			.then(function (snapshot) {
+				delete _rrRegionLikeTotalsInFlight[current_region_id];
+				var rawVal = snapshot.exists() ? (snapshot.val() || {}) : {};
+				_rrRegionLikeTotalsCache[current_region_id] = rawVal;
+				return rawVal;
 			})
-		}
-		else{
-			_rrRegionLikeTotalsCache[current_region_id] = {};
-			console.log("NO DATA")
-		}
-	}).catch((error) => {
-		console.warn("complex_list_like_status load failed:", error && error.message);
-	})
+			.catch(function (error) {
+				delete _rrRegionLikeTotalsInFlight[current_region_id];
+				console.warn("complex_list_like_status load failed:", error && error.message);
+				return null;
+			});
+	}
+
+	_rrRegionLikeTotalsInFlight[current_region_id].then(function (rawVal) {
+		if (!rawVal || current_region_id !== selectedSubRegion) return;
+		var complex_list = Object.entries(rawVal);
+		complex_list.forEach(function (complexes) {
+			var complex_code = complexes[0].split("_")[1];
+			var complex_like_num = (Number(complexes[1]['Living']) || 0) + (Number(complexes[1]['Trans']) || 0) + (Number(complexes[1]['Infra']) || 0) + (Number(complexes[1]['Edu']) || 0);
+			$("#complex_like_num_" + complex_code).html(complex_like_num);
+			if (complex_like_num > 0) {
+				$("#complex_" + complex_code).css({'color' : '#E43B46'});
+				$("#complex_" + complex_code).parent('div').parent('div').addClass('liked');
+			} else {
+				$("#complex_" + complex_code).css({'color' : '#999'});
+				$("#complex_" + complex_code).parent('div').parent('div').removeClass('liked');
+			}
+		});
+	});
 }
 
 non_blog_html = ""
@@ -715,7 +725,7 @@ function setComplexLike(complexCode, aptName) {
 		});
 	}
 
-	// 1) 지역 합계 캐시 즉시 표시 (0ms)
+	// 1) 지역 합계 캐시 즉시 표시 (0ms) — 타 지역 점프 직후 진행 중인 지역 조회 Promise도 재사용
 	var cachedRegionTotals = _rrRegionLikeTotalsCache[region];
 	var totalsPromise;
 	if (cachedRegionTotals !== undefined) {
@@ -725,20 +735,29 @@ function setComplexLike(complexCode, aptName) {
 		categories.forEach(function (entry) {
 			$("#complex_like_num_" + entry[0] + "_" + complexCode).text("...");
 		});
+		var fetchSingleOrSharedTotals = function () {
+			if (_rrRegionLikeTotalsInFlight[region]) {
+				return _rrRegionLikeTotalsInFlight[region].then(function (regionMap) {
+					if (regionMap) return regionMap["complex_" + codeKey] || {};
+					return totalRef.get().then(function (snap) { return snap.exists() ? (snap.val() || {}) : {}; });
+				});
+			}
+			return totalRef.get().then(function (snap) { return snap.exists() ? (snap.val() || {}) : {}; });
+		};
 		var runTotalQuery = typeof rrRetryWithBackoff === "function"
 			? function () {
 				return rrRetryWithBackoff(
-					function () { return totalRef.get(); },
-					{ label: "like totals", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
+					fetchSingleOrSharedTotals,
+					{ label: "like totals", retries: 2, timeoutMs: 7000, baseDelayMs: 600, isCurrent: current }
 				);
 			}
-			: function () { return rrWithTimeout(totalRef.get(), "like totals", 5000); };
-		totalsPromise = runTotalQuery().then(function (snapshot) {
-			var val = snapshot.exists() ? (snapshot.val() || {}) : {};
+			: function () { return rrWithTimeout(fetchSingleOrSharedTotals(), "like totals", 7000); };
+		totalsPromise = runTotalQuery().then(function (val) {
+			var safeVal = val || {};
 			if (!_rrRegionLikeTotalsCache[region]) _rrRegionLikeTotalsCache[region] = {};
-			_rrRegionLikeTotalsCache[region]["complex_" + codeKey] = val;
-			if (current()) renderTotals(val);
-			return val;
+			_rrRegionLikeTotalsCache[region]["complex_" + codeKey] = safeVal;
+			if (current()) renderTotals(safeVal);
+			return safeVal;
 		});
 	}
 
@@ -770,8 +789,8 @@ function setComplexLike(complexCode, aptName) {
 				});
 			};
 			userLikesPromise = (typeof rrRetryWithBackoff === "function"
-				? rrRetryWithBackoff(fetchUserLikes, { label: "user likes", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current })
-				: rrWithTimeout(fetchUserLikes(), "user likes", 5000)
+				? rrRetryWithBackoff(fetchUserLikes, { label: "user likes", retries: 2, timeoutMs: 7000, baseDelayMs: 600, isCurrent: current })
+				: rrWithTimeout(fetchUserLikes(), "user likes", 7000)
 			).then(function (likes) {
 				if (current()) renderUserThumbs(likes);
 				return likes;
@@ -1404,9 +1423,9 @@ function read_comment(scroll_pos) {
 	var runCommentQuery = typeof rrRetryWithBackoff === "function"
 		? rrRetryWithBackoff(
 			fetchPosts,
-			{ label: "comments", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
+			{ label: "comments", retries: 2, timeoutMs: 7000, baseDelayMs: 600, isCurrent: current }
 		)
-		: rrWithTimeout(retryOnce(fetchPosts), "comments", 5000);
+		: rrWithTimeout(retryOnce(fetchPosts), "comments", 7000);
 
 	runCommentQuery
 		.then(function (result) {

@@ -2722,7 +2722,7 @@ function rrLoadComplexVisit(complex) {
 
     rrRetryWithBackoff(
       fetchVisitCount,
-      { label: "visit", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
+      { label: "visit", retries: 2, timeoutMs: 7000, baseDelayMs: 600, isCurrent: current }
     )
       .then(function (count) {
         if (!current()) return;
