@@ -4167,7 +4167,7 @@
         onclone: function (clonedDoc) {
           // 2026-10-24: 캡처 클론 문서 내 모든 애니메이션 무력화 및 투명도 100% 강제 (깜빡이는 도중 연하게 캡처되는 현상 방지)
           var noAnimStyle = clonedDoc.createElement('style');
-          noAnimStyle.innerHTML = '* { animation: none !important; transition: none !important; } .listBox, #apt_card_' + index + ' { opacity: 1 !important; transform: none !important; filter: none !important; }';
+          noAnimStyle.innerHTML = '* { animation: none !important; transition: none !important; } #dataList .listBox, .listBox, #apt_card_' + index + ' { opacity: 1 !important; transform: none !important; filter: none !important; content-visibility: visible !important; contain-intrinsic-size: none !important; contain: none !important; height: auto !important; }';
           clonedDoc.head.appendChild(noAnimStyle);
 
           var clonedCard = clonedDoc.getElementById('apt_card_' + index);
