@@ -1189,6 +1189,10 @@ function share(shareTitle, shareText, shareURL) {
 }
 
 function kakaoShare_dict(share_dict) {
+  if (typeof Kakao === "undefined" || !Kakao || !Kakao.Share) {
+    if (typeof toastr !== "undefined") toastr.warning("카카오톡 공유 SDK를 불러오지 못했습니다.");
+    return;
+  }
   if (window.RRAnalytics) window.RRAnalytics.trackShare("kakao");
   this_title = share_dict['title']
   this_text = share_dict['content']
@@ -1221,6 +1225,10 @@ function kakaoShare_dict(share_dict) {
 }
 
 function kakaoShare(shareTitle, shareText, shareURL) {
+  if (typeof Kakao === "undefined" || !Kakao || !Kakao.Share) {
+    if (typeof toastr !== "undefined") toastr.warning("카카오톡 공유 SDK를 불러오지 못했습니다.");
+    return;
+  }
   if (window.RRAnalytics) window.RRAnalytics.trackShare("kakao");
   Kakao.Share.sendDefault({
     objectType: 'text',
@@ -1248,6 +1256,7 @@ function kakaoShare(shareTitle, shareText, shareURL) {
 }
 
 function kakaoShareButton(shareTitle, shareText, shareURL) {
+  if (typeof Kakao === "undefined" || !Kakao || !Kakao.Link) return;
   Kakao.Link.createDefaultButton({
     container: '#kakao-link-btn',
     objectType: 'text',

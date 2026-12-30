@@ -500,7 +500,11 @@
     //document.cookie = "safeCookie2=foo";
     //document.cookie = "crossCookie=bar; SameSite=None; Secure";
 
-    Kakao.init(kakaoKey);
+    if (typeof Kakao !== "undefined" && Kakao && typeof Kakao.init === "function") {
+      try {
+        if (!Kakao.isInitialized || !Kakao.isInitialized()) Kakao.init(kakaoKey);
+      } catch (e) {}
+    }
     countUp(pageName)
 
     // SDK 초기화 여부를 판단합니다.

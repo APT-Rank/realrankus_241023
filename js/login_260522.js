@@ -857,7 +857,7 @@ function login_checker() {
 			} else {
 				// 2순위: 카카오 로그인 토큰 유무 확인
 				const kToken = localStorage.getItem('kToken');
-				if (kToken) {
+				if (kToken && typeof Kakao !== "undefined" && Kakao && Kakao.Auth) {
 					Kakao.Auth.setAccessToken(kToken);
 					Kakao.Auth.getStatusInfo(function (status) {
 						if (status.status === "connected") {
@@ -1021,6 +1021,10 @@ function startNaverLogin() {
  */
 function kakaoLogin() {
 	if (agreementChecker()) {
+		if (typeof Kakao === "undefined" || !Kakao || !Kakao.Auth) {
+			alert("카카오 로그인 SDK를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+			return;
+		}
 		showLoginLoading();
 		Kakao.Auth.authorize({
 			redirectUri: 'https://www.realrankus.com/login/kcallback.html'
@@ -1060,6 +1064,10 @@ function kakaoLogin_v1() {
  * 카카오 로그인 세션 유효 시 호출되어 카카오 사용자 인적사항을 획득하고 DB/로컬 캐시에 동기화하는 함수
  */
 function getkakaouserinfo() {
+	if (typeof Kakao === "undefined" || !Kakao || !Kakao.API) {
+		login_status = false;
+		return;
+	}
 	Kakao.API.request({
 		url: '/v2/user/me',
 		success: function (res) {
@@ -1095,17 +1103,19 @@ function getkakaouserinfo() {
  * 카카오 AccessToken이 활성화 상태일 때 카카오 연결을 명시적으로 언링크(연동해제)하는 로그아웃 함수
  */
 function kakaoLogout() {
-	if (Kakao.Auth.getAccessToken()) {
-		Kakao.API.request({
-			url: '/v1/user/unlink',
-			success: function (response) {
-				// 연동 해제 성공 시 로그
-				console.log("카카오 연동 해제 완료");
-			},
-			fail: function (error) {
-				console.log(error);
-			},
-		});
+	if (typeof Kakao !== "undefined" && Kakao && Kakao.Auth && Kakao.Auth.getAccessToken()) {
+		if (Kakao.API) {
+			Kakao.API.request({
+				url: '/v1/user/unlink',
+				success: function (response) {
+					// 연동 해제 성공 시 로그
+					console.log("카카오 연동 해제 완료");
+				},
+				fail: function (error) {
+					console.log(error);
+				},
+			});
+		}
 		Kakao.Auth.setAccessToken(null);
 	}
 }

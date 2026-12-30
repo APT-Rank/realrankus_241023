@@ -1778,6 +1778,16 @@ function initRadarModalMap(aptData) {
   var mapTarget = document.getElementById("radarDataMap") || document.getElementById("dataMap");
   if (!mapTarget) return;
 
+  if (typeof naver === "undefined" || !naver.maps || typeof naver.maps.Map !== "function") {
+    console.warn("[radar_modal_view] Naver Maps SDK not ready");
+    mapTarget.innerHTML =
+      '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#475569;background:#f8fafc;">' +
+        '<div style="font-size:14px;font-weight:700;margin-bottom:6px;">지도를 불러오지 못했습니다.</div>' +
+        '<div style="font-size:12px;color:#64748b;">새로고침 후 다시 시도해 주세요.</div>' +
+      '</div>';
+    return;
+  }
+
   if (radarMapInstance && typeof radarMapInstance.destroy === 'function') {
     radarMapInstance.destroy();
     radarMapInstance = null;

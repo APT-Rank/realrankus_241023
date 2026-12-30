@@ -1531,7 +1531,7 @@ function showCostsum(){
   
   // 2026-10-26: 모달을 먼저 표시하고, 다음 프레임에서 트리맵을 그려 초기 지연을 안내한다.
   $("#costDetail").html(treemapCanvas + "<div class='cost-map-loading' role='status' aria-live='polite'><span class='cost-map-spinner' aria-hidden='true'></span><span>시가총액 지도를 불러오는 중입니다.</span></div>");
-  $("#costModal").modal('show');
+  openCostModalSafe();
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
       try {
@@ -1544,10 +1544,25 @@ function showCostsum(){
   });
 }
 
+// 2026-12-30: Bootstrap 5 / jQuery.fn.modal 미연결 타이밍에도 안전하게 #costModal 오픈
+function openCostModalSafe(){
+  var modalEl = document.getElementById("costModal");
+  if (!modalEl) return;
+  try {
+    if (typeof bootstrap !== "undefined" && bootstrap && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      return;
+    }
+  } catch (e) {}
+  if (typeof $ === "function" && $.fn && typeof $.fn.modal === "function") {
+    $("#costModal").modal('show');
+  }
+}
+
 // 2026-10-26: 보조 데이터가 아직 준비되지 않은 경우의 모달 로딩 화면
 function showCostsumLoading(){
   $("#costDetail").html("<div class='cost-map-loading cost-map-loading-only' role='status' aria-live='polite'><span class='cost-map-spinner' aria-hidden='true'></span><span>시가총액 데이터를 불러오는 중입니다.</span></div>");
-  $("#costModal").modal('show');
+  openCostModalSafe();
 }
 
 function drawTreeMap(data){

@@ -305,7 +305,7 @@
     <script defer src="./js/price_prediction_modal.js?v=20261224_01"></script>
 
     <!-- 2026-11-08: 공통 레이더 모달 뷰 및 캡처 엔진 (모바일/웹 딥클론 동결 캡처 완벽 보장) -->
-    <script src="./js/radar_modal_view.js?v=20261226_02" type="text/javascript"></script>
+    <script src="./js/radar_modal_view.js?v=20261230_01" type="text/javascript"></script>
 </body>
 
 <script>
@@ -468,29 +468,49 @@
     }
 
     function mountRadarComplex(aptDataFull, regionCode, loginStatus) {
+      if (!aptDataFull || typeof aptDataFull !== "object") {
+        showRadarErrorFallback("단지 데이터를 불러오지 못했습니다.");
+        return;
+      }
       origin_x = aptDataFull["X"] || 0;
       origin_y = aptDataFull["Y"] || 0;
       apt_name = aptDataFull["아파트명"] || "";
       selectedSubRegion = regionCode || aptDataFull["gungu"] || "";
       login_status = !!loginStatus;
 
+      var rendered = false;
       var renderNow = function () {
-        var rankText = (aptDataFull["rank"] !== undefined && aptDataFull["rank"] !== null) ? Number(aptDataFull["rank"]).toFixed() : "";
-        var totalScore = (aptDataFull["가치 총점"] !== undefined && aptDataFull["가치 총점"] !== null) ? Math.round(Number(aptDataFull["가치 총점"]) * 100) / 100 : "";
-        changeMetaTag(apt_name, aptDataFull["법정동주소"], rankText, aptDataFull["법정동주소"], "", totalScore);
-        renderRadarModalView(aptDataFull);
+        if (rendered) return;
+        rendered = true;
+        try {
+          var rankText = (aptDataFull["rank"] !== undefined && aptDataFull["rank"] !== null) ? Number(aptDataFull["rank"]).toFixed() : "";
+          var totalScore = (aptDataFull["가치 총점"] !== undefined && aptDataFull["가치 총점"] !== null) ? Math.round(Number(aptDataFull["가치 총점"]) * 100) / 100 : "";
+          changeMetaTag(apt_name, aptDataFull["법정동주소"], rankText, aptDataFull["법정동주소"], "", totalScore);
+          if (typeof renderRadarModalView === "function") {
+            renderRadarModalView(aptDataFull);
+          } else {
+            showRadarErrorFallback("레이더맵 뷰 모듈을 불러오지 못했습니다.");
+          }
+        } catch (err) {
+          console.error("[radarMap] renderNow error:", err);
+          showRadarErrorFallback("레이더맵 화면을 그리는 중 오류가 발생했습니다.");
+        }
       };
 
-      // 2026-12-27: 레이더맵 단독/공유 진입 시에도 R2 일간 실거래 오버레이 병합
+      // 2026-12-27: 레이더맵 단독/공유 진입 시에도 R2 일간 실거래 오버레이 병합 (4초 타임아웃 가드)
       if (!aptDataFull._overlay_updated_at && selectedSubRegion && /^\d{10}_/.test(String(selectedSubRegion))) {
         var cacheBucket = Math.floor(Date.now() / 600000);
+        var overlayTimer = setTimeout(renderNow, 4000);
         fetch("https://data.realrankus.com/price/overlay/" + selectedSubRegion + ".json?t=" + cacheBucket, { cache: "no-store" })
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) { return r && r.ok ? r.json() : null; })
           .then(function (ovJson) {
-            if (ovJson) applyRadarSingleComplexOverlay(aptDataFull, ovJson);
+            if (ovJson && typeof ovJson === "object") applyRadarSingleComplexOverlay(aptDataFull, ovJson);
           })
           .catch(function () {})
-          .finally(renderNow);
+          .finally(function () {
+            clearTimeout(overlayTimer);
+            renderNow();
+          });
       } else {
         renderNow();
       }
@@ -508,28 +528,47 @@
     }
 
     function showRadarErrorFallback(msg) {
-      var listEl = document.getElementById("radarDataList");
-      var mapEl = document.getElementById("radarDataMap");
+      var listEl = document.getElementById("radarDataList") || document.getElementById("dataList");
+      var mapEl = document.getElementById("radarDataMap") || document.getElementById("dataMap");
+      var targetEl = mapEl || listEl || document.body;
       var html =
-        '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;padding:24px;text-align:center;color:#334155;">' +
+        '<div style="position:relative;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;padding:24px;text-align:center;color:#334155;background:#ffffff;">' +
           '<div style="font-size:32px;color:#E43B46;margin-bottom:12px;"><i class="fa-solid fa-circle-exclamation"></i></div>' +
           '<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">' + (msg || '레이더맵 데이터를 불러오지 못했습니다.') + '</div>' +
           '<div style="font-size:13px;color:#64748b;margin-bottom:18px;">이전 화면에서 단지를 다시 선택하거나 메인으로 이동해 주세요.</div>' +
-          '<a href="/index.html" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;background:#E43B46;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">리얼랭커스 메인으로 이동</a>' +
+          '<a href="/index.html" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;background:#0f172a;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">리얼랭커스 메인으로 이동</a>' +
         '</div>';
-      if (listEl) listEl.innerHTML = html;
-      else if (mapEl) mapEl.innerHTML = html;
+      if (targetEl) targetEl.innerHTML = html;
+      var listWrap = document.getElementById("dataList_wrapper");
+      if (listWrap && targetEl === mapEl) listWrap.style.display = "none";
     }
 
-    if (sharedSpec && sharedSpec.code && sharedSpec.gungu && typeof firebase !== "undefined" && firebase.database) {
-      firebase.database().ref().child("complex_info").child(String(sharedSpec.gungu)).child(String(sharedSpec.code)).get()
-        .then(function (snap) {
-          if (snap && snap.exists && snap.exists()) {
-            var val = snap.val();
-            if (val) {
-              mountRadarComplex(val, sharedSpec.gungu, true);
-              return;
-            }
+    function fetchSharedComplexFromRest(gungu, code) {
+      var restUrl =
+        "https://aptrank-cc61b-default-rtdb.firebaseio.com/complex_info/" +
+        encodeURIComponent(String(gungu)) + "/" +
+        encodeURIComponent(String(code)) + ".json";
+      return fetch(restUrl, { cache: "no-store" })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+
+    if (sharedSpec && sharedSpec.code && sharedSpec.gungu) {
+      var loadSharedPromise =
+        (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && firebase.database)
+          ? firebase.database().ref().child("complex_info").child(String(sharedSpec.gungu)).child(String(sharedSpec.code)).once("value")
+              .then(function (snap) { return (snap && snap.exists && snap.exists()) ? snap.val() : null; })
+              .catch(function (sdkErr) {
+                console.warn("[radarMap] RTDB SDK load failed, falling back to REST:", sdkErr);
+                return fetchSharedComplexFromRest(sharedSpec.gungu, sharedSpec.code);
+              })
+          : fetchSharedComplexFromRest(sharedSpec.gungu, sharedSpec.code);
+
+      loadSharedPromise
+        .then(function (val) {
+          if (val && typeof val === "object") {
+            mountRadarComplex(val, sharedSpec.gungu, true);
+            return;
           }
           console.warn("공유된 레이더맵 단지를 불러오지 못했습니다.");
           showRadarErrorFallback("공유된 레이더맵 단지를 불러오지 못했습니다.");
