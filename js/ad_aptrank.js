@@ -89,68 +89,96 @@ function goMap(url){
     }    
 }
 
-function load_parrtnership(region){
-    /*
-    if (region == "1168000000_Seoul_Gangnam" || region == "1174000000_Seoul_Gangdong"  || region == "1171000000_Seoul_Songpa"  || region == "2818500000_Incheon_Yeonsu"
-    || region == "4159000000_Gyeonggi_Hwaseong" || region == "4146500000_Gyeonggi_Yongin_Suji" || region == "4420000000_Chungcheongnamdo_Asan" || region == "4413100000_Chungcheongnamdo_Cheonan_Dongnam"){
-        part_url = "https://www.realrankus.com/ad/" + region + "_ad.json" + update_ver
-        $.getJSON(part_url, function(part_json) {
-            partData = part_json;
-            part_detail = partData.data
-            if(part_detail.length > 0){
-            part_title = part_detail[0]['shop_name'] 
-            part_type = part_detail[0]['request_type']
-            part_main_title = part_detail[0]['main_title']
-            sub_title = part_detail[0]['sub_title']
-            sub_comment = part_detail[0]['sub_comment']
-            cell_num = "0" + part_detail[0]['cellphone']          
-            phone_num = "0" + part_detail[0]['phone']
-            cell_num_with_pyphen = cell_num.phoneNoRep()
-            phone_num_with_pyphen = phone_num.phoneNoRep()
-            img_url = part_detail[0]['icon']
-            part_sDate = part_detail[0]['start_date']
-            part_sDate_Num = Number(part_sDate.replace(/-/gi, ""))
-            part_eDate = part_detail[0]['end_date']
-            part_eDate_Num = Number(part_eDate.replace(/-/gi, ""))
-            //img_url = "apt-rank_blank2"
-            page_url = part_detail[0]['homepage']
-            }
+function _rrBuildBlogBriefingPartData(metaJson) {
+    var list = [];
+    if (metaJson && metaJson.posts && typeof metaJson.posts === 'object') {
+        Object.keys(metaJson.posts).forEach(function (slug) {
+            var item = metaJson.posts[slug];
+            if (!item || !item.title) return;
+            list.push({ slug: slug, title: String(item.title), date: String(item.date || '') });
+        });
+    } else if (metaJson && Array.isArray(metaJson.recent)) {
+        metaJson.recent.forEach(function (item) {
+            if (!item || !item.slug || !item.title) return;
+            list.push({ slug: String(item.slug), title: String(item.title), date: String(item.date || '') });
+        });
+    }
+    list.sort(function (a, b) {
+        var dc = b.date.localeCompare(a.date);
+        if (dc !== 0) return dc;
+        var aId = Number((a.slug.match(/(\d+)$/) || [0, 0])[1]) || 0;
+        var bId = Number((b.slug.match(/(\d+)$/) || [0, 0])[1]) || 0;
+        return bId - aId;
+    });
+    var top20 = list.slice(0, 20);
+    return {
+        data: top20.map(function (p, idx) {
+            var dm = p.date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            var subTitle = dm ? (dm[1] + '년 ' + Number(dm[2]) + '월 ' + Number(dm[3]) + '일 브리핑') : '리얼랭커스 브리핑';
+            return {
+                index: idx + 1,
+                request_type: 'Direct',
+                shop_name: '리얼랭커스',
+                owner: '리얼랭커스',
+                main_title: p.title,
+                sub_title: subTitle,
+                sub_comment: '리얼랭커스 브리핑',
+                cellphone: '1012345678',
+                phone: '1012345678',
+                start_date: '2023-02-05',
+                end_date: '2099-12-31',
+                icon: 'icon_apt_rank.png',
+                homepage: 'https://blog.realrankus.com/posts/' + encodeURIComponent(p.slug) + '/'
+            };
         })
-        }
-        else{
-        */
-        part_url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/ad/1000000000_Korea_ad.json" + update_ver        
-        //part_url = "./ad/1000000000_Korea_ad.json" + update_ver
-        $.getJSON(part_url, function(part_json) {
-            partData = part_json;
-            part_detail = partData.data
-            part_selection = Math.floor(Math.random() * (part_detail.length))
+    };
+}
 
-            part_title = part_detail[part_selection]['shop_name'] 
-            part_type = part_detail[part_selection]['request_type']
-            part_main_title = part_detail[part_selection]['main_title']
-            sub_title = part_detail[part_selection]['sub_title']
-            sub_comment = part_detail[part_selection]['sub_comment']
-            cell_num = "0" + part_detail[part_selection]['cellphone']          
-            phone_num = "0" + part_detail[part_selection]['phone']
-            cell_num_with_pyphen = cell_num.phoneNoRep()
-            phone_num_with_pyphen = phone_num.phoneNoRep()
-            img_url = part_detail[part_selection]['icon']
-            part_sDate = part_detail[part_selection]['start_date']
-            part_sDate_Num = Number(part_sDate.replace(/-/gi, ""))
-            part_eDate = part_detail[part_selection]['end_date']
-            part_eDate_Num = Number(part_eDate.replace(/-/gi, ""))
-            //img_url = "apt-rank_blank2"
-            page_url = part_detail[part_selection]['homepage']
-            // 비동기 로딩이 리스트 렌더링보다 늦게 끝난 경우 상단에 자동 보강 (프로모션 배너 활성 시 has-pred-promo 규칙으로 숨김 유지)
-            if (document.querySelector('#dataList') && document.querySelector('#dataList').children.length > 0 && !document.querySelector('#dataList > .partBox')) {
-                try {
-                    show_partnership();
-                    $('#dataList > .partBox').prependTo('#dataList');
-                } catch (e) {}
+function _rrApplyPartnershipJson(part_json) {
+    partData = part_json;
+    part_detail = partData && Array.isArray(partData.data) ? partData.data : [];
+    if (part_detail.length === 0) return;
+    part_selection = Math.floor(Math.random() * part_detail.length);
+
+    part_title = part_detail[part_selection]['shop_name'];
+    part_type = part_detail[part_selection]['request_type'];
+    part_main_title = part_detail[part_selection]['main_title'];
+    sub_title = part_detail[part_selection]['sub_title'];
+    sub_comment = part_detail[part_selection]['sub_comment'];
+    cell_num = "0" + part_detail[part_selection]['cellphone'];
+    phone_num = "0" + part_detail[part_selection]['phone'];
+    cell_num_with_pyphen = typeof cell_num.phoneNoRep === 'function' ? cell_num.phoneNoRep() : cell_num;
+    phone_num_with_pyphen = typeof phone_num.phoneNoRep === 'function' ? phone_num.phoneNoRep() : phone_num;
+    img_url = part_detail[part_selection]['icon'];
+    part_sDate = part_detail[part_selection]['start_date'];
+    part_sDate_Num = Number(String(part_sDate || '2023-02-05').replace(/-/gi, ""));
+    part_eDate = part_detail[part_selection]['end_date'];
+    part_eDate_Num = Number(String(part_eDate || '2099-12-31').replace(/-/gi, ""));
+    page_url = part_detail[part_selection]['homepage'];
+
+    if (document.querySelector('#dataList') && document.querySelector('#dataList').children.length > 0 && !document.querySelector('#dataList > .partBox')) {
+        try {
+            show_partnership();
+            $('#dataList > .partBox').prependTo('#dataList');
+        } catch (e) {}
+    }
+}
+
+function load_parrtnership(region){
+    var blogMetaUrl = "https://blog.realrankus.com/posts-meta.json";
+    var fallbackUrl = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/ad/1000000000_Korea_ad.json" + (typeof update_ver !== 'undefined' ? update_ver : '');
+    $.getJSON(blogMetaUrl)
+        .done(function (metaJson) {
+            var built = _rrBuildBlogBriefingPartData(metaJson);
+            if (built.data.length > 0) {
+                _rrApplyPartnershipJson(built);
+            } else {
+                $.getJSON(fallbackUrl, _rrApplyPartnershipJson);
             }
         })
-    //}    
+        .fail(function () {
+            $.getJSON(fallbackUrl, _rrApplyPartnershipJson);
+        });
 }
 
 function show_partnership(){

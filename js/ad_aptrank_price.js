@@ -103,17 +103,83 @@ function select_partnership_item(){
     page_url = part_detail[part_selection]['homepage']
 }
 
-// 2026-10-22: async:false 제거, 비동기 Deferred 반환 및 partData 메모리 캐싱 적용
+function _rrBuildBlogBriefingPartData(metaJson) {
+    var list = [];
+    if (metaJson && metaJson.posts && typeof metaJson.posts === 'object') {
+        Object.keys(metaJson.posts).forEach(function (slug) {
+            var item = metaJson.posts[slug];
+            if (!item || !item.title) return;
+            list.push({ slug: slug, title: String(item.title), date: String(item.date || '') });
+        });
+    } else if (metaJson && Array.isArray(metaJson.recent)) {
+        metaJson.recent.forEach(function (item) {
+            if (!item || !item.slug || !item.title) return;
+            list.push({ slug: String(item.slug), title: String(item.title), date: String(item.date || '') });
+        });
+    }
+    list.sort(function (a, b) {
+        var dc = b.date.localeCompare(a.date);
+        if (dc !== 0) return dc;
+        var aId = Number((a.slug.match(/(\d+)$/) || [0, 0])[1]) || 0;
+        var bId = Number((b.slug.match(/(\d+)$/) || [0, 0])[1]) || 0;
+        return bId - aId;
+    });
+    var top20 = list.slice(0, 20);
+    return {
+        data: top20.map(function (p, idx) {
+            var dm = p.date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            var subTitle = dm ? (dm[1] + '년 ' + Number(dm[2]) + '월 ' + Number(dm[3]) + '일 브리핑') : '리얼랭커스 브리핑';
+            return {
+                index: idx + 1,
+                request_type: 'Direct',
+                shop_name: '리얼랭커스',
+                owner: '리얼랭커스',
+                main_title: p.title,
+                sub_title: subTitle,
+                sub_comment: '리얼랭커스 브리핑',
+                cellphone: '1012345678',
+                phone: '1012345678',
+                start_date: '2023-02-05',
+                end_date: '2099-12-31',
+                icon: 'icon_apt_rank.png',
+                homepage: 'https://blog.realrankus.com/posts/' + encodeURIComponent(p.slug) + '/'
+            };
+        })
+    };
+}
+
+// 2026-12-30: blog.realrankus.com 최근 20개 글 랜덤 연동 (실패 시 기존 R2 JSON 폴백)
 function load_parrtnership(region){
-    if(typeof partData !== 'undefined' && partData && partData.data){
+    if(typeof partData !== 'undefined' && partData && partData.data && partData.data.length > 0){
         select_partnership_item();
         return $.Deferred().resolve(partData).promise();
     }
-    part_url = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/ad/1000000000_Korea_ad.json" + update_ver
-    return $.getJSON(part_url, function(part_json) {
-        partData = part_json;
-        select_partnership_item();
-    });
+    var dfd = $.Deferred();
+    var blogMetaUrl = "https://blog.realrankus.com/posts-meta.json";
+    var fallbackUrl = "https://pub-94f5de39bb1c41df96475dfd371c08b2.r2.dev/ad/1000000000_Korea_ad.json" + (typeof update_ver !== 'undefined' ? update_ver : '');
+    $.getJSON(blogMetaUrl)
+        .done(function (metaJson) {
+            var built = _rrBuildBlogBriefingPartData(metaJson);
+            if (built.data.length > 0) {
+                partData = built;
+                select_partnership_item();
+                dfd.resolve(partData);
+            } else {
+                $.getJSON(fallbackUrl, function (part_json) {
+                    partData = part_json;
+                    select_partnership_item();
+                    dfd.resolve(partData);
+                }).fail(function () { dfd.resolve(null); });
+            }
+        })
+        .fail(function () {
+            $.getJSON(fallbackUrl, function (part_json) {
+                partData = part_json;
+                select_partnership_item();
+                dfd.resolve(partData);
+            }).fail(function () { dfd.resolve(null); });
+        });
+    return dfd.promise();
 }
 
 function show_partnership(){    
