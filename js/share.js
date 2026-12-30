@@ -2761,25 +2761,29 @@ function realrankus_visit(complex, sido, gungu, dong, name) {
   if (typeof firebase === "undefined" || !firebase.database || !firebase.database.ServerValue) {
     return;
   }
-  var rootUpdates = Object.create(null);
-  var regionKeys = [sido, gungu, dong];
-  var seenRegion = Object.create(null);
+  try {
+    var rootUpdates = {};
+    var regionKeys = [sido, gungu, dong];
+    var seenRegion = Object.create(null);
 
-  // 1) 기존 일별 롤링 집계용 쓰기 (최근 30일 재집계 원본)
-  rootUpdates["realrankus_visit/complex_" + codeStr + "/" + today_str] = firebase.database.ServerValue.increment(1);
-  regionKeys.forEach(function (key) {
-    if (!key || seenRegion[key]) return;
-    seenRegion[key] = true;
-    rootUpdates["realrankus_visit/" + key + "/" + today_str] = firebase.database.ServerValue.increment(1);
-    rootUpdates["realrankus_visit_summary/regions/" + key] = firebase.database.ServerValue.increment(1);
-  });
+    // 1) 기존 일별 롤링 집계용 쓰기 (최근 30일 재집계 원본)
+    rootUpdates["realrankus_visit/complex_" + codeStr + "/" + today_str] = firebase.database.ServerValue.increment(1);
+    regionKeys.forEach(function (key) {
+      if (!key || seenRegion[key]) return;
+      seenRegion[key] = true;
+      rootUpdates["realrankus_visit/" + key + "/" + today_str] = firebase.database.ServerValue.increment(1);
+      rootUpdates["realrankus_visit_summary/regions/" + key] = firebase.database.ServerValue.increment(1);
+    });
 
-  // 2) 신규 지역별 단지 방문수 요약 노드 동시 증가 (지도/모달 1회 조회용)
-  if (regionId && codeStr) {
-    rootUpdates["realrankus_visit_region/" + regionId + "/" + codeStr] = firebase.database.ServerValue.increment(1);
-    rootUpdates["realrankus_visit_region_index/" + codeStr] = regionId;
+    // 2) 신규 지역별 단지 방문수 요약 노드 동시 증가 (지도/모달 1회 조회용)
+    if (regionId && codeStr) {
+      rootUpdates["realrankus_visit_region/" + regionId + "/" + codeStr] = firebase.database.ServerValue.increment(1);
+      rootUpdates["realrankus_visit_region_index/" + codeStr] = regionId;
+    }
+
+    firebase.database().ref().update(rootUpdates)
+      .catch(function (error) { console.error("Visit counter write failed:", error); });
+  } catch (e) {
+    console.error("Visit counter sync error:", e);
   }
-
-  firebase.database().ref().update(rootUpdates)
-    .catch(function (error) { console.error("Visit counter write failed:", error); });
 }
