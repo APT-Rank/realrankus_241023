@@ -2427,7 +2427,8 @@
 
   function showDetail(index, addr_gungu, event) {
     var evt = event || window.event;
-    if (evt && evt.target && (evt.target.closest('.btn_card_download') || evt.target.closest('.btn_card_pred') || evt.target.closest('.card_download_wrapper'))) {
+    var targetEl = evt && evt.target ? (evt.target.nodeType === 1 ? evt.target : evt.target.parentElement) : null;
+    if (targetEl && typeof targetEl.closest === 'function' && (targetEl.closest('.btn_card_download') || targetEl.closest('.btn_card_pred') || targetEl.closest('.card_download_wrapper'))) {
       return;
     }
     if (typeof isDownloadingCard !== 'undefined' && isDownloadingCard) {

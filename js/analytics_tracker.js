@@ -481,6 +481,11 @@
       var svc = sanitizeKey(currentService || "app", 32);
       var safeTag = /^[A-Za-z0-9_-]{1,24}$/.test(tag || "") ? tag : "ERROR";
       var safeMessage = safeErrorMessage(message);
+      var resolvedSource = errorLocation(details.source, details.line, details.column) || "unknown";
+      var resolvedStack = safeStack(details.stack) || "unavailable";
+      if (safeMessage === "message omitted" && resolvedSource === "unknown" && resolvedStack === "unavailable") {
+        return;
+      }
       var label = svc + "_" + safeTag + ":" + safeMessage.slice(0, 44);
       enqueueInc("errors", sanitizeKey(label, 60), 1);
       enqueueServiceStat(svc, "errors", 1);
@@ -495,8 +500,8 @@
         environment: detectEnvKey(),
         browser: browserVersion(),
         platform: platformName(),
-        source: errorLocation(details.source, details.line, details.column) || "unknown",
-        stack: safeStack(details.stack) || "unavailable",
+        source: resolvedSource,
+        stack: resolvedStack,
       };
       queue.push({
         type: "set",

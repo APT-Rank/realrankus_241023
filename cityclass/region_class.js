@@ -399,7 +399,7 @@ function drawDataTable(indexData, sido_list, gungu_list, cl){
   var dataArr_length = 0
 
   for(var checker = 0 ; checker < dataArr.length ; checker++){
-    if(dataArr[checker].length == undefined){
+    if(!dataArr[checker] || dataArr[checker].length == undefined){
       dataArr_length = checker
       break
     }

@@ -2058,22 +2058,6 @@
 
     $('#exampleModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
-    var rrOpMeta = {
-      assetType: "op",
-      complexCode: String(searchCode || ""),
-      complexName: String(aptName || ""),
-      regionKey: String(selectedSubRegion || ""),
-      sido: String(selectedRegion || ""),
-      gungu: String(selectedSubRegion || ""),
-      sidoLabel: $("#sido option:selected").text() || "",
-      gunguLabel: $("#gungu option:selected").text() || ""
-    };
-    if (window.RealrankusFavorites && typeof window.RealrankusFavorites.mountComplexModalActions === "function") {
-      window.RealrankusFavorites.mountComplexModalActions(rrOpMeta, "#exampleModal");
-    }
-    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.recordRecentComplex === "function") {
-      window.RealrankusPrefs.recordRecentComplex(rrOpMeta);
-    }
     $('#footer').html(footerHtml);
 
     $('#footer > .modal-footer').css({"grid-template-columns" : "minmax(0, 1fr) 36px 36px", "gap": "8px", "align-items": "center", "text-align":"center"})
@@ -2206,22 +2190,6 @@
 
     $('#exampleModalLabel').html(titleHtml);
     $('#aptDetail').html(detailHtml);
-    var rrOpMeta = {
-      assetType: "op",
-      complexCode: String(searchCode || ""),
-      complexName: String(aptName || ""),
-      regionKey: String(selectedSubRegion || ""),
-      sido: String(selectedRegion || ""),
-      gungu: String(selectedSubRegion || ""),
-      sidoLabel: $("#sido option:selected").text() || "",
-      gunguLabel: $("#gungu option:selected").text() || ""
-    };
-    if (window.RealrankusFavorites && typeof window.RealrankusFavorites.mountComplexModalActions === "function") {
-      window.RealrankusFavorites.mountComplexModalActions(rrOpMeta, "#exampleModal");
-    }
-    if (window.RealrankusPrefs && typeof window.RealrankusPrefs.recordRecentComplex === "function") {
-      window.RealrankusPrefs.recordRecentComplex(rrOpMeta);
-    }
     $('#footer').html(footerHtml);
 
     $('#footerCheck').css({"grid-column" : "span 2", "height" : "2em"})

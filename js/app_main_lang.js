@@ -27,6 +27,10 @@
  * - 2026-12-08: 단지 방문자 및 좋아요 로딩 안정화 / 소셜 로그인 콜백 안정화
  * - 2026-12-09: complex_detail_sections.js 공용화 적용 / IndexedDB 제거 및 R2 커스텀 도메인(data.realrankus.com) HTTP 캐시, 메모리 LRU 캐시, 인접 지역 프리패치 적용 / updateTable O(N^2) DOM 루프 제거 및 load_parrtnership 비동기화 / 모달 닫힘 후 showDetail 순차 실행으로 차트/백드롭 경합 제거 / 평형 필터 10/20/30/40/전체 프리셋 추가
  */
+var isEn = (typeof isEn !== "undefined")
+  ? !!isEn
+  : ((typeof window !== "undefined" && window.LANG === "en") || (location.pathname || "").toLowerCase().indexOf("/en") === 0);
+
 var formatOptionDate = (dateStr) => {
   if (!dateStr || dateStr.length < 6) return dateStr;
   var year = dateStr.substr(2, 2);

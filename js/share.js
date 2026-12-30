@@ -154,8 +154,8 @@
 })();
 
 currentLanguage = localStorage.getItem('selectedLanguage')
-const isEn = currentLanguage === 'en';
-const pathPrefix = isEn ? "../" : "./";
+var isEn = (currentLanguage === 'en') || (typeof window !== 'undefined' && window.LANG === 'en') || (location.pathname || '').toLowerCase().indexOf('/en') === 0;
+var pathPrefix = isEn ? "../" : "./";
 
 var tSafe = (key, fallback) => {
   if (typeof window.t === 'function') {
