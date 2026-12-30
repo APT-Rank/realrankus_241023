@@ -409,6 +409,15 @@
 
   window.addEventListener('DOMContentLoaded', function () {
     var raw = sessionStorage.getItem('radarMapData');
+    if (!raw) {
+      try {
+        var launchRaw = localStorage.getItem('radarMapDataLaunch');
+        if (launchRaw) {
+          raw = launchRaw;
+          sessionStorage.setItem('radarMapData', launchRaw);
+        }
+      } catch (e) {}
+    }
 
     function applyRadarSingleComplexOverlay(item, ovJson) {
       if (!item || !ovJson || !ovJson.complexes) return item;

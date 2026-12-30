@@ -6283,7 +6283,11 @@ function openRadarMap(searchCode) {
         loginStatus: login_status,
         regionCode: regionCode,
       };
-      sessionStorage.setItem("radarMapData", JSON.stringify(dataToSend));
+      var serializedRadar = JSON.stringify(dataToSend);
+      sessionStorage.setItem("radarMapData", serializedRadar);
+      try {
+        localStorage.setItem("radarMapDataLaunch", serializedRadar);
+      } catch (e) {}
 
       if (isMobile) {
         openRadarModal();
@@ -6292,6 +6296,9 @@ function openRadarMap(searchCode) {
         }
       } else {
         if (preOpenedWindow && !preOpenedWindow.closed) {
+          try {
+            preOpenedWindow.sessionStorage.setItem("radarMapData", serializedRadar);
+          } catch (e) {}
           preOpenedWindow.location.href = radarUrl;
         } else {
           window.open(radarUrl, "_blank");
@@ -6970,14 +6977,18 @@ function openComplex3dMap(searchCode) {
       aptData: aptDataFull,
       regionCode: gunguCode
     };
-    sessionStorage.setItem("complex3dData", JSON.stringify(dataToSend));
+    var serialized3d = JSON.stringify(dataToSend);
+    sessionStorage.setItem("complex3dData", serialized3d);
     try {
-      localStorage.setItem("complex3dDataLaunch", JSON.stringify(dataToSend));
+      localStorage.setItem("complex3dDataLaunch", serialized3d);
     } catch (e) {}
 
     if (isMobile) {
       openComplex3dModal(searchCode, aptDataFull);
     } else if (preOpenedWindow && !preOpenedWindow.closed) {
+      try {
+        preOpenedWindow.sessionStorage.setItem("complex3dData", serialized3d);
+      } catch (e) {}
       preOpenedWindow.location.href = "./complex3d/index.html";
     } else {
       window.open("./complex3d/index.html", "_blank");
