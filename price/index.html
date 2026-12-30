@@ -4466,6 +4466,9 @@
         scrollY: 0,
         onclone: function (clonedDoc) {
           updateProgress(45);
+          var noVisStyle = clonedDoc.createElement('style');
+          noVisStyle.innerHTML = '#dataList .listBox, .listBox { content-visibility: visible !important; contain-intrinsic-size: none !important; contain: none !important; height: auto !important; }';
+          clonedDoc.head.appendChild(noVisStyle);
           var clonedDataList = clonedDoc.getElementById('dataList');
           if (!clonedDataList) return;
 
@@ -4819,7 +4822,7 @@
 
           // 애니메이션 무력화
           var noAnimStyle = clonedDoc.createElement('style');
-          noAnimStyle.innerHTML = '* { animation: none !important; transition: none !important; } .listBox { opacity: 1 !important; transform: none !important; filter: none !important; }';
+          noAnimStyle.innerHTML = '* { animation: none !important; transition: none !important; } #dataList .listBox, .listBox { opacity: 1 !important; transform: none !important; filter: none !important; content-visibility: visible !important; contain-intrinsic-size: none !important; contain: none !important; height: auto !important; }';
           clonedDoc.head.appendChild(noAnimStyle);
 
           var clonedDataList = clonedDoc.getElementById('dataList');
@@ -4850,6 +4853,10 @@
           var formatCard = function (card, tInfo, isLast) {
             card.classList.remove('camera-flash-active');
             card.style.display = 'block';
+            card.style.contentVisibility = 'visible';
+            card.style.containIntrinsicSize = 'none';
+            card.style.contain = 'none';
+            card.style.height = 'auto';
             card.style.animation = 'none';
             card.style.transition = 'none';
             card.style.opacity = '1';
