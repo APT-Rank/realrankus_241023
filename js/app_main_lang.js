@@ -6220,8 +6220,43 @@ function dong_filter(selection) {
  * @description 선택 단지의 주변 입지 환경 레이더 맵을 열기 위해 파이어베이스(Firebase Realtime Database)에서 좌표 기반 주위 인프라 스냅샷 데이터를 조회하고 세션 스토리지에 적재한 뒤, 모바일 환경에서는 임베디드 iframe으로, 데스크톱 환경에서는 새 탭 창으로 레이더 맵(radarMap.html)을 기동시킵니다.
  * @param {string} searchCode - 단지 고유 검색 코드
  */
+var _rrComplexInfoCache = Object.create(null);
+
+function rrFetchComplexInfo(regionCode, searchCode, timeoutMs) {
+  var reg = String(regionCode || "").trim();
+  var code = String(searchCode || "").trim();
+  var cacheKey = reg + "::" + code;
+  if (_rrComplexInfoCache[cacheKey]) {
+    return Promise.resolve(_rrComplexInfoCache[cacheKey]);
+  }
+  if (!reg || !code || typeof firebase === "undefined" || !firebase.database) {
+    return Promise.reject(new Error("Firebase database unavailable"));
+  }
+  var reqPromise = firebase
+    .database()
+    .ref()
+    .child("complex_info")
+    .child(reg)
+    .child(code)
+    .get();
+  var wrapped = typeof rrWithTimeout === "function"
+    ? rrWithTimeout(reqPromise, "complex_info", timeoutMs || 5000)
+    : reqPromise;
+  return wrapped.then(function (snapshot) {
+    if (snapshot && snapshot.exists() && snapshot.val() != null) {
+      var val = snapshot.val();
+      _rrComplexInfoCache[cacheKey] = val;
+      return val;
+    }
+    return null;
+  });
+}
+
 function openRadarMap(searchCode) {
-  // 새 창 열기
+  var regionCode = $("#gungu option:selected").val();
+  var radarUrl = isEn ? "../radarMap.html" : "./radarMap.html";
+  var preOpenedWindow = null;
+
   if (isMobile) {
     // 2026-11-06, 2026-11-07: 모바일에서는 모달을 바로 띄우지 않고 로딩 오버레이를 먼저 띄웁니다 (잔상 방지).
     $("#pageLoadingBack").remove();
@@ -6229,58 +6264,48 @@ function openRadarMap(searchCode) {
     $("body").append(
       "<div id='pageLoadingBack' style='position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.7); z-index: 200010; display: grid; justify-items: center; align-content: center;'><div class='spinner-grow text-pageLoading' role='status'></div><div style='font-size: 0.85em; color: white; text-align: center;'><br>" + loadingText + "</div></div>"
     );
+  } else {
+    // PC 팝업 차단 방지: 사용자 클릭 제스처 안에서 새 탭 핸들을 먼저 확보
+    preOpenedWindow = window.open("", "_blank");
   }
 
-  firebase
-    .database()
-    .ref()
-    .child("complex_info")
-    .child($("#gungu option:selected").val())
-    .child(searchCode)
-    .get()
-    .then((snapshot) => {
-      if (snapshot.exists()) {
-        complex_info = snapshot.val();
-        if (complex_info == null) {
-          if (isMobile) $("#pageLoadingBack").remove();
-          alert("불러오기 실패했어요. 다시 시도해 주세요.");
-        } else {
-          //데이터 저장해서 새창으로 보내기
-          const dataToSend = {
-            aptDataFull: complex_info,
-            loginStatus: login_status,
-            regionCode: $("#gungu option:selected").val(),
-          };
+  rrFetchComplexInfo(regionCode, searchCode, 5000)
+    .then(function (fetchedInfo) {
+      if (fetchedInfo == null) {
+        if (isMobile) $("#pageLoadingBack").remove();
+        if (preOpenedWindow && !preOpenedWindow.closed) preOpenedWindow.close();
+        alert("단지 정보를 찾을 수 없습니다.");
+        return;
+      }
+      complex_info = fetchedInfo;
+      const dataToSend = {
+        aptDataFull: complex_info,
+        loginStatus: login_status,
+        regionCode: regionCode,
+      };
+      sessionStorage.setItem("radarMapData", JSON.stringify(dataToSend));
 
-          // 데이터 저장
-          sessionStorage.setItem("radarMapData", JSON.stringify(dataToSend));
-
-          if (isMobile) {
-            // 로딩 오버레이 뒤에서 모달을 띄우고 렌더링한 후, 렌더링이 완료되면 로딩이 페이드아웃되며 완성된 모달이 나타납니다.
-            openRadarModal();
-            if (typeof renderRadarModalView === "function") {
-              renderRadarModalView(complex_info);
-            }
-          } else {
-            if (isEn) {
-              const radarMapWindow = window.open("../radarMap.html", "_blank");
-            }
-            else {
-              const radarMapWindow = window.open("./radarMap.html", "_blank");
-            }
-          }
+      if (isMobile) {
+        openRadarModal();
+        if (typeof renderRadarModalView === "function") {
+          renderRadarModalView(complex_info);
         }
       } else {
-        if (isMobile) $("#pageLoadingBack").remove();
-        alert("단지 정보를 찾을 수 없습니다.");
+        if (preOpenedWindow && !preOpenedWindow.closed) {
+          preOpenedWindow.location.href = radarUrl;
+        } else {
+          window.open(radarUrl, "_blank");
+        }
       }
     })
-    .catch((error) => {
-      console.log(error.message);
+    .catch(function (error) {
+      console.warn("openRadarMap failed:", error && error.message);
       if (isMobile) {
         $("#pageLoadingBack").remove();
         closeRadarModal();
       }
+      if (preOpenedWindow && !preOpenedWindow.closed) preOpenedWindow.close();
+      alert(isEn ? "Failed to load surroundings. Please try again." : "주변 환경 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
     });
 }
 /**
@@ -6929,6 +6954,7 @@ function openComplex3dMap(searchCode) {
     availabilityButton.dataset.availability !== 'available') return;
 
   var gunguCode = $("#gungu option:selected").val();
+  var preOpenedWindow = !isMobile ? window.open("", "_blank") : null;
 
   // 현재 로드된 aptData 목록에서 단지 정보 탐색
   var aptItem = null;
@@ -6951,21 +6977,16 @@ function openComplex3dMap(searchCode) {
 
     if (isMobile) {
       openComplex3dModal(searchCode, aptDataFull);
+    } else if (preOpenedWindow && !preOpenedWindow.closed) {
+      preOpenedWindow.location.href = "./complex3d/index.html";
     } else {
       window.open("./complex3d/index.html", "_blank");
     }
   }
 
-  // 주변 입지(학교, 마트, 백화점, 역 등) 3D 마커 렌더링을 위해 파이어베이스 complex_info에서 상세 정보 조회
-  firebase
-    .database()
-    .ref()
-    .child("complex_info")
-    .child(gunguCode)
-    .child(searchCode)
-    .get()
-    .then(function (snapshot) {
-      var complexInfo = snapshot.exists() ? snapshot.val() : {};
+  // 주변 입지 3D 마커용 complex_info 조회 (2.5초 타임아웃 -> 지연/장애 시 로컬 aptItem으로 즉시 폴백)
+  rrFetchComplexInfo(gunguCode, searchCode, 2500)
+    .then(function (complexInfo) {
       var merged = Object.assign({}, aptItem || {}, complexInfo || {});
       proceedWith3d(merged);
     })

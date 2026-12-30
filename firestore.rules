@@ -42,6 +42,11 @@ service cloud.firestore {
       allow create, update, delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    match /user_complex_likes/{uid}/regions/{regionId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /fcm_tokens/{tokenHash} {
       allow read: if isAdmin() || (request.auth != null
         && (resource == null || resource.data.uid == request.auth.uid));
@@ -58,6 +63,7 @@ service cloud.firestore {
         && collection != 'user_favorites'
         && collection != 'user_preferences'
         && collection != 'user_talks'
+        && collection != 'user_complex_likes'
         && collection != 'fcm_tokens';
     }
   }

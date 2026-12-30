@@ -16,14 +16,7 @@ const firebaseConfig = {
 };
 
 var default_db = null;
-var sub01_db = null;
-var sub02_db = null;
-var sub03_db = null;
-var sub04_db = null;
-var sub05_db = null;
-var sub06_db = null;
 var requestReport_db = null;
-var db_list = [];
 var comment_db = null;
 var database = null;
 var dbRef = null;
@@ -32,32 +25,20 @@ var docRef = "";
 if (typeof firebase !== "undefined" && firebase && typeof firebase.initializeApp === "function") {
   try {
     default_db = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-    sub01_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub01.firebaseio.com/"
-    }, 'sub01_db');
-    sub02_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub02.firebaseio.com/"
-    }, 'sub02_db');
-    sub03_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub03.firebaseio.com/"
-    }, 'sub03_db');
-    sub04_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub04.firebaseio.com/"
-    }, 'sub04_db');
-    sub05_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub05.firebaseio.com/"
-    }, 'sub05_db');
-    sub06_db = firebase.initializeApp({
-      databaseURL: "https://realrankus-sub06.firebaseio.com/"
-    }, 'sub06_db');
     requestReport_db = firebase.initializeApp({
       databaseURL: "https://realrankus-report.firebaseio.com/"
     }, 'requestReport_db');
 
-    db_list = [sub01_db, sub02_db, sub03_db, sub04_db, sub05_db];
-
     if (typeof firebase.firestore === "function") {
       comment_db = firebase.firestore();
+      // 2026-12-30: 모달 최초 오픈 시 Firestore 콜드스타트 지연 완화용 경량 워밍업
+      setTimeout(function () {
+        try {
+          if (comment_db && typeof comment_db.collection === "function") {
+            comment_db.collection("_rr_warmup").doc("ping").get().catch(function () {});
+          }
+        } catch (_) {}
+      }, 1800);
     }
     if (typeof firebase.database === "function") {
       database = firebase.database();

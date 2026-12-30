@@ -11,59 +11,73 @@
  * - 2026-12-10: guard SDK/modal/login calls, recover empty profile cache, and add master email
  * - 2026-12-13: resolve chart/search bugs, guard CDN/SDK init, add local jQuery fallback and inline notices
  */
+var _rrRegionLikeTotalsCache = Object.create(null); // regionId -> { complex_{code}: { Living, Trans, Infra, Edu } }
+var _rrUserRegionLikesCache = Object.create(null);  // uid::regionId -> { [code]: { Living, Trans, Infra, Edu } }
+var _rrUserRegionLikesInFlight = Object.create(null);
+
+function _rrPrefetchUserRegionLikes(regionId) {
+	var region = String(regionId || "").trim();
+	var uidKey = String(typeof temp_uid !== "undefined" ? temp_uid : "").trim();
+	if (!region || !login_status || !uidKey || uidKey === "abcdefghijklmnopqrstuvwxyz" || typeof comment_db === "undefined" || !comment_db) {
+		return Promise.resolve(null);
+	}
+	var cacheKey = uidKey + "::" + region;
+	if (_rrUserRegionLikesCache[cacheKey]) {
+		return Promise.resolve(_rrUserRegionLikesCache[cacheKey]);
+	}
+	if (_rrUserRegionLikesInFlight[cacheKey]) {
+		return _rrUserRegionLikesInFlight[cacheKey];
+	}
+	var ref = comment_db.collection("user_complex_likes").doc(uidKey).collection("regions").doc(region);
+	var p = ref.get().then(function (snap) {
+		delete _rrUserRegionLikesInFlight[cacheKey];
+		if (snap.exists && snap.data() && snap.data().complexes) {
+			_rrUserRegionLikesCache[cacheKey] = snap.data().complexes;
+			return _rrUserRegionLikesCache[cacheKey];
+		}
+		return null;
+	}).catch(function () {
+		delete _rrUserRegionLikesInFlight[cacheKey];
+		return null;
+	});
+	_rrUserRegionLikesInFlight[cacheKey] = p;
+	return p;
+}
+
 function complex_list_like_status(){
 	if (typeof firebase === "undefined" || !firebase.database) return;
 	var current_region_id = selectedSubRegion
 	if (!current_region_id) return;
-	//var current_region_id = "test_region"
+
+	// 로그인 유저의 해당 지역 좋아요 전체를 1회 프리로드
+	_rrPrefetchUserRegionLikes(current_region_id);
+
 	firebase.database().ref().child("realrankus_complex_like_total").child(current_region_id).get().then((snapshot) => {
 		if(snapshot.exists()){
-			complex_list = Object.entries(snapshot.val())
-			//console.log("COMPLEX_LIST : " + complex_list)
+			var rawVal = snapshot.val() || {};
+			_rrRegionLikeTotalsCache[current_region_id] = rawVal;
+			complex_list = Object.entries(rawVal)
 			complex_list.forEach((complexes) => {
-				//console.log("COMPLEX NAME : " + complexes[0])
-				//console.log("COMPLEX STATUS : " + complexes[1])
 				complex_code = complexes[0].split("_")[1]
-				complex_like_num = complexes[1]['Living'] + complexes[1]['Trans'] + complexes[1]['Infra'] + complexes[1]['Edu']
+				complex_like_num = (Number(complexes[1]['Living']) || 0) + (Number(complexes[1]['Trans']) || 0) + (Number(complexes[1]['Infra']) || 0) + (Number(complexes[1]['Edu']) || 0)
 				$("#complex_like_num_" + complex_code).html(complex_like_num)
 				if(complex_like_num > 0){
 					$("#complex_" + complex_code).css({'color' : '#E43B46'})
 					$("#complex_" + complex_code).parent('div').parent('div').addClass('liked')
-					//console.log($("#complex_" + complex_code).parent('div').parent('div').prop('outerHTML'))
 				}
 				else{
 					$("#complex_" + complex_code).css({'color' : '#999'})
 					$("#complex_" + complex_code).parent('div').parent('div').removeClass('liked')
 				}
-					
 			})
 		}
 		else{
+			_rrRegionLikeTotalsCache[current_region_id] = {};
 			console.log("NO DATA")
 		}
 	}).catch((error) => {
 		console.warn("complex_list_like_status load failed:", error && error.message);
 	})
-
-	/*
-	var complex_like_db = comment_db.collection("realrankus_complex_like").doc(current_region_id)
-	complex_like_db.get().then((querySnapshot) => {
-		if(querySnapshot.exists){
-			complex_list = Object.entries(querySnapshot.data())
-			complex_list.forEach((complexes) => {		
-				complex_code = complexes[0].split("_")[1]
-				complex_like_num = complexes[1]['Living'] + complexes[1]['Trans'] + complexes[1]['Infra'] + complexes[1]['Edu']
-				$("#complex_like_num_" + complex_code).html(complex_like_num)
-				if(complex_like_num > 0){
-					$("#complex_" + complex_code).css({'color' : '#E43B46'})
-				}
-			})
-		}
-		else{
-			console.log("NO DATA")
-		}
-	})
-	*/	
 }
 
 non_blog_html = ""
@@ -556,242 +570,90 @@ function _rrPromptLoginModal(titleText, closeTarget, useTalkClose) {
 	}
 }
 
-function complex_like_updown(category, complex_id, aptName){	
-	var current_region_id = selectedSubRegion
-	//var current_region_id = "test_region"
+var _rrLikeToggleInFlight = Object.create(null);
+
+function complex_like_updown(category, complex_id, aptName){
+	var current_region_id = String(selectedSubRegion || "").trim();
+	var codeKey = String(complex_id || "").trim();
+	var fieldMap = { living: "Living", trans: "Trans", infra: "Infra", edu: "Edu" };
+	var fieldName = fieldMap[category];
+	if (!fieldName || !current_region_id || !codeKey) return;
 
 	if(!login_status){
 		_rrPromptLoginModal("로그인 후에 좋아요를 해 주세요!", "baseModal", false);
-		return
+		return;
 	}
 	if(temp_uid == "abcdefghijklmnopqrstuvwxyz"){
-		toastr.options = {
-			closeButton: false,
-			progressBar: false,
-			showMethod: 'fadeIn',
-			closeMethod: 'fadeOut',
-			positionClass: "toast-bottom-center",
-			timeOut: 1000
-		};
+		toastr.options = { closeButton: false, progressBar: false, showMethod: 'fadeIn', closeMethod: 'fadeOut', positionClass: "toast-bottom-center", timeOut: 1000 };
 		toastr.success("인증 오류가 발생했어요. 재로그인 부탁드립니다!");
-		return
+		return;
 	}
 	if(detail_loading || !_rrComplexLikeReady){
-		toastr.options = {
-			closeButton: false,
-			progressBar: false,
-			showMethod: 'fadeIn',
-			closeMethod: 'fadeOut',
-			positionClass: "toast-bottom-center",
-			timeOut: 1000
-		};
+		toastr.options = { closeButton: false, progressBar: false, showMethod: 'fadeIn', closeMethod: 'fadeOut', positionClass: "toast-bottom-center", timeOut: 1000 };
 		toastr.success("잠시후 다시 시도해 주세요");
-		return
+		return;
 	}
 
-	var updates = {};
-	var complex_like_db = comment_db.collection("realrankus_complex_like").doc(current_region_id).collection(complex_id).doc(temp_uid)
-	complex_like_db.get().then((like_list) => {
-		if(like_list.exists){
-			var living_like = Number( (like_list.data())['Living'] )
-			var trans_like = Number( (like_list.data())['Trans'] )
-			var infra_like = Number( (like_list.data())['Infra'] )
-			var edu_like = Number( (like_list.data())['Edu'] )
+	var lockKey = codeKey + "::" + category;
+	if (_rrLikeToggleInFlight[lockKey]) return;
+	_rrLikeToggleInFlight[lockKey] = true;
 
-			//console.log("UID : " + temp_uid)
-			//console.log("LIKE LIVING: " + (like_list.data())['Living'])
-			//console.log("LIKE TRANS: " + (like_list.data())['Trans'])
-			//console.log("LIKE INFRA: " + (like_list.data())['Infra'])
-			//console.log("LIKE EDU: " + (like_list.data())['Edu'])			
+	var cacheKey = temp_uid + "::" + current_region_id;
+	if (!_rrUserRegionLikesCache[cacheKey]) _rrUserRegionLikesCache[cacheKey] = {};
+	var prevUserEntry = Object.assign({ Living: 0, Trans: 0, Infra: 0, Edu: 0 }, _rrUserRegionLikesCache[cacheKey][codeKey] || {});
+	var wasLiked = Number(prevUserEntry[fieldName]) === 1;
+	var nextLikedVal = wasLiked ? 0 : 1;
+	var delta = nextLikedVal === 1 ? 1 : -1;
 
-			if(category == 'living'){
-				if(living_like === 1){
-					living_like = 0					
-					complex_like_db.update("Living", firebase.firestore.FieldValue.increment(-1))
-					.then(()=>{
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Living"] = firebase.database.ServerValue.increment(-1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
+	var nextUserEntry = Object.assign({}, prevUserEntry);
+	nextUserEntry[fieldName] = nextLikedVal;
 
-						current_num = $("#complex_like_num_living_" + complex_id).html()
-						fixed_num = Number(current_num)-1
-						$("#complex_like_num_living_" + complex_id).html(fixed_num)
-						$("#complex_like_living_" + complex_id + " > .complex_like_thumb").html("<i class='fa-regular fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_living_" + complex_id).css({'color' : '#999'})							
-						}
-						else{							
-							$("#complex_like_living_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})					
-				}
-				else{
-					living_like = 1
-					complex_like_db.update("Living", firebase.firestore.FieldValue.increment(1))
-					.then( ()=>{
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Living"] = firebase.database.ServerValue.increment(1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
+	// Optimistic UI & Cache update
+	var curDisplayNum = Math.max(0, Number($("#complex_like_num_" + category + "_" + codeKey).text()) || 0);
+	var nextDisplayNum = Math.max(0, curDisplayNum + delta);
+	$("#complex_like_num_" + category + "_" + codeKey).text(nextDisplayNum);
+	$("#complex_like_" + category + "_" + codeKey + " > .complex_like_thumb")
+		.html("<i class='fa-" + (nextLikedVal === 1 ? "solid" : "regular") + " fa-thumbs-up'></i>");
+	$("#complex_like_" + category + "_" + codeKey).css({ color: nextDisplayNum > 0 ? "#E43B46" : "#999" });
 
-						current_num = $("#complex_like_num_living_" + complex_id).html()
-						fixed_num = Number(current_num)+1
-						$("#complex_like_num_living_" + complex_id).html(fixed_num)
-						$("#complex_like_living_" + complex_id + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_living_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_living_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})
-				}				
-			}
-			if(category == 'trans'){
-				if(trans_like === 1){
-					trans_like = 0
-					complex_like_db.update("Trans", firebase.firestore.FieldValue.increment(-1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Trans"] = firebase.database.ServerValue.increment(-1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
+	_rrUserRegionLikesCache[cacheKey][codeKey] = nextUserEntry;
+	if (!_rrRegionLikeTotalsCache[current_region_id]) _rrRegionLikeTotalsCache[current_region_id] = {};
+	var totalEntry = Object.assign({ Complex: aptName || "", Complex_id: codeKey, Living: 0, Trans: 0, Infra: 0, Edu: 0 }, _rrRegionLikeTotalsCache[current_region_id]["complex_" + codeKey] || {});
+	totalEntry[fieldName] = Math.max(0, (Number(totalEntry[fieldName]) || 0) + delta);
+	_rrRegionLikeTotalsCache[current_region_id]["complex_" + codeKey] = totalEntry;
 
-						current_num = $("#complex_like_num_trans_" + complex_id).html()
-						fixed_num = Number(current_num)-1
-						$("#complex_like_num_trans_" + complex_id).html(fixed_num)
-						$("#complex_like_trans_" + complex_id + " > .complex_like_thumb").html("<i class='fa-regular fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_trans_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_trans_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})					
-				}
-				else{
-					trans_like = 1
-					complex_like_db.update("Trans", firebase.firestore.FieldValue.increment(1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Trans"] = firebase.database.ServerValue.increment(1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
+	// Write to consolidated user_complex_likes/{uid}/regions/{region} + RTDB totals
+	var userRegionRef = comment_db.collection("user_complex_likes").doc(temp_uid).collection("regions").doc(current_region_id);
+	var userDocPayload = {
+		uid: temp_uid,
+		regionId: current_region_id,
+		complexes: { [codeKey]: nextUserEntry },
+		updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+	};
+	var rtdbUpdates = {};
+	rtdbUpdates["realrankus_complex_like_total/" + current_region_id + "/complex_" + codeKey + "/" + fieldName] = firebase.database.ServerValue.increment(delta);
+	if (aptName) {
+		rtdbUpdates["realrankus_complex_like_total/" + current_region_id + "/complex_" + codeKey + "/Complex"] = aptName;
+		rtdbUpdates["realrankus_complex_like_total/" + current_region_id + "/complex_" + codeKey + "/Complex_id"] = codeKey;
+	}
 
-						current_num = $("#complex_like_num_trans_" + complex_id).html()
-						fixed_num = Number(current_num)+1
-						$("#complex_like_num_trans_" + complex_id).html(fixed_num)
-						$("#complex_like_trans_" + complex_id + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_trans_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_trans_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})
-				}
-			}
-			if(category == 'infra'){
-				if(infra_like === 1){
-					infra_like = 0
-					complex_like_db.update("Infra", firebase.firestore.FieldValue.increment(-1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Infra"] = firebase.database.ServerValue.increment(-1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
-
-						current_num = $("#complex_like_num_infra_" + complex_id).html()
-						fixed_num = Number(current_num)-1
-						$("#complex_like_num_infra_" + complex_id).html(fixed_num)
-						$("#complex_like_infra_" + complex_id + " > .complex_like_thumb").html("<i class='fa-regular fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_infra_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_infra_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})					
-				}
-				else{
-					infra_like = 1
-					complex_like_db.update("Infra", firebase.firestore.FieldValue.increment(1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Infra"] = firebase.database.ServerValue.increment(1);
-						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
-
-						current_num = $("#complex_like_num_infra_" + complex_id).html()
-						fixed_num = Number(current_num)+1
-						$("#complex_like_num_infra_" + complex_id).html(fixed_num)
-						$("#complex_like_infra_" + complex_id + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_infra_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_infra_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})
-				}
-			}
-			if(category == 'edu'){
-				if(edu_like === 1){
-					edu_like = 0
-					complex_like_db.update("Edu", firebase.firestore.FieldValue.increment(-1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Edu"] = firebase.database.ServerValue.increment(-1);
-  						firebase.database().ref().update(updates)
-						.then(() =>{ background_update(current_region_id, complex_id) })
-
-						current_num = $("#complex_like_num_edu_" + complex_id).html()
-						fixed_num = Number(current_num)-1
-						$("#complex_like_num_edu_" + complex_id).html(fixed_num)
-						$("#complex_like_edu_" + complex_id + " > .complex_like_thumb").html("<i class='fa-regular fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_edu_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_edu_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})					
-				}
-				else{
-					edu_like = 1
-					complex_like_db.update("Edu", firebase.firestore.FieldValue.increment(1))
-					.then(() => {
-						updates['realrankus_complex_like_total/' + current_region_id + '/complex_' + complex_id + "/Edu"] = firebase.database.ServerValue.increment(1);
-  						firebase.database().ref().update(updates)						
-						.then(() =>{ background_update(current_region_id, complex_id) })
-
-						current_num = $("#complex_like_num_edu_" + complex_id).html()
-						fixed_num = Number(current_num)+1
-						$("#complex_like_num_edu_" + complex_id).html(fixed_num)
-						$("#complex_like_edu_" + complex_id + " > .complex_like_thumb").html("<i class='fa-solid fa-thumbs-up'></i>")
-						if(fixed_num <= 0){
-							$("#complex_like_edu_" + complex_id).css({'color' : '#999'})
-						}
-						else{
-							$("#complex_like_edu_" + complex_id).css({'color' : '#E43B46'})
-						}
-					})
-				}
-			}
-		}
-		else{
-			complex_like_db.set({
-				'Complex' : aptName,
-				'Living' : 0,
-				'Trans' : 0,
-				'Infra' : 0,
-				'Edu' : 0,
-			})
-			.then(() => {
-				complex_like_updown(category, complex_id, aptName)
-			})
-			.catch((error) => {
-				console.error("Error adding like: ", error);
-			});
-		}
-	})
-	.catch((error) => {
-		console.log(error.message)
-	})
+	Promise.all([
+		userRegionRef.set(userDocPayload, { merge: true }),
+		firebase.database().ref().update(rtdbUpdates)
+	]).then(function () {
+		background_update(current_region_id, codeKey);
+	}).catch(function (error) {
+		console.error("Complex like toggle failed:", error);
+		// Rollback optimistic UI & cache
+		_rrUserRegionLikesCache[cacheKey][codeKey] = prevUserEntry;
+		totalEntry[fieldName] = Math.max(0, (Number(totalEntry[fieldName]) || 0) - delta);
+		$("#complex_like_num_" + category + "_" + codeKey).text(curDisplayNum);
+		$("#complex_like_" + category + "_" + codeKey + " > .complex_like_thumb")
+			.html("<i class='fa-" + (wasLiked ? "solid" : "regular") + " fa-thumbs-up'></i>");
+		$("#complex_like_" + category + "_" + codeKey).css({ color: curDisplayNum > 0 ? "#E43B46" : "#999" });
+	}).finally(function () {
+		delete _rrLikeToggleInFlight[lockKey];
+	});
 }
 
 function background_update(current_region_id, complex_id){
@@ -824,67 +686,102 @@ function setComplexLike(complexCode, aptName) {
 	var codeKey = String(complexCode || "").trim();
 	var uidKey = String(temp_uid || "").trim();
 	if (!region || !codeKey || typeof firebase === "undefined" || !firebase.database) return;
+
 	var hasUser = Boolean(login_status && uidKey && uidKey !== "abcdefghijklmnopqrstuvwxyz" && typeof comment_db !== "undefined" && comment_db);
 	var totalRef = firebase.database().ref().child("realrankus_complex_like_total").child(region).child("complex_" + codeKey);
-	var userRef = hasUser ? comment_db.collection("realrankus_complex_like").doc(region).collection(codeKey).doc(uidKey) : null;
 	var $card = $("#complex_like_num_living_" + complexCode).closest(".card");
+	var categories = [["living", "Living"], ["trans", "Trans"], ["infra", "Infra"], ["edu", "Edu"]];
+
 	_rrComplexLikeReady = false;
 	detail_loading = true;
 	$card.find(".rr-like-error").remove();
-	["living", "trans", "infra", "edu"].forEach(function (category) {
-		$("#complex_like_num_" + category + "_" + complexCode).text("...");
-	});
 
 	function current() {
 		return request === _rrComplexLikeRequest && region === selectedSubRegion && $card.length && $card[0].isConnected;
 	}
+	function renderTotals(totals) {
+		var t = totals || {};
+		categories.forEach(function (entry) {
+			var count = Math.max(0, Number(t[entry[1]]) || 0);
+			$("#complex_like_num_" + entry[0] + "_" + complexCode).text(count);
+			$("#complex_like_" + entry[0] + "_" + complexCode).css({ color: count > 0 ? "#E43B46" : "#999" });
+		});
+	}
+	function renderUserThumbs(likes) {
+		var l = likes || {};
+		categories.forEach(function (entry) {
+			$("#complex_like_" + entry[0] + "_" + complexCode + " > .complex_like_thumb")
+				.html("<i class='fa-" + (Number(l[entry[1]]) === 1 ? "solid" : "regular") + " fa-thumbs-up'></i>");
+		});
+	}
 
-	var runLikeQuery = typeof rrRetryWithBackoff === "function"
-		? function () {
-			return rrRetryWithBackoff(
-				function () { return totalRef.get(); },
-				{ label: "like totals", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
-			);
+	// 1) 지역 합계 캐시 즉시 표시 (0ms)
+	var cachedRegionTotals = _rrRegionLikeTotalsCache[region];
+	var totalsPromise;
+	if (cachedRegionTotals !== undefined) {
+		renderTotals(cachedRegionTotals["complex_" + codeKey] || {});
+		totalsPromise = Promise.resolve(cachedRegionTotals["complex_" + codeKey] || {});
+	} else {
+		categories.forEach(function (entry) {
+			$("#complex_like_num_" + entry[0] + "_" + complexCode).text("...");
+		});
+		var runTotalQuery = typeof rrRetryWithBackoff === "function"
+			? function () {
+				return rrRetryWithBackoff(
+					function () { return totalRef.get(); },
+					{ label: "like totals", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
+				);
+			}
+			: function () { return rrWithTimeout(totalRef.get(), "like totals", 5000); };
+		totalsPromise = runTotalQuery().then(function (snapshot) {
+			var val = snapshot.exists() ? (snapshot.val() || {}) : {};
+			if (!_rrRegionLikeTotalsCache[region]) _rrRegionLikeTotalsCache[region] = {};
+			_rrRegionLikeTotalsCache[region]["complex_" + codeKey] = val;
+			if (current()) renderTotals(val);
+			return val;
+		});
+	}
+
+	// 2) 유저별 좋아요: 지역 통합 문서(user_complex_likes/{uid}/regions/{region}) 병렬 조회 (캐시 있으면 0ms)
+	var userLikesPromise;
+	if (!hasUser) {
+		renderUserThumbs({});
+		userLikesPromise = Promise.resolve({});
+	} else {
+		var cacheKey = uidKey + "::" + region;
+		if (_rrUserRegionLikesCache[cacheKey]) {
+			var cachedUserLikes = _rrUserRegionLikesCache[cacheKey][codeKey] || {};
+			renderUserThumbs(cachedUserLikes);
+			userLikesPromise = Promise.resolve(cachedUserLikes);
+		} else {
+			var fetchUserLikes = function () {
+				return _rrPrefetchUserRegionLikes(region).then(function (regionMap) {
+					if (regionMap !== null) {
+						return regionMap[codeKey] || {};
+					}
+					// 마이그레이션 전 레거시 폴백 (1회)
+					return comment_db.collection("realrankus_complex_like").doc(region).collection(codeKey).doc(uidKey).get()
+						.then(function (legacySnap) {
+							var data = legacySnap.exists ? (legacySnap.data() || {}) : {};
+							if (!_rrUserRegionLikesCache[cacheKey]) _rrUserRegionLikesCache[cacheKey] = {};
+							_rrUserRegionLikesCache[cacheKey][codeKey] = data;
+							return data;
+						});
+				});
+			};
+			userLikesPromise = (typeof rrRetryWithBackoff === "function"
+				? rrRetryWithBackoff(fetchUserLikes, { label: "user likes", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current })
+				: rrWithTimeout(fetchUserLikes(), "user likes", 5000)
+			).then(function (likes) {
+				if (current()) renderUserThumbs(likes);
+				return likes;
+			});
 		}
-		: function () { return rrWithTimeout(totalRef.get(), "like totals"); };
+	}
 
-	runLikeQuery()
-		.then(function (snapshot) {
-			if (!current()) return null;
-			if (snapshot.exists()) return snapshot.val();
-			if (!hasUser) return {};
-			return rrWithTimeout(totalRef.transaction(function (value) {
-				return value === null ? {
-					Complex: aptName, Complex_id: complexCode,
-					Living: 0, Trans: 0, Infra: 0, Edu: 0, blog: ""
-				} : value;
-			}, undefined, false), "like initialization").then(function (result) {
-				if (!result.committed) throw new Error("Like initialization was not committed");
-				return result.snapshot.val();
-			});
-		})
-		.then(function (totals) {
-			if (!current()) return null;
-			[["living", "Living"], ["trans", "Trans"], ["infra", "Infra"], ["edu", "Edu"]].forEach(function (entry) {
-				var count = totals[entry[1]] == null ? 0 : totals[entry[1]];
-				$("#complex_like_num_" + entry[0] + "_" + complexCode).text(count);
-				$("#complex_like_" + entry[0] + "_" + complexCode).css({ color: count > 0 ? "#E43B46" : "#999" });
-			});
-			if (!userRef) return null;
-			return typeof rrRetryWithBackoff === "function"
-				? rrRetryWithBackoff(
-					function () { return userRef.get(); },
-					{ label: "user likes", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
-				)
-				: rrWithTimeout(userRef.get(), "user likes");
-		})
-		.then(function (userSnapshot) {
+	Promise.all([totalsPromise, userLikesPromise])
+		.then(function () {
 			if (!current()) return;
-			var likes = userSnapshot && userSnapshot.exists ? userSnapshot.data() : {};
-			[["living", "Living"], ["trans", "Trans"], ["infra", "Infra"], ["edu", "Edu"]].forEach(function (entry) {
-				$("#complex_like_" + entry[0] + "_" + complexCode + " > .complex_like_thumb")
-					.html("<i class='fa-" + (Number(likes[entry[1]]) === 1 ? "solid" : "regular") + " fa-thumbs-up'></i>");
-			});
 			_rrComplexLikeReady = true;
 			detail_loading = false;
 		})
@@ -892,9 +789,11 @@ function setComplexLike(complexCode, aptName) {
 			console.error("Complex likes load failed:", error);
 			if (!current()) return;
 			detail_loading = false;
-			["living", "trans", "infra", "edu"].forEach(function (category) {
-				$("#complex_like_num_" + category + "_" + complexCode).text("-");
-			});
+			if (cachedRegionTotals === undefined) {
+				categories.forEach(function (entry) {
+					$("#complex_like_num_" + entry[0] + "_" + complexCode).text("-");
+				});
+			}
 			var msg = window.LANG === "en" ? "Likes unavailable" : "좋아요를 불러오지 못했어요";
 			var $retryNode = typeof rrBuildRetryBar === "function"
 				? rrBuildRetryBar(msg, function () { setComplexLike(complexCode, aptName); })
@@ -917,6 +816,10 @@ var _rrTalkState = {
 	normalCount: 0,
 	sortMode: "latest", // "latest" | "likes"
 	visibleCount: 20,
+	storageMode: "subcollection", // "subcollection" | "legacy"
+	lastDocSnap: null,
+	hasMoreRemote: false,
+	loadingMore: false,
 	rawCommentMap: {},  // comment_id -> original raw text
 	rawReplyMap: {},    // parent_id + "__" + reply_id -> original raw text
 	shareMap: {},       // comment_id -> { title, kakaoText, copyText }
@@ -1106,6 +1009,38 @@ function setTalkSortMode(mode) {
 }
 
 function loadMoreTalkComments() {
+	if (_rrTalkState.storageMode === "subcollection" && _rrTalkState.hasMoreRemote && _rrTalkState.lastDocSnap && docRef && !_rrTalkState.loadingMore) {
+		_rrTalkState.loadingMore = true;
+		var requestedRef = docRef;
+		requestedRef.collection("posts")
+			.orderBy("written", "desc")
+			.startAfter(_rrTalkState.lastDocSnap)
+			.limit(20)
+			.get()
+			.then(function (snap) {
+				if (requestedRef !== docRef) return;
+				var existingMap = Object.create(null);
+				_rrTalkState.items.forEach(function (entry) { existingMap[entry[0]] = true; });
+				snap.docs.forEach(function (d) {
+					var val = d.data();
+					if (val && val.show !== "deleted" && !existingMap[d.id]) {
+						_rrTalkState.items.push([d.id, val]);
+						if (val.show === "normal") _rrTalkState.normalCount += 1;
+					}
+				});
+				_rrTalkState.lastDocSnap = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+				_rrTalkState.hasMoreRemote = snap.docs.length >= 20;
+				_rrTalkState.visibleCount += 20;
+				_rrRenderTalkList();
+			})
+			.catch(function (err) {
+				console.error("loadMoreTalkComments failed:", err);
+			})
+			.finally(function () {
+				_rrTalkState.loadingMore = false;
+			});
+		return;
+	}
 	_rrTalkState.visibleCount += 20;
 	_rrRenderTalkList();
 }
@@ -1362,12 +1297,13 @@ function _rrRenderTalkList(scroll_pos) {
 			index += 1;
 		});
 
-		if (items.length > visibleItems.length) {
+		if (items.length > visibleItems.length || (_rrTalkState.storageMode === "subcollection" && _rrTalkState.hasMoreRemote)) {
 			var remain = items.length - visibleItems.length;
+			var moreLabel = remain > 0 ? ("랭커스톡 더 보기 (" + remain + "개 남음)") : "랭커스톡 더 보기";
 			comment_html +=
 				"<div class='rr-load-more-wrap'>" +
 					"<button type='button' class='rr-load-more-btn' onclick='loadMoreTalkComments()'>" +
-						"<i class='fa-solid fa-chevron-down'></i> 랭커스톡 더 보기 (" + remain + "개 남음)" +
+						"<i class='fa-solid fa-chevron-down'></i> " + moreLabel +
 					"</button>" +
 				"</div>";
 		}
@@ -1435,17 +1371,51 @@ function read_comment(scroll_pos) {
 	);
 	$("#comment_sample").html("<div class='spinner-border spinner-border-sm' role='status'></div>");
 
+	// 내 공감 상태를 댓글 쿼리와 병렬로 미리 동기화
+	_rrSyncUserLikedState();
+
+	var fetchPosts = function () {
+		return requestedRef.collection("posts").orderBy("written", "desc").limit(20).get().then(function (postsSnap) {
+			if (postsSnap && !postsSnap.empty) {
+				var entries = postsSnap.docs.map(function (d) { return [d.id, d.data()]; });
+				return {
+					mode: "subcollection",
+					entries: entries,
+					lastDocSnap: postsSnap.docs[postsSnap.docs.length - 1],
+					hasMoreRemote: postsSnap.docs.length >= 20
+				};
+			}
+			// 마이그레이션 전 레거시 단일 문서 폴백
+			return requestedRef.get().then(function (legacySnap) {
+				var legacyData = legacySnap.exists && legacySnap.data() ? legacySnap.data() : {};
+				var legacyEntries = Object.entries(legacyData).filter(function (entry) {
+					return String(entry[0]).indexOf("comment_") === 0 && entry[1] && typeof entry[1] === "object";
+				});
+				return {
+					mode: legacyEntries.length > 0 ? "legacy" : "subcollection",
+					entries: legacyEntries,
+					lastDocSnap: null,
+					hasMoreRemote: false
+				};
+			});
+		});
+	};
+
 	var runCommentQuery = typeof rrRetryWithBackoff === "function"
 		? rrRetryWithBackoff(
-			function () { return requestedRef.get(); },
-			{ label: "comments", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+			fetchPosts,
+			{ label: "comments", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
 		)
-		: rrWithTimeout(retryOnce(function () { return requestedRef.get(); }), "comments");
+		: rrWithTimeout(retryOnce(fetchPosts), "comments", 5000);
 
 	runCommentQuery
-		.then(function (comment_list) {
+		.then(function (result) {
 			if (!current()) return;
-			var rawEntries = comment_list.exists && comment_list.data() ? Object.entries(comment_list.data()) : [];
+			_rrTalkState.storageMode = result.mode;
+			_rrTalkState.lastDocSnap = result.lastDocSnap;
+			_rrTalkState.hasMoreRemote = result.hasMoreRemote;
+
+			var rawEntries = result.entries || [];
 			var nonDeleted = rawEntries.filter(function (entry) {
 				return entry[1] && entry[1].show !== "deleted";
 			});
@@ -1459,16 +1429,19 @@ function read_comment(scroll_pos) {
 
 			_rrTalkState.items = nonDeleted;
 			_rrTalkState.normalCount = normalOnly.length;
-			_rrSyncMarkerTalkCount(typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "", typeof detail_searchCode !== "undefined" ? detail_searchCode : "", normalOnly.length);
+			if (!result.hasMoreRemote) {
+				_rrSyncMarkerTalkCount(typeof selectedSubRegion !== "undefined" ? selectedSubRegion : "", typeof detail_searchCode !== "undefined" ? detail_searchCode : "", normalOnly.length);
+			}
 
 			if (typeof shortRegionName === "function") {
 				localSearchText = shortRegionName($("#sido option:selected").text() + " " + $("#gungu option:selected").text());
 			}
 
 			var popIcon = normalOnly.length === 0 ? "fa-regular" : "fa-solid";
+			var countLabel = result.hasMoreRemote ? (normalOnly.length + "+") : String(normalOnly.length);
 			$("#comment_popTitle").html(
 				"<div><i class='" + popIcon + " fa-comment'></i>&nbsp;&nbsp;" +
-				tSafe("ui.report.comment_pop_title", "{count}개의 우리 단지 랭커스톡").replace("{count}", normalOnly.length) +
+				tSafe("ui.report.comment_pop_title", "{count}개의 우리 단지 랭커스톡").replace("{count}", countLabel) +
 				"</div>"
 			);
 
@@ -1498,7 +1471,6 @@ function read_comment(scroll_pos) {
 			}, 5000);
 
 			_rrRenderTalkList(scroll_pos);
-			_rrSyncUserLikedState();
 		})
 		.catch(function (error) {
 			console.error("Comments load failed:", error);
@@ -1522,7 +1494,7 @@ function read_comment(scroll_pos) {
 	$("#commentWrapper").show();
 }
 
-function _rrToggleLike(targetId, fieldPath) {
+function _rrToggleLike(targetId, postDocId, subFieldPath, legacyFieldPath) {
 	if (!login_status || !temp_uid || temp_uid === "" || temp_uid === "abcdefghijklmnopqrstuvwxyz") {
 		_rrPromptLoginModal("로그인 후에 공감(좋아요)을 해 주세요!", "commentListModal", true);
 		return;
@@ -1560,9 +1532,13 @@ function _rrToggleLike(targetId, fieldPath) {
 				delete _rrTalkState.likedIds[targetId];
 			}
 
+			var targetUpdatePromise = _rrTalkState.storageMode === "subcollection"
+				? docRef.collection("posts").doc(postDocId).update({ [subFieldPath]: firebase.firestore.FieldValue.increment(delta) })
+				: docRef.update({ [legacyFieldPath]: firebase.firestore.FieldValue.increment(delta) });
+
 			return Promise.all([
 				userLikeRef.set({ like: nextLiked, dislike: false }),
-				docRef.update({ [fieldPath]: firebase.firestore.FieldValue.increment(delta) })
+				targetUpdatePromise
 			]).then(function () {
 				if (nextLiked && window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_like");
 			}).catch(function (err) {
@@ -1586,11 +1562,11 @@ function _rrToggleLike(targetId, fieldPath) {
 }
 
 function likeit(comment_id, user_id, like_num) {
-	_rrToggleLike(comment_id, comment_id + ".likeit");
+	_rrToggleLike(comment_id, comment_id, "likeit", comment_id + ".likeit");
 }
 
 function reply_likeit(comment_id, reply_id, user_id, like_num) {
-	_rrToggleLike(reply_id, comment_id + ".reply." + reply_id + ".likeit");
+	_rrToggleLike(reply_id, comment_id, "reply." + reply_id + ".likeit", comment_id + ".reply." + reply_id + ".likeit");
 }
 
 function _rrBindCharCounter(inputSel, counterSel, maxLen, rewardMinChars) {
@@ -1707,25 +1683,25 @@ async function write_comment() {
 
 		var now = new Date();
 		var str_now = Number(now);
-		var docData = {
-			["comment_" + str_now]: {
-				email: auth.email,
-				uid: auth.uid,
-				comment: written_comment,
-				written: now,
-				likeit: 0,
-				show: "normal",
-				complex_name: detail_complex,
-				complex_code: detail_searchCode
-			}
+		var postId = "comment_" + str_now;
+		var postPayload = {
+			postId: postId,
+			regionKey: typeof selectedSubRegion !== "undefined" ? String(selectedSubRegion || "") : "",
+			complexCode: String(detail_searchCode || ""),
+			email: auth.email,
+			uid: auth.uid,
+			comment: written_comment,
+			written: now,
+			likeit: 0,
+			show: "normal",
+			complex_name: detail_complex,
+			complex_code: detail_searchCode
 		};
 
-		var snap = await docRef.get();
-		if (snap.exists) {
-			await addData(docData, written_comment);
-		} else {
-			await setData(docData, written_comment);
-		}
+		await docRef.collection("posts").doc(postId).set(postPayload);
+		if (typeof sendTelegram_message === "function") sendTelegram_message({ [postId]: postPayload });
+		read_comment("top");
+		handleTalkTicketRewardAfterPost(written_comment);
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_post");
 		if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.recordMyTalk === "function") {
 			window.RealrankusPersonalization.recordMyTalk({
@@ -1854,9 +1830,15 @@ async function reply_comment(comment_id) {
 			complex_code: detail_searchCode
 		};
 
-		await docRef.update({
-			[comment_id + ".reply.reply_" + str_now]: docData
-		});
+		if (_rrTalkState.storageMode === "subcollection") {
+			await docRef.collection("posts").doc(comment_id).update({
+				["reply.reply_" + str_now]: docData
+			});
+		} else {
+			await docRef.update({
+				[comment_id + ".reply.reply_" + str_now]: docData
+			});
+		}
 		if (window.RRAnalytics) window.RRAnalytics.trackFunnel("talk_reply");
 		closeTalkModal("commentModifyModal");
 		if (typeof sendTelegram_message === "function") sendTelegram_message(docData);
@@ -1915,11 +1897,16 @@ function modify_reply_comment(parent_id, reply_id) {
 	$("#btnModifySubmit").prop("disabled", true).text("수정 중...");
 
 	var now = new Date();
-	docRef
-		.update({
+	var updatePromise = _rrTalkState.storageMode === "subcollection"
+		? docRef.collection("posts").doc(parent_id).update({
+			["reply." + reply_id + ".comment"]: updated_comment,
+			["reply." + reply_id + ".written"]: now
+		})
+		: docRef.update({
 			[parent_id + ".reply." + reply_id + ".comment"]: updated_comment,
 			[parent_id + ".reply." + reply_id + ".written"]: now
-		})
+		});
+	updatePromise
 		.then(function () {
 			closeTalkModal("commentModifyModal");
 			read_comment(reply_id);
@@ -1951,10 +1938,14 @@ function delete_reply_question(parent_id, reply_id) {
 }
 
 function delete_reply(parent_id, reply_id) {
-	docRef
-		.update({
-			[parent_id + ".reply." + reply_id]: firebase.firestore.FieldValue.delete()
+	var delPromise = _rrTalkState.storageMode === "subcollection"
+		? docRef.collection("posts").doc(parent_id).update({
+			["reply." + reply_id]: firebase.firestore.FieldValue.delete()
 		})
+		: docRef.update({
+			[parent_id + ".reply." + reply_id]: firebase.firestore.FieldValue.delete()
+		});
+	delPromise
 		.then(function () {
 			closeTalkModal("commentModal");
 			read_comment(parent_id);
@@ -2008,11 +1999,16 @@ function modify_comment(comment_id) {
 	$("#btnModifySubmit").prop("disabled", true).text("수정 중...");
 
 	var now = new Date();
-	docRef
-		.update({
+	var modPromise = _rrTalkState.storageMode === "subcollection"
+		? docRef.collection("posts").doc(comment_id).update({
+			comment: updated_comment,
+			written: now
+		})
+		: docRef.update({
 			[comment_id + ".comment"]: updated_comment,
 			[comment_id + ".written"]: now
-		})
+		});
+	modPromise
 		.then(function () {
 			closeTalkModal("commentModifyModal");
 			read_comment(comment_id);
@@ -2044,10 +2040,12 @@ function delete_comment_question(comment_id) {
 }
 
 function delete_comment(comment_id) {
-	docRef
-		.update({
+	var delPromise = _rrTalkState.storageMode === "subcollection"
+		? docRef.collection("posts").doc(comment_id).delete()
+		: docRef.update({
 			[comment_id]: firebase.firestore.FieldValue.delete()
-		})
+		});
+	delPromise
 		.then(function () {
 			closeTalkModal("commentModal");
 			read_comment("top");

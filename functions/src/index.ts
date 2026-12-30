@@ -10,4 +10,9 @@ export {
   flushPendingFavoritePushes,
   flushPendingFavoritePushesNow,
 } from './push/dailyDealPush';
-export { onRankusTalkWritten } from './push/talkPush';
+export { onRankusTalkWritten, onRankusTalkPostWritten } from './push/talkPush';
+export {
+  rebuildRecentVisitSummaries,
+  runDbMigration,
+  runLegacyDbCleanup,
+} from './maintenance/dbOverhaul';

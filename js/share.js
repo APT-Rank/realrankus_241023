@@ -2650,36 +2650,81 @@ function rrRecentVisitCount(snapshot) {
   return count;
 }
 
+function rrRenderComplexVisitCount(node, code, count) {
+  var english = window.LANG === "en";
+  var safeCount = Math.max(0, Number(count) || 0);
+  var labelHtml;
+  if (!safeCount) {
+    labelHtml = english ? "No visit records" : "방문 기록 없음";
+  } else if (english) {
+    var suffixes = ["th", "st", "nd", "rd"], v = safeCount % 100;
+    labelHtml = "<strong>" + safeCount.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + "</strong> visit";
+  } else {
+    labelHtml = "<strong>" + safeCount.toLocaleString() + "</strong>번째 방문입니다!";
+  }
+  $(node).html(labelHtml);
+  $("#visit_complex_" + code).text(safeCount.toLocaleString() + (english ? (safeCount === 1 ? " visit" : " visits") : "명 방문"));
+}
+
 function rrLoadComplexVisit(complex) {
   var code = String(complex);
+  var visitKey = "complex_" + code;
+  var regionId = (typeof selectedSubRegion !== "undefined" && selectedSubRegion) ? String(selectedSubRegion).trim() : "";
   var nodes = document.querySelectorAll('[id="complex_visit_info"]');
+
   Array.prototype.forEach.call(nodes, function (node) {
     if (node.getAttribute("data-complex-code") !== code) return;
     var request = {};
     node.rrVisitRequest = request;
-    $(node).html("<div class='spinner-border spinner-border-sm' role='status'></div>");
     function current() {
       return node.isConnected && node.rrVisitRequest === request;
     }
+
+    // 1) 지역 요약 캐시에 이미 있으면 0ms 즉시 표시 (네트워크 대기 제거)
+    var hasCached = typeof complex_visit_count_cache !== "undefined"
+      && complex_visit_count_cache[visitKey] !== undefined
+      && typeof complex_visit_fetched_at !== "undefined"
+      && complex_visit_fetched_at[visitKey]
+      && (Date.now() - complex_visit_fetched_at[visitKey]) < (typeof VISIT_CACHE_TTL_MS === "number" ? VISIT_CACHE_TTL_MS : 30 * 60 * 1000);
+
+    if (hasCached) {
+      rrRenderComplexVisitCount(node, code, complex_visit_count_cache[visitKey]);
+      return;
+    }
+
+    $(node).html("<div class='spinner-border spinner-border-sm' role='status'></div>");
+
+    // 2) 신규 지역 요약 노드(realrankus_visit_region/{regionId}/{code}) 우선 조회 -> 미존재 시 레거시 폴백
+    var fetchVisitCount = function () {
+      if (regionId && typeof firebase !== "undefined" && firebase.database) {
+        return firebase.database().ref("realrankus_visit_region/" + regionId + "/" + code).get().then(function (snap) {
+          if (snap.exists() && snap.val() != null) {
+            return Number(snap.val()) || 0;
+          }
+          return rrRecentVisitQuery(visitKey).get().then(function (legacySnap) {
+            return rrRecentVisitCount(legacySnap);
+          });
+        });
+      }
+      return rrRecentVisitQuery(visitKey).get().then(function (legacySnap) {
+        return rrRecentVisitCount(legacySnap);
+      });
+    };
+
     rrRetryWithBackoff(
-      function () { return rrRecentVisitQuery("complex_" + code).get(); },
-      { label: "visit", retries: 2, timeoutMs: 7000, baseDelayMs: 700, isCurrent: current }
+      fetchVisitCount,
+      { label: "visit", retries: 1, timeoutMs: 5000, baseDelayMs: 600, isCurrent: current }
     )
-      .then(function (snapshot) {
+      .then(function (count) {
         if (!current()) return;
-        var count = rrRecentVisitCount(snapshot);
-        var english = window.LANG === "en";
-        var labelHtml;
-        if (!count) {
-          labelHtml = english ? "No visit records" : "방문 기록 없음";
-        } else if (english) {
-          var suffixes = ["th", "st", "nd", "rd"], v = count % 100;
-          labelHtml = "<strong>" + count.toLocaleString() + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]) + "</strong> visit";
-        } else {
-          labelHtml = "<strong>" + count.toLocaleString() + "</strong>번째 방문입니다!";
+        var num = Math.max(0, Number(count) || 0);
+        if (typeof complex_visit_count_cache !== "undefined") {
+          complex_visit_count_cache[visitKey] = num;
         }
-        $(node).html(labelHtml);
-        $("#visit_complex_" + code).text(count.toLocaleString() + (english ? (count === 1 ? " visit" : " visits") : "명 방문"));
+        if (typeof complex_visit_fetched_at !== "undefined") {
+          complex_visit_fetched_at[visitKey] = Date.now();
+        }
+        rrRenderComplexVisitCount(node, code, num);
       })
       .catch(function (error) {
         console.error("Visit count load failed:", error);
@@ -2697,9 +2742,18 @@ function realrankus_visit(complex, sido, gungu, dong, name) {
   gungu = gungu.replaceAll(" ", "_")
   dong = dong.replaceAll(" ", "_")
 
+  var codeStr = String(complex || "").trim();
+  var regionId = (typeof selectedSubRegion !== "undefined" && selectedSubRegion) ? String(selectedSubRegion).trim() : "";
+
   if (window.RRAnalytics) {
     var visitedName = name || ((typeof aptName !== "undefined" && aptName) ? aptName : "");
     window.RRAnalytics.trackComplexView(complex, visitedName, sido, gungu, dong);
+  }
+
+  // 로컬 캐시가 있으면 즉시 +1 반영해 모달/지도 배지 동기화
+  var visitKey = "complex_" + codeStr;
+  if (typeof complex_visit_count_cache !== "undefined" && complex_visit_count_cache[visitKey] !== undefined) {
+    complex_visit_count_cache[visitKey] = (Number(complex_visit_count_cache[visitKey]) || 0) + 1;
   }
 
   setTimeout(function () { rrLoadComplexVisit(complex); }, 0);
@@ -2707,15 +2761,25 @@ function realrankus_visit(complex, sido, gungu, dong, name) {
   if (typeof firebase === "undefined" || !firebase.database || !firebase.database.ServerValue) {
     return;
   }
-  var increments = Object.create(null);
-  ["complex_" + complex, sido, gungu, dong].forEach(function (key) {
-    var path = key + "/" + today_str;
-    increments[path] = (increments[path] || 0) + 1;
+  var rootUpdates = Object.create(null);
+  var regionKeys = [sido, gungu, dong];
+  var seenRegion = Object.create(null);
+
+  // 1) 기존 일별 롤링 집계용 쓰기 (최근 30일 재집계 원본)
+  rootUpdates["realrankus_visit/complex_" + codeStr + "/" + today_str] = firebase.database.ServerValue.increment(1);
+  regionKeys.forEach(function (key) {
+    if (!key || seenRegion[key]) return;
+    seenRegion[key] = true;
+    rootUpdates["realrankus_visit/" + key + "/" + today_str] = firebase.database.ServerValue.increment(1);
+    rootUpdates["realrankus_visit_summary/regions/" + key] = firebase.database.ServerValue.increment(1);
   });
-  var updates = {};
-  Object.keys(increments).forEach(function (path) {
-    updates[path] = firebase.database.ServerValue.increment(increments[path]);
-  });
-  firebase.database().ref("realrankus_visit").update(updates)
+
+  // 2) 신규 지역별 단지 방문수 요약 노드 동시 증가 (지도/모달 1회 조회용)
+  if (regionId && codeStr) {
+    rootUpdates["realrankus_visit_region/" + regionId + "/" + codeStr] = firebase.database.ServerValue.increment(1);
+    rootUpdates["realrankus_visit_region_index/" + codeStr] = regionId;
+  }
+
+  firebase.database().ref().update(rootUpdates)
     .catch(function (error) { console.error("Visit counter write failed:", error); });
 }

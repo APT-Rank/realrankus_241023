@@ -34,10 +34,131 @@ var region_visit_cache = Object.create(null)
 var visit_requests_in_flight = Object.create(null)
 var complex_talk_count_cache = {}
 var _talkRegionFetchedAt = {}
+var _visitRegionFetchedAt = {}
+var _visitSummaryFetchedAt = 0
+var _visitRegionSummaryLoaded = Object.create(null)
+var _visitSummaryMetaLoaded = false
 var _markerBadgePhase = "visit"
 var _markerBadgeRotatorTimer = null
-var VISIT_CACHE_TTL_MS = 30 * 60 * 1000 // 30분 (지도 줌/팬 시 RTDB 중복 과금 방지)
+var VISIT_CACHE_TTL_MS = 15 * 60 * 1000 // 15분 (지역당 1회 읽기 후 로컬 캐시)
 var TALK_CACHE_TTL_MS = 60 * 60 * 1000  // 60분 (지역당 1회 읽기 후 로컬 캐시)
+
+// 2026-12-30: 지역 단위 최근 30일 방문수 1회 일괄 조회 (기존 N+1 마커 개별 쿼리 제거)
+function loadRegionVisitCounts(regionId, onComplete) {
+  if (!regionId || typeof firebase === "undefined" || !firebase.database) {
+    if (typeof onComplete === "function") onComplete(false);
+    return;
+  }
+  var now = Date.now();
+  if (_visitRegionFetchedAt[regionId] && (now - _visitRegionFetchedAt[regionId]) < VISIT_CACHE_TTL_MS) {
+    if (typeof onComplete === "function") onComplete(!!_visitRegionSummaryLoaded[regionId]);
+    return;
+  }
+
+  var lsKey = "rr_visit_reg_" + regionId;
+  try {
+    var raw = localStorage.getItem(lsKey);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.ts && (now - parsed.ts) < VISIT_CACHE_TTL_MS && parsed.data && Object.keys(parsed.data).length > 0) {
+        _visitRegionFetchedAt[regionId] = parsed.ts;
+        _visitRegionSummaryLoaded[regionId] = true;
+        Object.keys(parsed.data).forEach(function (code) {
+          var vKey = "complex_" + code;
+          var cnt = Number(parsed.data[code]) || 0;
+          complex_visit_fetched_at[vKey] = parsed.ts;
+          if (cnt >= min_visit) complex_visit_count_cache[vKey] = cnt;
+          else complex_visit_count_cache[vKey] = cnt;
+        });
+        if (typeof onComplete === "function") onComplete(true);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  _visitRegionFetchedAt[regionId] = now;
+  firebase.database().ref("realrankus_visit_region/" + regionId).get()
+    .then(function (snap) {
+      var data = snap.exists() ? (snap.val() || {}) : {};
+      var keys = Object.keys(data);
+      if (keys.length === 0) {
+        _visitRegionSummaryLoaded[regionId] = false;
+        if (typeof onComplete === "function") onComplete(false);
+        return;
+      }
+      var ts = Date.now();
+      _visitRegionFetchedAt[regionId] = ts;
+      _visitRegionSummaryLoaded[regionId] = true;
+      keys.forEach(function (code) {
+        var vKey = "complex_" + code;
+        complex_visit_fetched_at[vKey] = ts;
+        complex_visit_count_cache[vKey] = Number(data[code]) || 0;
+      });
+      try {
+        localStorage.setItem(lsKey, JSON.stringify({ ts: ts, data: data }));
+      } catch (e) {}
+      if (typeof onComplete === "function") onComplete(true);
+    })
+    .catch(function () {
+      _visitRegionFetchedAt[regionId] = 0;
+      if (typeof onComplete === "function") onComplete(false);
+    });
+}
+
+function loadRegionSummaryVisits(onComplete) {
+  if (typeof firebase === "undefined" || !firebase.database) {
+    if (typeof onComplete === "function") onComplete(false);
+    return;
+  }
+  var now = Date.now();
+  if (_visitSummaryFetchedAt && (now - _visitSummaryFetchedAt) < VISIT_CACHE_TTL_MS) {
+    if (typeof onComplete === "function") onComplete(_visitSummaryMetaLoaded);
+    return;
+  }
+
+  var lsKey = "rr_visit_summary_regions";
+  try {
+    var raw = localStorage.getItem(lsKey);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.ts && (now - parsed.ts) < VISIT_CACHE_TTL_MS && parsed.data && Object.keys(parsed.data).length > 0) {
+        _visitSummaryFetchedAt = parsed.ts;
+        _visitSummaryMetaLoaded = true;
+        Object.keys(parsed.data).forEach(function (k) {
+          region_visit_cache[k] = { exists: true, count: Number(parsed.data[k]) || 0, fetchedAt: parsed.ts };
+        });
+        if (typeof onComplete === "function") onComplete(true);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  _visitSummaryFetchedAt = now;
+  firebase.database().ref("realrankus_visit_summary/regions").get()
+    .then(function (snap) {
+      var data = snap.exists() ? (snap.val() || {}) : {};
+      var keys = Object.keys(data);
+      if (keys.length === 0) {
+        _visitSummaryMetaLoaded = false;
+        if (typeof onComplete === "function") onComplete(false);
+        return;
+      }
+      var ts = Date.now();
+      _visitSummaryFetchedAt = ts;
+      _visitSummaryMetaLoaded = true;
+      keys.forEach(function (k) {
+        region_visit_cache[k] = { exists: true, count: Number(data[k]) || 0, fetchedAt: ts };
+      });
+      try {
+        localStorage.setItem(lsKey, JSON.stringify({ ts: ts, data: data }));
+      } catch (e) {}
+      if (typeof onComplete === "function") onComplete(true);
+    })
+    .catch(function () {
+      _visitSummaryFetchedAt = 0;
+      if (typeof onComplete === "function") onComplete(false);
+    });
+}
 
 function loadRegionTalkCounts(regionId) {
   if (!regionId || typeof firebase === "undefined" || !firebase.database) return;
@@ -1208,19 +1329,30 @@ function updateVisits(map, markers) {
     }
   }
 
-  show_visit_shuffle = shuffle(show_visit)
-
-  if (show_visit_shuffle.length >= 5) {
-    chunk = Math.floor(show_visit_shuffle.length / 5)
-    show_visit_shuffle_chunked = arrayChunk(show_visit_shuffle, chunk)
-
-    for (var j in show_visit_shuffle_chunked) {
-      showVisitInfo(show_visit_shuffle_chunked[j], 0)
-    }
+  if (typeof selectedSubRegion !== "undefined" && selectedSubRegion) {
+    loadRegionTalkCounts(selectedSubRegion);
+    ensureMarkerBadgeRotator();
+    loadRegionVisitCounts(selectedSubRegion, function (hasSummary) {
+      if (hasSummary) {
+        show_visit.forEach(function (vKey) {
+          if (complex_visit_count_cache[vKey] === undefined) {
+            complex_visit_fetched_at[vKey] = Date.now();
+            complex_visit_count_cache[vKey] = 0;
+          }
+          renderComplexMarkerBadge(vKey);
+        });
+        return;
+      }
+      // 요약 노드 마이그레이션 전 폴백: 모달이 열려 있으면 RTDB 경합 방지를 위해 스킵
+      if ($("#baseModal").hasClass("show")) return;
+      show_visit_shuffle = shuffle(show_visit).slice(0, 20);
+      showVisitInfo(show_visit_shuffle, 0);
+    });
+    return;
   }
-  else {
-    showVisitInfo(show_visit_shuffle, 0)
-  }
+
+  show_visit_shuffle = shuffle(show_visit).slice(0, 20);
+  showVisitInfo(show_visit_shuffle, 0);
 }
 
 //동시에 여러개 띄우는 함수임
@@ -1382,19 +1514,21 @@ function updateVisits_lv1_lv2(map, markers) {
   rrShownRegionVisitKeys.forEach(function (k) {
     if (!visibleKeySet.has(k)) rrShownRegionVisitKeys.delete(k);
   });
-  show_visit_shuffle = shuffle(show_visit)
 
-  if (show_visit_shuffle.length >= 5) {
-    chunk = Math.floor(show_visit_shuffle.length / 5)
-    show_visit_shuffle_chunked = arrayChunk(show_visit_shuffle, chunk)
-
-    for (var j in show_visit_shuffle_chunked) {
-      showVisitInfo_lv1_lv2(show_visit_shuffle_chunked[j], 0)
+  loadRegionSummaryVisits(function (hasSummary) {
+    if (hasSummary) {
+      show_visit.forEach(function (key) {
+        var entry = region_visit_cache[key];
+        if (entry && entry.exists && entry.count >= min_visit) {
+          renderRegionVisit(key, entry.count);
+        }
+      });
+      return;
     }
-  }
-  else {
-    showVisitInfo_lv1_lv2(show_visit_shuffle, 0)
-  }
+    if ($("#baseModal").hasClass("show")) return;
+    show_visit_shuffle = shuffle(show_visit).slice(0, 15);
+    showVisitInfo_lv1_lv2(show_visit_shuffle, 0);
+  });
 }
 
 function renderRegionVisit(visitKey, count) {

@@ -244,6 +244,25 @@
     if (content) content.setAttribute("aria-busy", String(!!isLoading));
   }
 
+  function fetchPostSubcollectionDocs() {
+    return db
+      .collectionGroup("posts")
+      .get()
+      .then(function (snap) {
+        var docs = [];
+        snap.forEach(function (d) {
+          if (d && d.ref && d.ref.path && d.ref.path.indexOf("realrankus_comment/") === 0) {
+            docs.push(d);
+          }
+        });
+        return { docs: docs, via: "collectionGroupPosts" };
+      })
+      .catch(function (err) {
+        console.warn("[comment_admin] collectionGroup('posts') failed:", err && err.message);
+        return { docs: [], via: "collectionGroupPostsError" };
+      });
+  }
+
   function loadAllData() {
     if (state.loading) return;
     state.loading = true;
@@ -260,12 +279,14 @@
     Promise.all([
       db.collection("realrankus_comment").get(),
       fetchComplexSubcollectionDocs(knownRegionIds),
+      fetchPostSubcollectionDocs(),
       db.collection("app_feedback").orderBy("createdAt", "desc").limit(50).get().catch(function () { return null; })
     ])
       .then(function (results) {
         var topSnapshot = results[0];
         var complexResult = results[1] || { docs: [] };
-        var feedbackSnapshot = results[2];
+        var postsResult = results[2] || { docs: [] };
+        var feedbackSnapshot = results[3];
 
         var appFeedbacks = [];
         if (feedbackSnapshot && typeof feedbackSnapshot.forEach === "function") {
@@ -422,14 +443,47 @@
           ingestCommentDoc(doc, docId, "");
         });
 
-        // 2) Complex subcollection docs: realrankus_comment/{regionId}/complex/{searchCode}
+        // 2) 신규 서브컬렉션 posts 문서 우선 수집: realrankus_comment/{regionId}/complex/{searchCode}/posts/{postId}
+        var seenPostIds = Object.create(null);
+        postsResult.docs.forEach(function (doc) {
+          var parts = (doc.ref && doc.ref.path ? doc.ref.path : "").split("/");
+          // ["realrankus_comment", regionId, "complex", complexCode, "posts", postId]
+          if (parts.length < 6) return;
+          var regionId = parts[1];
+          var complexCode = parts[3];
+          var postId = parts[5];
+          var postData = doc.data();
+          if (!postData || typeof postData !== "object") return;
+          seenPostIds[regionId + "::" + complexCode + "::" + postId] = true;
+          var syntheticDoc = {
+            id: postId,
+            ref: doc.ref,
+            data: function () {
+              var wrapped = {};
+              wrapped[postId] = postData;
+              return wrapped;
+            }
+          };
+          ingestCommentDoc(syntheticDoc, regionId, complexCode);
+        });
+
+        // 3) 레거시 Complex 문서 (미이관 항목만 중복 제외 수집): realrankus_comment/{regionId}/complex/{searchCode}
         complexResult.docs.forEach(function (doc) {
           var parts = (doc.ref && doc.ref.path ? doc.ref.path : "").split("/");
-          // ["realrankus_comment", regionId, "complex", complexCode]
           if (parts.length < 4) return;
           var regionId = parts[1];
           var complexCode = parts[3];
-          ingestCommentDoc(doc, regionId, complexCode);
+          var rawData = doc.data() || {};
+          var filtered = {};
+          var hasAny = false;
+          Object.keys(rawData).forEach(function (k) {
+            if (k.indexOf("comment_") !== 0) return;
+            if (seenPostIds[regionId + "::" + complexCode + "::" + k]) return;
+            filtered[k] = rawData[k];
+            hasAny = true;
+          });
+          if (!hasAny) return;
+          ingestCommentDoc({ id: doc.id, ref: doc.ref, data: function () { return filtered; } }, regionId, complexCode);
         });
 
         var regionStats = Object.keys(regionStatMap).map(function (k) {
@@ -998,9 +1052,10 @@
   /* ---------------- Moderation Actions ---------------- */
   function setCommentShow(docPath, commentId, replyId, nextShow) {
     if (!docPath || !commentId) return;
-    var fieldPath = replyId
-      ? commentId + ".reply." + replyId + ".show"
-      : commentId + ".show";
+    var isSubPost = docPath.indexOf("/posts/") !== -1;
+    var fieldPath = isSubPost
+      ? (replyId ? "reply." + replyId + ".show" : "show")
+      : (replyId ? commentId + ".reply." + replyId + ".show" : commentId + ".show");
 
     var updateObj = {};
     updateObj[fieldPath] = nextShow;
@@ -1023,15 +1078,24 @@
 
   function executeHardDelete(docPath, commentId, replyId) {
     if (!docPath || !commentId) return;
-    var fieldPath = replyId
-      ? commentId + ".reply." + replyId
-      : commentId;
+    var isSubPost = docPath.indexOf("/posts/") !== -1;
+    var deletePromise;
+    if (isSubPost) {
+      if (replyId) {
+        var subUpdate = {};
+        subUpdate["reply." + replyId] = firebase.firestore.FieldValue.delete();
+        deletePromise = db.doc(docPath).update(subUpdate);
+      } else {
+        deletePromise = db.doc(docPath).delete();
+      }
+    } else {
+      var fieldPath = replyId ? commentId + ".reply." + replyId : commentId;
+      var updateObj = {};
+      updateObj[fieldPath] = firebase.firestore.FieldValue.delete();
+      deletePromise = db.doc(docPath).update(updateObj);
+    }
 
-    var updateObj = {};
-    updateObj[fieldPath] = firebase.firestore.FieldValue.delete();
-
-    db.doc(docPath)
-      .update(updateObj)
+    deletePromise
       .then(function () {
         closeModal();
         if (replyId) {

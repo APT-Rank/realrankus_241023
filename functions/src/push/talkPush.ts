@@ -306,3 +306,157 @@ export const onRankusTalkWritten = onDocumentWritten(
     }
   }
 );
+
+/**
+ * 신규 서브컬렉션 구조(realrankus_comment/{regionKey}/complex/{complexCode}/posts/{postId})
+ * 랭커스톡 글/답글 작성·수정·삭제 시 user_talks 동기화 및 실시간 푸시 알림 발송
+ */
+export const onRankusTalkPostWritten = onDocumentWritten(
+  {
+    document: 'realrankus_comment/{regionKey}/complex/{complexCode}/posts/{postId}',
+    region: 'asia-northeast3',
+    timeoutSeconds: 60,
+    memory: '256MiB',
+  },
+  async (event) => {
+    const beforeItem = event.data?.before?.data() as Record<string, any> | undefined;
+    const afterItem = event.data?.after?.data() as Record<string, any> | undefined;
+
+    const regionKey = String(event.params.regionKey || '').trim();
+    const complexCode = String(event.params.complexCode || '').trim();
+    const postId = String(event.params.postId || '').trim();
+    if (!regionKey || !complexCode || !postId) return;
+
+    const sido = extractSidoFromRegionKey(regionKey);
+    const clickUrl =
+      `https://www.realrankus.com/?reg=${encodeURIComponent(sido)}&sub=${encodeURIComponent(regionKey)}&code=${encodeURIComponent(complexCode)}&openTalk=1`;
+    const db = admin.firestore();
+    const itemId = `${regionKey}_${complexCode}_${postId}`.replace(/[\/\\#?[\]]/g, '_');
+
+    // 0. user_talks 인덱스 동기화
+    if (!afterItem || afterItem.show === 'deleted') {
+      const prevUid = String((beforeItem && beforeItem.uid) || (afterItem && afterItem.uid) || '').trim();
+      if (prevUid && prevUid !== 'abcdefghijklmnopqrstuvwxyz') {
+        await db.collection('user_talks').doc(prevUid).collection('items').doc(itemId).delete().catch(() => undefined);
+      }
+      return;
+    }
+
+    const authorUid = String(afterItem.uid || '').trim();
+    const afterText = String(afterItem.comment || '');
+    const beforeText = beforeItem ? String(beforeItem.comment || '') : null;
+
+    if (authorUid && authorUid !== 'abcdefghijklmnopqrstuvwxyz') {
+      if (!beforeItem || beforeText !== afterText || beforeItem.show !== afterItem.show) {
+        const tsFromKey = Number(postId.replace('comment_', ''));
+        const writtenVal = afterItem.written;
+        let createdAtMs = Number.isFinite(tsFromKey) && tsFromKey > 1000000000000 ? tsFromKey : Date.now();
+        if (writtenVal && typeof writtenVal.toMillis === 'function') {
+          createdAtMs = writtenVal.toMillis();
+        } else if (typeof writtenVal === 'number' && Number.isFinite(writtenVal)) {
+          createdAtMs = writtenVal;
+        }
+        await db
+          .collection('user_talks')
+          .doc(authorUid)
+          .collection('items')
+          .doc(itemId)
+          .set(
+            {
+              uid: authorUid,
+              email: String(afterItem.email || '').trim(),
+              talkId: postId,
+              type: 'post',
+              complexName: String(afterItem.complex_name || ''),
+              complexCode,
+              regionKey,
+              sido,
+              text: afterText,
+              createdAtMs,
+              updatedAtMs: Date.now(),
+            },
+            { merge: true }
+          )
+          .catch(() => undefined);
+      }
+    }
+
+    // 마이그레이션 문서 생성 시 푸시 발송 방지 (작성 시각이 10분 이상 과거면 스킵)
+    const writtenMs =
+      afterItem.written && typeof afterItem.written.toMillis === 'function'
+        ? afterItem.written.toMillis()
+        : Number(postId.replace('comment_', '')) || Date.now();
+    const isFreshPost = Math.abs(Date.now() - writtenMs) < 10 * 60 * 1000;
+
+    // 1. 신규 최상위 랭커스톡 -> 관심단지 알림
+    if (!beforeItem && isFreshPost) {
+      const favSnap = await db
+        .collection('user_favorites')
+        .where('complexCode', '==', complexCode)
+        .where('talkAlertEnabled', '==', true)
+        .get();
+
+      const targetUids: string[] = [];
+      favSnap.forEach((doc) => {
+        const d = doc.data() || {};
+        const uid = String(d.uid || '').trim();
+        if (uid && uid !== authorUid) targetUids.push(uid);
+      });
+
+      if (targetUids.length > 0) {
+        const complexName = String(afterItem.complex_name || '관심단지');
+        const title = `[관심단지 랭커스톡] ${complexName}`;
+        const body = truncatePreview(afterText);
+        const res = await sendToUids(db, targetUids, 'favorite_talk_alert', title, body, clickUrl);
+        if (res.sentCount > 0) {
+          await db.collection('push_logs').add({
+            type: 'talk_favorite_auto',
+            target: `favorite_talk_alert (${complexName}, ${targetUids.length}명)`,
+            title,
+            body,
+            url: clickUrl,
+            sentCount: res.sentCount,
+            failureCount: res.failureCount,
+            cleanedTokens: res.cleanedTokens,
+            sentBy: 'system:onRankusTalkPostWritten',
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      return;
+    }
+
+    // 2. 신규 답글 -> 원글 작성자 알림
+    const afterReplies = (afterItem.reply && typeof afterItem.reply === 'object') ? afterItem.reply : {};
+    const beforeReplies = (beforeItem && beforeItem.reply && typeof beforeItem.reply === 'object') ? beforeItem.reply : {};
+    const parentUid = authorUid;
+
+    for (const rKey of Object.keys(afterReplies)) {
+      if (!rKey.startsWith('reply_')) continue;
+      if (beforeReplies[rKey]) continue;
+      const rItem = afterReplies[rKey];
+      if (!rItem || typeof rItem !== 'object' || rItem.show === 'deleted') continue;
+      const replyUid = String(rItem.uid || '').trim();
+      if (!parentUid || parentUid === replyUid) continue;
+
+      const complexName = String(rItem.complex_name || afterItem.complex_name || '랭커스톡');
+      const title = `[랭커스톡 답글] ${complexName}`;
+      const body = truncatePreview(String(rItem.comment || ''));
+      const res = await sendToUids(db, [parentUid], 'comment_alert', title, body, clickUrl);
+      if (res.sentCount > 0) {
+        await db.collection('push_logs').add({
+          type: 'talk_reply_auto',
+          target: `comment_alert (${complexName})`,
+          title,
+          body,
+          url: clickUrl,
+          sentCount: res.sentCount,
+          failureCount: res.failureCount,
+          cleanedTokens: res.cleanedTokens,
+          sentBy: 'system:onRankusTalkPostWritten',
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    }
+  }
+);
