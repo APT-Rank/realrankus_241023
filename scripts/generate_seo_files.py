@@ -1296,22 +1296,85 @@ def build_rss() -> str:
     return rss_xml
 
 
+def build_llms_txt(regions: list[dict[str, Any]], month_str: str) -> str:
+    year_num = month_str[:4]
+    month_num = int(month_str[4:6])
+    month_label = f"{year_num}년 {month_num}월"
+    total_complexes = sum(r["complex_num"] for r in regions)
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in regions:
+        grouped[r["sido_ko"]].append(r)
+
+    ordered_sidos = [s for s in SIDO_DISPLAY_ORDER if s in grouped]
+    for s in sorted(grouped.keys()):
+        if s not in ordered_sidos:
+            ordered_sidos.append(s)
+
+    lines = [
+        "# 리얼랭커스 (RealRankus)",
+        "",
+        f"> 숫자로 보는 대한민국 아파트 입지 분석 및 실거래가 데이터 플랫폼입니다. ({month_label} 기준 전국 {len(regions)}개 시군구, {total_complexes:,}개 아파트 단지 분석)",
+        "",
+        "## 핵심 서비스",
+        f"- [리얼랭커스 메인 (입지 순위 및 AI 가격예측)]({BASE_URL}/): 전국 아파트 주거, 교통, 인프라, 학군, 일자리 정량 입지 점수, 순위, AI 가격예측, 단지 비교, 주변 환경 레이더맵",
+        f"- [전국 지역별 아파트 입지 순위 허브]({BASE_URL}/region/): 전국 {len(regions)}개 시군구 아파트 입지 순위 및 최근 매매, 전세 실거래가 TOP 30 정적 데이터 페이지",
+        f"- [리얼랭커스 PRICE (실거래가)]({BASE_URL}/price/): 전국 아파트 매매, 전세 실거래가, 신고가 현황, 평형별 시세 변동",
+        f"- [City Class (전국 부동산 급지표)]({BASE_URL}/cityclass/): 전국 도시 및 자치구별 아파트 입지, 시세 급지표 및 백분위 분포",
+        f"- [리얼랭커스 BIZ (지역 시장 분석)]({BASE_URL}/biz/): 시군구별 입주물량, 미분양, 전세가율, 매매수급지수 정량 분석",
+        f"- [Money Flow (거시경제 시장 지표)]({BASE_URL}/moneyflow/): 기준금리, 통화량(M2), 환율, 주가지수, 부동산 가격지수 추적",
+        f"- [리얼랭커스 입체 평면도 (3D 평면도)]({BASE_URL}/floorplan3d/): 전국 아파트 평형별 3D 입체 평면도 탐색",
+        f"- [리얼플래너 (현장답사 임장 코스)]({BASE_URL}/realplanner/): 아파트 현장답사 동선 최적화 및 PDF 계획서 제작",
+        f"- [리얼랭커스 블로그](https://blog.realrankus.com/): 부동산 시장 데이터 브리핑 및 인사이트 아카이브",
+        "",
+        "## 크롤링 및 사이트 구조",
+        f"- Sitemap: {BASE_URL}/sitemap.xml",
+        f"- RSS: {BASE_URL}/rss.xml",
+        f"- English Version: {BASE_URL}/en/",
+        "",
+        f"## 전국 {len(regions)}개 시군구 아파트 입지 순위 및 실거래가 페이지 ({month_label})",
+    ]
+
+    for sido in ordered_sidos:
+        items = sorted(grouped[sido], key=lambda item: item["name_ko"])
+        lines.append("")
+        lines.append(f"### {sido}")
+        for r in items:
+            top1 = strip_middle_dots(str(r["top_apts"][0].get("아파트명", ""))) if r["top_apts"] else ""
+            avg_price = format_price_clean(r["avg_price"])
+            avg_score = format_score(r["avg_value"])
+            summary = f"단지 {r['complex_num']:,}개, 평균 {avg_score}, 매매 평균 {avg_price}"
+            if top1:
+                summary += f", 1위 {top1}"
+            lines.append(
+                f"- [{r['name_ko']} 아파트 순위]({BASE_URL}/region/{r['slug']}.html): {summary}"
+            )
+
+    content = strip_middle_dots("\n".join(lines) + "\n")
+    assert_no_middle_dots(content, "llms.txt")
+    return content
+
+
 def main() -> None:
     month_str, regions = generate_region_pages()
     sitemap_xml = build_sitemap(regions)
     rss_xml = build_rss()
+    llms_txt = build_llms_txt(regions, month_str)
 
     sitemap_path = ROOT_DIR / "sitemap.xml"
     rss_path = ROOT_DIR / "rss.xml"
+    llms_path = ROOT_DIR / "llms.txt"
 
     sitemap_path.write_text(sitemap_xml, encoding="utf-8", newline="\n")
     rss_path.write_text(rss_xml, encoding="utf-8", newline="\n")
+    llms_path.write_text(llms_txt, encoding="utf-8", newline="\n")
 
     rss_count = sum(1 for s in SERVICES if s.get("in_rss", False))
     total_urls = len(SERVICES) + len(regions)
     print(f"Generated {len(regions)} region pages + hub in {REGION_DIR} (month={month_str})")
     print(f"Generated {sitemap_path} ({total_urls} URLs)")
     print(f"Generated {rss_path} ({rss_count} items)")
+    print(f"Generated {llms_path} ({len(llms_txt.splitlines())} lines)")
 
 
 if __name__ == "__main__":

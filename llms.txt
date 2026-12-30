@@ -1,0 +1,305 @@
+# 리얼랭커스 (RealRankus)
+
+> 숫자로 보는 대한민국 아파트 입지 분석 및 실거래가 데이터 플랫폼입니다. (2026년 12월 기준 전국 252개 시군구, 24,585개 아파트 단지 분석)
+
+## 핵심 서비스
+- [리얼랭커스 메인 (입지 순위 및 AI 가격예측)](https://www.realrankus.com/): 전국 아파트 주거, 교통, 인프라, 학군, 일자리 정량 입지 점수, 순위, AI 가격예측, 단지 비교, 주변 환경 레이더맵
+- [전국 지역별 아파트 입지 순위 허브](https://www.realrankus.com/region/): 전국 252개 시군구 아파트 입지 순위 및 최근 매매, 전세 실거래가 TOP 30 정적 데이터 페이지
+- [리얼랭커스 PRICE (실거래가)](https://www.realrankus.com/price/): 전국 아파트 매매, 전세 실거래가, 신고가 현황, 평형별 시세 변동
+- [City Class (전국 부동산 급지표)](https://www.realrankus.com/cityclass/): 전국 도시 및 자치구별 아파트 입지, 시세 급지표 및 백분위 분포
+- [리얼랭커스 BIZ (지역 시장 분석)](https://www.realrankus.com/biz/): 시군구별 입주물량, 미분양, 전세가율, 매매수급지수 정량 분석
+- [Money Flow (거시경제 시장 지표)](https://www.realrankus.com/moneyflow/): 기준금리, 통화량(M2), 환율, 주가지수, 부동산 가격지수 추적
+- [리얼랭커스 입체 평면도 (3D 평면도)](https://www.realrankus.com/floorplan3d/): 전국 아파트 평형별 3D 입체 평면도 탐색
+- [리얼플래너 (현장답사 임장 코스)](https://www.realrankus.com/realplanner/): 아파트 현장답사 동선 최적화 및 PDF 계획서 제작
+- [리얼랭커스 블로그](https://blog.realrankus.com/): 부동산 시장 데이터 브리핑 및 인사이트 아카이브
+
+## 크롤링 및 사이트 구조
+- Sitemap: https://www.realrankus.com/sitemap.xml
+- RSS: https://www.realrankus.com/rss.xml
+- English Version: https://www.realrankus.com/en/
+
+## 전국 252개 시군구 아파트 입지 순위 및 실거래가 페이지 (2026년 12월)
+
+### 서울시
+- [서울시 강남구 아파트 순위](https://www.realrankus.com/region/seoul-gangnam.html): 단지 238개, 평균 69.5점, 매매 평균 29.59억, 1위 청담르엘
+- [서울시 강동구 아파트 순위](https://www.realrankus.com/region/seoul-gangdong.html): 단지 163개, 평균 50.1점, 매매 평균 12.67억, 1위 고덕센트럴아이파크
+- [서울시 강북구 아파트 순위](https://www.realrankus.com/region/seoul-gangbuk.html): 단지 58개, 평균 49.2점, 매매 평균 7.14억, 1위 SK북한산시티
+- [서울시 강서구 아파트 순위](https://www.realrankus.com/region/seoul-gangseo.html): 단지 229개, 평균 46.6점, 매매 평균 10.36억, 1위 화곡푸르지오
+- [서울시 관악구 아파트 순위](https://www.realrankus.com/region/seoul-gwanak.html): 단지 102개, 평균 48.8점, 매매 평균 8.16억, 1위 벽산블루밍1차
+- [서울시 광진구 아파트 순위](https://www.realrankus.com/region/seoul-gwangjin.html): 단지 92개, 평균 53.7점, 매매 평균 18.06억, 1위 자양한양
+- [서울시 구로구 아파트 순위](https://www.realrankus.com/region/seoul-guro.html): 단지 192개, 평균 50.8점, 매매 평균 7.82억, 1위 디큐브시티(주상복합)
+- [서울시 금천구 아파트 순위](https://www.realrankus.com/region/seoul-geumcheon.html): 단지 61개, 평균 41.4점, 매매 평균 6.23억, 1위 금천롯데캐슬골드파크3차
+- [서울시 노원구 아파트 순위](https://www.realrankus.com/region/seoul-nowon.html): 단지 218개, 평균 43.1점, 매매 평균 7.55억, 1위 서울원아이파크
+- [서울시 도봉구 아파트 순위](https://www.realrankus.com/region/seoul-dobong.html): 단지 127개, 평균 49.0점, 매매 평균 6.22억, 1위 주공19단지
+- [서울시 동대문구 아파트 순위](https://www.realrankus.com/region/seoul-dongdaemun.html): 단지 123개, 평균 46.5점, 매매 평균 10.71억, 1위 제기동역아이파크
+- [서울시 동작구 아파트 순위](https://www.realrankus.com/region/seoul-dongjak.html): 단지 151개, 평균 50.2점, 매매 평균 14.92억, 1위 디에이치켄트로나인
+- [서울시 마포구 아파트 순위](https://www.realrankus.com/region/seoul-mapo.html): 단지 153개, 평균 50.5점, 매매 평균 15.72억, 1위 마포프레스티지자이
+- [서울시 서대문구 아파트 순위](https://www.realrankus.com/region/seoul-seodaemun.html): 단지 118개, 평균 44.0점, 매매 평균 10.28억, 1위 경희궁유보라
+- [서울시 서초구 아파트 순위](https://www.realrankus.com/region/seoul-seocho.html): 단지 225개, 평균 57.6점, 매매 평균 26.48억, 1위 반포래미안트리니원
+- [서울시 성동구 아파트 순위](https://www.realrankus.com/region/seoul-seongdong.html): 단지 116개, 평균 54.2점, 매매 평균 20.32억, 1위 라체르보푸르지오써밋
+- [서울시 성북구 아파트 순위](https://www.realrankus.com/region/seoul-seongbuk.html): 단지 133개, 평균 47.9점, 매매 평균 10.11억, 1위 장위자이레디언트
+- [서울시 송파구 아파트 순위](https://www.realrankus.com/region/seoul-songpa.html): 단지 179개, 평균 48.3점, 매매 평균 18.37억, 1위 리센츠
+- [서울시 양천구 아파트 순위](https://www.realrankus.com/region/seoul-yangcheon.html): 단지 168개, 평균 54.7점, 매매 평균 13.16억, 1위 목동신시가지9단지
+- [서울시 영등포구 아파트 순위](https://www.realrankus.com/region/seoul-yeongdeungpo.html): 단지 188개, 평균 35.1점, 매매 평균 14.86억, 1위 보라매SK뷰
+- [서울시 용산구 아파트 순위](https://www.realrankus.com/region/seoul-yongsan.html): 단지 100개, 평균 49.8점, 매매 평균 27.69억, 1위 한강맨션
+- [서울시 은평구 아파트 순위](https://www.realrankus.com/region/seoul-eunpyeong.html): 단지 150개, 평균 49.0점, 매매 평균 8.7억, 1위 갈현1구역
+- [서울시 종로구 아파트 순위](https://www.realrankus.com/region/seoul-jongno.html): 단지 46개, 평균 50.3점, 매매 평균 11.86억, 1위 광화문스페이스본(주상복합)
+- [서울시 중구 아파트 순위](https://www.realrankus.com/region/seoul-jung.html): 단지 44개, 평균 32.9점, 매매 평균 14.18억, 1위 서울역센트럴자이
+- [서울시 중랑구 아파트 순위](https://www.realrankus.com/region/seoul-jungnang.html): 단지 128개, 평균 47.7점, 매매 평균 7.7억, 1위 대명삼보연립가로주택정비사업
+
+### 경기도
+- [경기도 가평군 아파트 순위](https://www.realrankus.com/region/gyeonggi-gapyeong.html): 단지 26개, 평균 39.6점, 매매 평균 2.27억, 1위 가평자이
+- [경기도 고양시 덕양구 아파트 순위](https://www.realrankus.com/region/gyeonggi-goyang-deogyang.html): 단지 202개, 평균 52.0점, 매매 평균 5.3억, 1위 능곡2구역주택재개발정비사업
+- [경기도 고양시 일산동구 아파트 순위](https://www.realrankus.com/region/gyeonggi-goyang-ilsandong.html): 단지 125개, 평균 54.8점, 매매 평균 5.22억, 1위 강촌라이프
+- [경기도 고양시 일산서구 아파트 순위](https://www.realrankus.com/region/gyeonggi-goyang-ilsanseo.html): 단지 157개, 평균 48.7점, 매매 평균 4.08억, 1위 문촌16단지뉴삼익
+- [경기도 과천시 아파트 순위](https://www.realrankus.com/region/gyeonggi-gwacheon.html): 단지 29개, 평균 74.3점, 매매 평균 22.33억, 1위 과천위버필드
+- [경기도 광명시 아파트 순위](https://www.realrankus.com/region/gyeonggi-gwangmyeong.html): 단지 91개, 평균 47.5점, 매매 평균 8.99억, 1위 주공13단지
+- [경기도 광주시 아파트 순위](https://www.realrankus.com/region/gyeonggi-gwangju.html): 단지 152개, 평균 46.1점, 매매 평균 4.54억, 1위 더샵오포센트리체
+- [경기도 구리시 아파트 순위](https://www.realrankus.com/region/gyeonggi-guri.html): 단지 102개, 평균 55.1점, 매매 평균 7.87억, 1위 한성
+- [경기도 군포시 아파트 순위](https://www.realrankus.com/region/gyeonggi-gunpo.html): 단지 103개, 평균 51.3점, 매매 평균 5.5억, 1위 래미안하이어스
+- [경기도 김포시 아파트 순위](https://www.realrankus.com/region/gyeonggi-gimpo.html): 단지 196개, 평균 51.8점, 매매 평균 4.23억, 1위 한강신도시반도유보라2차
+- [경기도 남양주시 아파트 순위](https://www.realrankus.com/region/gyeonggi-namyangju.html): 단지 368개, 평균 35.6점, 매매 평균 4.58억, 1위 다산자이아이비플레이스(주거복합)
+- [경기도 동두천시 아파트 순위](https://www.realrankus.com/region/gyeonggi-dongducheon.html): 단지 57개, 평균 42.7점, 매매 평균 1.58억, 1위 송내주공1단지
+- [경기도 부천시 소사구 아파트 순위](https://www.realrankus.com/region/gyeonggi-bucheon-sosa.html): 단지 120개, 평균 53.4점, 매매 평균 4.25억, 1위 옥길호반베르디움
+- [경기도 부천시 오정구 아파트 순위](https://www.realrankus.com/region/gyeonggi-bucheon-ojeong.html): 단지 100개, 평균 59.2점, 매매 평균 2.97억, 1위 여월휴먼시아5단지
+- [경기도 부천시 원미구 아파트 순위](https://www.realrankus.com/region/gyeonggi-bucheon-wonmi.html): 단지 158개, 평균 55.8점, 매매 평균 5.76억, 1위 센트럴파크푸르지오(주상복합)
+- [경기도 성남시 분당구 아파트 순위](https://www.realrankus.com/region/gyeonggi-seongnam-bundang.html): 단지 211개, 평균 62.7점, 매매 평균 18.07억, 1위 이매성지
+- [경기도 성남시 수정구 아파트 순위](https://www.realrankus.com/region/gyeonggi-seongnam-sujeong.html): 단지 69개, 평균 47.5점, 매매 평균 11.47억, 1위 산성역자이푸르지오1단지
+- [경기도 성남시 중원구 아파트 순위](https://www.realrankus.com/region/gyeonggi-seongnam-jungwon.html): 단지 60개, 평균 52.3점, 매매 평균 7.97억, 1위 해링턴스퀘어신흥역
+- [경기도 수원시 권선구 아파트 순위](https://www.realrankus.com/region/gyeonggi-suwon-gwonseon.html): 단지 155개, 평균 49.4점, 매매 평균 4.92억, 1위 권선1구역주택재건축
+- [경기도 수원시 영통구 아파트 순위](https://www.realrankus.com/region/gyeonggi-suwon-yeongtong.html): 단지 149개, 평균 41.2점, 매매 평균 8.84억, 1위 e편한세상광교
+- [경기도 수원시 장안구 아파트 순위](https://www.realrankus.com/region/gyeonggi-suwon-jangan.html): 단지 115개, 평균 46.7점, 매매 평균 4.98억, 1위 북수원이목지구디에트르더리체2차(A3BL)
+- [경기도 수원시 팔달구 아파트 순위](https://www.realrankus.com/region/gyeonggi-suwon-paldal.html): 단지 74개, 평균 54.1점, 매매 평균 5.65억, 1위 수원역푸르지오자이
+- [경기도 시흥시 아파트 순위](https://www.realrankus.com/region/gyeonggi-siheung.html): 단지 294개, 평균 41.5점, 매매 평균 3.49억, 1위 호반베르디움센트로하임
+- [경기도 안산시 단원구 아파트 순위](https://www.realrankus.com/region/gyeonggi-ansan-danwon.html): 단지 105개, 평균 49.8점, 매매 평균 4.61억, 1위 안산레이크타운푸르지오
+- [경기도 안산시 상록구 아파트 순위](https://www.realrankus.com/region/gyeonggi-ansan-sangnok.html): 단지 61개, 평균 44.7점, 매매 평균 3.67억, 1위 안산파크푸르지오
+- [경기도 안성시 아파트 순위](https://www.realrankus.com/region/gyeonggi-anseong.html): 단지 85개, 평균 47.9점, 매매 평균 2.11억, 1위 쌍용더플래티넘프리미어
+- [경기도 안양시 동안구 아파트 순위](https://www.realrankus.com/region/gyeonggi-anyang-dongan.html): 단지 145개, 평균 60.0점, 매매 평균 9.24억, 1위 평촌센텀퍼스트
+- [경기도 안양시 만안구 아파트 순위](https://www.realrankus.com/region/gyeonggi-anyang-manan.html): 단지 102개, 평균 42.5점, 매매 평균 5.51억, 1위 안양역푸르지오더샵
+- [경기도 양주시 아파트 순위](https://www.realrankus.com/region/gyeonggi-yangju.html): 단지 147개, 평균 49.0점, 매매 평균 2.83억, 1위 옥정중앙역대방디에트르
+- [경기도 양평군 아파트 순위](https://www.realrankus.com/region/gyeonggi-yangpyeong.html): 단지 39개, 평균 50.0점, 매매 평균 3.38억, 1위 양평역한라비발디2단지
+- [경기도 여주시 아파트 순위](https://www.realrankus.com/region/gyeonggi-yeoju.html): 단지 45개, 평균 39.1점, 매매 평균 2.17억, 1위 여주역자이헤리티지
+- [경기도 연천군 아파트 순위](https://www.realrankus.com/region/gyeonggi-yeoncheon.html): 단지 16개, 평균 33.3점, 매매 평균 1.51억, 1위 연천군전곡리유승한내들
+- [경기도 오산시 아파트 순위](https://www.realrankus.com/region/gyeonggi-osan.html): 단지 116개, 평균 49.3점, 매매 평균 3.49억, 1위 세마e편한세상
+- [경기도 용인시 기흥구 아파트 순위](https://www.realrankus.com/region/gyeonggi-yongin-giheung.html): 단지 222개, 평균 59.4점, 매매 평균 6.59억, 1위 블루밍구성더센트럴
+- [경기도 용인시 수지구 아파트 순위](https://www.realrankus.com/region/gyeonggi-yongin-suji.html): 단지 211개, 평균 65.3점, 매매 평균 10.45억, 1위 광교경남아너스빌
+- [경기도 용인시 처인구 아파트 순위](https://www.realrankus.com/region/gyeonggi-yongin-cheoin.html): 단지 116개, 평균 27.7점, 매매 평균 3.78억, 1위 우미린센트럴파크
+- [경기도 의왕시 아파트 순위](https://www.realrankus.com/region/gyeonggi-uiwang.html): 단지 100개, 평균 50.3점, 매매 평균 6.76억, 1위 인덕원자이SK뷰
+- [경기도 의정부시 아파트 순위](https://www.realrankus.com/region/gyeonggi-uijeongbu.html): 단지 237개, 평균 41.7점, 매매 평균 3.51억, 1위 더샵의정부역링크시티
+- [경기도 이천시 아파트 순위](https://www.realrankus.com/region/gyeonggi-icheon.html): 단지 148개, 평균 30.2점, 매매 평균 2.35억, 1위 이천중리우미린어반퍼스트
+- [경기도 파주시 아파트 순위](https://www.realrankus.com/region/gyeonggi-paju.html): 단지 202개, 평균 45.3점, 매매 평균 3.13억, 1위 파주금촌새말지구재개발
+- [경기도 평택시 아파트 순위](https://www.realrankus.com/region/gyeonggi-pyeongtaek.html): 단지 323개, 평균 46.5점, 매매 평균 2.78억, 1위 힐스테이트평택역센트럴시티
+- [경기도 포천시 아파트 순위](https://www.realrankus.com/region/gyeonggi-pocheon.html): 단지 48개, 평균 30.2점, 매매 평균 1.74억, 1위 태봉공원푸르지오파크몬트
+- [경기도 하남시 아파트 순위](https://www.realrankus.com/region/gyeonggi-hanam.html): 단지 114개, 평균 56.0점, 매매 평균 11.47억, 1위 미사강변골든센트로
+- [경기도 화성시 동탄구 아파트 순위](https://www.realrankus.com/region/gyeonggi-hwaseong-dongtan.html): 단지 176개, 평균 53.3점, 매매 평균 9.71억, 1위 메타폴리스(주상복합)
+- [경기도 화성시 만세구 아파트 순위](https://www.realrankus.com/region/gyeonggi-hwaseong-manse.html): 단지 76개, 평균 35.4점, 매매 평균 3.61억, 1위 남양뉴타운B-15블록
+- [경기도 화성시 병점구 아파트 순위](https://www.realrankus.com/region/gyeonggi-hwaseong-byungjeom.html): 단지 75개, 평균 61.4점, 매매 평균 4.64억, 1위 신동탄포레자이
+- [경기도 화성시 효행구 아파트 순위](https://www.realrankus.com/region/gyeonggi-hwaseong-hyohaeng.html): 단지 63개, 평균 43.5점, 매매 평균 3.71억, 1위 화성우방아이유쉘메가시티2단지
+
+### 인천시
+- [인천시 강화군 아파트 순위](https://www.realrankus.com/region/incheon-ganghwa.html): 단지 13개, 평균 26.4점, 매매 평균 1.75억, 1위 두산위브센트럴파크강화
+- [인천시 검단구 아파트 순위](https://www.realrankus.com/region/incheon-geomdan.html): 단지 143개, 평균 36.1점, 매매 평균 3.89억, 1위 신검단중앙역디에트르더에듀
+- [인천시 계양구 아파트 순위](https://www.realrankus.com/region/incheon-gyeyang.html): 단지 191개, 평균 29.5점, 매매 평균 2.59억, 1위 인천계양A2블록
+- [인천시 남동구 아파트 순위](https://www.realrankus.com/region/incheon-namdong.html): 단지 172개, 평균 36.2점, 매매 평균 3.01억, 1위 포레나더샵인천시청역
+- [인천시 미추홀구 아파트 순위](https://www.realrankus.com/region/incheon-michuhol.html): 단지 196개, 평균 33.3점, 매매 평균 2.6억, 1위 인천SK스카이뷰
+- [인천시 부평구 아파트 순위](https://www.realrankus.com/region/incheon-bupyeong.html): 단지 204개, 평균 48.6점, 매매 평균 3.39억, 1위 삼산타운7단지주공
+- [인천시 서해구 아파트 순위](https://www.realrankus.com/region/incheon-seohae.html): 단지 186개, 평균 31.8점, 매매 평균 3.67억, 1위 중흥S클래스2단지
+- [인천시 연수구 아파트 순위](https://www.realrankus.com/region/incheon-yeonsu.html): 단지 217개, 평균 52.3점, 매매 평균 6.19억, 1위 래미안송도역센트리폴3BL
+- [인천시 영종구 아파트 순위](https://www.realrankus.com/region/incheon-yeongjong.html): 단지 62개, 평균 20.7점, 매매 평균 3.67억, 1위 영종주공스카이빌10단지
+- [인천시 제물포구 아파트 순위](https://www.realrankus.com/region/incheon-jemulpo.html): 단지 57개, 평균 31.8점, 매매 평균 2.13억, 1위 인천두산위브더센트럴
+
+### 부산시
+- [부산시 강서구 아파트 순위](https://www.realrankus.com/region/busan-gangseo.html): 단지 65개, 평균 58.2점, 매매 평균 4.41억, 1위 부산명지2단계A5
+- [부산시 금정구 아파트 순위](https://www.realrankus.com/region/busan-geumjeong.html): 단지 113개, 평균 47.4점, 매매 평균 3.15억, 1위 금정산하늘채루미엘
+- [부산시 기장군 아파트 순위](https://www.realrankus.com/region/busan-gijangn.html): 단지 81개, 평균 46.2점, 매매 평균 2.9억, 1위 일광신도시비스타동원2차
+- [부산시 남구 아파트 순위](https://www.realrankus.com/region/busan-nam.html): 단지 150개, 평균 39.2점, 매매 평균 3.21억, 1위 더블유(주상복합)
+- [부산시 동구 아파트 순위](https://www.realrankus.com/region/busan-dong.html): 단지 41개, 평균 34.4점, 매매 평균 3.34억, 1위 두산위브더제니스하버시티(주상복합)
+- [부산시 동래구 아파트 순위](https://www.realrankus.com/region/busan-dongnae.html): 단지 168개, 평균 46.4점, 매매 평균 4.13억, 1위 사직쌍용예가
+- [부산시 부산진구 아파트 순위](https://www.realrankus.com/region/busan-busanjin.html): 단지 226개, 평균 47.3점, 매매 평균 3.01억, 1위 서면지원더뷰드림
+- [부산시 북구 아파트 순위](https://www.realrankus.com/region/busan-buk.html): 단지 131개, 평균 48.7점, 매매 평균 2.44억, 1위 두산위브트리니뷰구명역
+- [부산시 사상구 아파트 순위](https://www.realrankus.com/region/busan-sasang.html): 단지 109개, 평균 43.5점, 매매 평균 2.01억, 1위 사상중흥S클래스그랜드센트럴
+- [부산시 사하구 아파트 순위](https://www.realrankus.com/region/busan-saha.html): 단지 197개, 평균 37.0점, 매매 평균 1.9억, 1위 두산위브더제니스센트럴사하
+- [부산시 서구 아파트 순위](https://www.realrankus.com/region/busan-seo.html): 단지 58개, 평균 27.7점, 매매 평균 3.07억, 1위 힐스테이트이진베이시티
+- [부산시 수영구 아파트 순위](https://www.realrankus.com/region/busan-suyeong.html): 단지 92개, 평균 51.7점, 매매 평균 5.82억, 1위 드파인광안
+- [부산시 연제구 아파트 순위](https://www.realrankus.com/region/busan-yeonje.html): 단지 135개, 평균 47.9점, 매매 평균 3.87억, 1위 더샵파크시티
+- [부산시 영도구 아파트 순위](https://www.realrankus.com/region/busan-yeongdo.html): 단지 67개, 평균 37.6점, 매매 평균 2.02억, 1위 영도한라비발디
+- [부산시 중구 아파트 순위](https://www.realrankus.com/region/busan-jung.html): 단지 22개, 평균 29.0점, 매매 평균 1.89억, 1위 서린엘마르센트로뷰(주상복합)
+- [부산시 해운대구 아파트 순위](https://www.realrankus.com/region/busan-haeundae.html): 단지 234개, 평균 41.1점, 매매 평균 5.25억, 1위 해운대현대하이페리온(주상복합)
+
+### 대구시
+- [대구시 군위군 아파트 순위](https://www.realrankus.com/region/daegu-gunwi.html): 단지 1개, 평균 37.1점, 매매 평균 -, 1위 군위서부LH천년나무1단지
+- [대구시 남구 아파트 순위](https://www.realrankus.com/region/daegu-nam.html): 단지 58개, 평균 28.1점, 매매 평균 3.18억, 1위 e편한세상명덕역퍼스트마크
+- [대구시 달서구 아파트 순위](https://www.realrankus.com/region/daegu-dalseo.html): 단지 267개, 평균 41.3점, 매매 평균 3억, 1위 대구본리sk뷰
+- [대구시 달성군 아파트 순위](https://www.realrankus.com/region/daegu-dalseong.html): 단지 131개, 평균 36.0점, 매매 평균 2.08억, 1위 죽곡삼정그린코아더베스트
+- [대구시 동구 아파트 순위](https://www.realrankus.com/region/daegu-dong.html): 단지 190개, 평균 44.6점, 매매 평균 2.8억, 1위 동대구역하늘채
+- [대구시 북구 아파트 순위](https://www.realrankus.com/region/daegu-buk.html): 단지 246개, 평균 41.3점, 매매 평균 2.39억, 1위 침산1소규모재건축
+- [대구시 서구 아파트 순위](https://www.realrankus.com/region/daegu-seo.html): 단지 53개, 평균 36.5점, 매매 평균 2.58억, 1위 두류역자이(주상복합)
+- [대구시 수성구 아파트 순위](https://www.realrankus.com/region/daegu-suseong.html): 단지 294개, 평균 50.9점, 매매 평균 5.57억, 1위 힐스테이트범어
+- [대구시 중구 아파트 순위](https://www.realrankus.com/region/daegu-jung.html): 단지 76개, 평균 58.8점, 매매 평균 4.61억, 1위 더샵중앙로역센터폴
+
+### 대전시
+- [대전시 대덕구 아파트 순위](https://www.realrankus.com/region/daejeon-daedeok.html): 단지 73개, 평균 32.3점, 매매 평균 1.93억, 1위 e편한세상대전법동
+- [대전시 동구 아파트 순위](https://www.realrankus.com/region/daejeon-dong.html): 단지 106개, 평균 38.4점, 매매 평균 2.52억, 1위 대전성남동3구역재개발
+- [대전시 서구 아파트 순위](https://www.realrankus.com/region/daejeon-seo.html): 단지 177개, 평균 47.8점, 매매 평균 3.59억, 1위 크로바
+- [대전시 유성구 아파트 순위](https://www.realrankus.com/region/daejeon-yuseong.html): 단지 166개, 평균 45.6점, 매매 평균 4.98억, 1위 장대디에이치비아트
+- [대전시 중구 아파트 순위](https://www.realrankus.com/region/daejeon-jung.html): 단지 124개, 평균 47.5점, 매매 평균 2.93억, 1위 선화2구역
+
+### 울산시
+- [울산시 남구 아파트 순위](https://www.realrankus.com/region/ulsan-nam.html): 단지 248개, 평균 38.1점, 매매 평균 4.31억, 1위 라엘에스
+- [울산시 동구 아파트 순위](https://www.realrankus.com/region/ulsan-dong.html): 단지 86개, 평균 18.6점, 매매 평균 1.68억, 1위 화정1지구아르엘
+- [울산시 북구 아파트 순위](https://www.realrankus.com/region/ulsan-buk.html): 단지 118개, 평균 30.9점, 매매 평균 2.58억, 1위 울산더파크비스타동원
+- [울산시 울주군 아파트 순위](https://www.realrankus.com/region/ulsan-ulju.html): 단지 128개, 평균 32.6점, 매매 평균 2.54억, 1위 문수마을동문굿모닝힐
+- [울산시 중구 아파트 순위](https://www.realrankus.com/region/ulsan-jung.html): 단지 129개, 평균 30.1점, 매매 평균 3.62억, 1위 번영로롯데캐슬센트럴스카이
+
+### 세종시
+- [세종시 아파트 순위](https://www.realrankus.com/region/sejong-sejong.html): 단지 183개, 평균 52.6점, 매매 평균 5.08억, 1위 호려울7단지세종대방디엠시티(주상복합)
+
+### 강원도
+- [강원도 강릉시 아파트 순위](https://www.realrankus.com/region/gangwondo-gangneung.html): 단지 156개, 평균 25.7점, 매매 평균 2.27억, 1위 강릉롯데캐슬시그니처
+- [강원도 고성군 아파트 순위](https://www.realrankus.com/region/gangwondo-goseong.html): 단지 13개, 평균 22.9점, 매매 평균 1.89억, 1위 아야진라메르데시앙
+- [강원도 동해시 아파트 순위](https://www.realrankus.com/region/gangwondo-donghae.html): 단지 72개, 평균 34.4점, 매매 평균 1.61억, 1위 동해자이
+- [강원도 삼척시 아파트 순위](https://www.realrankus.com/region/gangwondo-samcheok.html): 단지 33개, 평균 26.5점, 매매 평균 1.51억, 1위 트리븐삼척
+- [강원도 속초시 아파트 순위](https://www.realrankus.com/region/gangwondo-sokcho.html): 단지 84개, 평균 20.5점, 매매 평균 2.21억, 1위 힐스테이트속초
+- [강원도 양구군 아파트 순위](https://www.realrankus.com/region/gangwondo-yanggu.html): 단지 4개, 평균 34.9점, 매매 평균 1.98억, 1위 서희스타힐스
+- [강원도 양양군 아파트 순위](https://www.realrankus.com/region/gangwondo-yangyang.html): 단지 21개, 평균 29.5점, 매매 평균 1.76억, 1위 양양아테라
+- [강원도 영월군 아파트 순위](https://www.realrankus.com/region/gangwondo-yeongwol.html): 단지 15개, 평균 17.5점, 매매 평균 1.69억, 1위 영월LH천년나무
+- [강원도 원주시 아파트 순위](https://www.realrankus.com/region/gangwondo-wonju.html): 단지 236개, 평균 33.6점, 매매 평균 2억, 1위 원주푸르지오더센트럴
+- [강원도 인제군 아파트 순위](https://www.realrankus.com/region/gangwondo-inje.html): 단지 10개, 평균 22.0점, 매매 평균 1.54억, 1위 인제라포레
+- [강원도 정선군 아파트 순위](https://www.realrankus.com/region/gangwondo-jeongseon.html): 단지 16개, 평균 17.8점, 매매 평균 1억, 1위 정선수려안
+- [강원도 철원군 아파트 순위](https://www.realrankus.com/region/gangwondo-cheorwon.html): 단지 11개, 평균 19.9점, 매매 평균 1.58억, 1위 철원석미아데나퍼스티어
+- [강원도 춘천시 아파트 순위](https://www.realrankus.com/region/gangwondo-chuncheon.html): 단지 150개, 평균 35.3점, 매매 평균 2.57억, 1위 춘천레이크시티아이파크
+- [강원도 태백시 아파트 순위](https://www.realrankus.com/region/gangwondo-taebaek.html): 단지 32개, 평균 24.7점, 매매 평균 1.08억, 1위 태백장성동아라이크텐
+- [강원도 평창군 아파트 순위](https://www.realrankus.com/region/gangwondo-pyeongchang.html): 단지 23개, 평균 32.7점, 매매 평균 1.5억, 1위 평창스위트엠웰라움
+- [강원도 홍천군 아파트 순위](https://www.realrankus.com/region/gangwondo-hongcheon.html): 단지 23개, 평균 23.6점, 매매 평균 1.78억, 1위 홍천중앙하이츠스카이뷰45
+- [강원도 화천군 아파트 순위](https://www.realrankus.com/region/gangwondo-hwacheon.html): 단지 5개, 평균 17.8점, 매매 평균 1.98억, 1위 낙원
+- [강원도 횡성군 아파트 순위](https://www.realrankus.com/region/gangwondo-hoengseong.html): 단지 16개, 평균 22.5점, 매매 평균 1.57억, 1위 횡성코아루하우스토리
+
+### 충청북도
+- [충청북도 괴산군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-goesan.html): 단지 5개, 평균 23.0점, 매매 평균 1.43억, 1위 괴산지안스로가
+- [충청북도 단양군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-danyang.html): 단지 11개, 평균 20.7점, 매매 평균 1.3억, 1위 e편한세상단양리버비스타
+- [충청북도 보은군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-boeun.html): 단지 8개, 평균 33.5점, 매매 평균 1.46억, 1위 보은신한헤센
+- [충청북도 영동군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-yeongdong.html): 단지 15개, 평균 19.7점, 매매 평균 1.47억, 1위 영동코아루리더스원
+- [충청북도 옥천군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-okcheon.html): 단지 18개, 평균 28.6점, 매매 평균 1.88억, 1위 e편한세상옥천퍼스트원
+- [충청북도 음성군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-eumseong.html): 단지 65개, 평균 30.5점, 매매 평균 1.3억, 1위 음성자이센트럴시티
+- [충청북도 제천시 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-jecheon.html): 단지 67개, 평균 27.0점, 매매 평균 1.71억, 1위 제천세영리첼에듀퍼스트
+- [충청북도 증평군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-jeungpyeong.html): 단지 20개, 평균 31.1점, 매매 평균 1.46억, 1위 송산칸타빌더센트럴
+- [충청북도 진천군 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-jincheon.html): 단지 53개, 평균 34.9점, 매매 평균 1.52억, 1위 충북혁신B-5BL
+- [충청북도 청주시 상당구 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-cheongju-sangdang.html): 단지 103개, 평균 39.5점, 매매 평균 2.17억, 1위 동남하늘채에디크
+- [충청북도 청주시 서원구 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-cheongju-seowon.html): 단지 112개, 평균 31.4점, 매매 평균 2.09억, 1위 청주사창제2공구B블럭주택재건축정비사업
+- [충청북도 청주시 청원구 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-cheongju-cheongwon.html): 단지 108개, 평균 26.5점, 매매 평균 1.83억, 1위 더샵오창프레스티지
+- [충청북도 청주시 흥덕구 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-cheongju-heungdeok.html): 단지 167개, 평균 38.2점, 매매 평균 2.8억, 1위 청주가경아이파크3단지
+- [충청북도 충주시 아파트 순위](https://www.realrankus.com/region/chungcheongbukdo-chungju.html): 단지 111개, 평균 29.8점, 매매 평균 1.84억, 1위 교현주공
+
+### 충청남도
+- [충청남도 계룡시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-gyeryong.html): 단지 21개, 평균 40.4점, 매매 평균 2.17억, 1위 계룡펠리피아
+- [충청남도 공주시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-gongju.html): 단지 52개, 평균 20.3점, 매매 평균 1.92억, 1위 공주월송진아레히
+- [충청남도 금산군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-geumsan.html): 단지 12개, 평균 22.1점, 매매 평균 1.3억, 1위 e편한세상금산프라임포레
+- [충청남도 논산시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-nonsan.html): 단지 47개, 평균 30.8점, 매매 평균 1.98억, 1위 엘리프논산디에디션
+- [충청남도 당진시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-dangjin.html): 단지 90개, 평균 32.0점, 매매 평균 1.6억, 1위 당진센트레빌르네블루2차
+- [충청남도 보령시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-boryeong.html): 단지 46개, 평균 22.4점, 매매 평균 1.69억, 1위 보령엘리체헤리티지
+- [충청남도 부여군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-buyeo.html): 단지 11개, 평균 21.1점, 매매 평균 1.62억, 1위 부여골드클래스
+- [충청남도 서산시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-seosan.html): 단지 85개, 평균 26.6점, 매매 평균 1.74억, 1위 이안서산잠홍
+- [충청남도 서천군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-seocheon.html): 단지 15개, 평균 32.0점, 매매 평균 1.63억, 1위 서천코아루천년가
+- [충청남도 아산시 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-asan.html): 단지 203개, 평균 40.0점, 매매 평균 2.35억, 1위 신영한들물빛도시지웰시티센트럴푸르지오3단지
+- [충청남도 예산군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-yesan.html): 단지 43개, 평균 33.0점, 매매 평균 1.37억, 1위 내포신도시중흥S클래스더시티
+- [충청남도 천안시 동남구 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-cheonan-dongnam.html): 단지 137개, 평균 40.6점, 매매 평균 2.03억, 1위 천안성황원성구역재개발
+- [충청남도 천안시 서북구 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-cheonan-seobuk.html): 단지 238개, 평균 36.1점, 매매 평균 2.75억, 1위 불당호반베르디움더퍼스트
+- [충청남도 청양군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-cheongyang.html): 단지 5개, 평균 32.0점, 매매 평균 1.04억, 1위 청양금성백조예미지퍼스트클래스
+- [충청남도 태안군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-taean.html): 단지 17개, 평균 21.0점, 매매 평균 1.53억, 1위 태안동문이테크코아루
+- [충청남도 홍성군 아파트 순위](https://www.realrankus.com/region/chungcheongnamdo-hongseong.html): 단지 43개, 평균 43.2점, 매매 평균 1.64억, 1위 내포신도시대방디에트르에듀시티
+
+### 경상북도
+- [경상북도 경산시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-gyeongsan.html): 단지 148개, 평균 35.8점, 매매 평균 1.95억, 1위 펜타힐즈더블유1단지
+- [경상북도 경주시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-gyeongju.html): 단지 145개, 평균 23.3점, 매매 평균 1.5억, 1위 협성휴포레용황
+- [경상북도 고령군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-goryeong.html): 단지 8개, 평균 24.1점, 매매 평균 1.59억, 1위 다산월드메르디앙
+- [경상북도 구미시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-gumi.html): 단지 219개, 평균 34.1점, 매매 평균 1.57억, 1위 구미파크원데시앙1단지
+- [경상북도 김천시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-gimcheon.html): 단지 71개, 평균 33.3점, 매매 평균 1.62억, 1위 김천혁신2-1블럭
+- [경상북도 문경시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-mungyeong.html): 단지 26개, 평균 25.5점, 매매 평균 2.31억, 1위 매봉주공
+- [경상북도 봉화군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-bonghwa.html): 단지 5개, 평균 27.3점, 매매 평균 1.24억, 1위 톱텍시티파크
+- [경상북도 상주시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-sangju.html): 단지 38개, 평균 23.7점, 매매 평균 2.07억, 1위 상주북천하늘채파크원
+- [경상북도 성주군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-seongju.html): 단지 10개, 평균 23.4점, 매매 평균 1.92억, 1위 성주성밖숲리엘
+- [경상북도 안동시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-andong.html): 단지 90개, 평균 28.2점, 매매 평균 2.14억, 1위 위파크안동호반
+- [경상북도 영덕군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-yeongdeok.html): 단지 3개, 평균 38.7점, 매매 평균 1.65억, 1위 영덕우진센트럴하임
+- [경상북도 영주시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-yeongju.html): 단지 51개, 평균 16.5점, 매매 평균 1.63억, 1위 영주가흥사랑으로부영
+- [경상북도 영천시 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-yeongcheon.html): 단지 46개, 평균 29.4점, 매매 평균 1.19억, 1위 경북영천삼한사랑채
+- [경상북도 예천군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-yecheon.html): 단지 14개, 평균 43.8점, 매매 평균 2.26억, 1위 경북도청신도시A4BL
+- [경상북도 울진군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-uljin.html): 단지 11개, 평균 41.5점, 매매 평균 1.73억, 1위 울진역센트럴두산위브
+- [경상북도 의성군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-uiseong.html): 단지 8개, 평균 27.2점, 매매 평균 1.54억, 1위 용마
+- [경상북도 청도군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-cheongdo.html): 단지 5개, 평균 18.7점, 매매 평균 1.2억, 1위 청도코아루블루핀
+- [경상북도 청송군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-cheongsong.html): 단지 2개, 평균 7.8점, 매매 평균 4,500만원, 1위 청솔타운
+- [경상북도 칠곡군 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-chilgok.html): 단지 50개, 평균 32.6점, 매매 평균 1.11억, 1위 칠곡북삼서희스타힐스더퍼스트
+- [경상북도 포항시 남구 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-pohang-nam.html): 단지 128개, 평균 28.8점, 매매 평균 1.48억, 1위 효자그린2단지(946)
+- [경상북도 포항시 북구 아파트 순위](https://www.realrankus.com/region/gyeongsangbukdo-pohang-buk.html): 단지 189개, 평균 34.4점, 매매 평균 1.56억, 1위 포항장성동재개발
+
+### 경상남도
+- [경상남도 거제시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-geoje.html): 단지 172개, 평균 32.9점, 매매 평균 1.21억, 1위 힐스테이트거제시그니처(1회차)
+- [경상남도 거창군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-geochang.html): 단지 24개, 평균 20.7점, 매매 평균 1.78억, 1위 더샵거창포르시엘2차
+- [경상남도 고성군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-goseong.html): 단지 15개, 평균 30.3점, 매매 평균 1.32억, 1위 고성더리브스위트엠
+- [경상남도 김해시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-gimhae.html): 단지 266개, 평균 28.1점, 매매 평균 2.07억, 1위 김해신문센트럴아이파크
+- [경상남도 남해군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-namhae.html): 단지 7개, 평균 25.8점, 매매 평균 1.61억, 1위 남해스타펠레스(주상복합)
+- [경상남도 밀양시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-miryang.html): 단지 55개, 평균 24.1점, 매매 평균 1.74억, 1위 밀양수자인더퍼스트1단지
+- [경상남도 사천시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-sacheon.html): 단지 60개, 평균 25.7점, 매매 평균 1.37억, 1위 사천송지엘크루
+- [경상남도 산청군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-sancheong.html): 단지 3개, 평균 34.4점, 매매 평균 1.56억, 1위 산청삼한사랑채
+- [경상남도 양산시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-yangsan.html): 단지 206개, 평균 39.9점, 매매 평균 2.02억, 1위 양산대방노블랜드8차로얄카운티
+- [경상남도 의령군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-uiryeong.html): 단지 3개, 평균 29.6점, 매매 평균 1.65억, 1위 신우희가로
+- [경상남도 진주시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-jinju.html): 단지 175개, 평균 33.7점, 매매 평균 2.79억, 1위 진주혁신도시중흥S클래스더프라임
+- [경상남도 창녕군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changnyeong.html): 단지 22개, 평균 20.5점, 매매 평균 1.12억, 1위 도원
+- [경상남도 창원시 마산합포구 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changwon-masanhappo.html): 단지 108개, 평균 26.4점, 매매 평균 1.78억, 1위 메트로시티자산데시앙
+- [경상남도 창원시 마산회원구 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changwon-masanhoewon.html): 단지 101개, 평균 29.9점, 매매 평균 1.96억, 1위 창원한신더휴메가센텀
+- [경상남도 창원시 성산구 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changwon-seongsan.html): 단지 122개, 평균 54.0점, 매매 평균 3.42억, 1위 용지아이파크
+- [경상남도 창원시 의창구 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changwon-uichang.html): 단지 83개, 평균 23.9점, 매매 평균 2.36억, 1위 창원중동유니시티3단지
+- [경상남도 창원시 진해구 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-changwon-jinhae.html): 단지 97개, 평균 27.8점, 매매 평균 2.08억, 1위 창원마린푸르지오1단지
+- [경상남도 통영시 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-tongyeong.html): 단지 106개, 평균 28.6점, 매매 평균 1.48억, 1위 통영해모로오션힐
+- [경상남도 하동군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-hadong.html): 단지 7개, 평균 18.3점, 매매 평균 9,807만원, 1위 대경송림타운
+- [경상남도 함안군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-haman.html): 단지 25개, 평균 18.1점, 매매 평균 1.21억, 1위 함안가야휴니온아르떼(주상복합)
+- [경상남도 함양군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-hamyang.html): 단지 7개, 평균 27.4점, 매매 평균 2.19억, 1위 함양금호어울림리더스파크
+- [경상남도 합천군 아파트 순위](https://www.realrankus.com/region/gyeongsangnamdo-hapcheon.html): 단지 4개, 평균 26.4점, 매매 평균 1.23억, 1위 황강하이츠타운
+
+### 제주도
+- [제주도 서귀포시 아파트 순위](https://www.realrankus.com/region/jejudo-seogwipo.html): 단지 65개, 평균 19.6점, 매매 평균 3.1억, 1위 리첸시아표선IBEDU
+- [제주도 제주시 아파트 순위](https://www.realrankus.com/region/jejudo-jeju.html): 단지 198개, 평균 28.0점, 매매 평균 4.01억, 1위 인제재건축
+
+### 전남광주시
+- [전남광주시 강진군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-gangjin.html): 단지 10개, 평균 16.0점, 매매 평균 2.3억, 1위 강진코아루블루핀
+- [전남광주시 고흥군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-goheung.html): 단지 9개, 평균 21.7점, 매매 평균 1.72억, 1위 고흥승원팰리체하이엔드
+- [전남광주시 곡성군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-gokseong.html): 단지 5개, 평균 23.4점, 매매 평균 1.39억, 1위 신화휴리브센트럴곡성(민간임대,주상복합)
+- [전남광주시 광산구 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-gwangsan.html): 단지 245개, 평균 38.3점, 매매 평균 2.76억, 1위 성덕마을대방노블랜드3차
+- [전남광주시 광양시 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-gwangyang.html): 단지 94개, 평균 37.1점, 매매 평균 1.39억, 1위 덕진광양의봄선샤인(민간임대)
+- [전남광주시 구례군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-gurye.html): 단지 6개, 평균 23.6점, 매매 평균 1.96억, 1위 월드메르디앙(주상복합)
+- [전남광주시 나주시 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-naju.html): 단지 40개, 평균 37.6점, 매매 평균 1.99억, 1위 이노시티애시앙1단지
+- [전남광주시 남구 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-nam.html): 단지 182개, 평균 28.8점, 매매 평균 2.98억, 1위 한국아델리움1단지
+- [전남광주시 담양군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-damyang.html): 단지 6개, 평균 22.0점, 매매 평균 2.3억, 1위 남양휴튼센트럴파크
+- [전남광주시 동구 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-dong.html): 단지 68개, 평균 30.8점, 매매 평균 2.59억, 1위 계림아이파크SK뷰
+- [전남광주시 목포시 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-mokpo.html): 단지 139개, 평균 29.8점, 매매 평균 1.71억, 1위 하당지구중흥-S클래스센텀뷰(주상복합)
+- [전남광주시 무안군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-muan.html): 단지 51개, 평균 40.2점, 매매 평균 3.21억, 1위 남악신도시중흥S클래스퍼스트뷰(주상복합)
+- [전남광주시 보성군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-boseong.html): 단지 8개, 평균 21.2점, 매매 평균 1.32억, 1위 보성센트럴뷰(주상복합)
+- [전남광주시 북구 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-buk.html): 단지 301개, 평균 27.3점, 매매 평균 2.36억, 1위 S클래스더제니스(주거복합)
+- [전남광주시 서구 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-seo.html): 단지 196개, 평균 29.5점, 매매 평균 3.32억, 1위 더리미티드광주(주상복합)
+- [전남광주시 순천시 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-suncheon.html): 단지 139개, 평균 31.6점, 매매 평균 2.21억, 1위 트리마제순천1단지
+- [전남광주시 여수시 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-yeosu.html): 단지 127개, 평균 20.6점, 매매 평균 2.03억, 1위 여수웅천포레나2단지
+- [전남광주시 영광군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-yeonggwang.html): 단지 22개, 평균 20.8점, 매매 평균 1.45억, 1위 힐스테이트영광
+- [전남광주시 영암군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-yeongam.html): 단지 16개, 평균 26.3점, 매매 평균 9,116만원, 1위 삼호아르미안
+- [전남광주시 완도군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-wando.html): 단지 8개, 평균 22.1점, 매매 평균 2.43억, 1위 쌍용더플래티넘완도(주상복합)
+- [전남광주시 장성군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-jangseong.html): 단지 16개, 평균 24.9점, 매매 평균 2.4억, 1위 첨단제일풍경채그랑포레
+- [전남광주시 장흥군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-jangheung.html): 단지 11개, 평균 27.0점, 매매 평균 1.44억, 1위 줌파크더센트로
+- [전남광주시 진도군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-jindo.html): 단지 3개, 평균 16.1점, 매매 평균 2.04억, 1위 진도미래엔스위트
+- [전남광주시 함평군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-hampyeong.html): 단지 7개, 평균 38.9점, 매매 평균 2.13억, 1위 함평엘리체시그니처
+- [전남광주시 해남군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-haenam.html): 단지 22개, 평균 17.2점, 매매 평균 1.68억, 1위 해남코아루더베스트1단지
+- [전남광주시 화순군 아파트 순위](https://www.realrankus.com/region/jeonamgwangju-hwasun.html): 단지 28개, 평균 35.1점, 매매 평균 1.86억, 1위 화순모아엘가트레뷰(주상복합)
+
+### 전북도
+- [전북도 고창군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-gochang.html): 단지 18개, 평균 25.1점, 매매 평균 1.84억, 1위 고창데시앙
+- [전북도 군산시 아파트 순위](https://www.realrankus.com/region/jeollabukdo-gunsan.html): 단지 175개, 평균 29.8점, 매매 평균 1.35억, 1위 군산조촌경남아너스빌디오션
+- [전북도 김제시 아파트 순위](https://www.realrankus.com/region/jeollabukdo-gimje.html): 단지 38개, 평균 30.3점, 매매 평균 1.35억, 1위 김제검산예다음
+- [전북도 남원시 아파트 순위](https://www.realrankus.com/region/jeollabukdo-namwon.html): 단지 34개, 평균 40.5점, 매매 평균 1.75억, 1위 남원월락유탑유블레스킹덤
+- [전북도 무주군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-muju.html): 단지 3개, 평균 31.4점, 매매 평균 2.17억, 1위 센트럴노블리안(주상복합)
+- [전북도 부안군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-buan.html): 단지 16개, 평균 24.0점, 매매 평균 1.56억, 1위 부안오투그란데2차하이스트
+- [전북도 순창군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-sunchang.html): 단지 8개, 평균 30.1점, 매매 평균 1.75억, 1위 해태
+- [전북도 완주군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-wanju.html): 단지 43개, 평균 32.0점, 매매 평균 1.84억, 1위 완주삼봉우미린에코포레
+- [전북도 익산시 아파트 순위](https://www.realrankus.com/region/jeollabukdo-iksan.html): 단지 179개, 평균 26.7점, 매매 평균 1.51억, 1위 익산소라지구B1블록
+- [전북도 임실군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-imsil.html): 단지 6개, 평균 21.7점, 매매 평균 1.23억, 1위 고운라피네1단지
+- [전북도 장수군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-jangsu.html): 단지 2개, 평균 34.4점, 매매 평균 2.58억, 1위 장수부경스카이
+- [전북도 전주시 덕진구 아파트 순위](https://www.realrankus.com/region/jeollabukdo-jeonju-deokjin.html): 단지 198개, 평균 31.7점, 매매 평균 2.88억, 1위 에코시티한양수자인디에스틴
+- [전북도 전주시 완산구 아파트 순위](https://www.realrankus.com/region/jeollabukdo-jeonju-wansan.html): 단지 231개, 평균 26.7점, 매매 평균 2.46억, 1위 서신더샵에피트
+- [전북도 정읍시 아파트 순위](https://www.realrankus.com/region/jeollabukdo-jeongeup.html): 단지 53개, 평균 28.8점, 매매 평균 1.69억, 1위 정읍상동예다음2차
+- [전북도 진안군 아파트 순위](https://www.realrankus.com/region/jeollabukdo-jinan.html): 단지 5개, 평균 25.6점, 매매 평균 9,275만원, 1위 남광진솔
