@@ -473,6 +473,11 @@
       color: #c2410c;
       border: 1px solid #fed7aa;
     }
+    .push-log-target.is-auto {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
     .push-btn-danger-outline {
       background: #fff;
       color: #dc2626;
@@ -2008,14 +2013,18 @@
           var testCount = 0;
           snap.forEach(function (doc) {
             var d = doc.data() || {};
-            var isTest = d.type === 'test_token';
+            var t = String(d.type || '');
+            var isTest = t === 'test_token';
+            var isAuto = t === 'daily_price_auto' || t === 'daily_favorite_auto' || t === 'daily_favorite_flush' || t === 'talk_reply_auto' || t === 'talk_favorite_auto';
             if (isTest) testCount++;
             var dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString('ko-KR') : '-';
-            var targetLabel = (isTest ? '[테스트] ' : '') + (d.target || '-');
+            var prefix = isTest ? '[테스트] ' : (isAuto ? '[자동] ' : '');
+            var targetLabel = prefix + (d.target || '-');
+            var badgeCls = isTest ? ' is-test' : (isAuto ? ' is-auto' : '');
             rows.push(
               '<tr class="push-log-row">' +
               '<td data-label="일시" class="num" style="white-space:nowrap;">' + escapeHtml(dt) + '</td>' +
-              '<td data-label="대상"><span class="push-log-target' + (isTest ? ' is-test' : '') + '">' + escapeHtml(targetLabel) + '</span></td>' +
+              '<td data-label="대상"><span class="push-log-target' + badgeCls + '">' + escapeHtml(targetLabel) + '</span></td>' +
               '<td data-label="제목" style="font-weight:700;">' + escapeHtml(d.title || '-') + '</td>' +
               '<td data-label="URL" style="color:#475569;">' + escapeHtml(d.url || '-') + '</td>' +
               '<td data-label="발송자" style="color:#64748b;">' + escapeHtml(d.sentBy || '-') + '</td>' +
