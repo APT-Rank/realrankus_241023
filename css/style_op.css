@@ -969,26 +969,94 @@
     }
   }
 
-  /* 2026-12-26: 오피스텔(OP) #exampleModal 단지 상세 모달 리얼랭커스 본 서비스와 톤앤매너 통일 */
+  /* 2026-12-26, 2026-12-30: 오피스텔(OP) #exampleModal 단지 상세 모달 헤더(타이틀 폰트·즐겨찾기/알림/닫기 버튼) 리얼랭커스 본 서비스와 완전 통일 */
   #exampleModal .modal-header {
     background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
     color: #ffffff !important;
     border-bottom: 0 !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 8px;
+  }
+
+  #exampleModal .modal-header .modal-title {
+    flex: 1;
+    min-width: 0;
   }
 
   #exampleModal .modal-header .popupTitle,
   #exampleModal .modal-header .popupTitle h1,
   #exampleModal .modal-header .popupTitle span {
     color: #ffffff !important;
+    font-size: 18px !important;
+    line-height: 1.3 !important;
+    margin-bottom: 2px !important;
   }
 
   #exampleModal .modal-header .popupSubtitle {
     color: rgba(255, 255, 255, 0.78) !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  #exampleModal .modal-header .popupSubtitle[style*="0.6em"] {
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+  }
+
+  #exampleModal .modal-header .rr-modal-icon-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  #exampleModal .modal-header .rr-modal-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.42);
+    color: #ffffff;
+  }
+
+  #exampleModal .modal-header .rr-modal-icon-btn.is-fav {
+    background: rgba(251, 191, 36, 0.24);
+    border-color: rgba(252, 211, 77, 0.58);
+    color: #fcd34d;
+  }
+
+  #exampleModal .modal-header .rr-modal-icon-btn.is-alert-on {
+    background: rgba(244, 63, 94, 0.26);
+    border-color: rgba(251, 113, 133, 0.58);
+    color: #fda4af;
   }
 
   #exampleModal .modal-header .btn-close {
     filter: invert(1) brightness(2);
-    opacity: 0.85;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0;
+    align-self: flex-start !important;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.14);
+    background-size: 11px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    opacity: 0.92 !important;
+    box-sizing: border-box;
+  }
+
+  #exampleModal .modal-header .btn-close:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+    opacity: 1 !important;
+  }
+
+  @media (max-width: 640px) {
+    #exampleModal .modal-header .rr-modal-icon-btn,
+    #exampleModal .modal-header .btn-close {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 10px;
+      font-size: 15px;
+    }
   }
 
   #exampleModal .modal-body {
