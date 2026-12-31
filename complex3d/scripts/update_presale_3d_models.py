@@ -443,7 +443,7 @@ def upload_files_to_r2(file_paths, env):
     )
     uploaded = 0
     for fp in file_paths:
-        key = f"3d/{os.path.basename(fp)}"
+        key = f"data/3d/{os.path.basename(fp)}"
         s3.upload_file(fp, bucket, key, ExtraArgs={"ContentType": "application/json"})
         uploaded += 1
     return uploaded
