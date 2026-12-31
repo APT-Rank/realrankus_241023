@@ -2457,6 +2457,11 @@
     </div>
   </div>
 
+  <!-- 신축 예정 단지 30층 추정 모델 안내 배너 (isEstimatedPresale: true 인 경우에만 노출) -->
+  <div id="presale-estimate-banner" style="display:none; position:fixed; top:74px; left:50%; transform:translateX(-50%); z-index:960; background:rgba(15,23,42,0.88); color:#fef3c7; border:1px solid rgba(251,191,36,0.55); border-radius:999px; padding:7px 16px; font-size:12px; font-weight:600; box-shadow:0 6px 20px rgba(15,23,42,0.28); backdrop-filter:blur(8px); white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; pointer-events:none;">
+    <i class="fa-solid fa-circle-info" style="color:#fbbf24; margin-right:6px;"></i><span id="presale-estimate-banner-text">신축 예정 단지로 30층 추정 모델로 제작되었습니다.</span>
+  </div>
+
   <!-- Navigation Toolbar (Compass & Zoom) -->
   <div class="nav-toolbar">
     <!-- Compass Rose -->
@@ -3013,10 +3018,10 @@
         var overlay = document.getElementById('loading-overlay');
         if (overlay) {
           overlay.innerHTML =
-            "<div style='text-align:center; padding: 24px; max-width: 320px;'>" +
-            "<i class='fa-solid fa-triangle-exclamation text-warning' style='font-size:2.4em; margin-bottom: 14px;'></i>" +
-            "<div style='font-size:16px; font-weight:700; color:#fff;'>해당 단지의 3D 데이터 준비 중</div>" +
-            "<div style='font-size:12px; color:#94a3b8; margin: 8px 0 20px 0; line-height: 1.5;'>건축물 외형 및 층별 정보가 곧 온디맨드로 자동 생성될 예정입니다.</div>" +
+            "<div style='text-align:center; padding: 24px; max-width: 340px;'>" +
+            "<i class='fa-solid fa-building-circle-exclamation text-warning' style='font-size:2.4em; margin-bottom: 14px;'></i>" +
+            "<div style='font-size:16px; font-weight:700; color:#fff; line-height: 1.4;'>아직 3D 건물 정보가 등록되지 않은 단지입니다</div>" +
+            "<div style='font-size:12px; color:#94a3b8; margin: 10px 0 20px 0; line-height: 1.6;'>착공 전 또는 분양 예정이거나 공공 건축물 데이터에 건물 외형이 아직 등록되지 않았습니다.<br>건축물 정보가 등록되면 3D 모형이 자동으로 업데이트됩니다.</div>" +
             "<button class='btn btn-sm btn-outline-light' onclick='if(window.parent&&window.parent!==window){window.parent.postMessage({type:\"closeComplex3dModal\"},\"*\");}else{window.close();}'>창 닫기</button>" +
             "</div>";
         }
@@ -3186,6 +3191,22 @@
             var lawAddr = data3d.lawAddr || (finalAptData ? (finalAptData["법정동주소"] || finalAptData["도로명주소"] || finalAptData["지번주소"] || finalAptData["주소"]) : "");
             document.getElementById('complex_name_display').textContent = aptName;
             document.getElementById('complex_sub_display').textContent = lawAddr || (data3d.buildings ? data3d.buildings.length + "개동 3D 모형" : "대한민국");
+
+            // 신축 예정 단지(30층 추정 모델) 안내 배너 노출 제어
+            var presaleBannerEl = document.getElementById('presale-estimate-banner');
+            var presaleBannerTextEl = document.getElementById('presale-estimate-banner-text');
+            if (presaleBannerEl) {
+              var isEstPresale = !!(data3d && (data3d.isEstimatedPresale || data3d.source === 'naver_presale_estimated_30f'));
+              if (isEstPresale) {
+                var estF = (data3d && data3d.estimatedFloors) ? data3d.estimatedFloors : 30;
+                if (presaleBannerTextEl) {
+                  presaleBannerTextEl.textContent = '신축 예정 단지로 ' + estF + '층 추정 모델로 제작되었습니다.';
+                }
+                presaleBannerEl.style.display = 'block';
+              } else {
+                presaleBannerEl.style.display = 'none';
+              }
+            }
 
             // Render 3D view with full surrounding infrastructure
             try {
