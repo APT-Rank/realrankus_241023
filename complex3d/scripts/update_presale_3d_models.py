@@ -186,29 +186,56 @@ def dist_m(lat1, lng1, lat2, lng2):
     return math.hypot(dlat, dlng)
 
 
-def fetch_vworld_buildings(lat, lng, vworld_key, radius_m=150.0):
+def resolve_vworld_config(env):
+    key = env.get("VWORLD_API_KEY") or env.get("VWORLD_KEY") or os.environ.get("VWORLD_API_KEY", "")
+    domain = env.get("VWORLD_DOMAIN") or os.environ.get("VWORLD_DOMAIN", "realrankus.com")
+    if not key:
+        gis_script = r"D:\real_estate_data\99_GIS_Building_shp\01_fetch_3d_from_vworld_api.py"
+        if os.path.exists(gis_script):
+            try:
+                import re
+                txt = open(gis_script, "r", encoding="utf-8").read()
+                m_k = re.search(r'VWORLD_API_KEY\s*=\s*["\']([^"\']+)["\']', txt)
+                m_d = re.search(r'VWORLD_DOMAIN\s*=\s*["\']([^"\']+)["\']', txt)
+                if m_k:
+                    key = m_k.group(1).strip()
+                if m_d:
+                    domain = m_d.group(1).strip()
+            except Exception:
+                pass
+    return key, domain
+
+
+def fetch_vworld_buildings(lat, lng, vworld_key, radius_m=150.0, domain="realrankus.com"):
     if not vworld_key:
         return []
     dlat = radius_m / 111320.0
     dlng = radius_m / (111320.0 * max(0.2, math.cos(math.radians(lat))))
     bbox = f"{lng - dlng:.6f},{lat - dlat:.6f},{lng + dlng:.6f},{lat + dlat:.6f},EPSG:4326"
-    params = urllib.parse.urlencode({
-        "service": "WFS",
-        "version": "1.1.0",
-        "request": "GetFeature",
-        "typeName": "lt_c_bldginfo",
-        "srsName": "EPSG:4326",
-        "output": "application/json",
-        "bbox": bbox,
-        "key": vworld_key,
-    })
-    url = f"https://api.vworld.kr/req/wfs?{params}"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "RealRankus-Complex3D/1.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        feats = data.get("features") or []
-    except Exception:
+    feats = []
+    for layer_name in ("lt_c_bldginfo", "lt_c_spbd"):
+        params = urllib.parse.urlencode({
+            "service": "WFS",
+            "version": "1.1.0",
+            "request": "GetFeature",
+            "typeName": layer_name,
+            "srsName": "EPSG:4326",
+            "output": "application/json",
+            "bbox": bbox,
+            "key": vworld_key,
+            "domain": domain,
+        })
+        url = f"https://api.vworld.kr/req/wfs?{params}"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "RealRankus-Complex3D/1.0"})
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            feats = data.get("features") or []
+            if feats:
+                break
+        except Exception:
+            continue
+    if not feats:
         return []
 
     out = []
@@ -463,6 +490,7 @@ def main():
     parser.add_argument("--upload-r2", action="store_true", help="생성/승격된 JSON만 Cloudflare R2에 차분 업로드")
     parser.add_argument("--upload-batch-size", type=int, default=30, help="R2 분할 업로드 배치 크기 (기본: 30개마다 업로드)")
     parser.add_argument("--recover-recent", action="store_true", help="최근 18시간 내 로컬 생성 파일을 R2 대기열에 편입")
+    parser.add_argument("--vworld-only", action="store_true", help="VWorld WFS만 빠르게 조회 (OSM Overpass 생략)")
     args = parser.parse_args()
 
     month_dir = args.month or detect_latest_month_dir()
@@ -491,7 +519,8 @@ def main():
         return
 
     env = load_dotenv(os.path.join(ROOT_DIR, ".env"))
-    vworld_key = env.get("VWORLD_API_KEY") or env.get("VWORLD_KEY") or os.environ.get("VWORLD_API_KEY", "")
+    vworld_key, vworld_domain = resolve_vworld_config(env)
+    print(f"[VWorld] key={'OK' if vworld_key else 'MISSING'}, domain={vworld_domain}", flush=True)
     os.makedirs(DATA_3D_DIR, exist_ok=True)
 
     upgraded_real = 0
@@ -538,7 +567,7 @@ def main():
         out_path = os.path.join(DATA_3D_DIR, f"{code}.json")
 
         # 1순위: VWorld 실측 건물(건축물대장) 확인 → 존재 시 실측 모델로 자동 승격
-        vw_blds = fetch_vworld_buildings(t["lat"], t["lng"], vworld_key)
+        vw_blds = fetch_vworld_buildings(t["lat"], t["lng"], vworld_key, domain=vworld_domain)
         if vw_blds:
             payload = build_complex_3d_json(t, vw_blds, "vworld_auto_upgraded", is_estimated=False)
             with open(out_path, "w", encoding="utf-8") as wf:
@@ -549,7 +578,13 @@ def main():
             print(f"[{i}/{len(targets)}] 실측 승격(VWorld): {t['name']} ({code}) - {len(vw_blds)}개동", flush=True)
             if len(pending_upload) >= batch_size:
                 flush_batch_upload()
-            time.sleep(0.25)
+            time.sleep(0.2)
+            continue
+
+        if args.vworld_only:
+            skipped += 1
+            print(f"[{i}/{len(targets)}] 스킵(VWorld 미등록): {t['name']} ({code})", flush=True)
+            time.sleep(0.15)
             continue
 
         # 2순위: OSM 신축 동 폴리곤 확인 → 층수 있으면 실측, 없으면 30층 추정 모델 생성
