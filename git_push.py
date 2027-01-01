@@ -9,7 +9,7 @@ import telegram
 # Git 저장소 경로
 REPO_DIR = r"C:\Users\anito\APT-Rank_Git"
 
-telgm_token = "1872197252:AAGk2VVPq9zBi6uL-Mg7UPiB6DQmx4D324E"
+telgm_token = __import__("re").search(r"""TELEGRAM_BOT_TOKEN\s*=\s*['"]([^'"]+)['"]""", open(r"D:\real_estate_data\config.py", encoding="utf-8").read()).group(1)
 chat_id = "1572186775"
 
 def telgm_bot(str_msg):

@@ -42,13 +42,13 @@ ui.filter_area,평형,Size
 ui.filter_price,가격,Price
 ui.report_publish,리포트 발행,Publish Report
 ui.compare_complex,단지 비교하기,Compare Complexes
-ui.graph_analysis,동별 고·저평가 아파트 분석,Overvalued / Undervalued Analysis
+ui.graph_analysis,동별 저평가 아파트 찾기,Overvalued / Undervalued Analysis
 ui.modal_wait,잠시만 기다려 주세요,Please wait...
 ui.no_graph_data,표시할 그래프 데이터가 없습니다.,No graph data available.
 ui.load_failed,불러올 수 없었어요. 다시 시도해 주세요.,Failed to load. Please try again.
 ui.page_moving,페이지 이동 중입니다,Redirecting...
-ui.app_download_desc,"리얼랭커스 앱을 설치하시면,<br>더 넓은 화면으로 볼 수 있어요!<br><span style='font-size: 0.75em; color: #999;'>(앱 크기가 5메가도 안 돼요!)</span>","If you install the Realrankus app,<br>you can view it on a wider screen!<br><span style='font-size: 0.75em; color: #999;'>(App size is less than 5MB!)</span>"
-ui.app_download_btn,앱 설치하기,Install App
+ui.app_download_desc,"리얼랭커스 앱을 설치하시면,<br><strong>실거래가와 월간 랭킹 업데이트</strong>를<br>알림으로 가장 빠르게 받아보실 수 있어요!<div class='app-download-sub'>더 넓은 화면 / 5MB 미만 가벼운 앱</div>",Install the Realrankus app to get<br><strong>real-time transaction &amp; monthly ranking</strong><br>alerts first!<div class='app-download-sub'>Wider screen / Lightweight under 5MB</div>
+ui.app_download_btn,무료 앱 설치하고 알림 받기,Install Free App
 ui.app_download_cancel,"괜찮아요, 모바일 웹으로 볼게요","No thanks, I'll view on mobile web"
 ui.no_likes,좋아요 단지가 없어요,No liked complexes yet.
 ui.no_likes_suggest,가장 먼저 마음에 드는 단지에,Why not be the first to
@@ -63,11 +63,11 @@ ui.search_example_korea_local,"예) 강남, 분당, 수지, 해운대","e.g.) Ga
 ui.search_example_local,"예) 서초동, 래미안, 힐스테이트, 주공","e.g.) Seocho-dong, Raemian, Hillstate, Jugong"
 ui.search_example_global,"예) 강남 래미안, 래미안 힐스테이트, 주공","e.g.) Gangnam Raemian, Raemian Hillstate, Jugong"
 ui.area_unit,평,py
-ui.price_unit,억,00M KRW
+ui.price_unit,억,00M
 ui.price_all,가격 전체,All Prices
 ui.area_all,평형 전체,All Sizes
-ui.price_unit_under,억 이하,00M KRW or under
-ui.price_unit_over,억 이상,00M KRW or over
+ui.price_unit_under,억 이하,00M or under
+ui.price_unit_over,억 이상,00M or over
 ui.weight_default_suffix, 가중치 (기본값), weights (default)
 ui.supply_pop_jobs,공급필요/인구/일자리,Supply/Population/Jobs
 ui.top300_living,주거우선 TOP 300,Living TOP 300
@@ -78,6 +78,56 @@ ui.top300_balanced,균형잡힌 TOP 300,Balanced TOP 300
 ui.meta_apt_suffix,"입지분석, 시세, 실거래가 | 표준화된 리얼랭커스 입지분석","Location Analysis, Market Value, Real Transaction Prices | Realrankus"
 ui.meta_apt_desc_suffix,"의 주거, 교통, 인프라, 교육 환경 분석 정보를 데이터로 확인하세요."," - Check living, transport, infrastructure, and education analysis data."
 ui.region_label,지역,Region
+ui.region_table.supply_title,아파트 공급량,Apt. Supply
+ui.region_table.supply_format,아파트 공급량 <span style='font-weight:900; color:#0f0f0f'>{level}</span>,Supply <span style='font-weight:900; color:#0f0f0f'>{level}</span>
+ui.region_table.population,인구 {pop}명,Pop. {pop}
+ui.region_table.jobs,일자리 {job}개,Jobs {job}
+ui.region_table.income,소득 {income}원,Income {income} KRW
+ui.region_detail.score_comment,(전국 모든 시군구에 대해 100점으로 환산한 상대 점수 입니다.),(This is a relative score converted to 100 points for all cities/districts nationwide.)
+ui.region_detail.supply_title,<i class='fas fa-building'></i>&nbsp&nbsp공급량,<i class='fas fa-building'></i>&nbsp&nbspSupply
+ui.region_detail.supply_comment_1,2022년 9월 부터 인근 지역의 공급량 총합으로 과부족을 표시합니다.,"Since Sep 2022, surplus/shortage is displayed as the sum of supply in nearby areas."
+ui.region_detail.supply_comment_2,"적정 공급량은 ""인구 X 0.5%""로 계산됩니다.","Proper supply volume is calculated as ""Population x 0.5%""."
+ui.region_detail.total_supply,총 공급량,Total Supply
+ui.region_detail.proper_supply,적정 공급량,Proper Supply
+ui.region_detail.supply_status,과부족,Status
+ui.region_detail.households_unit,{count}세대,{count} Units
+ui.region_detail.status_format_short,{count}세대 공급 {status},{count} Units ({status})
+ui.region_detail.population_title,<i class='fas fa-user-friends'></i>&nbsp&nbsp인구,<i class='fas fa-user-friends'></i>&nbsp&nbspPopulation
+ui.region_detail.pop_count,인구수,Population
+ui.region_detail.pop_count_val,{count}명,{count}
+ui.region_detail.pop_change,인구증가,Pop. Change
+ui.region_detail.pop_change_val,{count}명,{count}
+ui.region_detail.jobs_title,<i class='fas fa-user-md'></i>&nbsp&nbsp일자리,<i class='fas fa-user-md'></i>&nbsp&nbspJobs
+ui.region_detail.jobs_count,일자리수,Jobs
+ui.region_detail.job_count_val,{count}개,{count}
+ui.region_detail.avg_income,평균소득,Avg. Income
+ui.region_detail.income_val,{count}원,{count} KRW
+ui.region_detail.price_index_title,<i class='fa-solid fa-chart-line'></i>&nbsp&nbsp매매/전세 가격 지수,<i class='fa-solid fa-chart-line'></i>&nbsp&nbspSales/Rent Price Index
+ui.region_detail.price_index_comment,"매매/전세 가격 지수는 KB부동산 정보를 참조하며, 2022년 1월의 가격을 100.0으로 설정한 기준으로 산정됩니다. 100초과는 매수우위, 100미만은 매도우위를 의미합니다.","Sales/Rent Price Index references KB Real Estate data, normalized to 100.0 as of Jan 2022. Above 100 indicates buyer dominance, below 100 indicates seller dominance."
+ui.region_detail.view_apartments_btn,{shortName} 아파트 보기,View {shortName} Complexes
+ui.region_detail.share_title_format,"[리얼랭커스 {year}년 {month}월]
+
+","[RealRankus {month}/{year}]
+
+"
+ui.region_detail.share_text_format,"『{regName}』
+ㆍ투자등급 : Rank {grade}
+ㆍ인구수 : {pop}명
+ㆍ공급량 : {supply}세대 {level}
+ㆍ일자리 : {job}개
+
+","『{regName}』
+ㆍInvest Grade: Rank {grade}
+ㆍPopulation: {pop}
+ㆍSupply: {supply} Units ({level})
+ㆍJobs: {job}
+
+"
+ui.supply_level.shortage,부족,Shortage
+ui.supply_level.excess,과다,Excess
+ui.supply_level.adequate,적정,Adequate
+ui.pop_change_dir.increase,증가,Increase
+ui.pop_change_dir.decrease,감소,Decrease
 ui.regions.Korea,전국,Nationwide
 ui.regions.Seoul,서울시,Seoul
 ui.regions.Gyeonggi,경기도,Gyeonggi-do
@@ -210,18 +260,18 @@ ui.report.receipt_phone,휴대폰번호,Phone No
 ui.report.btn_back,이전,Back
 ui.report.btn_submit,리포트 요청하기,Submit Request
 ui.report.btn_close,닫기,Close
-ui.report.err_name,고객 이름을 입력해 주세요!,Please enter your name!
-ui.report.err_email,이메일 주소를 입력해 주세요!,Please enter your email address!
-ui.report.err_email_invalid,올바른 이메일 주소를 입력해 주세요!,Please enter a valid email address!
-ui.report.err_budget,사용 가능 예산을 입력해 주세요!,Please enter your available budget!
-ui.report.saved_temp,임시저장이 완료되었어요!,Temporary data has been saved!
-ui.report.no_temp_data,저장된 임시데이터가 없어요!,No saved temporary data found!
-ui.report.loaded_temp,임시저장이 불러와졌어요!,Temporary data has been loaded!
-ui.report.err_receipt_phone,현금영수증 발급을 위해 휴대폰번호 또는 사업자등록번호를 입력해 주세요!,Please enter your phone number or business registration number for the cash receipt!
-ui.report.submit_success,리포트 요청이 완료되었어요! 입금 확인 후 리포트 제작이 시작됩니다.,Report request submitted successfully! We will start generating your report after verifying payment.
-ui.report.submit_error,리포트 요청 중 오류가 발생했어요. 다시 시도해 주세요.,An error occurred while submitting your request. Please try again.
-ui.report.no_search_result,검색 결과가 없어요!,No search results found!
-ui.report.no_address_found,주소를 찾을 수 없어요!,Could not find the address!
+ui.report.err_name,고객 이름을 입력해 주십시오.,Please enter your name!
+ui.report.err_email,이메일 주소를 입력해 주십시오.,Please enter your email address!
+ui.report.err_email_invalid,올바른 이메일 주소를 입력해 주십시오.,Please enter a valid email address!
+ui.report.err_budget,사용 가능 예산을 입력해 주십시오.,Please enter your available budget!
+ui.report.saved_temp,임시저장이 완료되었습니다.,Temporary data has been saved!
+ui.report.no_temp_data,저장된 임시 데이터가 없습니다.,No saved temporary data found!
+ui.report.loaded_temp,임시저장 데이터를 불러왔습니다.,Temporary data has been loaded!
+ui.report.err_receipt_phone,현금영수증 발급을 위해 휴대폰번호 또는 사업자등록번호를 입력해 주십시오.,Please enter your phone number or business registration number for the cash receipt!
+ui.report.submit_success,리포트 요청이 완료되었습니다. 입금 확인 후 리포트 제작이 시작됩니다.,Report request submitted successfully! We will start generating your report after verifying payment.
+ui.report.submit_error,리포트 요청 중 오류가 발생했습니다. 다시 시도해 주십시오.,An error occurred while submitting your request. Please try again.
+ui.report.no_search_result,검색 결과가 없습니다.,No search results found!
+ui.report.no_address_found,주소를 찾을 수 없습니다.,Could not find the address!
 ui.report.age_0,20~26세,20-26 years
 ui.report.age_1,27~32세,27-32 years
 ui.report.age_2,33~40세,33-40 years
@@ -306,47 +356,47 @@ ui.report.transport_guide_tmap,"가장 가까운 역은 직선거리로 계산�
 ui.report.dept_store_3km_label,3km 이내 백화점,Dept. Store within 3km
 ui.report.outlet_5km_label,5km 이내 아울렛/몰,Outlet/Mall within 5km
 ui.report.mart_1km_label,1km 이내 대형마트,Big Mart within 1km
-ui.report.market_300m_label,300m 이내 상권,Commercial Dist within 300m
+ui.report.market_300m_label,300m 이내 상권,Comm. Dist within 300m
 ui.report.bank_500m_label,500m 이내 은행,Bank within 500m
 ui.report.hospital_500m_label,500m 이내 병원,Hospital within 500m
 ui.report.big_hospital_5km_label,5km 이내 대형병원,General Hospital within 5km
 ui.report.park_500m_label,500m 이내 공원,Park within 500m
 ui.report.big_park_1km_label,1km 이내 대형공원,Large Park within 1km
-ui.report.harmful_3km_label,3km 이내 혐오시설,Objectionable Facility within 3km
+ui.report.harmful_3km_label,3km 이내 혐오시설,Obj. Facility within 3km
 ui.report.infra_guide_with_market,"인프라 정보는 각 백화점/마트 홈페이지, 은행연합회, 자원순환정보시스템, 공공데이터 포탈의 정보를 기반으로 산정되며, 상권은 호갱노노 정보를 사용합니다.","Infra information is based on official homepages of department stores/marts, Korea Federation of Banks, Korea Resource Circulation Service, and Public Data Portal, and commercial area is based on Hogangnono."
 ui.report.infra_guide_base,"인프라 정보는 각 백화점/마트 홈페이지, 은행연합회, 자원순환정보시스템, 공공데이터 포탈의 정보를 기반으로 산정됩니다.","Infra information is based on official homepages of department stores/marts, Korea Federation of Banks, Korea Resource Circulation Service, and Public Data Portal."
 ui.report.pSchool_distance_label,초등학교 거리,Elmtr School Distance
-ui.report.pSchool_change_label,초등학교 학생증감,Elmtr School Enrollment Change
+ui.report.pSchool_change_label,초등학교 학생증감,Elmtr School Transfer
 ui.report.transfer_in_heavy,많은 전입,Heavy Net In-migration
 ui.report.transfer_in_light,적은 전입,Light Net In-migration
 ui.report.transfer_neutral,전입/전출 적음,Stable Enrollment
 ui.report.transfer_out_light,적은 전출,Light Net Out-migration
 ui.report.transfer_out_heavy,많은 전출,Heavy Net Out-migration
-ui.report.mSchool_achievement_label,중학교 보통 학력 이상,Middle School Achievement Rate
+ui.report.mSchool_achievement_label,중학교 보통 학력 이상,Middle School Achievement
 ui.report.harmful_facility_label,300m 이내 유흥시설/모텔,Nightlife/Motel within 300m
 ui.report.edu_guide_base,교육 정보는 교육통계서비스 정보를 기반으로 산정됩니다.,Education information is based on Education Statistics Service.
 ui.report.edu_guide_with_academy_and_harmful,"교육 정보는 교육통계서비스 정보를 기반으로 산정되며,<br>학원가는 호갱노노의 정보를 사용합니다.<br>초등학교까지의 거리는 직선거리로 계산됩니다.<br>유흥시설과 모텔정보는 교육 감점요소로 적용됩니다.","Education info is based on Education Statistics Service,<br>academies on Hogangnono.<br>Elementary school distance is straight line distance.<br>Nightlife and motels act as education penalty points."
 ui.report.edu_guide_with_academy,"교육 정보는 교육통계서비스 정보를 기반으로 산정되며, 학원가는 호갱노노의 정보를 사용합니다.<br>초등학교까지의 거리는 직선거리로 계산됩니다.","Education info is based on Education Statistics Service,<br>academies on Hogangnono.<br>Elementary school distance is straight line distance."
-ui.report.recent_sales_alert, (최근 1개월내 실거래는 빨간색으로 표시), (Transactions in recent 1 month highlighted in red)
-ui.report.recent_sales_label,최근 매매,Recent Sales
+ui.report.recent_sales_alert, (최근 1개월내 실거래는 빨간색으로 표시), (Recent 1 month marked in red)
+ui.report.recent_sales_label,최근 매매,Recent
 ui.report.no_sales_info,거래 정보 없음,No Sales Info
 ui.report.sales_price_label,매매 실거래가,Sales Price
 ui.report.rent_price_label,전세 실거래가,Rent Price
 ui.report.price_per_py_label,평단가,Price per Py
 ui.report.rent_ratio_label,전세가율,Rent Ratio
 ui.report.actual_price_label,실거래가,Actual Price
-ui.report.ten_thousand_won,만원,0K KRW
+ui.report.ten_thousand_won,만원,0K
 ui.report.sales_info_guide,실거래가 정보는 네이버 부동산으로 취득합니다.,Transaction price information is retrieved from Naver Land.
 ui.report.price_change_label,매매가변동,Price Trend
 ui.report.show_graph_label,그래프보기,Show Graph
 ui.report.region_info_guide,지역구 정보는 공공데이터포탈 정보를 기반으로 산정됩니다.,District information is based on the Public Data Portal.
-ui.report.region_average,지역평균,District Avg
-ui.report.living_score_label,주거총점,Living Score
-ui.report.transport_score_label,교통총점,Transport Score
-ui.report.infra_score_label,인프라총점,Infra Score
-ui.report.edu_score_label,학군총점,Education Score
-ui.report.population_score_label,인구총점,Population Score
-ui.report.job_score_label,일자리총점,Job Score
+ui.report.region_average,지역평균,Dist. Avg
+ui.report.living_score_label,주거총점,Living
+ui.report.transport_score_label,교통총점,Transport
+ui.report.infra_score_label,인프라총점,Infra
+ui.report.edu_score_label,학군총점,Education
+ui.report.population_score_label,인구총점,Population
+ui.report.job_score_label,일자리총점,Job
 ui.report.station_suffix,역, Station
 ui.report.rank_suffix,위,""""""
 ui.report.sort_default,균형잡힌,Balanced
@@ -425,6 +475,13 @@ ui.report.unified_search_notice,빠른 검색 속도를 위해 <br> 두 글자 �
 ui.report.recent_search,최근검색,Recent Search
 ui.report.searched_suffix,에 검색, (Searched)
 ui.report.rearrange_region_notice,전국 시군구 내에서 정렬합니다,Sorting within districts nationwide
+ui.report.nearest_wide_transit_label,가장 가까운 광역교통,Nearest Transit Hub
+ui.report.hub_30m_label,30분 이내 도착 가능 주요 거점,Key Hubs within 30 min
+ui.report.hub_1h_label,1시간 이내 도착 가능 주요 거점,Key Hubs within 1 hour
+ui.report.car_30m_label,자차 30분 이내 출근 거점,Work Hubs within 30 min (Car)
+ui.report.car_1h_label,자차 1시간 이내 광역 거점,Regional Hubs within 1 hr (Car)
+ui.report.transport_guide_v2027,"가장 가까운 역은 직선거리로 계산됩니다.<br>주요 거점은 수도권과 광역시 핵심 업무지구 및 첨단 일자리 거점을 의미하며, 평일 출근시간(08:00 출발) T-MAP 대중교통 이동 시간 정보를 사용합니다.","Nearest station is calculated by straight-line distance.<br>Key hubs represent major business and tech employment centers, measured by weekday rush-hour (08:00 departure) T-MAP public transit times."
+ui.report.transport_guide_provincial,"가장 가까운 광역교통(KTX/SRT, 고속도로 IC, 버스터미널) 및 주요 출근 거점은 평일 출근시간(목요일 08:00 출발) 자차 이동 기준입니다.<br>실측 데이터는 6개월 주기로 갱신됩니다.","Nearest regional transit (KTX/SRT, Highway IC, Bus Terminal) and commuting hubs are based on weekday rush-hour driving times (Thu 08:00 departure).<br>Measured data is refreshed every 6 months."
 ui.compare.sido,시도,City/Province
 ui.compare.gungu,시군,District
 ui.compare.complex,단지,Complex
@@ -575,7 +632,7 @@ ui.notice.bullet_2,"모든 점수는 환경 요소를 분석한 AI가 선정하�
 ui.notice.bullet_3,"점수는 해당 지역구의 상대 점수이며, 다른 지역구의 동일 점수와 같은 가치를 나타내지 않습니다.","Scores are relative values within the respective district, and a score does not represent the same value in other districts."
 ui.notice.bullet_4,80세대 이하의 단지는 통계에서 제외됩니다.,Complexes with 80 units or fewer are excluded from statistics.
 ui.notice.bullet_5,"재건축 단지의 경우, 용적률과 건폐율로 주거 점수를 산정합니다.","For reconstruction complexes, the housing score is calculated using the floor area ratio and building coverage ratio."
-ui.notice.bullet_6,수도권 교통 정보는 지하철역 위치 정보를 기반으로 산정됩니다.,Transit scores in the Seoul metropolitan area are calculated based on subway station location data.
+ui.notice.bullet_6,"수도권과 광역시 교통 정보는 지하철역 및 핵심 업무지구 대중교통 이동시간을 기준으로, 지방 시군구는 광역교통(KTX/SRT, 고속도로 IC, 버스터미널) 및 자차 출근 거점을 기준으로 산정됩니다.","Transit scores in metropolitan and major cities are based on subway stations and public transit times to key job hubs, while provincial districts use regional transit (KTX/SRT, Highway IC, Bus Terminal) and rush-hour driving times to commuting hubs."
 ui.notice.bullet_7,"인프라 정보는 각 백화점/마트 홈페이지, 은행연합회, 자원순환정보시스템, 공공데이터 포탈의 정보를 기반으로 산정됩니다.","Infrastructure data is calculated based on website information from department stores/marts, the Korea Federation of Banks, the Resource Circulation Information System, and the Public Data Portal."
 ui.notice.bullet_8,교육 정보는 교육통계서비스 정보를 기반으로 산정됩니다.,Education data is calculated based on information from the Educational Statistics Service.
 ui.notice.bullet_9,지역구 정보는 공공데이터포탈 정보를 기반으로 산정됩니다.,District data is calculated based on information from the Public Data Portal.
@@ -587,3 +644,4 @@ ui.notice.ios_install,iOS 앱 설치,Install iOS App
 ui.notice.android_install,Android 앱 설치,Install Android App
 ui.notice.kakao_channel,카카오톡 채널,KakaoTalk Channel
 ui.notice.kakao_chat,카카오톡 1:1 문의,KakaoTalk 1:1 Inquiry
+ui.wide_transit_access_label,광역교통 접근성,Transit Access

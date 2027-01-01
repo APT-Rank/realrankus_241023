@@ -126,8 +126,11 @@ def export_json_to_csv(i18n_dir, csv_path):
         print(f"Error writing CSV file: {e}")
         return False
 
-def import_csv_to_json(csv_path, i18n_dir):
-    """Reads a CSV file and reconstructs/updates the JSON files in i18n_dir."""
+def import_csv_to_json(csv_path, i18n_dir, merge=False, force_overwrite=False):
+    """Reads a CSV file and reconstructs/updates the JSON files in i18n_dir.
+    Safety guard: blocks destructive overwrite when existing JSON has keys missing in CSV
+    (stale translations.csv protection) unless --merge or --force-overwrite is explicitly set.
+    """
     if not os.path.isfile(csv_path):
         print(f"Error: CSV file not found: {csv_path}")
         return False
@@ -170,17 +173,54 @@ def import_csv_to_json(csv_path, i18n_dir):
         print(f"Error reading CSV file at row {row_idx}: {e}")
         return False
 
-    # Unflatten and write JSON files
+    # Safety check BEFORE writing any file: prevent stale CSV from wiping newer JSON keys
+    prepared = []
     for lang, flat_dict in lang_dicts.items():
-        unflat = unflatten_dict(flat_dict)
         output_file = os.path.join(i18n_dir, f"{lang}.json")
-        
+        final_flat = flat_dict
+
+        if os.path.isfile(output_file):
+            try:
+                with open(output_file, 'r', encoding='utf-8') as ef:
+                    existing_data = json.load(ef)
+                existing_flat = flatten_dict(existing_data)
+            except Exception as e:
+                print(f"Error reading existing {output_file} for safety check: {e}")
+                return False
+
+            missing_in_csv = [k for k in existing_flat.keys() if k not in flat_dict]
+            if missing_in_csv:
+                if merge:
+                    merged_flat = dict(existing_flat)
+                    merged_flat.update(flat_dict)
+                    final_flat = merged_flat
+                    print(f"[MERGE] {lang}.json 기존 키 {len(missing_in_csv)}개를 보존하며 CSV 키를 병합합니다.")
+                elif not force_overwrite:
+                    sample = ", ".join(missing_in_csv[:8])
+                    print(f"\n[차단] {os.path.basename(csv_path)}가 구버전이거나 누락된 키가 있습니다!")
+                    print(f"  - {lang}.json에만 존재하는 키 {len(missing_in_csv)}개가 삭제될 위험이 있어 덮어쓰기를 중단합니다.")
+                    print(f"  - 누락 예시: {sample}")
+                    print("  - 권장 방법: i18n/ko.json, i18n/en.json을 직접 수정한 뒤 'python export_translations.py'로 CSV를 최신화하세요.")
+                    print("  - 기존 JSON 키를 보존하며 병합하려면 '--merge', 의도적 키 삭제라면 '--force-overwrite' 옵션을 사용하세요.\n")
+                    return False
+
+        prepared.append((output_file, unflatten_dict(final_flat)))
+
+    # Write all JSON files atomically
+    for output_file, unflat in prepared:
+        tmp_file = output_file + ".tmp"
         try:
-            with open(output_file, 'w', encoding='utf-8') as f:
+            with open(tmp_file, 'w', encoding='utf-8') as f:
                 json.dump(unflat, f, indent=2, ensure_ascii=False)
                 f.write('\n')
+            os.replace(tmp_file, output_file)
             print(f"Successfully imported and saved: {output_file}")
         except Exception as e:
+            if os.path.exists(tmp_file):
+                try:
+                    os.remove(tmp_file)
+                except OSError:
+                    pass
             print(f"Error writing to JSON file {output_file}: {e}")
             return False
 
@@ -199,6 +239,8 @@ def main():
     import_parser = subparsers.add_parser("import", help="Import a CSV file back to individual JSON files.")
     import_parser.add_argument("--csv", default=os.path.join("i18n", "translations.csv"), help="Source CSV file path")
     import_parser.add_argument("--dir", default="i18n", help="Directory to save JSON files (default: i18n)")
+    import_parser.add_argument("--merge", action="store_true", help="Preserve existing JSON keys missing from CSV instead of blocking")
+    import_parser.add_argument("--force-overwrite", action="store_true", help="Allow deleting existing JSON keys missing from CSV")
 
     args = parser.parse_args()
 
@@ -210,7 +252,7 @@ def main():
         success = export_json_to_csv(args.dir, args.output)
         sys.exit(0 if success else 1)
     elif args.command == "import":
-        success = import_csv_to_json(args.csv, args.dir)
+        success = import_csv_to_json(args.csv, args.dir, merge=args.merge, force_overwrite=args.force_overwrite)
         sys.exit(0 if success else 1)
 
 if __name__ == "__main__":

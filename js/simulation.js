@@ -123,7 +123,11 @@ function openSimulation(arr, index) {
   var aptValue = Math.round(arr[index]["가치 총점"] * 100) / 100;
   var aptDuration = arr[index]["준공년차"]
   var aptYear = ""
-  var nearestStation = arr[index]["가까운역이름"] + "역" + "(" + (Math.round(arr[index]["가까운역거리"] * 100) / 100).toFixed() + "m)"
+  var simTransHelper = window.RRTransportHelper;
+  var simTransLabels = simTransHelper ? simTransHelper.getTransportLabels(arr[index], isEn) : null;
+  var nearestStation = simTransHelper
+    ? simTransHelper.formatNearestTransit(arr[index], isEn)
+    : (arr[index]["가까운역이름"] + "역" + "(" + (Math.round(arr[index]["가까운역거리"] * 100) / 100).toFixed() + "m)")
   var stationArea = arr[index]["역세권여부"]
   var stationPoint_30m = arr[index]["30분이내주요거점역"]
   var stationPoint_1h = arr[index]["1시간이내주요거점역"]
@@ -294,25 +298,22 @@ function openSimulation(arr, index) {
     detailHtml += "<div id='popTransport'>"
     detailHtml += "<div class='popTable'>"
 
-    //detailHtml += "<div class='popSubTable' id='popSubStation'><div class='popContent'>" + "가장 가까운 역 거리" + "</div>" + "<div class='popResult'>" + nearestStation + "</div></div>";
     //가까운역선택
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.station_area_label", "역세권 여부") + "</div>" + "<div class='popResult'><select class='optionSelect' id='subwayOption' onChange='putVal(this)'>"
+    detailHtml += "<div class='popSubTable'><div class='popContent'>" + (simTransLabels ? simTransLabels.areaLabel : t("ui.station_area_label", "역세권 여부")) + "</div>" + "<div class='popResult'><select class='optionSelect' id='subwayOption' onChange='putVal(this)'>"
     for (var i = 0; i < cloestStationOption.length; i++) {
       detailHtml += "<option value=" + i + ">" + tOption(cloestStationOption[i][0]) + "</option>"
     }
     detailHtml += "</select></div></div>"
 
-    //detailHtml += "<div class='popSubTable'><div class='popContent'>" + "30분 이내 도착 가능 주요역" + "</div>" + "<div class='popResult'>" + stationPoint_30m + "개</div></div>";
     //30분 이내 도착 가능
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.major_stations_30m", "30분 이내 도착 가능 주요역") + "</div>" + "<div class='popResult'><select class='optionSelect' id='min30Option' onChange='putVal(this)'>"
+    detailHtml += "<div class='popSubTable'><div class='popContent'>" + (simTransLabels ? simTransLabels.label30m : t("ui.major_stations_30m", "30분 이내 도착 가능 주요 거점")) + "</div>" + "<div class='popResult'><select class='optionSelect' id='min30Option' onChange='putVal(this)'>"
     for (var i = 0; i < station_30m_Option.length; i++) {
       detailHtml += "<option value=" + i + ">" + station_30m_Option[i][0] + (isEn ? "" : "개") + "</option>"
     }
     detailHtml += "</select></div></div>"
 
-    //detailHtml += "<div class='popSubTable' id='stationTable'><div class='popContent'>" + "1시간 이내 도착 가능 주요역" + "</div>" + "<div class='popResult'>" + stationPoint_1h + "개</div></div>";
-    //30분 이내 도착 가능
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.major_stations_1h", "1시간 이내 도착 가능 주요역") + "</div>" + "<div class='popResult'><select class='optionSelect' id='hour1Option' onChange='putVal(this)'>"
+    //1시간 이내 도착 가능
+    detailHtml += "<div class='popSubTable'><div class='popContent'>" + (simTransLabels ? simTransLabels.label1h : t("ui.major_stations_1h", "1시간 이내 도착 가능 주요 거점")) + "</div>" + "<div class='popResult'><select class='optionSelect' id='hour1Option' onChange='putVal(this)'>"
     for (var i = 0; i < station_1h_Option.length; i++) {
       detailHtml += "<option value=" + i + ">" + station_1h_Option[i][0] + (isEn ? "" : "개") + "</option>"
     }

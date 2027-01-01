@@ -476,7 +476,14 @@
       "unified_search_notice": "To ensure fast search speed, you can search with at least 2 characters!",
       "recent_search": "Recent Search",
       "searched_suffix": " (Searched)",
-      "rearrange_region_notice": "Sorting within districts nationwide"
+      "rearrange_region_notice": "Sorting within districts nationwide",
+      "nearest_wide_transit_label": "Nearest Transit Hub",
+      "hub_30m_label": "Key Hubs within 30 min",
+      "hub_1h_label": "Key Hubs within 1 hour",
+      "car_30m_label": "Work Hubs within 30 min (Car)",
+      "car_1h_label": "Regional Hubs within 1 hr (Car)",
+      "transport_guide_v2027": "Nearest station is calculated by straight-line distance.<br>Key hubs represent major business and tech employment centers, measured by weekday rush-hour (08:00 departure) T-MAP public transit times.",
+      "transport_guide_provincial": "Nearest regional transit (KTX/SRT, Highway IC, Bus Terminal) and commuting hubs are based on weekday rush-hour driving times (Thu 08:00 departure).<br>Measured data is refreshed every 6 months."
     },
     "compare": {
       "sido": "City/Province",
@@ -639,7 +646,7 @@
       "bullet_3": "Scores are relative values within the respective district, and a score does not represent the same value in other districts.",
       "bullet_4": "Complexes with 80 units or fewer are excluded from statistics.",
       "bullet_5": "For reconstruction complexes, the housing score is calculated using the floor area ratio and building coverage ratio.",
-      "bullet_6": "Transit scores in the Seoul metropolitan area are calculated based on subway station location data.",
+      "bullet_6": "Transit scores in metropolitan and major cities are based on subway stations and public transit times to key job hubs, while provincial districts use regional transit (KTX/SRT, Highway IC, Bus Terminal) and rush-hour driving times to commuting hubs.",
       "bullet_7": "Infrastructure data is calculated based on website information from department stores/marts, the Korea Federation of Banks, the Resource Circulation Information System, and the Public Data Portal.",
       "bullet_8": "Education data is calculated based on information from the Educational Statistics Service.",
       "bullet_9": "District data is calculated based on information from the Public Data Portal.",
@@ -651,6 +658,7 @@
       "android_install": "Install Android App",
       "kakao_channel": "KakaoTalk Channel",
       "kakao_chat": "KakaoTalk 1:1 Inquiry"
-    }
+    },
+    "wide_transit_access_label": "Transit Access"
   }
 }

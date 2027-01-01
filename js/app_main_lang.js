@@ -3405,14 +3405,18 @@ function showDetail(index, forceMapCenter) {
 
   var tStationSuffix = tSafe("ui.report.station_suffix", "역");
   var tCountSuffix = isEn ? "" : "개";
+  var rrTransHelper = window.RRTransportHelper;
+  var curAptRow = aptData.data[index];
+  var transLabels = rrTransHelper ? rrTransHelper.getTransportLabels(curAptRow, isEn, selectedMonth, tSafe) : null;
 
-  var nearestStation = aptData.data[index]["가까운역이름"] + tStationSuffix + "(" + (Math.round(aptData.data[index]["가까운역거리"] * 100) / 100).toFixed() + "m)";
-  if (isEn) {
-    nearestStation = aptData.data[index]["closest_station"] + " (" + (Math.round(aptData.data[index]["가까운역거리"] * 100) / 100).toFixed() + "m)";
-  }
-  var stationArea = aptData.data[index]["역세권여부"];
-  var stationPoint_30m = aptData.data[index]["30분이내주요거점역"];
-  var stationPoint_1h = aptData.data[index]["1시간이내주요거점역"];
+  var nearestStation = rrTransHelper
+    ? rrTransHelper.formatNearestTransit(curAptRow, isEn, selectedMonth)
+    : (isEn
+        ? (curAptRow["closest_station"] + " (" + (Math.round(curAptRow["가까운역거리"] * 100) / 100).toFixed() + "m)")
+        : (curAptRow["가까운역이름"] + tStationSuffix + "(" + (Math.round(curAptRow["가까운역거리"] * 100) / 100).toFixed() + "m)"));
+  var stationArea = curAptRow["역세권여부"];
+  var stationPoint_30m = curAptRow["30분이내주요거점역"];
+  var stationPoint_1h = curAptRow["1시간이내주요거점역"];
   var departmentStore_3km = aptData.data[index]["3km이내백화점수"] + tCountSuffix;
   var OutletMall_5km = aptData.data[index]["5km이내아울렛몰수"] + tCountSuffix;
   var bigMart_1km = aptData.data[index]["1km이내대형먀트수"] + tCountSuffix;
@@ -4065,8 +4069,12 @@ function showDetail(index, forceMapCenter) {
     }
   }
 
-  if (stationArea != "NA") {
-    //교통 (2026-11-07: #baseModal 이미지 캡처 평가 카드 식별자 추가)
+  var hasTransportCard = rrTransHelper ? rrTransHelper.hasTransportData(curAptRow) : (stationArea != "NA");
+  if (hasTransportCard) {
+    //교통 (2026-11-07: #baseModal 이미지 캡처 평가 카드 식별자 추가 / 2027-01: 수도권+지방 자동 분기)
+    var tNearestLbl = transLabels ? transLabels.nearestLabel : tSafe("ui.report.nearest_station_label", "가장 가까운 역");
+    var t30mLbl = transLabels ? transLabels.label30m : tSafe("ui.report.station_30m_label", "30분 이내 도착 가능 주요역");
+    var t1hLbl = transLabels ? transLabels.label1h : tSafe("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역");
     detailHtml += `
           <div class='card' data-capture-card='eval'>
           <div class='card-header'>
@@ -4080,41 +4088,43 @@ function showDetail(index, forceMapCenter) {
     }
     detailHtml += `
           <div class='popTable'>
-          <div class='popSubTable' id='popSubStation'><div class='popContent'>${tSafe("ui.report.nearest_station_label", "가장 가까운 역")}</div><div class='popResult'>${nearestStation}</div></div>
+          <div class='popSubTable' id='popSubStation'><div class='popContent'>${tNearestLbl}</div><div class='popResult'>${nearestStation}</div></div>
         `;
     if (Number(selectedMonth) > 202211) {
-      var subway_line = aptData.data[index]["역노선"];
-      if (isEn) {
-        subway_line = aptData.data[index]["Line_EN"];
+      var subway_line = rrTransHelper
+        ? rrTransHelper.formatStationLines(curAptRow, isEn)
+        : (isEn ? curAptRow["Line_EN"] : curAptRow["역노선"]);
+      if (subway_line) {
+        detailHtml += `<div class='stationList'><div></div><div class='stationText'>${subway_line}</div></div>`;
       }
-      detailHtml += `<div class='stationList'><div></div><div class='stationText'>${subway_line}</div></div>`;
     }
 
-    detailHtml += `<div class='popSubTable'><div class='popContent'>${tSafe("ui.report.station_30m_label", "30분 이내 도착 가능 주요역")}</div><div class='popResult'>${stationPoint_30m}${isEn ? "" : "개"}</div></div>`;
+    detailHtml += `<div class='popSubTable'><div class='popContent'>${t30mLbl}</div><div class='popResult'>${stationPoint_30m}${isEn ? "" : "개"}</div></div>`;
     if (stationPoint_30m != 0 && selectedMonth != "202201") {
-      var stations_30m = aptData.data[index]["30분거점역이름"];
-      if (isEn) {
-        stations_30m = stations_30m = aptData.data[index]["Key_stations_30m"];
+      var stations_30m = rrTransHelper
+        ? rrTransHelper.formatHubNames(curAptRow, "30m", isEn)
+        : String(isEn ? curAptRow["Key_stations_30m"] : curAptRow["30분거점역이름"]).replace("[", "").replace("]", "").replace(/\'/g, "");
+      if (stations_30m) {
+        detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_30m}</div></div>`;
       }
-      stations_30m = stations_30m.replace("[", "").replace("]", "").replace(/\'/g, "");
-      detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_30m}</div></div>`;
     }
 
-    detailHtml += `<div class='popSubTable' id='stationTable'><div class='popContent'>${tSafe("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역")}</div><div class='popResult'>${stationPoint_1h}${isEn ? "" : "개"}</div></div>`;
+    detailHtml += `<div class='popSubTable' id='stationTable'><div class='popContent'>${t1hLbl}</div><div class='popResult'>${stationPoint_1h}${isEn ? "" : "개"}</div></div>`;
     if (stationPoint_1h != 0 && selectedMonth != "202201") {
-      var stations_1h = aptData.data[index]["1시간거점역이름"];
-      if (isEn) {
-        stations_1h = stations_1h = aptData.data[index]["Key_stations_1h"];
+      var stations_1h = rrTransHelper
+        ? rrTransHelper.formatHubNames(curAptRow, "1h", isEn)
+        : String(isEn ? curAptRow["Key_stations_1h"] : curAptRow["1시간거점역이름"]).replace("[", "").replace("]", "").replace(/\'/g, "");
+      if (stations_1h) {
+        detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_1h}</div></div><div class='popDivider'></div>`;
       }
-      stations_1h = stations_1h.replace("[", "").replace("]", "").replace(/\'/g, "");
-      detailHtml += `<div class='stationList'><div></div><div class='stationText'>${stations_1h}</div></div><div class='popDivider'></div>`;
     }
 
-    if (Number(selectedMonth) < 202411) {
-      detailHtml += `<div class='comment2'>${tSafe("ui.report.transport_guide_google", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 구글 대중교통 이동 시간 정보를 사용합니다.")}</div>`;
-    } else {
-      detailHtml += `<div class='comment2'>${tSafe("ui.report.transport_guide_tmap", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 T-MAP 대중교통 이동 시간 정보를 사용합니다.")}</div>`;
-    }
+    var guideHtml = transLabels
+      ? transLabels.guideHtml
+      : (Number(selectedMonth) < 202411
+          ? tSafe("ui.report.transport_guide_google", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 구글 대중교통 이동 시간 정보를 사용합니다.")
+          : tSafe("ui.report.transport_guide_tmap", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 T-MAP 대중교통 이동 시간 정보를 사용합니다."));
+    detailHtml += `<div class='comment2'>${guideHtml}</div>`;
 
     detailHtml += `</div></div></div></div>`;
     avgTransportScore = (Math.round((transportSum / itemNum) * 100) / 100).toFixed(2);

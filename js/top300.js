@@ -281,10 +281,12 @@ function showTopDetail(index){
   if(apt_type == "분양(예정)"){
     aptYear = "(분양예정)"        
   }      
-  var nearestStation = aptData.data[index]["가까운역이름"] + "역" + "(" + ( Math.round( aptData.data[index]["가까운역거리"] * 100 ) / 100 ).toFixed()  + "m)"
-  var stationArea = aptData.data[index]["역세권여부"]
-  var stationPoint_30m = aptData.data[index]["30분이내주요거점역"]
-  var stationPoint_1h = aptData.data[index]["1시간이내주요거점역"]
+  var rrH = window.RRTransportHelper;
+  var rowCur = aptData.data[index];
+  var nearestStation = rrH ? rrH.formatNearestTransit(rowCur, false, typeof selectedMonth !== "undefined" ? selectedMonth : "") : (rowCur["가까운역이름"] + "역(" + (Math.round(rowCur["가까운역거리"] * 100) / 100).toFixed() + "m)");
+  var stationArea = rowCur["역세권여부"]
+  var stationPoint_30m = rowCur["30분이내주요거점역"]
+  var stationPoint_1h = rowCur["1시간이내주요거점역"]
   var departmentStore_3km = aptData.data[index]["3km이내백화점수"] + "개"
   var OutletMall_5km = aptData.data[index]["5km이내아울렛몰수"] + "개"
   var bigMart_1km = aptData.data[index]["1km이내대형먀트수"] + "개"
@@ -635,7 +637,8 @@ function showTopDetail(index){
   }
   
   if(aptData.data[index]["가까운역이름"] != "NA"){
-    shareText += "\nㆍ가장 가까운 역 : " + nearestStation
+    var shareTransLbl = (window.RRTransportHelper && window.RRTransportHelper.isProvincialTransport(aptData.data[index], typeof selectedMonth !== "undefined" ? selectedMonth : "")) ? "가장 가까운 광역교통" : "가장 가까운 역";
+    shareText += "\n- " + shareTransLbl + " : " + nearestStation
   }
   shareText += "\nㆍ5km 이내 대형병원 : " + bigHospital_5km
   shareText += "\nㆍ중학교 학업성취도 : " + mSchool_edu
@@ -862,10 +865,13 @@ function livingCard(aptData, index){
 
 function transCard(aptData, index){
   aptData = sortData
-
-  var nearestStation = aptData.data[index]["가까운역이름"] + "역" + "(" + ( Math.round( aptData.data[index]["가까운역거리"] * 100 ) / 100 ).toFixed()  + "m)"  
-  var stationPoint_30m = aptData.data[index]["30분이내주요거점역"]
-  var stationPoint_1h = aptData.data[index]["1시간이내주요거점역"]
+  var rrH = window.RRTransportHelper;
+  var rowCur = aptData.data[index];
+  var tMonth = (typeof selectedMonth !== "undefined") ? selectedMonth : "";
+  var tLabels = rrH ? rrH.getTransportLabels(rowCur, false, tMonth) : null;
+  var nearestStation = rrH ? rrH.formatNearestTransit(rowCur, false, tMonth) : (rowCur["가까운역이름"] + "역(" + (Math.round(rowCur["가까운역거리"] * 100) / 100).toFixed() + "m)");
+  var stationPoint_30m = rowCur["30분이내주요거점역"]
+  var stationPoint_1h = rowCur["1시간이내주요거점역"]
 
   detailHtml = "<div class='card'>";
   detailHtml += "<div class='card-header'>";
@@ -875,23 +881,21 @@ function transCard(aptData, index){
   detailHtml += "<div id='popTransport'>"
   detailHtml += "<div class='graph' style='height: 120px'> <canvas id='transportChart'></canvas></div>"
   detailHtml += "<div class='popTable'>"
-  detailHtml += "<div class='popSubTable' id='popSubStation'><div class='popContent'>" + "가장 가까운 역" + "</div>" + "<div class='popResult'>" + nearestStation + "</div></div>";
+  detailHtml += "<div class='popSubTable' id='popSubStation'><div class='popContent'>" + (tLabels ? tLabels.nearestLabel : "가장 가까운 역") + "</div>" + "<div class='popResult'>" + nearestStation + "</div></div>";
 
-  detailHtml += "<div class='popSubTable'><div class='popContent'>" + "30분 이내 도착 가능 주요역" + "</div>" + "<div class='popResult'>" + stationPoint_30m + "개</div></div>";
+  detailHtml += "<div class='popSubTable'><div class='popContent'>" + (tLabels ? tLabels.label30m : "30분 이내 도착 가능 주요 거점") + "</div>" + "<div class='popResult'>" + stationPoint_30m + "개</div></div>";
   if(stationPoint_30m != 0 && selectedMonth != "202201"){
-    var stations_30m = aptData.data[index]["30분거점역이름"]
-    stations_30m = ( ( stations_30m.replace("[", "") ).replace("]", "") ).replace(/\'/g, "")
+    var stations_30m = rrH ? rrH.formatHubNames(rowCur, "30m", false) : String(rowCur["30분거점역이름"]).replace("[", "").replace("]", "").replace(/\'/g, "")
     detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_30m + "</div></div>";
   }
 
-  detailHtml += "<div class='popSubTable' id='stationTable'><div class='popContent'>" + "1시간 이내 도착 가능 주요역" + "</div>" + "<div class='popResult'>" + stationPoint_1h + "개</div></div>";
+  detailHtml += "<div class='popSubTable' id='stationTable'><div class='popContent'>" + (tLabels ? tLabels.label1h : "1시간 이내 도착 가능 주요 거점") + "</div>" + "<div class='popResult'>" + stationPoint_1h + "개</div></div>";
   if(stationPoint_1h != 0 && selectedMonth != "202201"){
-    var stations_1h = aptData.data[index]["1시간거점역이름"]
-    stations_1h = stations_1h.replace("[", "").replace("]", "").replace(/\'/g, "")
+    var stations_1h = rrH ? rrH.formatHubNames(rowCur, "1h", false) : String(rowCur["1시간거점역이름"]).replace("[", "").replace("]", "").replace(/\'/g, "")
     detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_1h + "</div></div><hr style='margin-top: 2px'>";
   }
 
-  detailHtml += "<div class='comment2'>가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 구글 대중교통 이동 시간 정보를 사용합니다.</div>"
+  detailHtml += "<div class='comment2'>" + (tLabels ? tLabels.guideHtml : "가장 가까운 역은 직선거리로 계산됩니다.<br>주요 거점은 평일 출근시간대 핵심 업무지구 및 첨단 일자리 거점을 의미합니다.") + "</div>"
   detailHtml += "</div></div></div></div>"
   
   $('#aptDetail').append(detailHtml);

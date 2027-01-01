@@ -414,28 +414,46 @@ function createAPTMarker(markers){
 function createMetroMarker(aptData){
     coordi_x = aptData["역지점좌표"][1]
     coordi_y = aptData["역지점좌표"][0]
-    metro_name = aptData["가까운역이름"]
+    var rrHelper = window.RRTransportHelper;
+    var isProv = rrHelper ? rrHelper.isProvincialTransport(aptData) : false;
+    var displayMetroName = rrHelper ? rrHelper.formatNearestNameOnly(aptData, false) : (aptData["가까운역이름"] + "역");
 
     var svg_color = colorCode['지하철역']
     var stroke_color = "#ffffffff"
     var grade = ""    
     var marker_id = 'metro_marker'
 
-    svg_loc_small = `            
-    <svg version="1.1" class='trans_marker metro_station' id="${marker_id}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-      viewBox="-10 -10 120 180" style="enable-background:new 0 0 800 1200;" xml:space="preserve" width="${icon_size_width}", height="${icon_size_height}">
-    <defs>
-    <style>
-    .metro_1{fill:${svg_color}; stroke:${stroke_color}; stroke-miterlimit:10; stroke-width:${stroke_width};}
-    .metro_2{fill:none;}
-    .metro_3{fill:#fff;}
-    </style>
-    </defs>
-    <path class="metro_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
-    <polygon class="metro_2" points="54.68 82.67 51.61 87.14 82.28 87.14 79.21 82.67 54.68 82.67"/>
-    <path class="metro_3" d="M97.59,87.14H88.38l-3.07-4.47h7.3a4.86,4.86,0,0,0,5-4.72V24.53a4.71,4.71,0,0,0-2.87-4.27Q66.95,8,39.16,20.26a4.71,4.71,0,0,0-2.87,4.27V78a4.86,4.86,0,0,0,5,4.72h6.28l-3.07,4.47h-8.2a2.73,2.73,0,0,0,0,5.45h4.46L37.6,97.17a2.73,2.73,0,0,0,4.5,3.09l5.26-7.67H85.5l5.26,7.67a2.73,2.73,0,0,0,4.5-3.09l-3.14-4.58h5.47a2.73,2.73,0,0,0,0-5.45ZM55.5,21.07a1.23,1.23,0,0,1,1.23-1.23H77.16a1.23,1.23,0,0,1,1.23,1.23v3.54a1.23,1.23,0,0,1-1.23,1.23H56.73a1.23,1.23,0,0,1-1.23-1.23ZM43.65,34.78a3.5,3.5,0,0,1,3.5-3.49h39.6a3.49,3.49,0,0,1,3.49,3.49V49.59a3.49,3.49,0,0,1-3.49,3.49H47.15a3.5,3.5,0,0,1-3.5-3.49Zm0,35a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,43.65,69.77ZM51.1,87.14l3.07-4.47H78.7l3.07,4.47ZM79,69.77a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,79,69.77Z"/>
-    </svg>
-    `
+    if (isProv) {
+      svg_loc_small = `
+      <svg version="1.1" class='trans_marker metro_station' id="${marker_id}" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+        viewBox="-10 -10 120 180" style="enable-background:new 0 0 800 1200;" xml:space="preserve" width="${icon_size_width}" height="${icon_size_height}">
+      <defs>
+      <style>
+      .metro_1{fill:${svg_color}; stroke:${stroke_color}; stroke-miterlimit:10; stroke-width:${stroke_width};}
+      .metro_3{fill:#fff;}
+      </style>
+      </defs>
+      <path class="metro_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
+      <path class="metro_3" d="M35,52 L44,32 C46,28 50,25 55,25 L79,25 C84,25 88,28 90,32 L99,52 C103,54 106,58 106,63 L106,84 C106,87 104,89 101,89 L96,89 L96,95 C96,98 93,100 90,100 L86,100 C83,100 81,98 81,95 L81,89 L53,89 L53,95 C53,98 51,100 48,100 L44,100 C41,100 38,98 38,95 L38,89 L33,89 C30,89 28,87 28,84 L28,63 C28,58 31,54 35,52 Z M47,50 L87,50 L82,36 C81,34 79,33 77,33 L57,33 C55,33 53,34 52,36 Z M44,74 A6,6 0 1,0 44,62 A6,6 0 1,0 44,74 Z M90,74 A6,6 0 1,0 90,62 A6,6 0 1,0 90,74 Z"/>
+      </svg>
+      `;
+    } else {
+      svg_loc_small = `            
+      <svg version="1.1" class='trans_marker metro_station' id="${marker_id}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+        viewBox="-10 -10 120 180" style="enable-background:new 0 0 800 1200;" xml:space="preserve" width="${icon_size_width}", height="${icon_size_height}">
+      <defs>
+      <style>
+      .metro_1{fill:${svg_color}; stroke:${stroke_color}; stroke-miterlimit:10; stroke-width:${stroke_width};}
+      .metro_2{fill:none;}
+      .metro_3{fill:#fff;}
+      </style>
+      </defs>
+      <path class="metro_1" filter="url(#shadow)" d="M132.06,19,76.37,1.53C72.81-.34,60.56-.34,57,1.53L1.9,19a3.51,3.51,0,0,0-1.77,3.1v83.77c0,5.47,2.58,9.9,5.68,9.9H13.2l3.92,9.09,4.72,8.64,4.66-8.64,4.65-8.72h97c3.1,0,5.61-4.43,5.61-9.9V22.15A3.47,3.47,0,0,0,132.06,19Z"/>
+      <polygon class="metro_2" points="54.68 82.67 51.61 87.14 82.28 87.14 79.21 82.67 54.68 82.67"/>
+      <path class="metro_3" d="M97.59,87.14H88.38l-3.07-4.47h7.3a4.86,4.86,0,0,0,5-4.72V24.53a4.71,4.71,0,0,0-2.87-4.27Q66.95,8,39.16,20.26a4.71,4.71,0,0,0-2.87,4.27V78a4.86,4.86,0,0,0,5,4.72h6.28l-3.07,4.47h-8.2a2.73,2.73,0,0,0,0,5.45h4.46L37.6,97.17a2.73,2.73,0,0,0,4.5,3.09l5.26-7.67H85.5l5.26,7.67a2.73,2.73,0,0,0,4.5-3.09l-3.14-4.58h5.47a2.73,2.73,0,0,0,0-5.45ZM55.5,21.07a1.23,1.23,0,0,1,1.23-1.23H77.16a1.23,1.23,0,0,1,1.23,1.23v3.54a1.23,1.23,0,0,1-1.23,1.23H56.73a1.23,1.23,0,0,1-1.23-1.23ZM43.65,34.78a3.5,3.5,0,0,1,3.5-3.49h39.6a3.49,3.49,0,0,1,3.49,3.49V49.59a3.49,3.49,0,0,1-3.49,3.49H47.15a3.5,3.5,0,0,1-3.5-3.49Zm0,35a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,43.65,69.77ZM51.1,87.14l3.07-4.47H78.7l3.07,4.47ZM79,69.77a5.63,5.63,0,1,1,5.63,5.63A5.63,5.63,0,0,1,79,69.77Z"/>
+      </svg>
+      `;
+    }
     metro_marker = new naver.maps.Marker({
       position: new naver.maps.LatLng(Number(coordi_y), Number(coordi_x)),
       icon: {
@@ -446,14 +464,14 @@ function createMetroMarker(aptData){
       },
       zIndex: 190,
       map: radarMap,
-      loc_name : metro_name + "역",
+      loc_name : displayMetroName,
     });
 
     //이름표시
     var overlay = new CustomOverlay({
       map: radarMap,
       position: new naver.maps.LatLng(Number(coordi_y), Number(coordi_x)),
-      name: metro_name + "역",
+      name: displayMetroName,
       class: "trans_marker metro_station"
     });
 

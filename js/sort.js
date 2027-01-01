@@ -18,9 +18,12 @@
     sortSelection = "sortDefault"
   }
 
-  // 수정일: 2026-10-05 — 교통우선은 지하철 점수를 지원하는 6개 시·도에서만 허용하고, 그 외 지역은 균형잡힌으로 되돌립니다.
+  // 수정일: 2027-01-01 - 수도권과 광역시(광주 포함) 및 자차 광역교통 점수가 반영된 지방 시군구에서 교통우선 자동 활성화
   function supportsTransportPriority(region) {
-    return ["Seoul", "Gyeonggi", "Incheon", "Busan", "Daegu", "Daejeon"].includes(region);
+    if (window.RRTransportHelper && typeof window.RRTransportHelper.supportsTransportForDataset === "function") {
+      return window.RRTransportHelper.supportsTransportForDataset(region);
+    }
+    return ["Seoul", "Gyeonggi", "Incheon", "Busan", "Daegu", "Daejeon", "Gwangju"].includes(region);
   }
 
   function resetUnsupportedTransportPriority(showNotice) {
@@ -35,7 +38,7 @@
     $("#setLivingValue, #setTransValue, #setInfraValue, #setEduValue").html("0");
 
     if (showNotice && typeof toastMessageNotice == "function") {
-      toastMessageNotice("지하철이 없는 지역구는 교통우선 랭크가 적용되지 않습니다", 2500);
+      toastMessageNotice("교통 점수가 아직 준비 중인 지역구는 교통우선 랭크가 적용되지 않습니다", 2500);
     }
     if (window.RealrankusPersonalization && typeof window.RealrankusPersonalization.updateSortGearIndicator === "function") {
       window.RealrankusPersonalization.updateSortGearIndicator();

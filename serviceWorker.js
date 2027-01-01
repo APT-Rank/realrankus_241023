@@ -1,4 +1,4 @@
-const offlineCacheName = "realrankus-offline-v3";
+const offlineCacheName = "realrankus-offline-v4";
 const offlineFallbackPage = new URL("offline.html", self.registration.scope).toString();
 const navigationTimeoutMs = 15000;
 

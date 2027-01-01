@@ -940,7 +940,12 @@ function renderRadarModalView(aptData) {
   if (apt_type == "분양권") { aptYear = "(" + (isEn ? "Pre-sale" : "분양권") + ", " + aptYear_val + " " + tExpected + ")"; }
   if (apt_type == "분양(예정)") { aptYear = "(" + tPresaleScheduled + ")"; }
 
-  var nearestStation = isEn ? (aptData["closest_station"] + " (" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)") : (aptData["가까운역이름"] + "역(" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)");
+  var rrHelper = window.RRTransportHelper;
+  var radarMonth = (typeof selectedMonth !== "undefined") ? selectedMonth : "";
+  var transLabels = rrHelper ? rrHelper.getTransportLabels(aptData, isEn, radarMonth, t) : null;
+  var nearestStation = rrHelper
+    ? rrHelper.formatNearestTransit(aptData, isEn, radarMonth)
+    : (isEn ? (aptData["closest_station"] + " (" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)") : (aptData["가까운역이름"] + "역(" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)"));
   var stationArea = aptData["역세권여부"];
   var stationPoint_30m = aptData["30분이내주요거점역"] || 0;
   var stationPoint_1h = aptData["1시간이내주요거점역"] || 0;
@@ -1207,47 +1212,50 @@ function renderRadarModalView(aptData) {
     if (!isMobileView) {
       detailHtml += "<div class='graph' style='height: 56px'> <canvas id='radar_transportChart'></canvas></div>";
     }
+    var rNearestLbl = transLabels ? transLabels.nearestLabel : t("ui.report.nearest_station_label", "가장 가까운 역");
+    var r30mLbl = transLabels ? transLabels.label30m : t("ui.report.station_30m_label", "30분 이내 도착 가능 주요역");
+    var r1hLbl = transLabels ? transLabels.label1h : t("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역");
+    var rGuideHtml = transLabels ? transLabels.guideHtml : t("ui.report.transport_guide_tmap", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 T-MAP 대중교통 이동 시간 정보를 사용합니다.");
     detailHtml += "<div class='popTable'>";
     detailHtml += `
       <div class='popSubTableRadar' style='grid-template-columns: 26px 1fr 2fr;'>
         <div>
           <input class='form-check-input check-facility check_trans_child' type='checkbox' id='check_nearestStation' checked>
         </div>
-        <div class='popContent'>${renderRadarLegendDot('지하철역')}${t("ui.report.nearest_station_label", "가장 가까운 역")}</div>
+        <div class='popContent'>${renderRadarLegendDot('지하철역')}${rNearestLbl}</div>
         <div class='popResult'>${nearestStation}</div>
       </div>
     `;
     // 2026-11-07: 배열(Array) 또는 문자열(String) 형태의 역노선/거점역 데이터 안전 정규화
-    var subway_line = (isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : (aptData["역노선"] || "");
-    if (Array.isArray(subway_line)) {
-      subway_line = subway_line.join(", ");
-    } else {
-      subway_line = String(subway_line).replace("[", "").replace("]", "").replace(/\'/g, "");
+    var subway_line = rrHelper
+      ? rrHelper.formatStationLines(aptData, isEn)
+      : (Array.isArray((isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : (aptData["역노선"] || ""))
+          ? ((isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : aptData["역노선"]).join(", ")
+          : String((isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : (aptData["역노선"] || "")).replace("[", "").replace("]", "").replace(/\'/g, ""));
+    if (subway_line) {
+      detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + subway_line + "</div></div>";
     }
-    detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + subway_line + "</div></div>";
 
-    detailHtml += "<div class='popSubTable'><div class='popContent'>" + t("ui.report.station_30m_label", "30분 이내 도착 가능 주요역") + "</div>" + "<div class='popResult'>" + stationPoint_30m + tCountSuffix + "</div></div>";
+    detailHtml += "<div class='popSubTable'><div class='popContent'>" + r30mLbl + "</div>" + "<div class='popResult'>" + stationPoint_30m + tCountSuffix + "</div></div>";
     if (stationPoint_30m != 0) {
-      var stations_30m = (isEn && aptData["Key_stations_30m"]) ? aptData["Key_stations_30m"] : (aptData["30분거점역이름"] || "");
-      if (Array.isArray(stations_30m)) {
-        stations_30m = stations_30m.join(", ");
-      } else {
-        stations_30m = String(stations_30m).replace("[", "").replace("]", "").replace(/\'/g, "");
+      var stations_30m = rrHelper
+        ? rrHelper.formatHubNames(aptData, "30m", isEn)
+        : String((isEn && aptData["Key_stations_30m"]) ? aptData["Key_stations_30m"] : (aptData["30분거점역이름"] || "")).replace("[", "").replace("]", "").replace(/\'/g, "");
+      if (stations_30m) {
+        detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_30m + "</div></div>";
       }
-      detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_30m + "</div></div>";
     }
 
-    detailHtml += "<div class='popSubTable' id='stationTable'><div class='popContent'>" + t("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역") + "</div>" + "<div class='popResult'>" + stationPoint_1h + tCountSuffix + "</div></div>";
+    detailHtml += "<div class='popSubTable' id='stationTable'><div class='popContent'>" + r1hLbl + "</div>" + "<div class='popResult'>" + stationPoint_1h + tCountSuffix + "</div></div>";
     if (stationPoint_1h != 0) {
-      var stations_1h = (isEn && aptData["Key_stations_1h"]) ? aptData["Key_stations_1h"] : (aptData["1시간거점역이름"] || "");
-      if (Array.isArray(stations_1h)) {
-        stations_1h = stations_1h.join(", ");
-      } else {
-        stations_1h = String(stations_1h).replace("[", "").replace("]", "").replace(/\'/g, "");
+      var stations_1h = rrHelper
+        ? rrHelper.formatHubNames(aptData, "1h", isEn)
+        : String((isEn && aptData["Key_stations_1h"]) ? aptData["Key_stations_1h"] : (aptData["1시간거점역이름"] || "")).replace("[", "").replace("]", "").replace(/\'/g, "");
+      if (stations_1h) {
+        detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_1h + "</div></div><hr style='margin-top: 2px'>";
       }
-      detailHtml += "<div class='stationList'><div></div><div class='stationText'>" + stations_1h + "</div></div><hr style='margin-top: 2px'>";
     }
-    detailHtml += "<div class='comment2'>" + t("ui.report.transport_guide_tmap", "가장 가까운 역은 직선거리로 계산됩니다.<br>주요역은 평일 출근시간대 하차인원이 가장 많은 역을 의미합니다.<br>30분, 1시간 이동 거리는 T-MAP 대중교통 이동 시간 정보를 사용합니다.") + "</div>";
+    detailHtml += "<div class='comment2'>" + rGuideHtml + "</div>";
     detailHtml += "</div></div></div></div>";
   }
 
@@ -2341,12 +2349,20 @@ function buildRadarDesktopSummaryDom(aptData, panelWidth, extraBottomCardHtml) {
   var drinkTotal = (Number(aptData["300m이내유흥주점"]) || 0) + (Number(aptData["300m이내단란주점"]) || 0) + (Number(aptData["300m이내모텔"]) || 0);
 
   // 3) 교통 데이터
-  var nearestStation = isEn
-    ? ((aptData["closest_station"] || "") + " (" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)")
-    : ((aptData["가까운역이름"] || "") + "역(" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)");
-  var subway_line = (isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : (aptData["역노선"] || "");
-  if (Array.isArray(subway_line)) subway_line = subway_line.join(", ");
-  else subway_line = String(subway_line).replace(/\[|\]|'/g, "").trim();
+  var rrHelperCap = window.RRTransportHelper;
+  var capMonth = (typeof selectedMonth !== "undefined") ? selectedMonth : "";
+  var capTransLabels = rrHelperCap ? rrHelperCap.getTransportLabels(aptData, isEn, capMonth, t) : null;
+  var nearestStation = rrHelperCap
+    ? rrHelperCap.formatNearestTransit(aptData, isEn, capMonth)
+    : (isEn
+        ? ((aptData["closest_station"] || "") + " (" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)")
+        : ((aptData["가까운역이름"] || "") + "역(" + (Math.round((aptData["가까운역거리"] || 0) * 100) / 100).toFixed() + "m)"));
+  var subway_line = rrHelperCap
+    ? rrHelperCap.formatStationLines(aptData, isEn)
+    : (function () {
+        var sl = (isEn && aptData["Line_EN"]) ? aptData["Line_EN"] : (aptData["역노선"] || "");
+        return Array.isArray(sl) ? sl.join(", ") : String(sl).replace(/\[|\]|'/g, "").trim();
+      })();
   var stationPoint_30m = (aptData["30분이내주요거점역"] || 0) + tCountSuffix;
   var stationPoint_1h = (aptData["1시간이내주요거점역"] || 0) + tCountSuffix;
 
@@ -2473,9 +2489,9 @@ function buildRadarDesktopSummaryDom(aptData, panelWidth, extraBottomCardHtml) {
   var transCardHtml = '';
   if (hasTransport) {
     var transRows = '';
-    transRows += buildRow(t("ui.report.nearest_station_label", "가장 가까운 역"), nearestStation, subway_line);
-    transRows += buildRow(t("ui.report.station_30m_label", "30분 이내 도착 가능 주요역"), stationPoint_30m);
-    transRows += buildRow(t("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역"), stationPoint_1h);
+    transRows += buildRow(capTransLabels ? capTransLabels.nearestLabel : t("ui.report.nearest_station_label", "가장 가까운 역"), nearestStation, subway_line);
+    transRows += buildRow(capTransLabels ? capTransLabels.label30m : t("ui.report.station_30m_label", "30분 이내 도착 가능 주요역"), stationPoint_30m);
+    transRows += buildRow(capTransLabels ? capTransLabels.label1h : t("ui.report.station_1h_label", "1시간 이내 도착 가능 주요역"), stationPoint_1h);
     transCardHtml =
       '<div style="' + cardStyle + '">' +
         buildScoreHeader('fas fa-bus', t("ui.report.transport", "교통"), transScoreNum) +

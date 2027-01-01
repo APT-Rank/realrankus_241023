@@ -41,6 +41,13 @@ WORKER_SPECS = [
         "cmd": [PYTHON_EXE, "-u", r"D:\realrankus_AI_team\scripts\telegram_complex_analysis_worker.py"],
         "cwd": r"D:\realrankus_AI_team",
     },
+    {
+        "key": "morning",
+        "tag": "MORNING",
+        "label": "아침 브리핑 재생성 봇 (/morning, /cafe)",
+        "cmd": [PYTHON_EXE, "-u", r"D:\realrankus_AI_team\82_AI_Breifing\morning_telegram_bot.py"],
+        "cwd": r"D:\realrankus_AI_team\82_AI_Breifing",
+    },
 ]
 
 
@@ -229,8 +236,8 @@ class RealRankusTrayApp:
         # Tkinter hidden root on main thread for clean status/log popup window
         self.root = tk.Tk()
         self.root.title("리얼랭커스 통합 워커 상태")
-        self.root.geometry("680x480")
-        self.root.minsize(560, 380)
+        self.root.geometry("680x540")
+        self.root.minsize(560, 440)
         self.root.configure(bg="#f8fafc")
         self.root.protocol("WM_DELETE_WINDOW", self.hide_window)
         self._build_ui()
@@ -391,13 +398,18 @@ class RealRankusTrayApp:
     def _compute_status(self):
         auto_on = self.workers["auto"].is_running()
         tg_on = self.workers["tg"].is_running()
-        if auto_on and tg_on:
+        morning_on = self.workers["morning"].is_running()
+        running_cnt = sum([auto_on, tg_on, morning_on])
+        if running_cnt == len(self.workers):
             icon_img = self.icons["all"]
-        elif auto_on or tg_on:
+        elif running_cnt > 0:
             icon_img = self.icons["partial"]
         else:
             icon_img = self.icons["none"]
-        title = f"리얼랭커스 워커 | 자동화: {'ON' if auto_on else 'OFF'} / 텔레그램: {'ON' if tg_on else 'OFF'}"
+        title = (
+            f"리얼랭커스 워커 | 자동화: {'ON' if auto_on else 'OFF'} / "
+            f"텔레그램: {'ON' if tg_on else 'OFF'} / 아침봇: {'ON' if morning_on else 'OFF'}"
+        )
         return icon_img, title
 
     def refresh_tray(self):
@@ -459,6 +471,11 @@ class RealRankusTrayApp:
                 lambda item: f"텔레그램 수신 (/shorts): {'실행중' if self.workers['tg'].is_running() else '중지됨'}",
                 lambda icon, item: self.workers["tg"].toggle(),
                 checked=lambda item: self.workers["tg"].desired_on,
+            ),
+            pystray.MenuItem(
+                lambda item: f"아침 브리핑 봇 (/morning, /cafe): {'실행중' if self.workers['morning'].is_running() else '중지됨'}",
+                lambda icon, item: self.workers["morning"].toggle(),
+                checked=lambda item: self.workers["morning"].desired_on,
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("모두 켜기", self.start_all),

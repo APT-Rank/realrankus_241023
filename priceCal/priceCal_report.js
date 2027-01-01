@@ -439,9 +439,19 @@
     var aca1km = (Number(refApt["1km이내학원가"]) || 0) + "개 (총 " + (Number(refApt["1km이내학원수"]) || 0) + "개 학원)";
     var harm300 = (Number(refApt["300m이내유흥주점"]) || 0) + (Number(refApt["300m이내단란주점"]) || 0) + (Number(refApt["300m이내모텔"]) || 0);
 
-    var stName = refApt["가까운역이름"] ? refApt["가까운역이름"] + "역" : "-";
+    var rrP = window.RRTransportHelper;
+    var isProvRef = rrP ? rrP.isProvincialTransport(refApt) : false;
+    var stName = rrP
+      ? rrP.formatNearestNameOnly(refApt, false)
+      : (refApt["가까운역이름"] && refApt["가까운역이름"] !== "NA" ? refApt["가까운역이름"] + "역" : "-");
     var stDist = Number(refApt["가까운역거리"]);
-    var stDistStr = isFinite(stDist) && stDist > 0 ? "(" + Math.round(stDist) + "m)" : "";
+    var stDistStr = rrP
+      ? (function () {
+          var formatted = rrP.formatNearestTransit(refApt, false);
+          if (!formatted || formatted === "--" || formatted === stName) return "";
+          return formatted.indexOf(stName) === 0 ? formatted.slice(stName.length).trim() : "";
+        })()
+      : (isFinite(stDist) && stDist > 0 ? "(" + Math.round(stDist) + "m)" : "");
     var stLine = formatStationLine(refApt["역노선"]);
     var key30m = (Number(refApt["30분이내주요거점역"]) || 0) + "개";
     var key1h = (Number(refApt["1시간이내주요거점역"]) || 0) + "개";
@@ -1156,8 +1166,11 @@
                   var mPt = toPx(mLat, mLng);
                   var mDist = Core.haversineKm(lat, lng, mLat, mLng) * 1000;
                   drawDashedLink(c2d, center, mPt, RADAR_COLORS["지하철역"], mDist);
-                  var mName = refApt["가까운역이름"] ? refApt["가까운역이름"] + "역" : "지하철역";
-                  drawRadarPin(c2d, mPt.x, mPt.y, RADAR_COLORS["지하철역"], "역", mName);
+                  var mIsProv = window.RRTransportHelper ? window.RRTransportHelper.isProvincialTransport(refApt) : false;
+                  var mName = window.RRTransportHelper
+                    ? window.RRTransportHelper.formatNearestNameOnly(refApt, false)
+                    : (refApt["가까운역이름"] ? refApt["가까운역이름"] + "역" : "지하철역");
+                  drawRadarPin(c2d, mPt.x, mPt.y, RADAR_COLORS["지하철역"], mIsProv ? "교" : "역", mName);
                 }
               }
 

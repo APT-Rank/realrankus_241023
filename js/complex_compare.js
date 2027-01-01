@@ -1026,8 +1026,25 @@ function getCompareSectionsDef() {
     return compareT("ui.report.transfer_out_heavy", "많은 전출", "High Outflow");
   };
   var hasTrans = function (info) {
+    if (window.RRTransportHelper) return window.RRTransportHelper.hasTransportData(info);
     return !(info["교통총점"] === "NA" || info["교통총점"] === undefined || info["교통총점"] === 0 || info["교통총점"] === null);
   };
+  var cmpMonth = (typeof selectedMonth !== "undefined") ? selectedMonth : "";
+  var cmpAnyProvincial = false;
+  var cmpAllProvincial = false;
+  if (window.RRTransportHelper && typeof compareList !== "undefined" && Array.isArray(compareList) && compareList.length > 0) {
+    var provCnt = 0;
+    var validCnt = 0;
+    for (var ci = 0; ci < compareList.length; ci++) {
+      var cItem = compareList[ci] && (compareList[ci].info || compareList[ci]);
+      if (cItem && hasTrans(cItem)) {
+        validCnt++;
+        if (window.RRTransportHelper.isProvincialTransport(cItem, cmpMonth)) provCnt++;
+      }
+    }
+    cmpAnyProvincial = provCnt > 0;
+    cmpAllProvincial = validCnt > 0 && provCnt === validCnt;
+  }
 
   return [
     {
@@ -1090,11 +1107,19 @@ function getCompareSectionsDef() {
       title: compareT("ui.transport", "교통 접근성", "Transport"),
       shortTitle: compareT("ui.transport", "교통", "Trans"),
       scoreKey: "교통총점",
-      comment: compareT("ui.compare.transport_comment", "가장 가까운 역은 직선거리 기준입니다. 주요 거점역은 주중 출퇴근 시간 하차 인원이 많은 역 기준이며, 이동시간은 대중교통 기준입니다."),
+      comment: cmpAllProvincial
+        ? compareT("ui.report.transport_guide_provincial", "가장 가까운 광역교통(KTX/SRT, 고속도로 IC, 버스터미널) 및 주요 출근 거점은 평일 출근시간(목요일 08:00 출발) 자차 이동 기준입니다.", "Nearest regional transit and commuting hubs are based on weekday rush-hour driving times (Thu 08:00 departure).")
+        : (cmpAnyProvincial
+            ? (en
+                ? "Metropolitan/major cities use public transit times (T-MAP 08:00), and provincial cities use weekday rush-hour driving times (08:00)."
+                : "수도권과 광역시는 평일 출근시간(08:00) T-MAP 대중교통 기준이며, 지방 시군구는 광역교통 및 자차 출근 거점 기준입니다.")
+            : compareT("ui.report.transport_guide_v2027", "가장 가까운 역은 직선거리 기준입니다. 주요 거점은 수도권과 광역시 핵심 업무지구 및 첨단 일자리 거점을 의미하며, 평일 출근시간(08:00) T-MAP 대중교통 기준입니다.", "Nearest station uses straight-line distance. Key hubs represent major business and tech employment centers by weekday 08:00 T-MAP transit.")),
       rows: [
         {
-          label: compareT("ui.compare.nearest_station", "가장 가까운 역", "Nearest Station"),
-          mobLabel: en ? "Station" : "가까운역",
+          label: cmpAllProvincial
+            ? compareT("ui.report.nearest_wide_transit_label", "가장 가까운 광역교통", "Nearest Transit Hub")
+            : (cmpAnyProvincial ? (en ? "Nearest Station / Transit Hub" : "가까운 역 / 광역교통") : compareT("ui.compare.nearest_station", "가장 가까운 역", "Nearest Station")),
+          mobLabel: cmpAllProvincial ? (en ? "Transit" : "광역교통") : (en ? "Station" : "가까운역"),
           getVal: function (info) {
             if (!hasTrans(info)) return null;
             var d = Number(info["가까운역거리"]);
@@ -1102,17 +1127,20 @@ function getCompareSectionsDef() {
           },
           fmt: function (info) {
             if (!hasTrans(info)) return "--";
-            var st = en ? (info["closest_station"] || info["가까운역이름"]) : (info["가까운역이름"] + "역");
-            var dist = Math.round(Number(info["가까운역거리"]) || 0);
+            var formatted = window.RRTransportHelper
+              ? window.RRTransportHelper.formatNearestTransit(info, en, cmpMonth)
+              : ((en ? (info["closest_station"] || info["가까운역이름"]) : (info["가까운역이름"] + "역")) + " (" + Math.round(Number(info["가까운역거리"]) || 0) + "m)");
             var line = cleanBracketList(en ? (info["Line_EN"] || info["역노선"]) : info["역노선"]);
-            return escapeCompareHtml(st + " (" + dist + "m)") + (line ? "<div class='cmp5-subtext'>" + escapeCompareHtml(line) + "</div>" : "");
+            return escapeCompareHtml(formatted) + (line ? "<div class='cmp5-subtext'>" + escapeCompareHtml(line) + "</div>" : "");
           },
           mode: "min",
           unit: "m"
         },
         {
-          label: compareT("ui.compare.within_30m", "30분 이내 주요역", "Hubs (30m)"),
-          mobLabel: en ? "30m" : "30분역",
+          label: cmpAllProvincial
+            ? compareT("ui.report.car_30m_label", "자차 30분 출근 거점", "Work Hubs (30m Car)")
+            : compareT("ui.compare.within_30m", "30분 이내 주요 거점", "Hubs (30m)"),
+          mobLabel: cmpAllProvincial ? (en ? "30m Car" : "자차30분") : (en ? "30m" : "30분거점"),
           getVal: function (info) { return hasTrans(info) ? (Number(info["30분이내주요거점역"]) || 0) : null; },
           fmt: function (info) {
             if (!hasTrans(info)) return "--";
@@ -1124,8 +1152,10 @@ function getCompareSectionsDef() {
           unit: en ? "" : "개"
         },
         {
-          label: compareT("ui.compare.within_1h", "1시간 이내 주요역", "Hubs (1h)"),
-          mobLabel: en ? "1h" : "1시간역",
+          label: cmpAllProvincial
+            ? compareT("ui.report.car_1h_label", "자차 1시간 광역 거점", "Regional Hubs (1h Car)")
+            : compareT("ui.compare.within_1h", "1시간 이내 주요 거점", "Hubs (1h)"),
+          mobLabel: cmpAllProvincial ? (en ? "1h Car" : "자차1시간") : (en ? "1h" : "1시간거점"),
           getVal: function (info) { return hasTrans(info) ? (Number(info["1시간이내주요거점역"]) || 0) : null; },
           fmt: function (info) {
             if (!hasTrans(info)) return "--";

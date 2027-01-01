@@ -12,7 +12,7 @@ PUSH_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "git_push
 if not os.path.exists(PUSH_SCRIPT):
     PUSH_SCRIPT = os.path.join(REPO_DIR, "git_push.py")
 
-telgm_token = "1872197252:AAGk2VVPq9zBi6uL-Mg7UPiB6DQmx4D324E"
+telgm_token = __import__("re").search(r"""TELEGRAM_BOT_TOKEN\s*=\s*['"]([^'"]+)['"]""", open(r"D:\real_estate_data\config.py", encoding="utf-8").read()).group(1)
 chat_id = "1572186775"
 
 def telgm_bot(str_msg):

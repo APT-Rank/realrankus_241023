@@ -6231,14 +6231,18 @@ function renderComplex3dView(containerId, data3d, aptRankInfo) {
       refreshOpenFreeMapInfraColors();
     }
 
-    // C. 지하철역 (2D 입간판 & 보행선 — 1.5배 확대 + 높은 고도 + 넓은 하향 빛 기둥 & 바닥 영역)
+    // C. 지하철역 / 광역교통 (2D 입간판 및 보행선)
     var subwayPinOpts = { stemHeight: 72, sizeScale: 1.5, lightBeam: true, beaconRadius: 18 };
     var metroCoord = data["역지점좌표"];
-    var metroName = data["가까운역이름"] || "지하철역";
+    var c3dHelper = window.RRTransportHelper;
+    var c3dIsProv = c3dHelper ? c3dHelper.isProvincialTransport(data) : false;
+    var metroLabel = c3dHelper
+      ? c3dHelper.formatNearestNameOnly(data, false)
+      : ((data["가까운역이름"] || "지하철역") + "역");
     if (metroCoord && metroCoord[0] && metroCoord[1]) {
       var subPos = toWorldPos(Number(metroCoord[0]), Number(metroCoord[1]));
       if (isWithinVisibleRadius(subPos)) {
-        var spin = createLandmarkPin3D('🚇', metroName + "역", getDistanceString(subPos), 0xec4899, '#ec4899', subwayPinOpts);
+        var spin = createLandmarkPin3D(c3dIsProv ? '🚗' : '🚇', metroLabel, getDistanceString(subPos), 0xec4899, '#ec4899', subwayPinOpts);
         spin.position.copy(subPos);
         infraGroups.subway.add(spin);
 

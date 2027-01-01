@@ -544,13 +544,17 @@
 
     // 3) 주변 입지 분석 요약표
     y += 200;
-    var stationText = fd["가까운역이름"]
-      ? fd["가까운역이름"] + "역 (" + Math.round(Number(fd["가까운역거리"]) || 0) + "m)"
-      : "-";
+    var rpHelper = window.RRTransportHelper;
+    var rpIsProv = rpHelper ? rpHelper.isProvincialTransport(fd) : false;
+    var stationText = rpHelper
+      ? (rpHelper.hasTransportData(fd) ? rpHelper.formatNearestTransit(fd, false) : "-")
+      : (fd["가까운역이름"] && fd["가까운역이름"] !== "NA"
+          ? fd["가까운역이름"] + "역 (" + Math.round(Number(fd["가까운역거리"]) || 0) + "m)"
+          : "-");
     var bigMartCnt = fd["1km이내대형마트수"] != null ? fd["1km이내대형마트수"] : (fd["1km이내대형먀트수"] != null ? fd["1km이내대형먀트수"] : "-");
     var infoRows = [
-      ["가까운 지하철역", stationText],
-      ["30분 / 1시간 주요 거점", (fd["30분이내주요거점역"] != null ? fd["30분이내주요거점역"] + "개" : "-") + " / " + (fd["1시간이내주요거점역"] != null ? fd["1시간이내주요거점역"] + "개" : "-")],
+      [rpIsProv ? "가까운 광역교통" : "가까운 지하철역", stationText],
+      [rpIsProv ? "자차 30분 / 1시간 출근 거점" : "30분 / 1시간 주요 거점", (fd["30분이내주요거점역"] != null && fd["30분이내주요거점역"] !== "NA" ? fd["30분이내주요거점역"] + "개" : "-") + " / " + (fd["1시간이내주요거점역"] != null && fd["1시간이내주요거점역"] !== "NA" ? fd["1시간이내주요거점역"] + "개" : "-")],
       ["백화점(3km) / 마트(1km)", (fd["3km이내백화점수"] != null ? fd["3km이내백화점수"] + "개" : "-") + " / " + (bigMartCnt !== "-" ? bigMartCnt + "개" : "-")],
       ["병원(500m) / 공원(500m)", (fd["500m이내병원수"] != null ? fd["500m이내병원수"] + "개" : "-") + " / " + (fd["500m이내공원수"] != null ? fd["500m이내공원수"] + "개" : "-")],
       ["300m 이내 상권 점포", fd["300m이내점포수"] != null ? Number(fd["300m이내점포수"]).toLocaleString() + "개" : "-"],
