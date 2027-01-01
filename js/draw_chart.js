@@ -378,9 +378,11 @@ function drawChart(aptValue, livingScore, transportScore, infraScore, eduScore, 
       options: {
         indexAxis: 'y',
         maintainAspectRatio: false,
+        events: [],
         layout: { padding: { top: 14 } },
         plugins: {
           legend: { display: false },
+          tooltip: { enabled: false },
           datalabels: { display: false }
         },
         animations: HORIZONTAL_BAR_ANIMATIONS,
@@ -434,9 +436,11 @@ function drawSubChart(score, avgScore, label1, label2, color1, color2, className
     options: {
       indexAxis: 'y',
       maintainAspectRatio: false,
+      events: [],
       layout: { padding: { top: 14 } },
       plugins: {
         legend: { display: false },
+        tooltip: { enabled: false },
         datalabels: { display: false }
       },
       animations: HORIZONTAL_BAR_ANIMATIONS,
