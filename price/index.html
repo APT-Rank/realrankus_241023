@@ -1033,7 +1033,7 @@
 <script defer src="../js/pred_ticket_manager.js?v=20261228_71"></script>
 <script defer src="../js/user_favorites_manager.js?v=20261229_09"></script>
 <script defer src="../js/app_notification_settings.js?v=20261229_06"></script>
-<script defer src="../js/user_personalization.js?v=20261229_09"></script>
+<script defer src="../js/user_personalization.js?v=20270102_01"></script>
 <script defer src="../js/price_prediction_modal.js?v=20261227_01"></script>
 
 <script>
@@ -1282,18 +1282,60 @@
     }
 
     if (!appliedPushLanding) {
-      if (urlParams.has('preg')) {
-        selectedRegion = urlParams.get('preg')
-      }
-      else if (lastRegion != null) {
-        selectedRegion = lastRegion
-      }
+      // 2027-01-02: Price 시작 지역 설정(rr_service_settings_v1.price.regionMode: korea/custom/home/last)을 초기 로딩에 즉시 반영
+      var priceBootRegionMode = "korea";
+      var priceBootCustomReg = "";
+      var priceBootCustomSub = "";
+      try {
+        var rawSs = localStorage.getItem("rr_service_settings_v1");
+        if (rawSs) {
+          var parsedSs = JSON.parse(rawSs);
+          if (parsedSs && parsedSs.price) {
+            if (parsedSs.price.regionMode) priceBootRegionMode = parsedSs.price.regionMode;
+            priceBootCustomReg = parsedSs.price.customReg || "";
+            priceBootCustomSub = parsedSs.price.customSub || "";
+          }
+        }
+      } catch (_) {}
 
-      if (urlParams.has('psub')) {
-        selectedSubRegion = urlParams.get('psub')
-      }
-      else if (lastSubRegion != null) {
-        selectedSubRegion = lastSubRegion
+      var hasUrlRegion = urlParams.has('preg') || urlParams.has('psub');
+      if (hasUrlRegion) {
+        if (urlParams.has('preg')) {
+          selectedRegion = urlParams.get('preg');
+        } else if (lastRegion != null) {
+          selectedRegion = lastRegion;
+        }
+        if (urlParams.has('psub')) {
+          selectedSubRegion = urlParams.get('psub');
+        } else if (lastSubRegion != null) {
+          selectedSubRegion = lastSubRegion;
+        }
+      } else if (priceBootRegionMode === "korea") {
+        selectedRegion = "Korea";
+        selectedSubRegion = "1000000000_Korea";
+      } else if (priceBootRegionMode === "custom" && priceBootCustomReg && priceBootCustomSub) {
+        selectedRegion = priceBootCustomReg;
+        selectedSubRegion = priceBootCustomSub;
+      } else if (priceBootRegionMode === "home") {
+        var appliedHome = false;
+        try {
+          var rawPrefs = localStorage.getItem("rr_user_prefs_v1");
+          var parsedPrefs = rawPrefs ? JSON.parse(rawPrefs) : null;
+          var hr = parsedPrefs && parsedPrefs.homeRegion ? parsedPrefs.homeRegion : null;
+          if (hr && hr.reg && hr.sub) {
+            selectedRegion = hr.reg;
+            selectedSubRegion = hr.sub;
+            appliedHome = true;
+          }
+        } catch (_) {}
+        if (!appliedHome) {
+          if (lastRegion != null) selectedRegion = lastRegion;
+          if (lastSubRegion != null) selectedSubRegion = lastSubRegion;
+        }
+      } else {
+        // regionMode === "last"
+        if (lastRegion != null) selectedRegion = lastRegion;
+        if (lastSubRegion != null) selectedSubRegion = lastSubRegion;
       }
 
       if (urlParams.has('pmon')) {

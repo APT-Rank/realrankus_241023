@@ -3355,13 +3355,31 @@
 
     if (curSvc === "price") {
       var prCfg = ss.price || {};
-      if (!hasUrlReg && prCfg.regionMode && prCfg.regionMode !== "korea" && prCfg.regionMode !== "last") {
+      if (!hasUrlReg && prCfg.regionMode && prCfg.regionMode !== "last") {
         setTimeout(function () {
-          if (prCfg.regionMode === "custom" && prCfg.customReg && prCfg.customSub) applyLiveRegionToCurrentService(prCfg.customReg, prCfg.customSub);
-          else if (prCfg.regionMode === "home") {
+          var targetReg = "";
+          var targetSub = "";
+          if (prCfg.regionMode === "korea") {
+            targetReg = "Korea";
+            targetSub = "1000000000_Korea";
+          } else if (prCfg.regionMode === "custom" && prCfg.customReg && prCfg.customSub) {
+            targetReg = prCfg.customReg;
+            targetSub = prCfg.customSub;
+          } else if (prCfg.regionMode === "home") {
             var hr = (window.RealrankusPrefs ? window.RealrankusPrefs.get().homeRegion : null) || {};
-            if (hr.reg && hr.sub) applyLiveRegionToCurrentService(hr.reg, hr.sub);
+            if (hr.reg && hr.sub) {
+              targetReg = hr.reg;
+              targetSub = hr.sub;
+            }
           }
+          if (!targetReg || !targetSub) return;
+          // 이미 초기 로딩에서 동일 지역으로 진입한 경우 중복 재로딩 방지
+          var curRegEl = document.getElementById("sido");
+          var curSubEl = document.getElementById("gungu");
+          if (curRegEl && curSubEl && curRegEl.value === targetReg && curSubEl.value === targetSub) {
+            return;
+          }
+          applyLiveRegionToCurrentService(targetReg, targetSub);
         }, 550);
       }
       var tryApplyPriceListPrefs = function (attempt) {
