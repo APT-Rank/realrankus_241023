@@ -127,7 +127,7 @@
   <script src="../js/simulation.js" type="text/javascript"></script>
   <script src="../js/top300.js" type="text/javascript"></script>
   <script src="../js/kakao_sendtome.js" type="text/javascript"></script>
-  <script src="../js/notice_aptrank.js?v=20261202_01" type="text/javascript"></script>
+  <script src="../js/notice_aptrank.js?v=20270104_01" type="text/javascript"></script>
   <script src="../js/ad_aptrank_price.js?v=20261230_01" type="text/javascript"></script>
   <script src="../js/request_report.js?v=20261221_03" type="text/javascript"></script>
 
@@ -367,6 +367,46 @@
   #dataList .listBox {
     content-visibility: auto;
     contain-intrinsic-size: auto 120px;
+  }
+
+  /* 2027-01-02: 일정 이상 스크롤 시 우측 하단 스크롤탑 플로팅 버튼 */
+  .btn-scroll-top-floating {
+    position: fixed;
+    right: max(16px, calc(50% - 388px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 855;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .btn-scroll-top-floating.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .btn-scroll-top-floating:hover {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .btn-scroll-top-floating:active {
+    transform: scale(0.93);
   }
 
   #share2 {
@@ -641,8 +681,8 @@
         </div>
         <!--좌측 3칸 대칭 균형 슬롯-->
         <div class="rr-topbar-spacer" aria-hidden="true"></div>
-        <!--타이틀 표시-->
-        <div id="title" onClick='scrollUp()'><img src="./apt-rank_price_blank.png" height="34px" /></div>
+        <!--타이틀 표시 (클릭 시 전국으로 이동)-->
+        <div id="title" onClick='goToKoreaFromTitle()' title="전국 실거래 보기" style="cursor:pointer;"><img src="./apt-rank_price_blank.png" height="34px" /></div>
         <!-- <div id="title" onClick='sendTo()'>리얼랭커스</div> -->
         <!--공유 버튼-->
         <!-- <div id="search" onClick='share(shareTitle, shareText, shareURL)'><i class='fa-solid fa-arrow-up-right-from-square'></i></div> -->
@@ -980,6 +1020,9 @@
 
 
   <script defer src="../js/analytics_tracker.js?v=20261227_01"></script>
+  <button type="button" id="btnScrollTopFloating" class="btn-scroll-top-floating" title="맨 위로 이동" aria-label="맨 위로 이동" data-html2canvas-ignore="true" onClick="scrollUp()">
+    <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+  </button>
 </body>
 
 <script src="../js/con_counter_js.js"></script>
@@ -1312,6 +1355,16 @@
     regionName = $("#sido option:selected").val();
 
     optionChange(selectedSubRegion, selectedRegion);
+    _rrPriceHistoryInitialized = true;
+    try {
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState(
+          { priceNav: true, reg: selectedRegion, sub: selectedSubRegion, mon: selectedMonth },
+          "",
+          window.location.pathname || "/price/"
+        );
+      }
+    } catch (_) {}
     updateRegion()
 
     // 2026-12-23: 전 플랫폼 공용 공유 모달(RRShareHub.openSheet) 단일 버튼(#share1) + 우측 빈 div(#share2)로 중앙 로고 정렬 유지
@@ -1436,8 +1489,20 @@
     }
   }
 
+  function _rrUpdateScrollTopBtnVisibility() {
+    var btn = document.getElementById("btnScrollTopFloating");
+    if (!btn) return;
+    var scrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    if (scrollY > 320) {
+      btn.classList.add("is-visible");
+    } else {
+      btn.classList.remove("is-visible");
+    }
+  }
+
   document.addEventListener('scroll', function () {
-    var currentScrollValue = document.documentElement.scrollTop;
+    var currentScrollValue = window.pageYOffset || document.documentElement.scrollTop || 0;
+    _rrUpdateScrollTopBtnVisibility();
     if (isPriceVolumeView(selectedRegion, selectedSubRegion)) {
       if (stripPriceVolPrefix(selectedSubRegion) == "1000000000_Korea") {
         lastScrollY_d00 = currentScrollValue
@@ -1447,11 +1512,76 @@
       }
       saveSessionStorage()
     }
-  });
+  }, { passive: true });
 
   function scrollUp() {
-    $('html, body').animate({ scrollTop: 0 }, 50);
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (_) {
+      $('html, body').animate({ scrollTop: 0 }, 200);
+    }
   }
+
+  function goToKoreaFromTitle() {
+    var curReg = $("#sido option:selected").val() || selectedRegion;
+    var curSub = stripPriceVolPrefix($("#gungu option:selected").val() || selectedSubRegion);
+    if (curReg === "Korea" && curSub === "1000000000_Korea") {
+      scrollUp();
+      return;
+    }
+    $("#sido").val("Korea").prop("selected", true);
+    selectedRegion = "Korea";
+    optionChange("1000000000_Korea", "Korea");
+    $("#gungu").val("1000000000_Korea").prop("selected", true);
+    selectedSubRegion = "1000000000_Korea";
+    updateRegion();
+    scrollUp();
+  }
+
+  var _rrPriceHistoryInitialized = false;
+  var _rrPriceRestoringHistory = false;
+
+  function _rrPushPriceHistory(reg, sub, mon) {
+    if (!_rrPriceHistoryInitialized || _rrPriceRestoringHistory) return;
+    if (!reg || !sub || !window.history || typeof window.history.pushState !== "function") return;
+    var curState = window.history.state;
+    if (curState && curState.priceNav && curState.reg === reg && curState.sub === sub && curState.mon === mon) {
+      return;
+    }
+    try {
+      window.history.pushState(
+        { priceNav: true, reg: reg, sub: sub, mon: mon },
+        "",
+        window.location.pathname || "/price/"
+      );
+    } catch (_) {}
+  }
+
+  window.addEventListener("popstate", function (event) {
+    var st = event && event.state;
+    if (!st || !st.priceNav || !st.reg || !st.sub) return;
+    var targetReg = String(st.reg);
+    var targetSub = String(st.sub);
+    var targetMon = String(st.mon || selectedMonth || "latest_deal");
+    if (targetReg === selectedRegion && targetSub === selectedSubRegion && targetMon === selectedMonth) {
+      return;
+    }
+    _rrPriceRestoringHistory = true;
+    try {
+      if (targetMon && $("#month option[value='" + targetMon + "']").length > 0) {
+        $("#month").val(targetMon).prop("selected", true);
+        selectedMonth = targetMon;
+      }
+      $("#sido").val(targetReg).prop("selected", true);
+      selectedRegion = targetReg;
+      optionChange(targetSub, targetReg);
+      $("#gungu").val(targetSub).prop("selected", true);
+      selectedSubRegion = targetSub;
+      updateRegion();
+    } finally {
+      _rrPriceRestoringHistory = false;
+    }
+  });
 
   function optionChange(subRegion, upperReion) {
     selectedSubRegion = subRegion;
@@ -1618,6 +1748,7 @@
     selectedSubRegion = $("#gungu option:selected").val()
     if (selectedRegion && selectedSubRegion) {
       saveLocalStorage();
+      _rrPushPriceHistory(selectedRegion, selectedSubRegion, selectedMonth);
     }
 
     var selectedGunguText = getSelectedGunguBaseLabel();
